@@ -14,7 +14,7 @@ that home, or is generated from it where a copy must exist.
 | `docs/hosting.md`                              | What runs the site in Cloudflare, and the settings              |
 | `docs/design-system/README.md`                 | The sf/sl design system: the spec, and a page per topic (below) |
 | `docs/design-system/maintainers/references.md` | Outside work the design system draws on                         |
-| `docs/design-system/maintainers/todo.md`       | The design system's known issues and ideas                      |
+| `tickets/README.md`                            | The open work, a file per ticket (`pnpm tickets`)               |
 | `docs/editor.md`                               | How the editor's screens and tools behave                       |
 | `docs/glossary.md`                             | The docs' words, each defined once (made from its data)         |
 | `CLAUDE.md`                                    | What Claude needs in every session                              |
@@ -31,7 +31,7 @@ that home, or is generated from it where a copy must exist.
 | What a word the docs use means                                | `shared/glossary.ts`, from which `docs/glossary.md` is made (`pnpm docs:lists`); see "The glossary", below                                                                                                                                                                                     |
 | A class's or token's meaning, a validator rule's description  | `shared/vocabulary.ts`, `shared/tokens.ts` and each rule's code (`validator/rules/`); the design system pages' class, token and rule lists are made from them, their name lists from `shared/layouts.ts`, and the Reference's Every class and Every token from those lists (`pnpm docs:lists`) |
 | A plan, its progress, what it finds                           | `docs/plans/<topic>.md` while it runs (below)                                                                                                                                                                                                                                                  |
-| Open work                                                     | A plan, or its doc's known issues (the design system's: `docs/design-system/maintainers/todo.md`); not a TODO comment                                                                                                                                                                          |
+| Open work                                                     | A plan, a ticket (`tickets/README.md`) or its doc's known issues; not a TODO comment                                                                                                                                                                                                           |
 | Why code is as it is                                          | A `//` comment at the code; a reason that spans files is in its doc, which the comment cites                                                                                                                                                                                                   |
 | What a caller needs to know                                   | A `/** */` comment on what it calls, which editors show                                                                                                                                                                                                                                        |
 | History: what something was, which change made it so          | The commit message                                                                                                                                                                                                                                                                             |
@@ -73,7 +73,7 @@ contents; a rule said on two pages is written on its subject's page, and the oth
 | Root theme     | True because our root theme is underneath: its values and looks, and the rules for a theme built on it | `docs/design-system/themes/root-theme/` (`kind: root-theme`)        |
 | App (`app`)    | How the app's screens and tools behave                                                                 | `docs/editor.md`                                                    |
 | How it's built | Which file or function does it; how the generator or validator works inside                            | `docs/design-system/maintainers/how-its-built.md` (`kind: built`)   |
-| Open work      | Not done: a follow-up, a possible fix, "not yet covered", "(later)"                                    | `docs/design-system/maintainers/todo.md` (`kind: open-work`)        |
+| Open work      | Not done: a follow-up, a possible fix, "not yet covered", "(later)"                                    | A ticket (`tickets/README.md`, `kind: open-work`)                   |
 | References     | Outside work the system draws on or could learn from                                                   | `docs/design-system/maintainers/references.md` (`kind: references`) |
 | History        | What it was, who decided it and when                                                                   | The commit message                                                  |
 
@@ -117,7 +117,8 @@ root (its name alone, from its own folder or when no other file has it), then he
 leads, each in quotes. A heading's closing parenthetical can be left out: "Zitadel" names
 "Zitadel (the current provider)". `pnpm test` checks each citation in this form, so a doc moved
 or a section renamed fails until what cites it follows. A folder's `README.md` is cited by its
-path from the root: its name alone finds the root's.
+path from the root: its name alone finds the root's. A ticket is cited by its ID, then its name
+in quotes: `(T-127, "A loud Save again")`; `pnpm test` checks these too.
 
 ## The glossary
 

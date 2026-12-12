@@ -1,0 +1,16 @@
+---
+id: T-112
+name: "The editor's list of components writes each component's settings and their defaults again"
+epic: Small clean-ups
+type: chore
+state: unstarted
+priority:
+created: 2026-11-10
+completed:
+related: []
+---
+
+The editor's list of components (`editorComponents.ts`) writes each component's settings and
+their defaults again (a Stack's `align`, `'stretch'`, is in `LayoutStack.vue` too). A built
+component keeps its settings and their defaults as data (compiled), so the list
+could take them from the component; the choices a setting offers are only in its type.

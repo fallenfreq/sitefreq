@@ -12,8 +12,8 @@ paths:
     - docs/editor.md
 ---
 
-The design system's spec is `docs/design-system/README.md` and its pages; its open work, and where
-to resume, `docs/design-system/maintainers/todo.md`, "Current state (resume here)".
+The design system's spec is `docs/design-system/README.md` and its pages; its open work is the
+tickets (`pnpm tickets`), and where to resume, `tickets/README.md`, "Current state (resume here)".
 
 - Before writing in its docs, find the paragraph's kind and write it in that kind's home
   (`docs/README.md`, "The design system's docs"): no names, dates or history on any page, and on

@@ -8,7 +8,7 @@ for: [maintainers]
 Outside work the system draws on, or could learn from: layouts that switch by their own width,
 breakout grids, a block editor with the same full-bleed problem and named containers; then how
 the system differs from other approaches. The spec is `docs/design-system/README.md`; open work is
-`todo.md`.
+in `tickets/` (`pnpm tickets`).
 
 ## Layouts that switch by their own width
 
@@ -19,7 +19,7 @@ the system differs from other approaches. The spec is `docs/design-system/README
 
 A size worked out from `(threshold - 100%) * a big number` stacks a layout below a width with
 no container around it: the `100%` is the layout's own width. It's an alternative to
-container-query collapse (todo.md, "Collapse by a layout's own width").
+container-query collapse (T-134, "Collapse by a layout's own width").
 
 ## Breakout grids
 

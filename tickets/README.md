@@ -1,0 +1,44 @@
+---
+kind: open-work
+for: [maintainers]
+---
+
+# Tickets
+
+The project's open work, one file per ticket: what isn't done, ideas not yet decided, and known
+issues that are still true. A ticket's fields are named after Shortcut's story fields, so each file
+can be brought in as one story. What was done, and why, is in the commit messages.
+
+## Current state (resume here)
+
+Next: for the owner to choose.
+
+## A ticket
+
+A file named by its ID and a short name, as `T-127-loud-save-again.md`. Its front matter holds these
+fields, then its text follows:
+
+| Field       | What it holds                                                                  |
+| ----------- | ------------------------------------------------------------------------------ |
+| `id`        | `T-` and three digits, as in the file name; a new ticket takes the next number |
+| `name`      | Its title, in quotes where YAML needs them, with no full stop at the end       |
+| `epic`      | The area it belongs to, such as `Editor`                                       |
+| `type`      | `feature`, `bug`, `chore`, or `idea` for one not decided                       |
+| `state`     | `unstarted`, `started` or `done`                                               |
+| `priority`  | Blank, or `highest`, `high`, `medium` or `low`: the owner sets it              |
+| `created`   | The day it was written, as `2026-12-12`                                        |
+| `completed` | The day it was done; blank until then                                          |
+| `related`   | The tickets its text names, as `[T-014, T-090]`; `[]` if none                  |
+
+A ticket's text names another by its ID, and cites it as a doc's section is cited, by its name
+in quotes: `(T-127, "A loud Save again")` (docs/README.md, "Citing a doc").
+
+A finished ticket isn't deleted: its `state` becomes `done`, and `completed` gets the day. A
+commit that does a ticket names its ID.
+
+## Listing them
+
+`pnpm tickets` lists the open tickets, one a line: ID, epic, age in days, priority, state and
+name, those with a priority first, then by ID. `--all` adds the done ones, and `--epic Editor`
+shows one epic's. It and `pnpm test` refuse a ticket with a field missing or a value not allowed,
+an ID twice, or a ticket named that isn't there (`test/tickets.mjs`).

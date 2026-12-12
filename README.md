@@ -49,6 +49,7 @@ the API with the client as last built. After a change to `shared/package.json`, 
 | `pnpm test`                   | Tests: `test`, `validator/`, `client/`, `api/` (builds the API first)                                                                                       |
 | `pnpm test:ui`                | Layout checks in Chrome and WebKit (`client/e2e`, Playwright)                                                                                               |
 | `pnpm docs:lists`             | Make the design system pages' class, token, rule and name lists from `shared/vocabulary.ts`, `shared/tokens.ts`, `validator/rules/` and `shared/layouts.ts` |
+| `pnpm tickets`                | List the open tickets and check them (`--all`: the done ones too; `--epic Editor`: one epic's); `tickets/README.md`                                         |
 | `pnpm preview:components`     | Build the component preview (`--serve`: at http://localhost:4173)                                                                                           |
 | `pnpm migrate:api`            | Generate Drizzle migration files                                                                                                                            |
 | `pnpm migrate:push:local:api` | Apply migrations to local D1                                                                                                                                |

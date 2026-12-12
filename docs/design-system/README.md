@@ -99,5 +99,4 @@ HTML and a component's file").
 
 - `maintainers/how-its-built.md`: How it's built.
 - `maintainers/references.md`: sf/sl References.
-- `maintainers/todo.md`: sf/sl System — Open Work.
 - `docs/editor.md`: The editor.

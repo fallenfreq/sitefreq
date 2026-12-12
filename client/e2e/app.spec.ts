@@ -904,8 +904,8 @@ test('Save says whether the page is saved, and only whoever could save sees it',
 })
 
 // Changes not yet saved show as a badge on the page's name; Save looks the same either way (a
-// loud one is an idea: docs/design-system/maintainers/todo.md, "A loud Save again"). The name box
-// is as wide as the name, with the badge after it, and a name longer than the room is cut short.
+// loud one is an idea: T-127, "A loud Save again"). The name box is as wide as the name, with the
+// badge after it, and a name longer than the room is cut short.
 test("a badge on the name says there are changes not yet saved, and Save's look doesn't change", async ({
 	page,
 	themeClass,

@@ -22,6 +22,7 @@
 		"build": "pnpm --filter @somefreq-app/* --parallel build",
 		"typecheck": "node scripts/typecheck.mjs",
 		"docs:lists": "node scripts/docLists.mjs",
+		"tickets": "node scripts/tickets.mjs",
 		"test": "node --test 'test/*.test.mjs' && pnpm --filter @somefreq-app/validator test && pnpm --filter @somefreq-app/client test && pnpm --filter @somefreq-app/api test",
 		"test:ui": "pnpm --filter @somefreq-app/client test:ui",
 		"dev:client": "pnpm --filter @somefreq-app/client dev",

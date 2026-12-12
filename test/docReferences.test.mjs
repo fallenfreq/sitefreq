@@ -4,29 +4,50 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { beforeContents, CITATION, citedDoc, isPublicDoc, sectionNames } from '../shared/docs.ts'
+import {
+	beforeContents,
+	CITATION,
+	citedDoc,
+	isPublicDoc,
+	sectionName,
+	sectionNames,
+	shortSectionName,
+} from '../shared/docs.ts'
 import { markdownFiles } from './themeDocs.mjs'
+import { loadTickets, TICKET_CITATION } from './tickets.mjs'
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url))
 const TEXT = /\.(md|ts|vue|mjs|cjs|js|css|html|sql|toml|example|json|ya?ml)$/
 
-// The docs a text names, each with the sections quoted after it. A comment's or a paragraph's
-// line break is a space, so a citation can wrap.
-function citations(text) {
-	const flat = text.replace(/[ \t]*\n[ \t]*(?:\/\/|--|#+|\*(?!\*)|>)?[ \t]*/g, ' ')
-	return [...flat.matchAll(CITATION)].map(([, path, quoted]) => ({
-		path,
-		names: [...quoted.matchAll(/"([^"]+)"/g)].map(([, name]) => name),
-	}))
-}
+// A comment's or a paragraph's line break is a space, so a citation can wrap.
+const flat = (text) => text.replace(/[ \t]*\n[ \t]*(?:\/\/|--|#+|\*(?!\*)|>)?[ \t]*/g, ' ')
+const quotedNames = (quoted) => [...quoted.matchAll(/"([^"]+)"/g)].map(([, name]) => name)
 
-test('every doc cited is there, and so is each section it names', () => {
-	const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], {
+// The docs a text names, each with the sections quoted after it.
+const citations = (text) =>
+	[...flat(text).matchAll(CITATION)].map(([, path, quoted]) => ({
+		path,
+		names: quotedNames(quoted),
+	}))
+
+// The tickets a text names, each with the names quoted after it.
+const ticketCitations = (text) =>
+	[...flat(text).matchAll(TICKET_CITATION)].map(([, id, quoted]) => ({
+		id,
+		names: quotedNames(quoted),
+	}))
+
+// Every text file in the checkout, tracked or not but ignored, from its root.
+const textFiles = () =>
+	execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], {
 		cwd: ROOT,
 		encoding: 'utf8',
 	})
 		.split('\n')
 		.filter((file) => TEXT.test(file) && file !== 'pnpm-lock.yaml' && existsSync(ROOT + file))
+
+test('every doc cited is there, and so is each section it names', () => {
+	const files = textFiles()
 	const docs = markdownFiles(ROOT)
 	const sections = new Map()
 	const broken = []
@@ -46,8 +67,26 @@ test('every doc cited is there, and so is each section it names', () => {
 	assert.deepEqual(broken, [])
 })
 
+// A ticket's name, as a section's, can leave out its closing parenthetical.
+test('every ticket cited is there, and each name quoted is its own', () => {
+	const names = new Map(
+		loadTickets(ROOT).tickets.map(({ id, name }) => [
+			id,
+			[sectionName(name), shortSectionName(sectionName(name))],
+		]),
+	)
+	const broken = []
+	for (const file of textFiles())
+		for (const { id, names: quoted } of ticketCitations(readFileSync(ROOT + file, 'utf8'))) {
+			if (!names.has(id)) broken.push(`${file}: ${id}`)
+			for (const name of quoted)
+				if (!names.get(id)?.includes(name)) broken.push(`${file}: ${id}, "${name}"`)
+		}
+	assert.deepEqual(broken, [])
+})
+
 // A public reader is never sent to a page they can't open: a public doc, and the glossary, cite
-// only public docs and the glossary.
+// only public docs and the glossary, and no ticket.
 test('a public doc cites only what everyone can open', () => {
 	const docs = markdownFiles(ROOT)
 	const isOpen = (doc) =>
@@ -58,11 +97,13 @@ test('a public doc cites only what everyone can open', () => {
 		return file === 'docs/design-system/README.md' ? beforeContents(source) : source
 	}
 	const closed = []
-	for (const file of docs.filter(isOpen))
+	for (const file of docs.filter(isOpen)) {
 		for (const { path } of citations(readable(file))) {
 			const doc = citedDoc(file, path, docs)
 			if (doc && !isOpen(doc)) closed.push(`${file}: ${path}`)
 		}
+		for (const { id } of ticketCitations(readable(file))) closed.push(`${file}: ${id}`)
+	}
 	assert.deepEqual(closed, [])
 })
 
@@ -93,6 +134,18 @@ test('a citation can wrap, name several sections or none', () => {
 			{ path: 'docs/README.md', names: ['The docs', 'Where things go'] },
 			{ path: 'docs/README.md', names: ['Citing a doc'] },
 			{ path: 'CLAUDE.md', names: [] },
+		],
+	)
+})
+
+test('a ticket is cited by its ID, with its name or without, but not by a file name', () => {
+	assert.deepEqual(
+		ticketCitations(`// (T-127, "A loud
+			// Save again"), T-006 and T-007; tickets/T-127-loud-save-again.md`),
+		[
+			{ id: 'T-127', names: ['A loud Save again'] },
+			{ id: 'T-006', names: [] },
+			{ id: 'T-007', names: [] },
 		],
 	)
 })

@@ -241,10 +241,9 @@ test('the known-limit case is set up: text above, the block, text below', async 
 	expect(order).toBe(true)
 })
 
-// Known not to work yet in Chrome (docs/design-system/maintainers/todo.md, "A drag across a
-// component block"): the drag ends as a cursor where it stops, as it did before; across a Card it
-// takes the Card. WebKit takes the block. When fixed, Playwright reports "expected to fail, but
-// passed": remove test.fail().
+// Known not to work yet in Chrome (T-020, "A drag across a component block"): the drag ends as a
+// cursor where it stops, as it did before; across a Card it takes the Card. WebKit takes the block.
+// When fixed, Playwright reports "expected to fail, but passed": remove test.fail().
 test('a drag from the text above to the text below takes the block whole', async ({
 	page,
 	browserName,

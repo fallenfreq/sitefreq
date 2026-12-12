@@ -5,6 +5,9 @@ settings: `docs/hosting.md`. Signing in's setup: `docs/auth.md`, "Zitadel". Sche
 `docs/database.md`, "Migrations". Every doc, and where each kind of information goes:
 `docs/README.md`.
 
+- At a session's start, `pnpm tickets` lists all the open work (`tickets/README.md`). A commit
+  that does a ticket names its ID; a finished ticket gets `state: done` and its `completed` day,
+  never deleted.
 - One file at a time: reason → sign-off → edit. Simple, behaviour-neutral files may be batched
   with one review at the end.
 - New vocabulary goes to the owner for approval first: classes, tokens, component names, props,
