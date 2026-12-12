@@ -1,4 +1,4 @@
-// What a rule is, what it gives, and running rules (validator/README.md, "The shape"): rules that
+// What a rule is, what it gives, and running rules (design-system/validator/README.md, "The shape"): rules that
 // read elements, as hast, and rules that read CSS, as CSSTree.
 import { type CssNode, parse } from '@eslint/css-tree'
 import type { Element, Root } from 'hast'

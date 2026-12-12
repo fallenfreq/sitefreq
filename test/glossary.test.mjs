@@ -17,7 +17,7 @@ test('the glossary page is as its data makes it', () => {
 	const text = readFileSync(ROOT + GLOSSARY_PAGE, 'utf8')
 	assert.ok(
 		makeGlossary(text, glossary) === text,
-		`${GLOSSARY_PAGE} isn't as shared/glossary.ts makes it: run pnpm docs:lists`,
+		`${GLOSSARY_PAGE} isn't as design-system/glossary.ts makes it: run pnpm docs:lists`,
 	)
 })
 

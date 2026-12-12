@@ -1,4 +1,13 @@
 // From the root: node --test 'test/*.test.mjs'
+import {
+	beforeContents,
+	CITATION,
+	citedDoc,
+	sectionName,
+	sectionNames,
+	shortSectionName,
+} from '@sitefreq/design-system/docs'
+import { isPublicDoc } from '@sitefreq/shared/docs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
@@ -8,15 +17,6 @@ import {
 	loadTickets,
 	TICKET_CITATION,
 } from '../.claude/skills/updating-tickets/scripts/readTickets.mjs'
-import {
-	beforeContents,
-	CITATION,
-	citedDoc,
-	isPublicDoc,
-	sectionName,
-	sectionNames,
-	shortSectionName,
-} from '../shared/docs.ts'
 import { markdownFiles } from './themeDocs.mjs'
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url))

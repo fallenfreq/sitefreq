@@ -45,7 +45,7 @@ export const themeTokens = sqliteTable(
 // layer: higher is written later and wins (a modifier beats what it modifies).
 // It never crosses layers and never beats a more specific selector. Global and
 // maintainer-owned — themes can't reorder what classes mean. Seeded from
-// shared/vocabulary.ts, which holds each class's meaning too.
+// design-system/vocabulary.ts, which holds each class's meaning too.
 
 export const classVocabulary = sqliteTable('class_vocabulary', {
 	name: text('name', { length: 128 }).primaryKey(),

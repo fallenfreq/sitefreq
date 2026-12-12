@@ -8,7 +8,7 @@ import {
 	docTitle,
 	sectionName,
 	shortSectionName,
-} from '@sitefreq/shared/docs'
+} from '@sitefreq/design-system/docs'
 import GithubSlugger, { slug } from 'github-slugger'
 import { Marked, Renderer, type Token, type Tokens } from 'marked'
 

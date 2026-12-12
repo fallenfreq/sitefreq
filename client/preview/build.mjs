@@ -10,6 +10,7 @@
 //
 // Pages carry a small script that switches themes and emulates useScrollOverflow
 // (toggles sf-is-overflow-* on sl-scroll-x / sl-scroll-y) so overflow treatments show.
+import { memoryDatabase } from '@sitefreq/api/d1Memory'
 import vue from '@vitejs/plugin-vue'
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
@@ -17,7 +18,6 @@ import { fileURLToPath } from 'node:url'
 import Components from 'unplugin-vue-components/vite'
 import { createServer } from 'vite'
 import { compileStyle, parse } from 'vue/compiler-sfc'
-import { memoryDatabase } from '../e2e/d1Memory.mjs'
 
 const previewDir = dirname(fileURLToPath(import.meta.url))
 const clientDir = dirname(previewDir)

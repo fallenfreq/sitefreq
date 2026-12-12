@@ -1,14 +1,15 @@
 import js from '@eslint/js'
 import json from '@eslint/json'
 import markdown from '@eslint/markdown'
+import { isPublicDoc } from '@sitefreq/shared/docs'
 import stylistic from '@stylistic/eslint-plugin'
+import { createNodeResolver, importX } from 'eslint-plugin-import-x'
 import { defineConfig, globalIgnores } from 'eslint/config'
 import globals from 'globals'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import tseslint from 'typescript-eslint'
 import glossaryLinks from './lint/glossaryLinks.mjs'
-import { isPublicDoc } from './shared/docs.ts'
 import { pages } from './test/themeDocs.mjs'
 
 // The docs whose glossary words are linked (docs/README.md, "The glossary"): every page the site
@@ -110,5 +111,30 @@ export default defineConfig([
 			],
 		},
 	},
-	{ files: ['shared/**/*.ts', 'validator/**/*.{ts,mjs}'], rules: strictTypes },
+	{ files: ['shared/**/*.ts', 'design-system/**/*.{ts,mjs}'], rules: strictTypes },
+	{
+		// Each package uses another only through its exports, and only one it lists in its own
+		// package.json, so the design system stays one package nothing reaches into: it will one day
+		// be its own repo (design-system/README.md).
+		files: ['**/*.{js,mjs,cjs,ts,mts,cts,vue}'],
+		plugins: { 'import-x': importX },
+		settings: {
+			'import-x/resolver-next': [
+				createNodeResolver({ extensions: ['.ts', '.mts', '.js', '.mjs', '.vue', '.json'] }),
+			],
+		},
+		rules: {
+			'import-x/no-relative-packages': 'error',
+			'import-x/no-extraneous-dependencies': 'error',
+		},
+	},
+	// A package's lint settings build on the repo's own settings and tools: settings, not code
+	// anything ships.
+	{
+		files: ['**/eslint.config.js'],
+		rules: {
+			'import-x/no-relative-packages': 'off',
+			'import-x/no-extraneous-dependencies': 'off',
+		},
+	},
 ])

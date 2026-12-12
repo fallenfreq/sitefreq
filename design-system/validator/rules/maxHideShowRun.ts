@@ -1,6 +1,6 @@
-import { HIDE_PREFIX, SHOW_PREFIX } from '@sitefreq/shared/layouts'
 import type { Element } from 'hast'
 import { visit } from 'unist-util-visit'
+import { HIDE_PREFIX, SHOW_PREFIX } from '../../layouts.ts'
 import type { ElementRule } from '../core.ts'
 
 // Each block in a run looks back to the run's start for a shown one, so the work grows with the

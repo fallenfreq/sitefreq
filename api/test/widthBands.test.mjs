@@ -3,9 +3,9 @@ import { drizzle } from 'drizzle-orm/d1'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { createMemoryD1 } from '../../client/e2e/d1Memory.mjs'
 import { listCollapseThresholds, setCollapseThreshold } from '../dist/domain/collapseThresholds.js'
 import { shownAlways, widthBands } from '../dist/domain/css/slLayout.js'
+import { createMemoryD1 } from '../scripts/d1Memory.mjs'
 
 test('the widths make bands, narrowest first, each listing every class hidden in it', () => {
 	const widths = [

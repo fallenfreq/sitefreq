@@ -16,7 +16,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { createInterface } from 'node:readline/promises'
 import { fileURLToPath } from 'node:url'
-import { createMemoryD1 } from '../../client/e2e/d1Memory.mjs'
+import { createMemoryD1 } from './d1Memory.mjs'
 
 const target = process.argv[2]
 if (target !== 'local' && target !== 'live') {

@@ -3,10 +3,10 @@ id: T-151
 name: 'The design system as one package nothing reaches into'
 epic: 'Split: site from platform'
 type: chore
-state: unstarted
+state: done
 priority:
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 related: [T-122, T-157, T-165]
 ---
 

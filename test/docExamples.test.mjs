@@ -1,10 +1,10 @@
 // From the root: node --test 'test/*.test.mjs'
+import { checkExample } from '@sitefreq/design-system/validator/test/checkExample'
+import { layerOrder, readCssExample } from '@sitefreq/design-system/validator/test/readCssExample'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { checkExample } from '../validator/test/checkExample.mjs'
-import { layerOrder, readCssExample } from '../validator/test/readCssExample.mjs'
 import { listed, loadSpec, pages } from './themeDocs.mjs'
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url))

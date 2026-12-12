@@ -1,5 +1,5 @@
-import { HEADING_CLASS } from '@sitefreq/shared/headings'
 import { visit } from 'unist-util-visit'
+import { HEADING_CLASS } from '../../headings.ts'
 import type { ElementRule } from '../core.ts'
 
 const headings = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6'])

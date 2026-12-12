@@ -1,11 +1,11 @@
+import type { Element } from 'hast'
+import { visitParents } from 'unist-util-visit-parents'
 import {
 	COLLAPSE_HOSTS,
 	COLLAPSE_PREFIX,
 	COLLAPSING_LAYOUTS,
 	COLUMN_LAYOUTS,
-} from '@sitefreq/shared/layouts'
-import type { Element } from 'hast'
-import { visitParents } from 'unist-util-visit-parents'
+} from '../../layouts.ts'
 import type { ElementRule } from '../core.ts'
 
 const hosts = new Set<string>(COLLAPSE_HOSTS)

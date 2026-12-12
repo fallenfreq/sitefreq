@@ -6,7 +6,7 @@ import {
 	LOOKS,
 	looksIn,
 	type LookSetting,
-} from '@sitefreq/shared/textLooks'
+} from '@sitefreq/design-system/textLooks'
 import { TextStyle } from '@tiptap/extension-text-style'
 
 declare module '@tiptap/core' {

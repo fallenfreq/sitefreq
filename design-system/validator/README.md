@@ -59,6 +59,6 @@ gzipped, as its main entry, the only one typed, loads CSS's syntax data too.
       a test imports the file.
     - ESLint: no casts, `any` or `!` (`eslint.config.js`).
     - `test/`, in Node's runner (`pnpm test`): each page written as HTML (`test/checkHtml.mjs`),
-      each block's style as CSS (`test/checkCss.mjs`). The root's `test/validatorRules.test.mjs`
+      each block's style as CSS (`test/checkCss.mjs`). The root's `design-system/test/validatorRules.test.mjs`
       checks each file holds one rule, each with its own name; `test/docLists.test.mjs`, that each
       is on the spec page's list.

@@ -6,8 +6,8 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import superjson from 'superjson'
-import { createMemoryD1 } from '../../client/e2e/d1Memory.mjs'
 import { appRouter } from '../dist/routes/appRouter.js'
+import { createMemoryD1 } from '../scripts/d1Memory.mjs'
 
 const d1 = createMemoryD1(fileURLToPath(new URL('../migrations/', import.meta.url)))
 const context = {

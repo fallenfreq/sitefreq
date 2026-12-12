@@ -160,7 +160,7 @@ test("a list is made from the data: each meaning in a column, wrapped, and what'
 		"a page: a list isn't as the data makes it: run pnpm docs:lists",
 	])
 	assert.deepEqual(checkPage('a page', page('class', 'sf-none'), spec), [
-		"a page: a class list names sf-none, which shared/vocabulary.ts hasn't",
+		"a page: a class list names sf-none, which design-system/vocabulary.ts hasn't",
 	])
 })
 
@@ -180,7 +180,7 @@ test("a token list gives a range's steps and the classes a token makes under its
 		'--sf-b     One value',
 	])
 	assert.deepEqual(checkPage('a page', page('token', '--sf-c'), spec), [
-		"a page: a token list names --sf-c, which shared/tokens.ts hasn't",
+		"a page: a token list names --sf-c, which design-system/tokens.ts hasn't",
 	])
 })
 
@@ -207,7 +207,7 @@ test('a rule list is a bullet a rule, one line each, which prettier leaves as it
 	])
 	assert.equal(await format(made, { ...CONFIG, parser: 'markdown' }), made)
 	assert.deepEqual(checkPage('a page', page('rule', 'c-rule'), spec), [
-		"a page: a rule list names c-rule, which validator/rules/ hasn't",
+		"a page: a rule list names c-rule, which design-system/validator/rules/ hasn't",
 	])
 })
 
@@ -239,6 +239,6 @@ test("a name list runs an array's names in code marks, wrapped, with nothing aft
 	assert.deepEqual(checkPage('a page', made, spec), [])
 	assert.equal(await format(made, { ...CONFIG, parser: 'markdown' }), made)
 	assert.deepEqual(checkPage('a page', names('NONE'), spec), [
-		"a page: a name list names NONE, which shared/layouts.ts hasn't",
+		"a page: a name list names NONE, which design-system/layouts.ts hasn't",
 	])
 })

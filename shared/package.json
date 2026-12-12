@@ -4,14 +4,10 @@
 	"version": "0.0.0",
 	"type": "module",
 	"exports": {
-		"./corners": "./corners.ts",
 		"./docs": "./docs.ts",
-		"./glossary": "./glossary.ts",
-		"./headings": "./headings.ts",
-		"./layouts": "./layouts.ts",
-		"./slug": "./slug.ts",
-		"./textLooks": "./textLooks.ts",
-		"./tokens": "./tokens.ts",
-		"./vocabulary": "./vocabulary.ts"
+		"./slug": "./slug.ts"
+	},
+	"dependencies": {
+		"@sitefreq/design-system": "workspace:*"
 	}
 }

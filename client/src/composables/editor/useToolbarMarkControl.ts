@@ -1,5 +1,5 @@
 import type { ToolbarItemContext } from '@/editor/extensions/floatingToolbar/types'
-import type { LookSetting } from '@sitefreq/shared/textLooks'
+import type { LookSetting } from '@sitefreq/design-system/textLooks'
 import { TextSelection } from '@tiptap/pm/state'
 import type { Editor } from '@tiptap/vue-3'
 import { computed, ref, watch } from 'vue'

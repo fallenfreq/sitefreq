@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { createMemoryD1 } from '../../client/e2e/d1Memory.mjs'
+import { createMemoryD1 } from '../scripts/d1Memory.mjs'
 
 const d1 = createMemoryD1(fileURLToPath(new URL('../migrations/', import.meta.url)))
 const addTag = (name) => d1.prepare('INSERT INTO tags (name) VALUES (?)').bind(name)

@@ -16,3 +16,12 @@ Agreed: later, not now. The design system (its spec, the validator and the desig
 own repo so other projects can adopt it, as T-122 ("The system on its own") imagines. The line it
 is cut along is drawn in stage 1, as one package nothing reaches into (T-151), so this stage
 moves that package and the spec pages out. The plan has no part for it.
+
+Found while drawing the line (T-151), for this stage to sort out as the spec's pages move:
+
+- The glossary moved into the package whole, but 9 of its terms are the platform's (the 6 of kind
+  `editor` and the 3 of kind `root-theme`).
+- `docs/design-system/` also holds pages that are the platform's: the root theme's
+  (`themes/root-theme/`) and the maintainers' how-it's-built page.
+- One docs rulebook (`docs/README.md`) and one glossary page serve both the spec and the platform.
+  Once the spec has its own docs, the platform's refer to them rather than repeat them.

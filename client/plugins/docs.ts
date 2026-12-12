@@ -1,11 +1,12 @@
-import { docReaders, isPublicDoc, isSiteDoc } from '@sitefreq/shared/docs'
+import { docReaders } from '@sitefreq/design-system/docs'
+import { isPublicDoc, isSiteDoc } from '@sitefreq/shared/docs'
 import fs from 'node:fs'
 import path from 'node:path'
 import type { Plugin } from 'vite'
 
 // The public docs of the site's /docs, built in as `virtual:public-docs`: each doc's path in docs/,
 // its readers and its source; and the names of the docs at the repo's root, which a citation's
-// bare name finds first (shared/docs.ts, citedDoc). The maintainers' docs never enter the client's
+// bare name finds first (design-system/docs.ts, citedDoc). The maintainers' docs never enter the client's
 // build, whose files anyone can fetch; the API keeps them (api/scripts/maintainerDocs.ts).
 
 const VIRTUAL = 'virtual:public-docs'

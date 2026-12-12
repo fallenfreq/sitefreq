@@ -1,6 +1,6 @@
-import { FILLS, GAP_LAYOUTS, SHAPES } from '@sitefreq/shared/layouts'
 import type { Element } from 'hast'
 import { visitParents } from 'unist-util-visit-parents'
+import { FILLS, GAP_LAYOUTS, SHAPES } from '../../layouts.ts'
 import type { ElementRule } from '../core.ts'
 
 const shapes = new Set<string>(Object.keys(SHAPES))

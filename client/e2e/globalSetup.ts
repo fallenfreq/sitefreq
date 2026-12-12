@@ -1,9 +1,9 @@
 import type { FullConfig } from '@playwright/test'
+import { memoryDatabase } from '@sitefreq/api/d1Memory'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createServer } from 'vite'
-import { memoryDatabase } from './d1Memory.mjs'
 import { TEST_THEME_CLASS, TEST_THEME_RULES, TEST_THEME_TOKENS } from './testTheme'
 
 // Builds the stylesheet the checks use, once per run: the seed plus the test theme, in a

@@ -23,7 +23,7 @@
 		"typecheck": "node scripts/typecheck.mjs",
 		"docs:lists": "node scripts/docLists.mjs",
 		"tickets": "node .claude/skills/updating-tickets/scripts/tickets.mjs",
-		"test": "node --test 'test/*.test.mjs' && pnpm --filter @sitefreq/validator test && pnpm --filter @sitefreq/client test && pnpm --filter @sitefreq/api test",
+		"test": "node --test 'test/*.test.mjs' && pnpm --filter @sitefreq/design-system test && pnpm --filter @sitefreq/client test && pnpm --filter @sitefreq/api test",
 		"test:ui": "pnpm --filter @sitefreq/client test:ui",
 		"dev:client": "pnpm --filter @sitefreq/client dev",
 		"dev:vite:client": "pnpm --filter @sitefreq/client dev:vite",
@@ -42,9 +42,6 @@
 		"seed:local": "pnpm --filter @sitefreq/api seed:local",
 		"seed:live": "pnpm --filter @sitefreq/api seed:live"
 	},
-	"dependencies": {
-		"superjson": "2.2.1"
-	},
 	"lint-staged": {
 		"*.{js,mjs,cjs,ts,vue,md}": "eslint --flag v10_config_lookup_from_file --no-warn-ignored --fix",
 		"*": "prettier --write --ignore-unknown"
@@ -55,6 +52,9 @@
 		"@eslint/js": "^9.28.0",
 		"@eslint/json": "^0.12.0",
 		"@eslint/markdown": "^6.4.0",
+		"@sitefreq/api": "workspace:*",
+		"@sitefreq/design-system": "workspace:*",
+		"@sitefreq/shared": "workspace:*",
 		"@stylistic/eslint-plugin": "^4.4.0",
 		"@tsconfig/node20": "^20.1.5",
 		"@tsconfig/strictest": "^2.0.8",
@@ -62,6 +62,7 @@
 		"@types/node": "^20.17.57",
 		"concurrently": "^8.2.2",
 		"eslint": "^9.28.0",
+		"eslint-plugin-import-x": "^4.20.1",
 		"eslint-plugin-vue": "^9.33.0",
 		"github-slugger": "^2.0.0",
 		"globals": "^16.2.0",

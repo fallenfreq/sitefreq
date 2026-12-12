@@ -27,3 +27,10 @@ release stage's work. The package's name goes to the owner first.
 
 Done when Somefreq builds and runs from its package, looks and behaves as now, and an import of
 it from platform code fails the checks.
+
+Lint settings: the platform could offer a lint config that a site installs and builds on (the
+usual way to share one). Today's root `eslint.config.js` mixes the code rules a site would want
+(strict TypeScript, Vue) with this repo's own checks (the docs' Markdown, glossary links, data
+files), so deciding what a site gets comes first. Once the shared part is a package, the client's
+config imports it by name, and the exception that lets an `eslint.config.js` import the root's by
+a relative path (added in T-151) goes.

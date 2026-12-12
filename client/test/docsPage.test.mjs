@@ -1,6 +1,6 @@
 // How /docs draws a doc's citations and sections (src/utils/docs.ts). From client/: pnpm test
 import { INTRODUCTION, parseDoc, renderDoc, routeOf, sectionId } from '@/utils/docs'
-import { docsContents } from '@sitefreq/shared/docs'
+import { docsContents } from '@sitefreq/design-system/docs'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'

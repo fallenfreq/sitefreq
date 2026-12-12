@@ -2,11 +2,18 @@
 // its kind is counted, so it can only go down (docs/README.md, "The design system's docs"), and its
 // class, token, rule and name lists are as the spec's data makes them. The tests check every page;
 // the Claude hook checks the page just edited (.claude/hooks/).
+import {
+	citedDoc,
+	CONTENTS,
+	docHeadings,
+	docsContents,
+	sectionName,
+} from '@sitefreq/design-system/docs'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { join, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { citedDoc, CONTENTS, docHeadings, docsContents, sectionName } from '../shared/docs.ts'
 
 export const INTRODUCTION = 'docs/design-system/README.md'
 export const KINDS = ['spec', 'root-theme', 'app', 'built', 'open-work', 'references']
@@ -84,34 +91,36 @@ export function count(text, kind) {
 	return counts
 }
 
+// A package's export (`@sitefreq/<folder>/<path>`) from the checkout at `root`, found through the
+// package's own package.json, so a worktree, which sits inside the main checkout, never falls back
+// to the main checkout's packages.
+export function fromCheckout(root, specifier) {
+	const folder = specifier.split('/')[1]
+	const file = createRequire(join(root, folder, 'package.json')).resolve(specifier)
+	return import(pathToFileURL(file).href)
+}
+
 // The spec's data from the checkout a page is in, so a page in a worktree is checked against its
-// own: the classes and their meanings (shared/vocabulary.ts), the tokens and the pair properties
-// their classes set (shared/tokens.ts), the validator's rules, each file's one rule, and the
-// layouts' lists of names, each array of strings shared/layouts.ts exports. The rules need the
+// own: the classes and their meanings (design-system/vocabulary.ts), the tokens and the pair
+// properties their classes set (design-system/tokens.ts), the validator's rules, and the layouts'
+// lists of names, each array of strings design-system/layouts.ts exports. The rules need the
 // checkout's packages.
 export async function loadSpec(root) {
-	const load = (file) => import(pathToFileURL(join(root, file)).href)
-	const ruleFiles = readdirSync(join(root, RULES)).filter((file) => file.endsWith('.ts'))
+	const load = (specifier) => fromCheckout(root, specifier)
 	const [
 		{ VOCABULARY },
 		{ TOKEN_LIST, TOKENS_IN_FULL, MADE_CLASSES, PAIR_PROPERTIES },
 		{ ROOT_TOKENS, DARK_TOKEN_OVERRIDES },
 		{ COLLAPSE_THRESHOLDS },
 		layouts,
-		rules,
+		{ RULES: rules },
 	] = await Promise.all([
-		load('shared/vocabulary.ts'),
-		load('shared/tokens.ts'),
-		load(ROOT_THEME_TOKENS),
-		load(BREAKPOINT_DEFAULTS),
-		load(LAYOUTS),
-		Promise.all(
-			ruleFiles.map(async (file) =>
-				Object.values(await load(RULES + file)).find(
-					(value) => typeof value?.check === 'function',
-				),
-			),
-		).catch((cause) => {
+		load('@sitefreq/design-system/vocabulary'),
+		load('@sitefreq/design-system/tokens'),
+		load('@sitefreq/api/rootThemeTokens'),
+		load('@sitefreq/api/collapseThresholdDefaults'),
+		load('@sitefreq/design-system/layouts'),
+		load('@sitefreq/design-system/validator/rules').catch((cause) => {
 			throw new Error(`${RULES} can't load: run pnpm install in this checkout`, { cause })
 		}),
 	])
@@ -136,15 +145,13 @@ export async function loadSpec(root) {
 // A page's lists are made from the data by `pnpm docs:lists`. A list sits between
 // `<!-- begin class list: <names> -->` and `<!-- end class list -->`, or the same for a token or
 // rule list; the names say which and in what order. A range is named as `--sf-text-*`. A name list
-// (`<!-- begin name list: COLLAPSE_HOSTS -->`) names an array shared/layouts.ts exports instead,
+// (`<!-- begin name list: COLLAPSE_HOSTS -->`) names an array design-system/layouts.ts exports instead,
 // and runs its names on in a paragraph of their own.
-const RULES = 'validator/rules/'
-const LAYOUTS = 'shared/layouts.ts'
-const ROOT_THEME_TOKENS = 'api/src/domain/rootThemeTokens.ts'
-const BREAKPOINT_DEFAULTS = 'api/src/domain/collapseThresholdDefaults.ts'
+const RULES = 'design-system/validator/rules/'
+const LAYOUTS = 'design-system/layouts.ts'
 const LISTS = {
-	class: { of: (spec) => spec.classes, file: 'shared/vocabulary.ts', make: list },
-	token: { of: (spec) => spec.tokens, file: 'shared/tokens.ts', make: list },
+	class: { of: (spec) => spec.classes, file: 'design-system/vocabulary.ts', make: list },
+	token: { of: (spec) => spec.tokens, file: 'design-system/tokens.ts', make: list },
 	rule: { of: (spec) => spec.rules, file: RULES, make: bullets },
 	name: { of: (spec) => spec.lists, file: LAYOUTS, make: inline },
 }
@@ -294,7 +301,7 @@ export function listPlaces(texts) {
 }
 
 // The Guide's pages, from the repo's root: those its Introduction's contents list under "The
-// Guide" (shared/docs.ts, `docsContents`).
+// Guide" (design-system/docs.ts, `docsContents`).
 export function guidePages(introductionText, docs) {
 	let top = ''
 	return docsContents(introductionText).flatMap(({ heading, depth, docs: listed }) => {
@@ -322,7 +329,7 @@ export function makeIndexes(text, spec, places, docs) {
 		if (!found) missing.push({ kind, name })
 		return found && ` (${cite(found, docs)})`
 	}
-	// A meaning is plain text (shared/vocabulary.ts), so what Markdown reads is escaped.
+	// A meaning is plain text (design-system/vocabulary.ts), so what Markdown reads is escaped.
 	const plain = (text) => text.replace(/[\\`*_[\]<>&]/g, '\\$&')
 	const LINES = {
 		class: () =>

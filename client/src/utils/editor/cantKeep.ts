@@ -1,5 +1,5 @@
 import { TextStyleMark } from '@/editor/extensions/textStyleMark'
-import { isLookProperty, readLook } from '@sitefreq/shared/textLooks'
+import { isLookProperty, readLook } from '@sitefreq/design-system/textLooks'
 import {
 	DOMParser,
 	DOMSerializer,

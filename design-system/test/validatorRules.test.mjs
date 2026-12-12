@@ -1,4 +1,4 @@
-// From the root: node --test 'test/*.test.mjs'
+// From the package: node --test 'test/*.test.mjs'
 import assert from 'node:assert/strict'
 import { readdirSync } from 'node:fs'
 import { test } from 'node:test'
@@ -21,4 +21,18 @@ test('each rule file holds one rule, each with its own name', async () => {
 		[],
 		'two rules share a name',
 	)
+})
+
+test('the list of every rule holds each rule file, and only those', async () => {
+	const files = readdirSync(RULES).filter((file) => file.endsWith('.ts'))
+	const inFiles = []
+	for (const file of files)
+		inFiles.push(
+			...Object.values(await import(new URL(file, RULES).href)).filter(
+				(value) => typeof value?.check === 'function',
+			),
+		)
+	const { RULES: listed } = await import('../validator/rules.ts')
+	assert.deepEqual(listed.map(({ name }) => name).sort(), inFiles.map(({ name }) => name).sort())
+	assert.equal(new Set(listed).size, listed.length, 'a rule listed twice')
 })

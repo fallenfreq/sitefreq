@@ -1,8 +1,8 @@
 {
-	// Type-check only (pnpm typecheck), as validator/'s is. Node strips the types of these files as
-	// they are, so syntax it can't strip and an import without its ending are refused. Its built-ins
-	// are the client's (ES2022), the narrowest of the places that read it, and it has no DOM or Node
-	// types.
+	// Type-check only (pnpm typecheck), as design-system/'s is. Node strips the types of these
+	// files as they are, so syntax it can't strip and an import without its ending are refused. Its
+	// built-ins are the client's (ES2022), the narrowest of the places that read it, and it has no
+	// DOM or Node types.
 	"extends": "../tsconfig.base.json",
 	"compilerOptions": {
 		"lib": ["ES2022"],

@@ -13,10 +13,10 @@ blocks, high contrast, scroll areas, and a page's form underneath.
 theme's rules: what each class does (`api/src/domain/css/slLayout.ts`), image fit
 (`slObject.ts`), classes together (`slCombined.ts`), and collapse (below). The class names are
 in the DB vocabulary. The shapes and the fills that size a picture are listed once in
-`shared/layouts.ts` (`SHAPES`, `FILLS`), which the fixed CSS and the validator read.
+`design-system/layouts.ts` (`SHAPES`, `FILLS`), which the fixed CSS and the validator read.
 
 **Collapse's CSS** (responsive.md) is generated from the site's collapse widths (the collapse layer in
-`generateCss.ts`); the lists it reads are in `shared/layouts.ts` (`COLLAPSE_HOSTS`, `COLLAPSE_PREFIX`,
+`generateCss.ts`); the lists it reads are in `design-system/layouts.ts` (`COLLAPSE_HOSTS`, `COLLAPSE_PREFIX`,
 `COLLAPSING_LAYOUTS`, `COLUMN_LAYOUTS`, `HIDE_PREFIX`, `SHOW_PREFIX`) and `slLayout.ts` (`SIZED_BY_CONTENT_SELECTOR`,
 `widthBands`). The widths split a box's width into bands, each listing the classes hidden in it
 (`widthBands`); hiding, block spacing and a theme's "after another block" are all written once
@@ -71,7 +71,7 @@ rule sets.
   holding its slot's name (`danger`, `2`), and `style`, a look written as a value. With a mark per
   look, the first to read a span would keep only its own looks: a colour and a font would lose
   the font.
-- Formatting or a span block is decided by one function, `isTextLooks` (`shared/textLooks.ts`).
+- Formatting or a span block is decided by one function, `isTextLooks` (`design-system/textLooks.ts`).
 - Looks inside looks: ProseMirror's reading stands, and puts a span block's outer looks on the
   block. A pick takes the property it sets out of the style (`setTextLooks`).
 - A block's own look is never one of its settings (`ownLook`). Nor is what a block draws from its
@@ -80,6 +80,6 @@ rule sets.
 - How a document's blocks sit is fixed CSS in `api/src/domain/css/` (the space between blocks in
   `blockSpacing.ts`, a video's default in `embeds.ts`; the video's one box is
   `youtubeExtension.ts`), so it can read the one list of layouts that space their items with a gap
-  (`GAP_LAYOUTS` in `shared/layouts.ts`, which the validator reads too).
-- Which properties set a corner is one list, `shared/corners.ts`, read by the Corners tool and
+  (`GAP_LAYOUTS` in `design-system/layouts.ts`, which the validator reads too).
+- Which properties set a corner is one list, `design-system/corners.ts`, read by the Corners tool and
   `prefer-theme-radius`.

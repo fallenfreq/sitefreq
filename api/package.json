@@ -6,7 +6,10 @@
 	"exports": {
 		"./appRouter": {
 			"types": "./src/routes/appRouter.ts"
-		}
+		},
+		"./d1Memory": "./scripts/d1Memory.mjs",
+		"./rootThemeTokens": "./src/domain/rootThemeTokens.ts",
+		"./collapseThresholdDefaults": "./src/domain/collapseThresholdDefaults.ts"
 	},
 	"files": [
 		"dist",
@@ -17,7 +20,7 @@
 		"build:watch": "tsc --build -w --noCheck",
 		"build": "rm -rf dist functions .tsbuildinfo && tsc --build --noCheck && node scripts/maintainerDocs.ts",
 		"maintainer-docs": "node scripts/maintainerDocs.ts",
-		"maintainer-docs:watch": "node --watch-path=../docs --watch-path=../shared/docs.ts scripts/maintainerDocs.ts",
+		"maintainer-docs:watch": "node --watch-path=../docs --watch-path=../shared/docs.ts --watch-path=../design-system/docs.ts scripts/maintainerDocs.ts",
 		"type-check": "tsc -p tsconfig.check.json",
 		"test": "tsc --build --noCheck && node --test 'test/*.test.mjs'",
 		"migrate": "drizzle-kit generate",
@@ -30,11 +33,13 @@
 	},
 	"dependencies": {
 		"@cloudflare/workers-types": "^4.20240821.1",
+		"@sitefreq/design-system": "workspace:*",
 		"@sitefreq/shared": "workspace:*",
 		"@trpc/server": "11.28.0",
 		"@types/node": "^20.1.4",
 		"drizzle-orm": "1.0.0-rc.4",
 		"openid-client": "^6.8.8",
+		"superjson": "2.2.1",
 		"zod": "^4.6.5"
 	},
 	"nodemonConfig": {

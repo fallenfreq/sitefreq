@@ -1,9 +1,15 @@
 // From the root: node --test 'test/*.test.mjs'
+import {
+	citedDoc,
+	CONTENTS,
+	docsContents,
+	docTitle,
+	sectionName,
+} from '@sitefreq/design-system/docs'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { citedDoc, CONTENTS, docsContents, docTitle, sectionName } from '../shared/docs.ts'
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url))
 const FOLDER = 'docs/design-system/'

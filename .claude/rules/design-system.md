@@ -1,8 +1,7 @@
 ---
 paths:
     - client/**
-    - shared/**
-    - validator/**
+    - design-system/**
     - api/src/domain/**
     - api/src/routes/themes/**
     - api/functions_src/styles/**

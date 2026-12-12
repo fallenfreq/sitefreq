@@ -1,5 +1,5 @@
-import { ARRANGEMENTS } from '@sitefreq/shared/layouts'
 import { visit } from 'unist-util-visit'
+import { ARRANGEMENTS } from '../../layouts.ts'
 import type { ElementRule } from '../core.ts'
 
 const arrangements = new Set<string>(ARRANGEMENTS)

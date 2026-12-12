@@ -1,8 +1,8 @@
 // `pnpm docs:lists`: makes each class, token, rule and name list on the design system's pages, our
 // root theme's values, the breakpoints' widths, the Reference's indexes from those lists, and the
-// glossary's entries, again from their data (shared/vocabulary.ts, shared/tokens.ts,
-// validator/rules/, shared/layouts.ts, api/src/domain/rootThemeTokens.ts,
-// api/src/domain/collapseThresholdDefaults.ts, shared/glossary.ts), which test/themeDocs.mjs and
+// glossary's entries, again from their data (design-system/vocabulary.ts, design-system/tokens.ts,
+// design-system/validator/rules/, design-system/layouts.ts, api/src/domain/rootThemeTokens.ts,
+// api/src/domain/collapseThresholdDefaults.ts, design-system/glossary.ts), which test/themeDocs.mjs and
 // test/glossary.mjs say how.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { GLOSSARY_PAGE, glossaryProblems, loadGlossary, makeGlossary } from '../test/glossary.mjs'
@@ -47,7 +47,7 @@ for (const [page, text] of texts) {
 const glossary = await loadGlossary(ROOT)
 const problems = glossaryProblems(glossary)
 if (problems.length) {
-	for (const problem of problems) console.error(`shared/glossary.ts: ${problem}`)
+	for (const problem of problems) console.error(`design-system/glossary.ts: ${problem}`)
 	failed = true
 } else {
 	const text = readFileSync(ROOT + GLOSSARY_PAGE, 'utf8')

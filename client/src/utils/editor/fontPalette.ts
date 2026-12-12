@@ -7,7 +7,7 @@ import {
 	type Leading,
 	type LookSetting,
 	type Size,
-} from '@sitefreq/shared/textLooks'
+} from '@sitefreq/design-system/textLooks'
 import { computed } from 'vue'
 
 export interface FontOption {

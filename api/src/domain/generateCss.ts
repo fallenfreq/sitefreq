@@ -1,4 +1,4 @@
-import { COLLAPSING_LAYOUTS, COLUMN_LAYOUTS } from '@sitefreq/shared/layouts'
+import { COLLAPSING_LAYOUTS, COLUMN_LAYOUTS } from '@sitefreq/design-system/layouts'
 import {
 	CLASS_FAMILIES,
 	COLOUR_KINDS,
@@ -6,7 +6,7 @@ import {
 	type ColourProperty,
 	type TokenProperty,
 	findToken,
-} from '@sitefreq/shared/tokens'
+} from '@sitefreq/design-system/tokens'
 import { count, max } from 'drizzle-orm'
 import type { Db } from '../db.js'
 import { collapseThresholds } from '../schemas/layout.js'
@@ -192,7 +192,7 @@ function emitTokenBlocks(themesList: Theme[], tokensByTheme: Map<string, ThemeTo
 }
 
 // ─── Token classification (drives the classes made from tokens) ─────────
-// Which classes a setting makes is the spec's (shared/tokens.ts): each setting's class families,
+// Which classes a setting makes is the spec's (design-system/tokens.ts): each setting's class families,
 // the property each sets and its colour's alpha. How each family's CSS is written, and the
 // stylesheet's sections and their order, are the generator's.
 

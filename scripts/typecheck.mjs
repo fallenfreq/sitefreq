@@ -8,7 +8,7 @@ const PACKAGES = {
 	'api scripts': { dir: 'api', cmd: ['tsc', '-p', 'scripts/tsconfig.json'] },
 	client: { dir: 'client', cmd: ['vue-tsc', '--build'] },
 	shared: { dir: 'shared', cmd: ['tsc', '-p', 'tsconfig.json'] },
-	validator: { dir: 'validator', cmd: ['tsc', '-p', 'tsconfig.json'] },
+	'design system': { dir: 'design-system', cmd: ['tsc', '-p', 'tsconfig.json'] },
 }
 
 function touched() {
@@ -28,17 +28,15 @@ function touched() {
 		if (f.startsWith('api/')) out.add('api')
 		if (f.startsWith('api/scripts/') || f === 'api/package.json') out.add('api scripts')
 		if (f.startsWith('client/')) out.add('client')
-		if (f.startsWith('validator/')) out.add('validator')
-		// The client's types come from api source (AppRouter, the schemas) and the validator, so a
-		// change to either can break the client; shared/ is used by the api, the client and the
-		// validator.
-		if (f.startsWith('api/src/') || f.startsWith('validator/')) out.add('client')
-		if (f.startsWith('shared/')) {
+		// The client's types come from api source (AppRouter, the schemas). The design system is
+		// used by shared/, the api and the client; shared/ by the api and the client.
+		if (f.startsWith('api/src/')) out.add('client')
+		if (f.startsWith('design-system/')) out.add('design system')
+		if (f.startsWith('design-system/') || f.startsWith('shared/')) {
 			out.add('shared')
 			out.add('api')
 			out.add('api scripts')
 			out.add('client')
-			out.add('validator')
 		}
 	}
 	return out

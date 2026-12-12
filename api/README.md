@@ -35,7 +35,7 @@ the built client beside it.
 - Types: `tsconfig.check.json`, over both. The Functions' imports read `dist/`, so it needs a
   build first.
 - Tests: `test/`. The routes' tests call them from `dist/` on the in-memory D1
-  (`client/e2e/d1Memory.mjs`), so `pnpm test` builds it first.
+  (`api/scripts/d1Memory.mjs`), so `pnpm test` builds it first.
 
 Running it and its checks, from the root: `README.md`, "Developing" and "Commands".
 

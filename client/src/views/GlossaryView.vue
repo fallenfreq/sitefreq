@@ -52,7 +52,7 @@ import {
 	type More,
 	type Term,
 	type TermKind,
-} from '@sitefreq/shared/glossary'
+} from '@sitefreq/design-system/glossary'
 import { slug } from 'github-slugger'
 import { publicDocs } from 'virtual:public-docs'
 

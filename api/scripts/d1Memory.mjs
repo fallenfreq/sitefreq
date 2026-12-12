@@ -1,11 +1,10 @@
 // Minimal Cloudflare D1 binding over node:sqlite, so drizzle's d1 driver can run the API's code
 // (the seed, the CSS generator, the routes) in memory — no wrangler, no local D1 files. Used by
-// the layout checks (globalSetup.ts), the component preview, the seed script
-// (api/scripts/seed.mjs) and the API's tests (api/test).
-import { readdirSync, readFileSync, realpathSync } from 'node:fs'
+// the layout checks (client/e2e/globalSetup.ts), the component preview, the seed script
+// (seed.mjs) and the API's tests (api/test).
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { pathToFileURL } from 'node:url'
 
 const toParam = (v) => {
 	if (v === undefined) return null
@@ -77,11 +76,6 @@ export function createMemoryD1(migrationsDir) {
 
 /** A drizzle database in memory with the api's migrations applied. */
 export async function memoryDatabase(apiDir) {
-	// drizzle-orm is an api dependency; import its ESM d1 entry from there.
-	const pkgDir = realpathSync(join(apiDir, 'node_modules/drizzle-orm'))
-	const pkg = JSON.parse(readFileSync(join(pkgDir, 'package.json'), 'utf8'))
-	const entry = pkg.exports['./d1'].import
-	const file = typeof entry === 'string' ? entry : entry.default
-	const { drizzle } = await import(pathToFileURL(join(pkgDir, file)).href)
+	const { drizzle } = await import('drizzle-orm/d1')
 	return drizzle(createMemoryD1(join(apiDir, 'migrations')))
 }

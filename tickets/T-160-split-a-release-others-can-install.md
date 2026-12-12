@@ -131,3 +131,10 @@ No copied API implementation, source-repository aliases or reset seed is require
 
 Source review found these concrete requirements; no example site was compiled in this pass.
 The independent consumer checks below remain the acceptance criteria for a later implementation.
+
+Known crossings the lint rules can't see (left by T-151, as they don't touch the design system):
+the client's layout check setup (`client/e2e/globalSetup.ts`) and the component preview
+(`client/preview/build.mjs`) load the API's code by file path through Vite; the client's type
+settings (`client/tsconfig.app.json`) include the API's source; and a docs test
+(`test/docExamples.test.mjs`) reads the client's stylesheet. When the API presents itself as a
+package, these go through its exports.

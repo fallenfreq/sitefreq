@@ -7,9 +7,10 @@ styled by themes kept in the database. It runs on Cloudflare Pages, and began as
 - **`client/`**: the site and its editor, in Vue 3 and Vite (`client/README.md`).
 - **`api/`**: the API, signing in and the themes' stylesheet, as Cloudflare Pages Functions, with
   tRPC, Drizzle and D1 (`api/README.md`).
-- **`shared/`**: code the API, the client and the validator use as it is (`shared/README.md`).
-- **`validator/`**: the design system's rules as checks, for the editor and later an IDE linter
-  (`validator/README.md`).
+- **`design-system/`**: the design system's data and its validator, one package the platform
+  uses only through its exports, as it will one day be its own repo (`design-system/README.md`).
+- **`shared/`**: the platform's code the API and the client both use as it is
+  (`shared/README.md`).
 - **`docs/`**: how things work, and where to find the rest (`docs/README.md`).
 
 ## Setting it up
@@ -35,29 +36,29 @@ Hosting it: `docs/hosting.md`.
 `pnpm dev` builds the client and the API as you edit, and serves the whole site at
 http://localhost:8788. For hot reload as well, `pnpm dev:vite:client` serves the client at
 http://localhost:5173 and passes `/trpc`, `/auth/` and `/styles` to 8788. `pnpm dev:api` serves
-the API with the client as last built. After a change to `shared/package.json`, restart
+the API with the client as last built. After a change to `shared/package.json` or `design-system/package.json`, restart
 `pnpm dev`: its client build keeps the file as it was and fails on a new export.
 
 ## Commands
 
-| Command                       | What it does                                                                                                                                                |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm dev`                    | Build the client and API as you edit; serve the site at 8788                                                                                                |
-| `pnpm dev:vite:client`        | Vite at 5173, with hot reload, passing API calls to 8788                                                                                                    |
-| `pnpm build`                  | Build client + API side by side, no type check. Cloudflare's build                                                                                          |
-| `pnpm typecheck`              | Type-check staged packages (`--all`: every package). Pre-commit runs it                                                                                     |
-| `pnpm test`                   | Tests: `test`, `validator/`, `client/`, `api/` (builds the API first)                                                                                       |
-| `pnpm test:ui`                | Layout checks in Chrome and WebKit (`client/e2e`, Playwright)                                                                                               |
-| `pnpm docs:lists`             | Make the design system pages' class, token, rule and name lists from `shared/vocabulary.ts`, `shared/tokens.ts`, `validator/rules/` and `shared/layouts.ts` |
-| `pnpm tickets`                | List the open tickets and check them (`--all`: the done ones too; `--epic Editor`: one epic's); `tickets/README.md`                                         |
-| `pnpm preview:components`     | Build the component preview (`--serve`: at http://localhost:4173)                                                                                           |
-| `pnpm migrate:api`            | Generate Drizzle migration files                                                                                                                            |
-| `pnpm migrate:push:local:api` | Apply migrations to local D1                                                                                                                                |
-| `pnpm migrate:push:api`       | Apply migrations to production D1                                                                                                                           |
-| `pnpm seed:local`             | Replace local D1's design with the seed's; add missing menu collections                                                                                     |
-| `pnpm seed:live`              | The same for production D1: says what it replaces and asks first                                                                                            |
-| `pnpm lint`                   | ESLint with auto-fix                                                                                                                                        |
-| `pnpm format`                 | Prettier                                                                                                                                                    |
+| Command                       | What it does                                                                                                                                                                                   |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                    | Build the client and API as you edit; serve the site at 8788                                                                                                                                   |
+| `pnpm dev:vite:client`        | Vite at 5173, with hot reload, passing API calls to 8788                                                                                                                                       |
+| `pnpm build`                  | Build client + API side by side, no type check. Cloudflare's build                                                                                                                             |
+| `pnpm typecheck`              | Type-check staged packages (`--all`: every package). Pre-commit runs it                                                                                                                        |
+| `pnpm test`                   | Tests: `test`, `design-system/`, `client/`, `api/` (builds the API first)                                                                                                                      |
+| `pnpm test:ui`                | Layout checks in Chrome and WebKit (`client/e2e`, Playwright)                                                                                                                                  |
+| `pnpm docs:lists`             | Make the design system pages' class, token, rule and name lists from `design-system/vocabulary.ts`, `design-system/tokens.ts`, `design-system/validator/rules/` and `design-system/layouts.ts` |
+| `pnpm tickets`                | List the open tickets and check them (`--all`: the done ones too; `--epic Editor`: one epic's); `tickets/README.md`                                                                            |
+| `pnpm preview:components`     | Build the component preview (`--serve`: at http://localhost:4173)                                                                                                                              |
+| `pnpm migrate:api`            | Generate Drizzle migration files                                                                                                                                                               |
+| `pnpm migrate:push:local:api` | Apply migrations to local D1                                                                                                                                                                   |
+| `pnpm migrate:push:api`       | Apply migrations to production D1                                                                                                                                                              |
+| `pnpm seed:local`             | Replace local D1's design with the seed's; add missing menu collections                                                                                                                        |
+| `pnpm seed:live`              | The same for production D1: says what it replaces and asks first                                                                                                                               |
+| `pnpm lint`                   | ESLint with auto-fix                                                                                                                                                                           |
+| `pnpm format`                 | Prettier                                                                                                                                                                                       |
 
 ## Checks
 

@@ -1,7 +1,7 @@
-// From the root: node --test 'test/*.test.mjs'
+// From the package: node --test 'test/*.test.mjs'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { isTextLooks } from '../shared/textLooks.ts'
+import { isTextLooks } from '../textLooks.ts'
 
 // A span read as the page has it: its classes, no id, no inline style.
 const span = (classes) => ({ hasId: false, classes: classes.split(' '), properties: [] })
