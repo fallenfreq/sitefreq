@@ -4,7 +4,10 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { loadTickets, TICKET_CITATION } from '../.claude/skills/tickets/scripts/readTickets.mjs'
+import {
+	loadTickets,
+	TICKET_CITATION,
+} from '../.claude/skills/updating-tickets/scripts/readTickets.mjs'
 import {
 	beforeContents,
 	CITATION,

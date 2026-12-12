@@ -1,6 +1,7 @@
 ---
-name: migrate
-description: Change the database's schema - generate a migration from api/src/schemas, read it, apply it locally, and on live with the owner's go-ahead. Use for any change to api/src/schemas or api/migrations.
+name: migrating-the-database
+description: Changes the database's schema - generates a migration from api/src/schemas, reads it, applies it locally, and on live with the owner's go-ahead. Use for any change to api/src/schemas or api/migrations.
+when_to_use: Requests like "add a column", "apply the migrations", "push the migration to live".
 ---
 
 The rules and the live procedure are `docs/database.md`, "Migrations", "Applying a migration on

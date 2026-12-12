@@ -3,6 +3,17 @@
 		"deny": ["Read(/api/.dev.vars)", "Read(**/.dev.vars)"]
 	},
 	"hooks": {
+		"PreToolUse": [
+			{
+				"matcher": "Edit|Write",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/requireWritingSkills.mjs\""
+					}
+				]
+			}
+		],
 		"PostToolUse": [
 			{
 				"matcher": "Edit|Write",
@@ -10,6 +21,10 @@
 					{
 						"type": "command",
 						"command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/checkDocPage.mjs\""
+					},
+					{
+						"type": "command",
+						"command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/checkSkillFile.mjs\""
 					}
 				]
 			}

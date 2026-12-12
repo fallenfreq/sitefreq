@@ -14,6 +14,6 @@
 ## Tickets
 
 - The open work is in `tickets/`, one file per ticket; `tickets/README.md` gives the fields.
-- One ticket per piece of work. Each type has a template (`.claude/skills/tickets/assets/`).
+- One ticket per piece of work. Each type has a template (the `writing-tickets` skill).
 - A finished ticket isn't deleted: in the commit that does it, its `state` becomes `done` and
   `completed` gets the day.

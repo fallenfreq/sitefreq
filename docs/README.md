@@ -26,7 +26,7 @@ that home, or is generated from it where a copy must exist.
 | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | What the project is, setting it up, the commands, the layout  | The root `README.md`                                                                                                                                                                                                                                                                           |
 | What a package is, its layout, its checks                     | The package's `README.md`                                                                                                                                                                                                                                                                      |
-| How we work: commit messages, writing and closing tickets     | `CONTRIBUTING.md`; the `commit` and `tickets` skills give Claude's part                                                                                                                                                                                                                        |
+| How we work: commit messages, writing and closing tickets     | `CONTRIBUTING.md`; the `committing-changes`, `writing-tickets` and `updating-tickets` skills give Claude's part                                                                                                                                                                                |
 | How something works, its rules and why, its decisions         | Its doc, `docs/<topic>.md`                                                                                                                                                                                                                                                                     |
 | How to do something people do too (apply a migration on live) | Its doc; a skill that does it follows the doc                                                                                                                                                                                                                                                  |
 | What a setting means                                          | Its topic's doc (signing in's: `docs/auth.md`, "Settings"); the files that set it cite that                                                                                                                                                                                                    |
@@ -151,6 +151,9 @@ section links the first use of a word the glossary marks as checked (`lint/gloss
   the 2026-10-06 decision of none: the spec drifted while it was being written, which a check at
   commit time finds too late (`.claude/hooks/checkDocPage.mjs`).
 - **Sharing a branch with other sessions is a rule in `CONTRIBUTING.md`**, and Claude's part is
-  in the `commit` skill, which `CLAUDE.md` names for every commit (2026-12-12), changing the
-  2026-10-06 decision of a `CLAUDE.md` line: people share the branch too, and commits got a
-  skill of their own.
+  in the `committing-changes` skill (2026-12-12), changing the 2026-10-06 decision of a
+  `CLAUDE.md` line: people share the branch too, and commits got a skill of their own.
+- **`CLAUDE.md` doesn't say when to use a skill** (2026-12-12): each skill's `description` and
+  `when_to_use` say it, and Claude sees them in every session. A skill whose text is edited must
+  be loaded first, and its format is checked as it's written (`.claude/hooks/`), as a rule that
+  must always hold is a hook's job, not a skill's.

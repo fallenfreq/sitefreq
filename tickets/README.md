@@ -40,4 +40,5 @@ Writing and closing one: `CONTRIBUTING.md`, "Tickets".
 `pnpm tickets` lists the open tickets, one a line: ID, epic, age in days, priority, state and
 name, those with a priority first, then by ID. `--all` adds the done ones, and `--epic Editor`
 shows one epic's. It and `pnpm test` refuse a ticket with a field missing or a value not allowed,
-an ID twice, or a ticket named that isn't there (`.claude/skills/tickets/scripts/readTickets.mjs`).
+an ID twice, or a ticket named that isn't there
+(`.claude/skills/updating-tickets/scripts/readTickets.mjs`).

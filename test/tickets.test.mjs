@@ -2,7 +2,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { loadTickets, readTickets } from '../.claude/skills/tickets/scripts/readTickets.mjs'
+import {
+	loadTickets,
+	readTickets,
+} from '../.claude/skills/updating-tickets/scripts/readTickets.mjs'
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url))
 

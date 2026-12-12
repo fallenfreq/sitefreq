@@ -1,6 +1,7 @@
 ---
-name: verify-findings
-description: Check each finding from a review (an agent's or a person's) before acting on it - show it happening, understand why the code is as it is, then fix it where it belongs or log it. Use whenever review findings come in.
+name: verifying-findings
+description: Checks each finding from a review (an agent's or a person's) before acting on it - shows it happening, finds out why the code is as it is, then fixes it where it belongs or logs it. Use whenever review findings come in.
+when_to_use: Requests like "check these review comments", or a review agent's report arriving.
 ---
 
 For each finding:
@@ -16,7 +17,7 @@ For each finding:
 3. **Place it.** Caused by this change (a regression) or from before it; inside the approved
    scope or outside it.
 4. **Act.** Inside the scope: fix it in the layer that owns it, then show the fix working the
-   same way the finding was shown. Outside: log it (the plan's Progress, or its doc's known
-   issues) and raise it.
+   same way the finding was shown. Outside: log it (the plan's Progress, a ticket, or its
+   doc's known issues) and raise it.
 5. **Report** every finding: what it said, what checking showed, regression or older, and what
    was done, including those declined and why.
