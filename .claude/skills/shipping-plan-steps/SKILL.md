@@ -17,5 +17,4 @@ when_to_use: Requests like "next step", "start step 3", "carry on with the plan"
    its "Next" line.
 7. **Ask for the commit:** what changed, what the review found and what was done with each
    finding, and the files to commit. Wait for the owner.
-8. **Commit** only this step's files and hunks, the Progress entry with them, with the
-   `committing-changes` skill.
+8. **Commit** this step's work and its Progress entry, with the `committing-changes` skill.
