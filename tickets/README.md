@@ -11,10 +11,13 @@ can be brought in as one story. What was done, and why, is in the commit message
 
 ## Current state (resume here)
 
-Next: the tickets move to GitHub Issues, each in the repo its code is in, with an epic as a
+The platform split is under way, one stage at a time; its epics start with `Split:`. Stage 1,
+the site apart from the platform, is T-151 to T-158, the design system's package (T-151) first.
+Each later stage is one placeholder ticket holding its part of the plan (T-159 to T-164), cut
+into tickets when it starts.
+
+Then the tickets move to GitHub Issues, each in the repo its code is in, with an epic as a
 parent ticket whose sub-issues may sit in other repos, and one private Projects board over all.
-The platform split's plan says which repos there are: read it, sort the tickets by repo for the
-owner to check, then import them.
 
 ## A ticket
 

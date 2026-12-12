@@ -1,0 +1,63 @@
+---
+id: T-162
+name: 'Split, stage 5: updating a site by hand'
+epic: 'Split: updating a site'
+type: feature
+state: unstarted
+priority:
+created: 2026-12-12
+completed:
+related: [T-151, T-158, T-159, T-160, T-161, T-163, T-164]
+---
+
+A placeholder for one stage of the platform split. The stages, in order: the site apart from the platform (T-151 to T-158), safe setup and themes (T-159), a release others can install (T-160), Somefreq as an outside site (T-161), updating a site (T-162), setting up a site (T-163); the design system on its own comes later (T-164). When a stage starts, its part of the plan is checked against the code of the day and cut into session-sized tickets, and this one is closed.
+
+## The plan's part
+
+As the owner's plan (9 November 2026) has it, written against the code of 13 October; the experiments and probes it cites are kept by the owner outside the repo.
+
+### Manual platform package updates
+
+Updates are initiated by the site owner. The platform does not update itself, push changes into
+sites or require an updater service. The owner:
+
+1. Changes the pinned platform package version(s) and updates the site's dependency lockfile.
+2. Installs dependencies, checks types/tests and rebuilds using the site's existing code/config.
+3. Applies any supplied database migrations and imports newly bundled themes as instructed by
+   that release, in the order required by its code/schema changes.
+4. Deploys the rebuilt site to their existing hosting account.
+
+The update changes platform code, not ownership. Site navigation, routes, components, assets,
+configuration, provider resources and secrets remain site-owned. Database migrations must retain
+content, installed themes/edits, collapse widths and activation/order. Newly supplied themes are
+installed inactive. Existing theme IDs are preserved; retrying must not duplicate or overwrite
+items. The reset seed is never an update step.
+
+#### Release requirements relevant to separation
+
+Ship the release's migrations and theme assets with the package(s), using the existing migration
+history and stable paths; sites must not generate independent migrations from platform schemas.
+State migration/deployment ordering in release instructions. Changes required by new code normally
+precede deployment only when the running code remains compatible; a particular incompatible
+change needs its own transition plan. Package update and database migration are separate actions.
+
+The source snapshot confirms that the root build does not apply migrations; `api/package.json`
+runs Wrangler migrations separately. Its build uses `--noCheck`, so passing a build does not
+replace the strict type checks in the packaging section. `api/wrangler.toml` records
+`migrations/*/migration.sql`; preserve these paths and recorded migration identities.
+`docs/database.md` describes migration ordering, and `docs/hosting.md` records that existing
+Somefreq Git pushes deploy without waiting for checks. Future site deployment instructions must
+put checks before publishing; no change to the current production workflow is part of this plan.
+
+If a migration or deployment fails, stop and inspect what completed before retrying. Wrangler
+rolls back the failed migration, not earlier successful migrations. A code rollback is not a
+restoration of database contents; restoring an old database can discard later site edits. This
+requires accurate release instructions, not an automatic rollback system.
+[Migration behaviour](https://developers.cloudflare.com/d1/wrangler-commands/),
+[migration layout/history](https://developers.cloudflare.com/d1/reference/migrations/),
+[database restore behaviour](https://developers.cloudflare.com/d1/reference/time-travel/).
+
+**Future verification:** update a populated independent site to a newer package release containing
+a compatible migration and a new theme. Confirm content, site code/config, edited themes, widths
+and activation/order are retained; the new theme is inactive. Repeat without duplicates. This
+package-update path has not been tested end to end.
