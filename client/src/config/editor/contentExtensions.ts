@@ -1,5 +1,7 @@
+import { type ComponentData } from '@/config/editor/editorComponents'
 import { enumAttr } from '@/editor/enumAttr'
 import { AllowAttributesExtension } from '@/editor/extensions/allowAttributesExtension'
+import { ComponentBlocks } from '@/editor/extensions/componentBlocks'
 import { CopyAndPaste } from '@/editor/extensions/copyAndPaste'
 import { CustomTaskItem } from '@/editor/extensions/customTaskItem'
 import Div from '@/editor/extensions/divExtension'
@@ -17,10 +19,11 @@ import type { NodeView } from '@tiptap/pm/view'
 import StarterKit from '@tiptap/starter-kit'
 import type { Extensions } from '@tiptap/vue-3'
 import { CodeBlockExtension } from './codeBlockExtension'
-import { registerCustomNodes } from './registerCustomNodes'
 import { YoutubeExtension } from './youtubeExtension'
 
 interface ContentExtensionOptions {
+	// The app's one list (pageComponents.ts): a block each.
+	components: readonly ComponentData[]
 	tableNodeSelection?: boolean
 }
 
@@ -87,8 +90,9 @@ class DrawnTable implements NodeView {
 }
 
 export function getContentExtensions({
+	components,
 	tableNodeSelection = false,
-}: ContentExtensionOptions = {}): Extensions {
+}: ContentExtensionOptions): Extensions {
 	return [
 		StarterKit.configure({
 			blockquote: false,
@@ -149,8 +153,8 @@ export function getContentExtensions({
 		Span,
 		TextStyleMark,
 		Div,
-		...registerCustomNodes(),
-		AllowAttributesExtension,
+		ComponentBlocks.configure({ components }),
+		AllowAttributesExtension.configure({ componentTypes: components.map(({ uuid }) => uuid) }),
 		OwnLook,
 		TaskList.configure(),
 		CustomTaskItem.configure({ nested: true }),

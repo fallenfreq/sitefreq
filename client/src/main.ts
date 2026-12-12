@@ -6,6 +6,7 @@ import { createPinia } from 'pinia'
 import { createApp } from 'vue'
 import { ScrollRestoration } from 'vue-router/experimental'
 import App from './App.vue'
+import { joinPageComponents, pageComponentsKey } from './config/editor/pageComponents'
 import router from './router'
 import { pagePlace } from './router/pagePlace'
 
@@ -41,6 +42,8 @@ window.addEventListener('unhandledrejection', (event) => {
 // Code a page needs that couldn't load, as after a deploy, says so with a Refresh button: Vite's
 // documented fix (client/README.md, "New versions").
 window.addEventListener('vite:preloadError', (event) => notifyNotLoaded(event.payload))
+// The one list the editor and the pages build their blocks from.
+app.provide(pageComponentsKey, joinPageComponents())
 app.use(globalKeyPlugin)
 app.use(createPinia())
 app.use(VueQueryPlugin, { queryClient })

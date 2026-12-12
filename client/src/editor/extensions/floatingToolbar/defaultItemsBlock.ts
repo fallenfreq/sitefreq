@@ -3,7 +3,7 @@ import ToolbarNodePicker, {
 } from '@/components/editor/toolbar/ToolbarNodePicker.vue'
 import { languages } from '@/config/editor/lowlight'
 import { getExtensionOptions, prettifySelectedCode } from '@/utils/editor/editorUtils'
-import { getHeadingName, getNodeAlias } from '@/utils/editor/nodeRegistry'
+import { getBlockName, getHeadingName, getNodeAlias } from '@/utils/editor/nodeRegistry'
 import type { BulletListOptions, OrderedListOptions, TaskListOptions } from '@tiptap/extension-list'
 import { Fragment, type ResolvedPos } from '@tiptap/pm/model'
 import { NodeSelection, TextSelection } from '@tiptap/pm/state'
@@ -146,7 +146,7 @@ const getWrapInItems = (editor: Editor, ctx: ToolbarItemContext): NodePickerItem
 		for (const [typeName, type] of Object.entries(editor.schema.nodes)) {
 			if (EXCLUDED_NODE_TYPES.has(typeName) || !type.isInline || type.isLeaf) continue
 			items.push({
-				label: getNodeAlias(typeName),
+				label: getBlockName(editor, typeName),
 				iconName: NODE_ICONS[typeName] ?? 'widgets',
 				active: editor.isActive(typeName),
 				action: () => {

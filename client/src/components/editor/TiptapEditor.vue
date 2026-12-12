@@ -21,6 +21,7 @@
 import { useEditor } from '@/composables/editor/useEditor'
 import { useNodeViewInteractions } from '@/composables/editor/useNodeViewInteractions'
 import { getContentExtensions } from '@/config/editor/contentExtensions'
+import { usePageComponents } from '@/config/editor/pageComponents'
 import Commands from '@/editor/extensions/commands/commands.js'
 import suggestion from '@/editor/extensions/commands/suggestion.js'
 import { DragHandle } from '@/editor/extensions/dragHandle'
@@ -77,7 +78,7 @@ const editor = useEditor({
 				dragHandleStore.setFrozenTargetPos(null)
 			},
 		}),
-		...getContentExtensions({ tableNodeSelection: true }),
+		...getContentExtensions({ components: usePageComponents(), tableNodeSelection: true }),
 		Placeholder.configure({
 			includeChildren: true,
 			showOnlyCurrent: false,

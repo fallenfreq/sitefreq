@@ -1,4 +1,4 @@
-import { getHeadingName, getNodeAlias } from '@/utils/editor/nodeRegistry'
+import { getBlockName, getHeadingName } from '@/utils/editor/nodeRegistry'
 import { NodeSelection, TextSelection } from '@tiptap/pm/state'
 import type { Editor } from '@tiptap/vue-3'
 import type { ToolbarItemContext } from './types'
@@ -26,7 +26,7 @@ export const isListNode = (_e: Editor, ctx: ToolbarItemContext) =>
 export const EXCLUDED_NODE_TYPES = new Set(['doc', 'text'])
 
 // Each block's icon in the pickers (a heading's is its level's); one not listed (a component block)
-// shows 'widgets'. Its name is the one the breadcrumbs show (getNodeAlias).
+// shows 'widgets'. Its name is the one the breadcrumbs show (getBlockName).
 export const NODE_ICONS: Record<string, string> = {
 	paragraph: 'notes',
 	codeBlock: 'data_object',
@@ -163,7 +163,7 @@ export function blockNodeEntries(editor: Editor) {
 				typeName,
 				type,
 				attrs: {},
-				label: getNodeAlias(typeName),
+				label: getBlockName(editor, typeName),
 				iconName: NODE_ICONS[typeName] ?? 'widgets',
 			})
 		}

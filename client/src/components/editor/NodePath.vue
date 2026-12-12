@@ -30,7 +30,7 @@ import { useScrollOverflow } from '@/composables/useScrollOverflow'
 import { warningsOn, warningVariantOf } from '@/editor/extensions/pageWarnings'
 import { useDragHandleStore } from '@/stores/dragHandleStore'
 import { useEditorStore } from '@/stores/editorStore'
-import { getNodeAlias } from '@/utils/editor/nodeRegistry'
+import { getBlockName } from '@/utils/editor/nodeRegistry'
 import { NodeSelection, TextSelection } from '@tiptap/pm/state'
 import type { Editor } from '@tiptap/vue-3'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
@@ -68,7 +68,7 @@ const path = computed((): PathSegment[] => {
 
 	for (let depth = 0; depth <= $pos.depth; depth++) {
 		segments.push({
-			name: getNodeAlias($pos.node(depth).type.name),
+			name: getBlockName(props.editor, $pos.node(depth).type.name),
 			depth,
 			start: $pos.start(depth),
 			warningVariant:
@@ -80,7 +80,7 @@ const path = computed((): PathSegment[] => {
 	// Append them at parentDepth + 1 so they appear in the path.
 	if (selection instanceof NodeSelection && selection.node.isLeaf) {
 		segments.push({
-			name: getNodeAlias(selection.node.type.name),
+			name: getBlockName(props.editor, selection.node.type.name),
 			depth: $pos.depth + 1,
 			start: -1,
 			warningVariant: warningVariantOf(warningsOn(state, selection.from)),

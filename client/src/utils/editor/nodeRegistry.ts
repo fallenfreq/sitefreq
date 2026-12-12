@@ -1,21 +1,19 @@
-import { editorComponents } from '@/config/editor/editorComponents'
+import { type Editor } from '@tiptap/core'
 
-// UUID-keyed components in editorComponents are treated as first-party shareable
-// components — the same model as user-generated ones that will be published via
-// the store. When the store ships, replace this static map with a DB lookup:
-//   components(uuid, name, schema, ...) + site_component_aliases(site_id, uuid, alias)
-// Content JSON already uses UUIDs as node type names, so no migration will be needed.
-// If a component is removed from editorComponents, keep its UUID in a deprecated list
-// here so old content_json doesn't silently drop nodes.
-const uuidToAlias: Record<string, string> = Object.fromEntries(
-	Object.values(editorComponents).map((c) => [c.uuid, c.alias]),
-)
-
-/** A block's one name wherever the editor shows it (the breadcrumbs, the pickers, the slash menu,
- * the toolbar's buttons), so each calls it by the same name: the name the project gives it, a
- * component's alias, and a built-in block's type (`bulletList`). */
+/** A built-in block's one name wherever the editor shows it (the breadcrumbs, the pickers, the
+ * slash menu, the toolbar's buttons), so each calls it by the same name: the name the project gives
+ * it, today its type (`bulletList`). A block that may be a component is named by getBlockName. */
 export function getNodeAlias(typeName: string): string {
-	return uuidToAlias[typeName] ?? typeName
+	return typeName
+}
+
+/** Any block's name, as getNodeAlias says: a page component's is its tag, from the editor's own
+ * list (componentBlocks.ts), so a site's components are named as the platform's are. */
+export function getBlockName(editor: Editor, typeName: string): string {
+	const component = editor.storage.componentBlocks.components.find(
+		({ uuid }) => uuid === typeName,
+	)
+	return component?.alias ?? getNodeAlias(typeName)
 }
 
 /** A heading's name at one of its levels (`heading 2`), where the level is what's picked. */

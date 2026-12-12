@@ -3,15 +3,16 @@
 import { getSchema, resolveExtensions } from '@tiptap/core'
 import { fromHtml } from 'hast-util-from-html'
 import { getContentExtensions } from '../src/config/editor/contentExtensions.ts'
-import { editorComponents } from '../src/config/editor/editorComponents.ts'
+import { joinPageComponents } from '../src/config/editor/pageComponents.ts'
 import { blockWears } from '../src/editor/extensions/ownLook.ts'
 import { readPage } from '../src/editor/readPage.ts'
 
-const extensions = getContentExtensions()
+// The app's list, as startup makes it.
+const components = joinPageComponents()
+const extensions = getContentExtensions({ components })
 export const schema = getSchema(extensions)
 
 // A component block is named as the page writes it (`layout-stack`).
-const components = Object.values(editorComponents)
 const byName = new Map(components.map(({ alias, uuid }) => [alias, uuid]))
 const aliasOf = new Map(components.map(({ alias, uuid }) => [uuid, alias]))
 

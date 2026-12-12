@@ -31,6 +31,8 @@ const ALIGN_OPTIONS = ['start', 'center', 'end', 'stretch'] as const
 const POSITION_OPTIONS = ['start', 'center', 'end'] as const
 const COVER_MIN_HEIGHT_OPTIONS = ['default', 'compact', 'viewport', 'fill'] as const
 
+// The platform's page components; startup adds the site's (pageComponents.ts). One taken out leaves
+// the pages holding it unopenable, so its block has to stay readable.
 const editorComponents = {
 	TiptapTest: {
 		uuid: 'a47e28a5-fd9d-40e9-bd74-819301247e9d',

@@ -1,6 +1,5 @@
 import SlashCommands from '@/components/editor/SlashCommands.vue'
-import { editorComponents } from '@/config/editor/editorComponents'
-import { getHeadingName, getNodeAlias } from '@/utils/editor/nodeRegistry'
+import { getBlockName, getHeadingName, getNodeAlias } from '@/utils/editor/nodeRegistry'
 import { type Editor, type Range } from '@tiptap/core'
 import { type SuggestionOptions, type SuggestionProps } from '@tiptap/suggestion'
 import { VueRenderer } from '@tiptap/vue-3'
@@ -13,17 +12,18 @@ export interface SlashItem {
 }
 
 // The menu names each block as the breadcrumbs do (getNodeAlias); bold, italic and a link, which
-// aren't blocks, go by what they do.
-const editorComponentItems: SlashItem[] = Object.values(editorComponents).map((value) => ({
-	title: getNodeAlias(value.uuid),
-	command: ({ editor, range }) => {
-		if (value.content.startsWith('inline')) {
-			editor.chain().focus().deleteRange(range).setNode(value.uuid).run()
-		} else {
-			editor.chain().focus().deleteRange(range).wrapIn(value.uuid).run()
-		}
-	},
-}))
+// aren't blocks, go by what they do. The page components are the editor's own (componentBlocks.ts).
+const componentItems = (editor: Editor): SlashItem[] =>
+	editor.storage.componentBlocks.components.map((value) => ({
+		title: getBlockName(editor, value.uuid),
+		command: ({ editor, range }) => {
+			if (value.content.startsWith('inline')) {
+				editor.chain().focus().deleteRange(range).setNode(value.uuid).run()
+			} else {
+				editor.chain().focus().deleteRange(range).wrapIn(value.uuid).run()
+			}
+		},
+	}))
 
 const promptForYoutubeURL = (callback: (url: string) => void) => {
 	const url = prompt(`Enter the ${getNodeAlias('youtube')} address:`)
@@ -62,7 +62,7 @@ const menuProps = (props: SuggestionProps<SlashItem>, listId: string) =>
 	}) satisfies InstanceType<typeof SlashCommands>['$props']
 
 const suggestionOptions: Omit<SuggestionOptions<SlashItem>, 'editor'> = {
-	items: ({ query }: { query: string }): SlashItem[] => {
+	items: ({ query, editor }): SlashItem[] => {
 		const generateHeadingItems = (): SlashItem[] => {
 			const items: SlashItem[] = []
 			for (let i = 1; i <= 3; i++) {
@@ -167,7 +167,7 @@ const suggestionOptions: Omit<SuggestionOptions<SlashItem>, 'editor'> = {
 				command: ({ editor, range }) =>
 					editor.chain().focus().deleteRange(range).setNode('codeBlock').run(),
 			},
-			...editorComponentItems,
+			...componentItems(editor),
 			{
 				title: 'Bold',
 				command: ({ editor, range }) =>

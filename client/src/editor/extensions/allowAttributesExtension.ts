@@ -1,8 +1,6 @@
-import { editorComponents } from '@/config/editor/editorComponents'
 import { isHistoryTransaction } from '@tiptap/pm/history'
 import { Plugin, type EditorState, type Transaction } from '@tiptap/pm/state'
 import { Extension } from '@tiptap/vue-3'
-const componentNodeTypes = Object.values(editorComponents).map((c) => c.uuid)
 
 // List the nodes that you want to extend with global attributes support
 const nodesWithStyle = [
@@ -90,11 +88,13 @@ const idOnOneBlock = (
 	return tr.steps.length ? tr : null
 }
 
-const AllowAttributesExtension = Extension.create({
+// The editor's page components' blocks (their IDs) keep them too.
+const AllowAttributesExtension = Extension.create<{ componentTypes: readonly string[] }>({
+	addOptions: () => ({ componentTypes: [] }),
 	addGlobalAttributes() {
 		return [
 			{
-				types: [...nodesWithStyle, ...componentNodeTypes],
+				types: [...nodesWithStyle, ...this.options.componentTypes],
 				attributes: {
 					style: {
 						default: null,
