@@ -7,7 +7,7 @@ state: unstarted
 priority:
 created: 2026-12-12
 completed:
-related: [T-122, T-157]
+related: [T-122, T-157, T-165]
 ---
 
 The design system will one day be its own repo, so other projects can adopt the spec (T-122,
@@ -17,7 +17,7 @@ can't be forgotten or worn away:
 - The validator and the design data in `shared/` (classes, tokens, layouts, corners, headings,
   text looks, glossary) become one workspace package. `shared/slug.ts` stays the platform's.
   `shared/docs.ts` mixes the design system's contents with which docs the site shows; split it
-  along that line. Its name goes to the owner first.
+  along that line. It is named `@sitefreq/design-system`, under the platform's name (T-165).
 - Every user declares it as a dependency and imports only what its `exports` list: pnpm already
   refuses an undeclared package.
 - A lint rule refuses a relative import that leaves its package's folder. Today's cases, each to
