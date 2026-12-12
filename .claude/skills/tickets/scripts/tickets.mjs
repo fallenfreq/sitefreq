@@ -1,11 +1,11 @@
 // `pnpm tickets`: the open tickets (tickets/README.md), one a line: ID, epic, age in days,
 // priority, state and name, read from their files, set priorities first, then by ID. `--all` adds the done
 // ones; `--epic <name>` keeps one epic's. Every ticket is checked as `pnpm test` checks it
-// (test/tickets.mjs); a problem is printed after the list and fails the command.
+// (readTickets.mjs); a problem is printed after the list and fails the command.
 import { parseArgs } from 'node:util'
-import { loadTickets, PRIORITIES } from '../test/tickets.mjs'
+import { loadTickets, PRIORITIES } from './readTickets.mjs'
 
-const ROOT = new URL('../', import.meta.url).pathname
+const ROOT = new URL('../../../../', import.meta.url).pathname
 const { values } = parseArgs({
 	options: { all: { type: 'boolean', default: false }, epic: { type: 'string' } },
 })

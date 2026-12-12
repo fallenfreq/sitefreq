@@ -16,5 +16,5 @@ description: Take one step of a plan in docs/plans/ from its plan to its commit 
    its "Next" line.
 7. **Ask for the commit:** what changed, what the review found and what was done with each
    finding, and the files to commit. Wait for the owner.
-8. **Commit** only this step's files and hunks, the Progress entry with them, as `CLAUDE.md`
-   says.
+8. **Commit** only this step's files and hunks, the Progress entry with them, with the `commit`
+   skill.

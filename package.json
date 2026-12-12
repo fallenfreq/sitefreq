@@ -22,7 +22,7 @@
 		"build": "pnpm --filter @somefreq-app/* --parallel build",
 		"typecheck": "node scripts/typecheck.mjs",
 		"docs:lists": "node scripts/docLists.mjs",
-		"tickets": "node scripts/tickets.mjs",
+		"tickets": "node .claude/skills/tickets/scripts/tickets.mjs",
 		"test": "node --test 'test/*.test.mjs' && pnpm --filter @somefreq-app/validator test && pnpm --filter @somefreq-app/client test && pnpm --filter @somefreq-app/api test",
 		"test:ui": "pnpm --filter @somefreq-app/client test:ui",
 		"dev:client": "pnpm --filter @somefreq-app/client dev",
@@ -50,6 +50,8 @@
 		"*": "prettier --write --ignore-unknown"
 	},
 	"devDependencies": {
+		"@commitlint/cli": "^21.3.0",
+		"@commitlint/config-conventional": "^21.3.0",
 		"@eslint/js": "^9.28.0",
 		"@eslint/json": "^0.12.0",
 		"@eslint/markdown": "^6.4.0",

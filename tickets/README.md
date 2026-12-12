@@ -33,12 +33,11 @@ fields, then its text follows:
 A ticket's text names another by its ID, and cites it as a doc's section is cited, by its name
 in quotes: `(T-127, "A loud Save again")` (docs/README.md, "Citing a doc").
 
-A finished ticket isn't deleted: its `state` becomes `done`, and `completed` gets the day. A
-commit that does a ticket names its ID.
+Writing and closing one: `CONTRIBUTING.md`, "Tickets".
 
 ## Listing them
 
 `pnpm tickets` lists the open tickets, one a line: ID, epic, age in days, priority, state and
 name, those with a priority first, then by ID. `--all` adds the done ones, and `--epic Editor`
 shows one epic's. It and `pnpm test` refuse a ticket with a field missing or a value not allowed,
-an ID twice, or a ticket named that isn't there (`test/tickets.mjs`).
+an ID twice, or a ticket named that isn't there (`.claude/skills/tickets/scripts/readTickets.mjs`).

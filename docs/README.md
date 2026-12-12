@@ -8,6 +8,7 @@ that home, or is generated from it where a copy must exist.
 | File                                           | What it is                                                      |
 | ---------------------------------------------- | --------------------------------------------------------------- |
 | `README.md`                                    | The project: what it is, setting it up, the commands            |
+| `CONTRIBUTING.md`                              | How we work: commits and tickets                                |
 | Each package's `README.md`                     | What the package is                                             |
 | `docs/database.md`                             | How the API uses Drizzle and D1                                 |
 | `docs/auth.md`                                 | Signing in: sessions held by our server                         |
@@ -25,6 +26,7 @@ that home, or is generated from it where a copy must exist.
 | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | What the project is, setting it up, the commands, the layout  | The root `README.md`                                                                                                                                                                                                                                                                           |
 | What a package is, its layout, its checks                     | The package's `README.md`                                                                                                                                                                                                                                                                      |
+| How we work: commit messages, writing and closing tickets     | `CONTRIBUTING.md`; the `commit` and `tickets` skills give Claude's part                                                                                                                                                                                                                        |
 | How something works, its rules and why, its decisions         | Its doc, `docs/<topic>.md`                                                                                                                                                                                                                                                                     |
 | How to do something people do too (apply a migration on live) | Its doc; a skill that does it follows the doc                                                                                                                                                                                                                                                  |
 | What a setting means                                          | Its topic's doc (signing in's: `docs/auth.md`, "Settings"); the files that set it cite that                                                                                                                                                                                                    |
@@ -148,4 +150,7 @@ section links the first use of a word the glossary marks as checked (`lint/gloss
 - **A Claude Code hook checks a design system page as Claude edits it** (2026-12-04), changing
   the 2026-10-06 decision of none: the spec drifted while it was being written, which a check at
   commit time finds too late (`.claude/hooks/checkDocPage.mjs`).
-- **Sharing a branch with other sessions is a line in `CLAUDE.md`**, not a skill (2026-10-06).
+- **Sharing a branch with other sessions is a rule in `CONTRIBUTING.md`**, and Claude's part is
+  in the `commit` skill, which `CLAUDE.md` names for every commit (2026-12-12), changing the
+  2026-10-06 decision of a `CLAUDE.md` line: people share the branch too, and commits got a
+  skill of their own.

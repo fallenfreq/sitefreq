@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { loadTickets, TICKET_CITATION } from '../.claude/skills/tickets/scripts/readTickets.mjs'
 import {
 	beforeContents,
 	CITATION,
@@ -14,7 +15,6 @@ import {
 	shortSectionName,
 } from '../shared/docs.ts'
 import { markdownFiles } from './themeDocs.mjs'
-import { loadTickets, TICKET_CITATION } from './tickets.mjs'
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url))
 const TEXT = /\.(md|ts|vue|mjs|cjs|js|css|html|sql|toml|example|json|ya?ml)$/
