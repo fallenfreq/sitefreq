@@ -1,4 +1,4 @@
-import { COLLAPSING_LAYOUTS, COLUMN_LAYOUTS } from '@somefreq-app/shared/layouts'
+import { COLLAPSING_LAYOUTS, COLUMN_LAYOUTS } from '@sitefreq/shared/layouts'
 import {
 	CLASS_FAMILIES,
 	COLOUR_KINDS,
@@ -6,7 +6,7 @@ import {
 	type ColourProperty,
 	type TokenProperty,
 	findToken,
-} from '@somefreq-app/shared/tokens'
+} from '@sitefreq/shared/tokens'
 import { count, max } from 'drizzle-orm'
 import type { Db } from '../db.js'
 import { collapseThresholds } from '../schemas/layout.js'

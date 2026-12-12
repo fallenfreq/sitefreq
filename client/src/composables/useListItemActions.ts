@@ -1,7 +1,7 @@
 import { noAnswer } from '@/services/errors'
 import { showConfirm, showPrompt } from '@/services/promptModal'
 import { notify } from '@/services/toast'
-import { isSlug, notASlug, slugCase } from '@somefreq-app/shared/slug'
+import { isSlug, notASlug, slugCase } from '@sitefreq/shared/slug'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 
 type Save<T> = (input: T) => Promise<unknown>

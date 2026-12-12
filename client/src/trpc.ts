@@ -2,7 +2,7 @@ import { signedOut } from '@/services/session'
 import { createTRPCClient, httpBatchLink, type TRPCClient, type TRPCLink } from '@trpc/client'
 import { tap } from '@trpc/server/observable'
 
-import type { AppRouter } from '@somefreq-app/api/appRouter'
+import type { AppRouter } from '@sitefreq/api/appRouter'
 import superjson from 'superjson'
 
 // An answer that you're not signed in means your session has ended (docs/auth.md, "Client").

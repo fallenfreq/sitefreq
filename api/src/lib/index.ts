@@ -1,4 +1,4 @@
-import { isSlug, notASlug, slugCase, slugify } from '@somefreq-app/shared/slug'
+import { isSlug, notASlug, slugCase, slugify } from '@sitefreq/shared/slug'
 import { eq, getColumnTable, inArray } from 'drizzle-orm'
 import type { SQLiteColumn, SQLiteTable } from 'drizzle-orm/sqlite-core'
 import { z } from 'zod'
@@ -10,7 +10,7 @@ import { ConflictError, NotFoundError, ValidationError } from '../domain/errors.
 export const nameRule = (column: z.ZodString) => z.string().trim().pipe(column.min(1))
 
 // What a slug column accepts (a page's, a collection's): what a slug may hold, in a slug's case
-// (@somefreq-app/shared/slug), its length counted after that.
+// (@sitefreq/shared/slug), its length counted after that.
 export const slugRule = (column: z.ZodString) =>
 	z.string().overwrite(slugCase).pipe(column.min(1).refine(isSlug, notASlug))
 

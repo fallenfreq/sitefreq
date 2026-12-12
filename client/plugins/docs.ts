@@ -1,4 +1,4 @@
-import { docReaders, isPublicDoc, isSiteDoc } from '@somefreq-app/shared/docs'
+import { docReaders, isPublicDoc, isSiteDoc } from '@sitefreq/shared/docs'
 import fs from 'node:fs'
 import path from 'node:path'
 import type { Plugin } from 'vite'

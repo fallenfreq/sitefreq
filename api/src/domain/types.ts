@@ -1,4 +1,4 @@
-import { type ClassKind } from '@somefreq-app/shared/vocabulary'
+import { type ClassKind } from '@sitefreq/shared/vocabulary'
 
 // sf-class kinds. `bundle`/`variant`/`state` live in the sf cascade
 // layers. `layout` is for sl-* classes (the sl-layout layer, after the sf
@@ -9,10 +9,10 @@ import { type ClassKind } from '@somefreq-app/shared/vocabulary'
 // bare `<button>` or `<nav>`. Rules are written to sf-element (below sf-bundle)
 // alongside element selectors, so bundles/variants/states layered on top
 // override predictably.
-export { CLASS_KINDS, type ClassKind } from '@somefreq-app/shared/vocabulary'
+export { CLASS_KINDS, type ClassKind } from '@sitefreq/shared/vocabulary'
 
 // What a token's value is (shared/tokens.ts).
-export { TOKEN_KINDS, type TokenKind } from '@somefreq-app/shared/tokens'
+export { TOKEN_KINDS, type TokenKind } from '@sitefreq/shared/tokens'
 
 // Kind order, element first. Classes in a selector follow it, which keeps the output
 // deterministic (class order doesn't change specificity), and a rule goes in its last

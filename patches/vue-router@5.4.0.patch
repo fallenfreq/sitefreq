@@ -8,7 +8,7 @@ index 086389941cb5c92326b2fa13b2a750c53240aae8..1cdf65e40eac22f354f934d8851e8328
  			delta = fromState ? state.position - fromState.position : 0;
 -		} else replace(to);
 +		} else {
-+			// Patched (cfp-stack, patches/vue-router@5.4.0.patch): a `#` that changed the address is a
++			// Patched (sitefreq, patches/vue-router@5.4.0.patch): a `#` that changed the address is a
 +			// new entry, after the one before; to the address shown, the browser reused the entry. A
 +			// bare `#` is left out of `to` and `from`, and out of the address once seen, so one there
 +			// is new.
@@ -28,7 +28,7 @@ index 236a44375334452c89520ee30a20c23a7fb74483..445ad8a5dd28b7e84f5f8be35ec122e3
  			delta = fromState ? state.position - fromState.position : 0;
 -		} else replace(to);
 +		} else {
-+			// Patched (cfp-stack, patches/vue-router@5.4.0.patch): a `#` that changed the address is a
++			// Patched (sitefreq, patches/vue-router@5.4.0.patch): a `#` that changed the address is a
 +			// new entry, after the one before; to the address shown, the browser reused the entry. A
 +			// bare `#` is left out of `to` and `from`, and out of the address once seen, so one there
 +			// is new.
@@ -48,7 +48,7 @@ index b5d9f73570e9749a1b059e3d80f03847e4b1ec7c..ce8c67955470f45c0899415e189eb0e3
  				delta = fromState ? state.position - fromState.position : 0;
 -			} else replace(to);
 +			} else {
-+				// Patched (cfp-stack, patches/vue-router@5.4.0.patch): a `#` that changed the address is a
++				// Patched (sitefreq, patches/vue-router@5.4.0.patch): a `#` that changed the address is a
 +				// new entry, after the one before; to the address shown, the browser reused the entry. A
 +				// bare `#` is left out of `to` and `from`, and out of the address once seen, so one there
 +				// is new.
@@ -68,7 +68,7 @@ index 17294a1a8b5dfe809017bf9f47daf33faed25abd..bb828ea5ea233707aae8fca46993c959
  			delta = fromState ? state.position - fromState.position : 0;
 -		} else replace(to);
 +		} else {
-+			// Patched (cfp-stack, patches/vue-router@5.4.0.patch): a `#` that changed the address is a
++			// Patched (sitefreq, patches/vue-router@5.4.0.patch): a `#` that changed the address is a
 +			// new entry, after the one before; to the address shown, the browser reused the entry. A
 +			// bare `#` is left out of `to` and `from`, and out of the address once seen, so one there
 +			// is new.

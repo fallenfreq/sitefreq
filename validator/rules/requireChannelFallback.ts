@@ -1,5 +1,5 @@
 import { type CssNode, type FunctionNode, type Value, walk } from '@eslint/css-tree'
-import { CHANNELS } from '@somefreq-app/shared/layouts'
+import { CHANNELS } from '@sitefreq/shared/layouts'
 import type { CssRule } from '../core.ts'
 
 const channels = new Set<string>(CHANNELS)

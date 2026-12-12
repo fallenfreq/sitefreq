@@ -1,7 +1,7 @@
 // Our root theme's token values, and those our dark theme changes: the seed writes them, and
 // `pnpm docs:lists` shows them on docs/design-system/themes/root-theme/README.md, "Values". Only
 // type imports, so the docs' tools load this file as it is.
-import type { TokenName } from '@somefreq-app/shared/tokens'
+import type { TokenName } from '@sitefreq/shared/tokens'
 
 // Each token's value, by its name in the spec (shared/tokens.ts): the root theme gives every one,
 // another theme those it changes.

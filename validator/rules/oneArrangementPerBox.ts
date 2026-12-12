@@ -1,4 +1,4 @@
-import { ARRANGEMENTS } from '@somefreq-app/shared/layouts'
+import { ARRANGEMENTS } from '@sitefreq/shared/layouts'
 import { visit } from 'unist-util-visit'
 import type { ElementRule } from '../core.ts'
 

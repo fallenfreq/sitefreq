@@ -7,7 +7,7 @@ index 046d626d413aa7d710572e470c38807f3a4703be..d05202d73a6ce14b7352972a08cd81f8
  			if (node.type.isTextblock) {
  				const { defaultType } = $mappedFrom.parent.contentMatchAt($mappedFrom.index());
 -				tr.setNodeMarkup(nodeRange.start, defaultType);
-+				// Patched (cfp-stack, patches/@tiptap__core@3.32.0.patch): the block keeps its own
++				// Patched (sitefreq, patches/@tiptap__core@3.32.0.patch): the block keeps its own
 +				// settings.
 +				tr.setNodeMarkup(nodeRange.start, defaultType, node.attrs);
  			}
@@ -25,7 +25,7 @@ index 046d626d413aa7d710572e470c38807f3a4703be..d05202d73a6ce14b7352972a08cd81f8
  			...attributes
 -		})(updatedState, dispatch);
 +		})(updatedState)) return false;
-+		// Patched (cfp-stack, patches/@tiptap__core@3.32.0.patch): each block keeps its own
++		// Patched (sitefreq, patches/@tiptap__core@3.32.0.patch): each block keeps its own
 +		// settings; TipTap gave every block those of the selection's parent: none for text across
 +		// blocks, the surrounding block's for one selected as a whole. The check above is TipTap's
 +		// own, so can() answers as before.
@@ -44,7 +44,7 @@ index 046d626d413aa7d710572e470c38807f3a4703be..d05202d73a6ce14b7352972a08cd81f8
  };
  //#endregion
  //#region src/commands/splitBlock.ts
-+// Patched (cfp-stack, patches/@tiptap__core@3.32.0.patch): a block left as it is adds no
++// Patched (sitefreq, patches/@tiptap__core@3.32.0.patch): a block left as it is adds no
 +// step, so that typing after Enter undoes with it, as before.
 +function setMarkupIfChanged(tr, pos, type, attrs) {
 +	if (!tr.doc.nodeAt(pos).hasMarkup(type, type.create(attrs).attrs)) tr.setNodeMarkup(pos, type, attrs);
@@ -57,7 +57,7 @@ index 046d626d413aa7d710572e470c38807f3a4703be..d05202d73a6ce14b7352972a08cd81f8
  		if (dispatch) {
  			if (keepMarks) ensureMarks(state, editor.extensionManager.splittableMarks);
 -			tr.split($from.pos).scrollIntoView();
-+			// Patched (cfp-stack, patches/@tiptap__core@3.32.0.patch): the second half gets
++			// Patched (sitefreq, patches/@tiptap__core@3.32.0.patch): the second half gets
 +			// what carries over, as when text is split; TipTap copied the whole block.
 +			tr.split($from.pos, 1, [{
 +				type: $from.parent.type,
@@ -73,7 +73,7 @@ index 046d626d413aa7d710572e470c38807f3a4703be..d05202d73a6ce14b7352972a08cd81f8
 -		type: deflt,
 -		attrs: newAttributes
 -	}] : void 0;
-+	// Patched (cfp-stack, patches/@tiptap__core@3.32.0.patch): the block is read once the
++	// Patched (sitefreq, patches/@tiptap__core@3.32.0.patch): the block is read once the
 +	// selection is deleted, as deleting it can remove the block it started in. The new block
 +	// gets what carries over (`keepOnSplit`) in the middle and at the start too, not a copy of
 +	// the whole block (ueberdosis/tiptap#4591); at the start, the line with the text keeps
@@ -128,7 +128,7 @@ index 046d626d413aa7d710572e470c38807f3a4703be..d05202d73a6ce14b7352972a08cd81f8
  			const depthBefore = $from.index(-1) ? 1 : $from.index(-2) ? 2 : 3;
  			for (let d = $from.depth - depthBefore; d >= $from.depth - 3; d -= 1) wrap = _tiptap_pm_model.Fragment.from($from.node(d).copy(wrap));
  			const depthAfter = $from.indexAfter(-1) < $from.node(-2).childCount ? 1 : $from.indexAfter(-2) < $from.node(-3).childCount ? 2 : 3;
-+			// Patched (cfp-stack, patches/@tiptap__core@3.32.0.patch): the item moves out a
++			// Patched (sitefreq, patches/@tiptap__core@3.32.0.patch): the item moves out a
 +			// level with what it has, and its empty line keeps its own; TipTap made both anew.
 +			// When the line has blocks above it in the item, they stay in it, and the item out a
 +			// level is new.
@@ -151,7 +151,7 @@ index 046d626d413aa7d710572e470c38807f3a4703be..d05202d73a6ce14b7352972a08cd81f8
  		...overrideAttrs
  	};
  	const splitsAtStartOfItem = $from.parentOffset === 0 && $from.index(-1) === 0;
-+	// Patched (cfp-stack, patches/@tiptap__core@3.32.0.patch): the block in the item splits
++	// Patched (sitefreq, patches/@tiptap__core@3.32.0.patch): the block in the item splits
 +	// as splitBlock does, not copied whole: at its start, the line with the text keeps
 +	// everything.
 +	const splitsAtStartOfBlock = !nextType && $from.parentOffset === 0;
@@ -199,7 +199,7 @@ index 046d626d413aa7d710572e470c38807f3a4703be..d05202d73a6ce14b7352972a08cd81f8
  //#region src/commands/utils/appendNestedList.ts
  /** Preserves a nested list when supported or flattens its converted items. */
  function appendNestedList(sourceList, state, context, convertListItems) {
-+	// Patched (cfp-stack, patches/@tiptap__core@3.32.0.patch): a list inside an item stays as it is
++	// Patched (sitefreq, patches/@tiptap__core@3.32.0.patch): a list inside an item stays as it is
 +	// when the new item can hold it; only the list changed changes.
 +	if (context.itemType.validContent(_tiptap_pm_model.Fragment.from([...state.pendingContent, sourceList]))) {
 +		state.pendingContent.push(sourceList);
@@ -212,7 +212,7 @@ index 046d626d413aa7d710572e470c38807f3a4703be..d05202d73a6ce14b7352972a08cd81f8
  //#region src/commands/utils/convertListItem.ts
  /** Converts one source list item into one or more target list items. */
  function convertListItem(sourceItem, context, convertListItems) {
-+	// Patched (cfp-stack, patches/@tiptap__core@3.32.0.patch): the item made first keeps the item's
++	// Patched (sitefreq, patches/@tiptap__core@3.32.0.patch): the item made first keeps the item's
 +	// settings, its id too, so an item made in two has it once.
  	const state = {
  		items: [],
@@ -226,7 +226,7 @@ index 046d626d413aa7d710572e470c38807f3a4703be..d05202d73a6ce14b7352972a08cd81f8
  	const { $from, $to } = selection;
  	const range = $from.blockRange($to);
  	const marks = storedMarks || selection.$to.parentOffset && selection.$from.marks();
-+	// Patched (cfp-stack, patches/@tiptap__core@3.32.0.patch): a list selected as a whole changes
++	// Patched (sitefreq, patches/@tiptap__core@3.32.0.patch): a list selected as a whole changes
 +	// as it does with all its text selected, then is selected again; changed to its own kind, no
 +	// list stays, and its text stays selected.
 +	if (selection instanceof _tiptap_pm_state.NodeSelection && isList(selection.node.type.name, extensions)) return chain().command(({ tr: trx }) => {
@@ -245,7 +245,7 @@ index 046d626d413aa7d710572e470c38807f3a4703be..d05202d73a6ce14b7352972a08cd81f8
  		}
  		if (isList(currentList.node.type.name, extensions) && listType.validContent(currentList.node.content)) return chain().command(() => {
 -			tr.setNodeMarkup(currentList.pos, listType);
-+			// Patched (cfp-stack, patches/@tiptap__core@3.32.0.patch): the list keeps its own
++			// Patched (sitefreq, patches/@tiptap__core@3.32.0.patch): the list keeps its own
 +			// settings.
 +			tr.setNodeMarkup(currentList.pos, listType, {
 +				...currentList.node.attrs,
@@ -253,7 +253,7 @@ index 046d626d413aa7d710572e470c38807f3a4703be..d05202d73a6ce14b7352972a08cd81f8
 +			});
  			return true;
 -		}).command(() => joinListBackwards(tr, listType)).command(() => joinListForwards(tr, listType)).run();
-+		// Patched (cfp-stack, patches/@tiptap__core@3.32.0.patch): a list changing type doesn't
++		// Patched (sitefreq, patches/@tiptap__core@3.32.0.patch): a list changing type doesn't
 +		// join a list beside it, whose settings, or its own, would go.
 +		}).run();
  		if (isList(currentList.node.type.name, extensions)) {
@@ -264,7 +264,7 @@ index 046d626d413aa7d710572e470c38807f3a4703be..d05202d73a6ce14b7352972a08cd81f8
  					let newList;
  					try {
 -						newList = listType.create(attributes, convertedContent);
-+						// Patched (cfp-stack, patches/@tiptap__core@3.32.0.patch): the list keeps
++						// Patched (sitefreq, patches/@tiptap__core@3.32.0.patch): the list keeps
 +						// its own settings.
 +						newList = listType.create({
 +							...currentList.node.attrs,
@@ -278,13 +278,13 @@ index 046d626d413aa7d710572e470c38807f3a4703be..d05202d73a6ce14b7352972a08cd81f8
  					}
  					return true;
 -				}).command(() => joinListBackwards(tr, listType)).command(() => joinListForwards(tr, listType)).run();
-+				// Patched (cfp-stack, patches/@tiptap__core@3.32.0.patch): a list changing type
++				// Patched (sitefreq, patches/@tiptap__core@3.32.0.patch): a list changing type
 +				// doesn't join a list beside it, whose settings, or its own, would go.
 +				}).run();
  			}
  		}
  	}
-+	// Patched (cfp-stack, patches/@tiptap__core@3.32.0.patch): lines made into a list join the list
++	// Patched (sitefreq, patches/@tiptap__core@3.32.0.patch): lines made into a list join the list
 +	// above them, as the `- ` shortcut does, not the one below, whose settings would go.
  	if (!keepMarks || !marks || !dispatch) return chain().command(() => {
  		if (can().wrapInList(listType, attributes)) return true;
@@ -313,7 +313,7 @@ index 046d626d413aa7d710572e470c38807f3a4703be..d05202d73a6ce14b7352972a08cd81f8
 -		...attributesToCopy,
 -		...attributes
 -	});
-+	// Patched (cfp-stack, patches/@tiptap__core@3.32.0.patch): setNode keeps each block's own
++	// Patched (sitefreq, patches/@tiptap__core@3.32.0.patch): setNode keeps each block's own
 +	// settings.
 +	if (isActive) return commands.setNode(toggleType);
 +	return commands.setNode(type, attributes);
@@ -325,7 +325,7 @@ index 046d626d413aa7d710572e470c38807f3a4703be..d05202d73a6ce14b7352972a08cd81f8
  			const attributes = callOrReturn(config.getAttributes, void 0, match) || {};
  			if (!$start.node(-1).canReplaceWith($start.index(-1), $start.indexAfter(-1), config.type)) return null;
 -			state.tr.delete(range.from, range.to).setBlockType(range.from, range.from, config.type, attributes);
-+			// Patched (cfp-stack, patches/@tiptap__core@3.32.0.patch): the block keeps its own
++			// Patched (sitefreq, patches/@tiptap__core@3.32.0.patch): the block keeps its own
 +			// settings.
 +			state.tr.delete(range.from, range.to).setBlockType(range.from, range.from, config.type, (node) => ({
 +				...node.attrs,
@@ -343,7 +343,7 @@ index c39cdd1f3be6bd4e757248bae19c245da06a626c..77d6b95652edf19f4d1c0566f200cf5b
  			if (node.type.isTextblock) {
  				const { defaultType } = $mappedFrom.parent.contentMatchAt($mappedFrom.index());
 -				tr.setNodeMarkup(nodeRange.start, defaultType);
-+				// Patched (cfp-stack, patches/@tiptap__core@3.32.0.patch): the block keeps its own
++				// Patched (sitefreq, patches/@tiptap__core@3.32.0.patch): the block keeps its own
 +				// settings.
 +				tr.setNodeMarkup(nodeRange.start, defaultType, node.attrs);
  			}
@@ -361,7 +361,7 @@ index c39cdd1f3be6bd4e757248bae19c245da06a626c..77d6b95652edf19f4d1c0566f200cf5b
  			...attributes
 -		})(updatedState, dispatch);
 +		})(updatedState)) return false;
-+		// Patched (cfp-stack, patches/@tiptap__core@3.32.0.patch): each block keeps its own
++		// Patched (sitefreq, patches/@tiptap__core@3.32.0.patch): each block keeps its own
 +		// settings; TipTap gave every block those of the selection's parent: none for text across
 +		// blocks, the surrounding block's for one selected as a whole. The check above is TipTap's
 +		// own, so can() answers as before.
@@ -380,7 +380,7 @@ index c39cdd1f3be6bd4e757248bae19c245da06a626c..77d6b95652edf19f4d1c0566f200cf5b
  };
  //#endregion
  //#region src/commands/splitBlock.ts
-+// Patched (cfp-stack, patches/@tiptap__core@3.32.0.patch): a block left as it is adds no
++// Patched (sitefreq, patches/@tiptap__core@3.32.0.patch): a block left as it is adds no
 +// step, so that typing after Enter undoes with it, as before.
 +function setMarkupIfChanged(tr, pos, type, attrs) {
 +	if (!tr.doc.nodeAt(pos).hasMarkup(type, type.create(attrs).attrs)) tr.setNodeMarkup(pos, type, attrs);
@@ -393,7 +393,7 @@ index c39cdd1f3be6bd4e757248bae19c245da06a626c..77d6b95652edf19f4d1c0566f200cf5b
  		if (dispatch) {
  			if (keepMarks) ensureMarks(state, editor.extensionManager.splittableMarks);
 -			tr.split($from.pos).scrollIntoView();
-+			// Patched (cfp-stack, patches/@tiptap__core@3.32.0.patch): the second half gets
++			// Patched (sitefreq, patches/@tiptap__core@3.32.0.patch): the second half gets
 +			// what carries over, as when text is split; TipTap copied the whole block.
 +			tr.split($from.pos, 1, [{
 +				type: $from.parent.type,
@@ -409,7 +409,7 @@ index c39cdd1f3be6bd4e757248bae19c245da06a626c..77d6b95652edf19f4d1c0566f200cf5b
 -		type: deflt,
 -		attrs: newAttributes
 -	}] : void 0;
-+	// Patched (cfp-stack, patches/@tiptap__core@3.32.0.patch): the block is read once the
++	// Patched (sitefreq, patches/@tiptap__core@3.32.0.patch): the block is read once the
 +	// selection is deleted, as deleting it can remove the block it started in. The new block
 +	// gets what carries over (`keepOnSplit`) in the middle and at the start too, not a copy of
 +	// the whole block (ueberdosis/tiptap#4591); at the start, the line with the text keeps
@@ -464,7 +464,7 @@ index c39cdd1f3be6bd4e757248bae19c245da06a626c..77d6b95652edf19f4d1c0566f200cf5b
  			const depthBefore = $from.index(-1) ? 1 : $from.index(-2) ? 2 : 3;
  			for (let d = $from.depth - depthBefore; d >= $from.depth - 3; d -= 1) wrap = Fragment$1.from($from.node(d).copy(wrap));
  			const depthAfter = $from.indexAfter(-1) < $from.node(-2).childCount ? 1 : $from.indexAfter(-2) < $from.node(-3).childCount ? 2 : 3;
-+			// Patched (cfp-stack, patches/@tiptap__core@3.32.0.patch): the item moves out a
++			// Patched (sitefreq, patches/@tiptap__core@3.32.0.patch): the item moves out a
 +			// level with what it has, and its empty line keeps its own; TipTap made both anew.
 +			// When the line has blocks above it in the item, they stay in it, and the item out a
 +			// level is new.
@@ -487,7 +487,7 @@ index c39cdd1f3be6bd4e757248bae19c245da06a626c..77d6b95652edf19f4d1c0566f200cf5b
  		...overrideAttrs
  	};
  	const splitsAtStartOfItem = $from.parentOffset === 0 && $from.index(-1) === 0;
-+	// Patched (cfp-stack, patches/@tiptap__core@3.32.0.patch): the block in the item splits
++	// Patched (sitefreq, patches/@tiptap__core@3.32.0.patch): the block in the item splits
 +	// as splitBlock does, not copied whole: at its start, the line with the text keeps
 +	// everything.
 +	const splitsAtStartOfBlock = !nextType && $from.parentOffset === 0;
@@ -535,7 +535,7 @@ index c39cdd1f3be6bd4e757248bae19c245da06a626c..77d6b95652edf19f4d1c0566f200cf5b
  //#region src/commands/utils/appendNestedList.ts
  /** Preserves a nested list when supported or flattens its converted items. */
  function appendNestedList(sourceList, state, context, convertListItems) {
-+	// Patched (cfp-stack, patches/@tiptap__core@3.32.0.patch): a list inside an item stays as it is
++	// Patched (sitefreq, patches/@tiptap__core@3.32.0.patch): a list inside an item stays as it is
 +	// when the new item can hold it; only the list changed changes.
 +	if (context.itemType.validContent(Fragment$1.from([...state.pendingContent, sourceList]))) {
 +		state.pendingContent.push(sourceList);
@@ -548,7 +548,7 @@ index c39cdd1f3be6bd4e757248bae19c245da06a626c..77d6b95652edf19f4d1c0566f200cf5b
  //#region src/commands/utils/convertListItem.ts
  /** Converts one source list item into one or more target list items. */
  function convertListItem(sourceItem, context, convertListItems) {
-+	// Patched (cfp-stack, patches/@tiptap__core@3.32.0.patch): the item made first keeps the item's
++	// Patched (sitefreq, patches/@tiptap__core@3.32.0.patch): the item made first keeps the item's
 +	// settings, its id too, so an item made in two has it once.
  	const state = {
  		items: [],
@@ -562,7 +562,7 @@ index c39cdd1f3be6bd4e757248bae19c245da06a626c..77d6b95652edf19f4d1c0566f200cf5b
  	const { $from, $to } = selection;
  	const range = $from.blockRange($to);
  	const marks = storedMarks || selection.$to.parentOffset && selection.$from.marks();
-+	// Patched (cfp-stack, patches/@tiptap__core@3.32.0.patch): a list selected as a whole changes
++	// Patched (sitefreq, patches/@tiptap__core@3.32.0.patch): a list selected as a whole changes
 +	// as it does with all its text selected, then is selected again; changed to its own kind, no
 +	// list stays, and its text stays selected.
 +	if (selection instanceof NodeSelection && isList(selection.node.type.name, extensions)) return chain().command(({ tr: trx }) => {
@@ -581,7 +581,7 @@ index c39cdd1f3be6bd4e757248bae19c245da06a626c..77d6b95652edf19f4d1c0566f200cf5b
  		}
  		if (isList(currentList.node.type.name, extensions) && listType.validContent(currentList.node.content)) return chain().command(() => {
 -			tr.setNodeMarkup(currentList.pos, listType);
-+			// Patched (cfp-stack, patches/@tiptap__core@3.32.0.patch): the list keeps its own
++			// Patched (sitefreq, patches/@tiptap__core@3.32.0.patch): the list keeps its own
 +			// settings.
 +			tr.setNodeMarkup(currentList.pos, listType, {
 +				...currentList.node.attrs,
@@ -589,7 +589,7 @@ index c39cdd1f3be6bd4e757248bae19c245da06a626c..77d6b95652edf19f4d1c0566f200cf5b
 +			});
  			return true;
 -		}).command(() => joinListBackwards(tr, listType)).command(() => joinListForwards(tr, listType)).run();
-+		// Patched (cfp-stack, patches/@tiptap__core@3.32.0.patch): a list changing type doesn't
++		// Patched (sitefreq, patches/@tiptap__core@3.32.0.patch): a list changing type doesn't
 +		// join a list beside it, whose settings, or its own, would go.
 +		}).run();
  		if (isList(currentList.node.type.name, extensions)) {
@@ -600,7 +600,7 @@ index c39cdd1f3be6bd4e757248bae19c245da06a626c..77d6b95652edf19f4d1c0566f200cf5b
  					let newList;
  					try {
 -						newList = listType.create(attributes, convertedContent);
-+						// Patched (cfp-stack, patches/@tiptap__core@3.32.0.patch): the list keeps
++						// Patched (sitefreq, patches/@tiptap__core@3.32.0.patch): the list keeps
 +						// its own settings.
 +						newList = listType.create({
 +							...currentList.node.attrs,
@@ -614,13 +614,13 @@ index c39cdd1f3be6bd4e757248bae19c245da06a626c..77d6b95652edf19f4d1c0566f200cf5b
  					}
  					return true;
 -				}).command(() => joinListBackwards(tr, listType)).command(() => joinListForwards(tr, listType)).run();
-+				// Patched (cfp-stack, patches/@tiptap__core@3.32.0.patch): a list changing type
++				// Patched (sitefreq, patches/@tiptap__core@3.32.0.patch): a list changing type
 +				// doesn't join a list beside it, whose settings, or its own, would go.
 +				}).run();
  			}
  		}
  	}
-+	// Patched (cfp-stack, patches/@tiptap__core@3.32.0.patch): lines made into a list join the list
++	// Patched (sitefreq, patches/@tiptap__core@3.32.0.patch): lines made into a list join the list
 +	// above them, as the `- ` shortcut does, not the one below, whose settings would go.
  	if (!keepMarks || !marks || !dispatch) return chain().command(() => {
  		if (can().wrapInList(listType, attributes)) return true;
@@ -649,7 +649,7 @@ index c39cdd1f3be6bd4e757248bae19c245da06a626c..77d6b95652edf19f4d1c0566f200cf5b
 -		...attributesToCopy,
 -		...attributes
 -	});
-+	// Patched (cfp-stack, patches/@tiptap__core@3.32.0.patch): setNode keeps each block's own
++	// Patched (sitefreq, patches/@tiptap__core@3.32.0.patch): setNode keeps each block's own
 +	// settings.
 +	if (isActive) return commands.setNode(toggleType);
 +	return commands.setNode(type, attributes);
@@ -661,7 +661,7 @@ index c39cdd1f3be6bd4e757248bae19c245da06a626c..77d6b95652edf19f4d1c0566f200cf5b
  			const attributes = callOrReturn(config.getAttributes, void 0, match) || {};
  			if (!$start.node(-1).canReplaceWith($start.index(-1), $start.indexAfter(-1), config.type)) return null;
 -			state.tr.delete(range.from, range.to).setBlockType(range.from, range.from, config.type, attributes);
-+			// Patched (cfp-stack, patches/@tiptap__core@3.32.0.patch): the block keeps its own
++			// Patched (sitefreq, patches/@tiptap__core@3.32.0.patch): the block keeps its own
 +			// settings.
 +			state.tr.delete(range.from, range.to).setBlockType(range.from, range.from, config.type, (node) => ({
 +				...node.attrs,

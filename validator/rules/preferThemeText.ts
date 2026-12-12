@@ -1,5 +1,5 @@
 import { property, walk } from '@eslint/css-tree'
-import { LOOK_SETTINGS, LOOKS } from '@somefreq-app/shared/textLooks'
+import { LOOK_SETTINGS, LOOKS } from '@sitefreq/shared/textLooks'
 import type { CssRule } from '../core.ts'
 import { isOwnValue } from '../ownValue.ts'
 

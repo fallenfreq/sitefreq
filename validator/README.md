@@ -1,4 +1,4 @@
-# @somefreq-app/validator
+# @sitefreq/validator
 
 The rules the design system relies on that nothing else checks: elements in, as hast, and CSS, as
 CSSTree; results out. Each rule and why: `docs/design-system/reference/validator-rules.md`; where
@@ -49,8 +49,8 @@ gzipped, as its main entry, the only one typed, loads CSS's syntax data too.
 - `core.ts`: what a rule and a result are, running the rules, and reading a block's own style.
 - `rules/`: a file for each rule.
 - `ownValue.ts`: whether a value is one of its own, for the rules that point one out.
-- Read by the client through its exports: `@somefreq-app/validator/core` (the editor's page
-  reader, `client/src/editor/readPage.ts`) and `@somefreq-app/validator/rules/<file>` (the
+- Read by the client through its exports: `@sitefreq/validator/core` (the editor's page
+  reader, `client/src/editor/readPage.ts`) and `@sitefreq/validator/rules/<file>` (the
   rules the editor runs, `client/src/editor/pageRules.ts`, and the client's tests).
 - Checks:
     - `tsconfig.json` (`pnpm typecheck`): the repo's shared strict settings, and syntax Node

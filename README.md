@@ -1,6 +1,6 @@
-# cfp-stack
+# Sitefreq
 
-My personal website, somefreq.com, and the system it runs on: pages written in a block editor and
+My personal website, somefreq.com, and Sitefreq, the system it runs on: pages written in a block editor and
 styled by themes kept in the database. It runs on Cloudflare Pages, and began as a rework of
 [mystack](https://github.com/fallenfreq/mystack).
 
@@ -25,7 +25,7 @@ styled by themes kept in the database. It runs on Cloudflare Pages, and began as
    collections the menu links to. Without the seed the site has no styles. After a change to
    `api/src/schemas`: `docs/database.md`, "Migrations".
 5. The layout checks use the installed Chrome and Playwright's WebKit (Safari's engine):
-   `pnpm --filter @somefreq-app/client exec playwright install webkit`, again after updating
+   `pnpm --filter @sitefreq/client exec playwright install webkit`, again after updating
    Playwright.
 
 Hosting it: `docs/hosting.md`.

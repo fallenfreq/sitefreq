@@ -1,4 +1,4 @@
-import { VOCABULARY } from '@somefreq-app/shared/vocabulary'
+import { VOCABULARY } from '@sitefreq/shared/vocabulary'
 import type { Db } from '../db.js'
 import { classVocabulary, themes } from '../schemas/theme.js'
 import {

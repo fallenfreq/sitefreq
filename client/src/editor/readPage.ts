@@ -1,7 +1,7 @@
 // The page as the rules read it (validator/README.md, "The shape"): its blocks as hast elements,
 // each tied to its block, and each block's own style as CSS, with the styles its text is written
 // with.
-import { readStyle } from '@somefreq-app/validator/core'
+import { readStyle } from '@sitefreq/validator/core'
 import type { Node as PMNode } from '@tiptap/pm/model'
 import type { Element, ElementContent, Root } from 'hast'
 import { h } from 'hastscript'

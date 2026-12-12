@@ -52,7 +52,7 @@ import {
 	type More,
 	type Term,
 	type TermKind,
-} from '@somefreq-app/shared/glossary'
+} from '@sitefreq/shared/glossary'
 import { slug } from 'github-slugger'
 import { publicDocs } from 'virtual:public-docs'
 
@@ -62,7 +62,7 @@ const HEADINGS: Record<TermKind, string> = {
 	'root-theme': "The root theme's words",
 	editor: "The editor's words",
 }
-const REPOSITORY = 'https://github.com/fallenfreq/cfp-stack/blob/main/'
+const REPOSITORY = 'https://github.com/fallenfreq/sitefreq/blob/main/'
 
 const groups = TERM_KINDS.map((kind) => ({
 	kind,

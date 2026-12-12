@@ -110,7 +110,7 @@
 <script setup lang="ts">
 import SfChip from '@/components/SfChip.vue'
 import { SIZE_TO_LEADING, useFontPalette, type FontLooks } from '@/utils/editor/fontPalette'
-import { LOOKS, SIZES, type LookSetting } from '@somefreq-app/shared/textLooks'
+import { LOOKS, SIZES, type LookSetting } from '@sitefreq/shared/textLooks'
 import { ref, watch } from 'vue'
 
 const { families, sizes, leading, tracking } = useFontPalette()

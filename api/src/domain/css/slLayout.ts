@@ -5,7 +5,7 @@ import {
 	HIDE_PREFIX,
 	SHAPES,
 	SHOW_PREFIX,
-} from '@somefreq-app/shared/layouts'
+} from '@sitefreq/shared/layouts'
 import type { CollapseThreshold } from '../collapseThresholds.js'
 import { throughNodeViews } from './nodeViewSelectors.js'
 

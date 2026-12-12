@@ -1,4 +1,4 @@
-import { findToken } from '@somefreq-app/shared/tokens'
+import { findToken } from '@sitefreq/shared/tokens'
 import { and, eq } from 'drizzle-orm'
 import type { Db } from '../db.js'
 import { type ThemeToken, themeTokens } from '../schemas/theme.js'

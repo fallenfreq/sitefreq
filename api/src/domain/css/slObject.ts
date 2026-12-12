@@ -1,4 +1,4 @@
-import { FILLS } from '@somefreq-app/shared/layouts'
+import { FILLS } from '@sitefreq/shared/layouts'
 import { forBlocks } from './slLayout.js'
 
 // sl-object-* is vocabulary-only in the DB — the rules need child element

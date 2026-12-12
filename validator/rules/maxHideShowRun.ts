@@ -1,4 +1,4 @@
-import { HIDE_PREFIX, SHOW_PREFIX } from '@somefreq-app/shared/layouts'
+import { HIDE_PREFIX, SHOW_PREFIX } from '@sitefreq/shared/layouts'
 import type { Element } from 'hast'
 import { visit } from 'unist-util-visit'
 import type { ElementRule } from '../core.ts'

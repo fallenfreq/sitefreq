@@ -3,10 +3,10 @@ id: T-165
 name: 'Rename the platform to Sitefreq'
 epic: 'Split: site from platform'
 type: chore
-state: unstarted
+state: done
 priority:
 created: 2026-12-12
-completed:
+completed: 2026-12-12
 related: [T-151, T-161]
 ---
 

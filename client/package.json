@@ -1,5 +1,5 @@
 {
-	"name": "@somefreq-app/client",
+	"name": "@sitefreq/client",
 	"version": "0.0.0",
 	"private": true,
 	"type": "module",
@@ -24,8 +24,8 @@
 		"@fortawesome/free-brands-svg-icons": "^6.7.2",
 		"@fortawesome/vue-fontawesome": "^3.0.8",
 		"@googlemaps/js-api-loader": "^1.16.8",
-		"@somefreq-app/shared": "workspace:*",
-		"@somefreq-app/validator": "workspace:*",
+		"@sitefreq/shared": "workspace:*",
+		"@sitefreq/validator": "workspace:*",
 		"@tanstack/vue-query": "^5.79.0",
 		"@tiptap/core": "^3.32.0",
 		"@tiptap/extension-blockquote": "^3.32.0",
@@ -57,7 +57,7 @@
 	},
 	"devDependencies": {
 		"@playwright/test": "^1.63.0",
-		"@somefreq-app/api": "workspace:*",
+		"@sitefreq/api": "workspace:*",
 		"@trpc/server": "11.28.0",
 		"@types/google.maps": "^3.64.1",
 		"@types/hast": "^3.0.5",

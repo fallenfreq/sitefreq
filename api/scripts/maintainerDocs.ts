@@ -6,7 +6,7 @@
 //
 // A JS module, not JSON: importing JSON needs `with { type: 'json' }` here, which the older
 // wrangler that Cloudflare's Pages build bundles Functions with (3.x, not ours) can't read.
-import { docTitle, isPublicDoc, isSiteDoc } from '@somefreq-app/shared/docs'
+import { docTitle, isPublicDoc, isSiteDoc } from '@sitefreq/shared/docs'
 import fs from 'node:fs'
 import path from 'node:path'
 

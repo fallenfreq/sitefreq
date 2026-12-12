@@ -1,4 +1,4 @@
-import { HEADING_CLASS } from '@somefreq-app/shared/headings'
+import { HEADING_CLASS } from '@sitefreq/shared/headings'
 import { visit } from 'unist-util-visit'
 import type { ElementRule } from '../core.ts'
 

@@ -1,5 +1,5 @@
 import { notify } from '@/services/toast'
-import type { AppRouter } from '@somefreq-app/api/appRouter'
+import type { AppRouter } from '@sitefreq/api/appRouter'
 import { TRPCClientError } from '@trpc/client'
 
 // A field the server refused, named as the page labels it; any other goes by the input's own name.

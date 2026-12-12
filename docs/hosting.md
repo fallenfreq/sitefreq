@@ -6,7 +6,7 @@ the `wrangler` commands here run from `api/` as `pnpm exec wrangler …`.
 
 ## The Pages project
 
-- **Named `cfp-stack`**, built from GitHub's `fallenfreq/cfp-stack`. The `name` in
+- **Named `cfp-stack`**, built from GitHub's `fallenfreq/sitefreq`. The `name` in
   `api/wrangler.toml` is `somefreq-pages`, not the project's, so a `wrangler pages` command that
   takes a project needs `--project-name cfp-stack`.
 - **Build** (Settings, Build): the command `pnpm -w run build`, the root directory `api`, the

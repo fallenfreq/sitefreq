@@ -1,5 +1,5 @@
 import { type CssNode, property, walk } from '@eslint/css-tree'
-import { CORNER_PROPERTIES } from '@somefreq-app/shared/corners'
+import { CORNER_PROPERTIES } from '@sitefreq/shared/corners'
 import type { CssRule } from '../core.ts'
 import { isOwnValue } from '../ownValue.ts'
 

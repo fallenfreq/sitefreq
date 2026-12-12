@@ -1,4 +1,4 @@
-import { FILLS, GAP_LAYOUTS, SHAPES } from '@somefreq-app/shared/layouts'
+import { FILLS, GAP_LAYOUTS, SHAPES } from '@sitefreq/shared/layouts'
 import type { Element } from 'hast'
 import { visitParents } from 'unist-util-visit-parents'
 import type { ElementRule } from '../core.ts'

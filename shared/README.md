@@ -1,4 +1,4 @@
-# @somefreq-app/shared
+# @sitefreq/shared
 
 What the api, the client and the validator all need, used as is: TypeScript with no build (Node
 strips the types, and Vite and Cloudflare's bundler read it), so no side builds it and none waits

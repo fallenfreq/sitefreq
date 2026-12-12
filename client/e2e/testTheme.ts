@@ -1,4 +1,4 @@
-import type { TokenName } from '@somefreq-app/shared/tokens'
+import type { TokenName } from '@sitefreq/shared/tokens'
 
 // A theme that looks deliberately unlike the root theme: twice the spacing, a wide page margin,
 // a narrower page, another font and taller lines, divide lines drawn as a shadow instead of a

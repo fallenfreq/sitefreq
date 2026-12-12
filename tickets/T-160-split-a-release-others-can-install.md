@@ -16,8 +16,8 @@ Seen since the plan, to check when the stage starts:
 
 - The icon font moved from `client/public` to `client/src/assets`, so the build may already
   give its address; the plan's gap about it may be closed.
-- The platform's name isn't chosen yet, and the packages' names wait on it (today
-  `@somefreq-app/*`). The plan's `@cfp/platform` is a placeholder.
+- The platform is named Sitefreq and its packages `@sitefreq/*` (T-165); the plan's
+  `@cfp/platform` was a placeholder.
 - The design system's package (T-151) is one more package the release carries.
 
 ## The plan's part

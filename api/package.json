@@ -1,5 +1,5 @@
 {
-	"name": "@somefreq-app/api",
+	"name": "@sitefreq/api",
 	"private": true,
 	"version": "0.0.0",
 	"type": "module",
@@ -30,7 +30,7 @@
 	},
 	"dependencies": {
 		"@cloudflare/workers-types": "^4.20240821.1",
-		"@somefreq-app/shared": "workspace:*",
+		"@sitefreq/shared": "workspace:*",
 		"@trpc/server": "11.28.0",
 		"@types/node": "^20.1.4",
 		"drizzle-orm": "1.0.0-rc.4",

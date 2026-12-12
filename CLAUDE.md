@@ -1,4 +1,4 @@
-# cfp-stack
+# Sitefreq
 
 Setting it up, developing, the commands and the checks: `README.md`. Hosting, deploying and the
 settings: `docs/hosting.md`. Signing in's setup: `docs/auth.md`, "Zitadel". Schema changes:

@@ -1,5 +1,5 @@
 import { useThemeTokensStore } from '@/stores/themeTokensStore'
-import { findToken } from '@somefreq-app/shared/tokens'
+import { findToken } from '@sitefreq/shared/tokens'
 import { computed } from 'vue'
 
 /**

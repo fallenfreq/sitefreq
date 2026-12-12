@@ -2,8 +2,8 @@
 // element defaults cleared, so the theme's rules decide how things look. Fixed CSS, the
 // same under every theme, never stored in the DB. Lowest cascade priority (reset is the
 // first layer declared).
-import { CHANNELS } from '@somefreq-app/shared/layouts'
-import { CLASS_FAMILIES } from '@somefreq-app/shared/tokens'
+import { CHANNELS } from '@sitefreq/shared/layouts'
+import { CLASS_FAMILIES } from '@sitefreq/shared/tokens'
 
 // The parts of the line round an element, each set by the class it means
 // (docs/design-system/themes/root-theme/parts.md, "Line parts"). Rules only, so they live here

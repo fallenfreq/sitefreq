@@ -148,7 +148,7 @@ export default defineConfig([
 				{
 					patterns: [
 						{
-							group: ['**/pageRules', '**/readPage', '@somefreq-app/validator/*'],
+							group: ['**/pageRules', '**/readPage', '@sitefreq/validator/*'],
 							allowTypeImports: true,
 							message:
 								'Loaded on its own once the editor is open: import its types only.',

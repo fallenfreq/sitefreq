@@ -3,7 +3,7 @@ import {
 	COLLAPSE_PREFIX,
 	COLLAPSING_LAYOUTS,
 	COLUMN_LAYOUTS,
-} from '@somefreq-app/shared/layouts'
+} from '@sitefreq/shared/layouts'
 import type { Element } from 'hast'
 import { visitParents } from 'unist-util-visit-parents'
 import type { ElementRule } from '../core.ts'
