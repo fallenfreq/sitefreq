@@ -11,7 +11,10 @@ can be brought in as one story. What was done, and why, is in the commit message
 
 ## Current state (resume here)
 
-Next: for the owner to choose.
+Next: the tickets move to GitHub Issues, each in the repo its code is in, with an epic as a
+parent ticket whose sub-issues may sit in other repos, and one private Projects board over all.
+The platform split's plan says which repos there are: read it, sort the tickets by repo for the
+owner to check, then import them.
 
 ## A ticket
 
