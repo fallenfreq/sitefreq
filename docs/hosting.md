@@ -48,7 +48,8 @@ Variables are `somefreq/wrangler.toml`'s `[vars]`. Secrets are set in the dashbo
 3. The Worker, built from the GitHub repository, and the domain added: its settings are written
    here when live moves to it.
 4. The secrets ("Settings").
-5. The tables and the design: `pnpm migrate:push:api`, then `pnpm seed:live`.
+5. The tables, the design and Somefreq's own seed: `pnpm migrate:push:api`, then
+   `pnpm seed:live` and `pnpm seed:site:live`.
 
 ## Known issues
 

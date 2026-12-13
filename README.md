@@ -42,8 +42,8 @@ super user's knowledge or skills.
 3. Signing in needs a Zitadel project for development: `docs/auth.md`, "Zitadel".
 4. The local database: `pnpm migrate:push:local:api` creates it and applies the migrations (the
    platform's and Somefreq's),
-   and `pnpm seed:local` puts in the design (themes, rules) and the
-   collections the menu links to. Without the seed the site has no styles. After a change to
+   `pnpm seed:local` puts in the design (themes, rules), and `pnpm seed:site:local` the
+   collections Somefreq's menu links to. Without the seed the site has no styles. After a change to
    `api/src/schemas`: `docs/database.md`, "Migrations".
 5. The layout checks use the installed Chrome and Playwright's WebKit (Safari's engine):
    `pnpm --filter @sitefreq/client exec playwright install webkit`, again after updating
@@ -75,8 +75,10 @@ passes `/trpc`, `/auth/` and `/styles` to 8788. After a change to `shared/packag
 | `pnpm migrate:api`            | Generate Drizzle migration files                                                                                                                                                               |
 | `pnpm migrate:push:local:api` | Gather the platform's and Somefreq's migrations; apply them to local D1                                                                                                                        |
 | `pnpm migrate:push:api`       | Apply migrations to production D1                                                                                                                                                              |
-| `pnpm seed:local`             | Replace local D1's design with the seed's; add missing menu collections                                                                                                                        |
+| `pnpm seed:local`             | Replace local D1's design with the seed's                                                                                                                                                      |
 | `pnpm seed:live`              | The same for production D1: says what it replaces and asks first                                                                                                                               |
+| `pnpm seed:site:local`        | Add Somefreq's own seed (`somefreq/seed.sql`, its menu's collections) to local D1 where missing                                                                                                |
+| `pnpm seed:site:live`         | The same for production D1                                                                                                                                                                     |
 | `pnpm lint`                   | ESLint with auto-fix                                                                                                                                                                           |
 | `pnpm format`                 | Prettier                                                                                                                                                                                       |
 

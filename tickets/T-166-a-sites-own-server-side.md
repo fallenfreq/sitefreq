@@ -231,8 +231,10 @@ the first deploy is checked.
   database rebuilt fresh (the old one is in `~/cfp-stack-parked/local-d1-before-T-166/`).
   Checks: typecheck, `pnpm test` (Somefreq's tests included), 1358/1360 browser checks, the two
   WebKit ones a flake on rerun.
-- **Left:** the menu's collections still sit in the platform's seed; signed-in use of the map
-  tried by the owner; then live: a new database, the Worker in Cloudflare (Workers Builds, root
+- **Since:** reviewed by an agent (no bugs; its five patches in the commit). The menu's
+  collections are Somefreq's own seed (`somefreq/seed.sql`, `pnpm seed:site:local|live`), which
+  the platform's seed doesn't know, so it goes by deleting the file and its two commands.
+- **Left:** signed-in use of the map tried by the owner; then live: a new database, the Worker in Cloudflare (Workers Builds, root
   `somefreq`; its Node set there, by a build setting or a `.node-version` file, as
   `wrangler.toml`'s variables reach only the running server), its secrets, the domain moved, the old Pages project and database kept until the
   owner is happy. `main` isn't pushed until then: the Pages project can't build this layout.

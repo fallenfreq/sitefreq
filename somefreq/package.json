@@ -19,6 +19,8 @@
 		"migrate:push": "sitefreq-migrations && wrangler d1 migrations apply DB --remote",
 		"seed:local": "sitefreq-seed local",
 		"seed:live": "sitefreq-seed live",
+		"seed:site:local": "wrangler d1 execute DB --local --file seed.sql",
+		"seed:site:live": "wrangler d1 execute DB --remote --file seed.sql",
 		"logging": "wrangler tail"
 	},
 	"dependencies": {

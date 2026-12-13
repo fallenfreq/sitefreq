@@ -21,7 +21,7 @@ const navItems = computed<NavItem[]>(() => [
 	{
 		title: 'Portfolio',
 		icon: 'dashboard',
-		// The seed adds these collections if missing (MENU_COLLECTIONS in api/scripts/seed.mjs).
+		// Somefreq's own seed adds these collections if missing (seed.sql).
 		children: [
 			{ title: 'Branding', icon: 'view_comfy', to: '/c/branding' },
 			{

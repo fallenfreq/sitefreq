@@ -39,7 +39,9 @@
 		"migrate:push:local:api": "pnpm --filter somefreq migrate:push:local",
 		"logging:site": "pnpm --filter somefreq logging",
 		"seed:local": "pnpm --filter somefreq seed:local",
-		"seed:live": "pnpm --filter somefreq seed:live"
+		"seed:live": "pnpm --filter somefreq seed:live",
+		"seed:site:local": "pnpm --filter somefreq seed:site:local",
+		"seed:site:live": "pnpm --filter somefreq seed:site:live"
 	},
 	"lint-staged": {
 		"*.{js,mjs,cjs,ts,vue,md}": "eslint --flag v10_config_lookup_from_file --no-warn-ignored --fix",
