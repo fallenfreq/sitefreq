@@ -23,8 +23,8 @@ port = 8788
 
 [[d1_databases]]
 binding = "DB" # The platform's server reads the database as env.DB
-database_name = "somefreq-db"
-database_id = "7f2fdab4-d3c2-4418-860b-c9f8817ddbd1"
+database_name = "somefreq"
+database_id = "77afa984-126b-48a1-b916-d26b9bc4c4e0"
 # The platform's migrations and Somefreq's own, gathered by the migrate commands
 # (docs/database.md, "Migrations"). drizzle-kit writes each as a folder (wrangler 4.98 and later
 # read it); wrangler records each by its path under gathered/.
