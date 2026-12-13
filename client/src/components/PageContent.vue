@@ -5,6 +5,7 @@
 </template>
 
 <script setup lang="ts">
+import SfStatusDisplay from '#/components/ui/SfStatusDisplay.vue'
 import { useEditor } from '#/composables/editor/useEditor'
 import { getContentExtensions } from '#/config/editor/contentExtensions'
 import { usePageComponents } from '#/config/editor/pageComponents'

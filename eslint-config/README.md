@@ -12,4 +12,5 @@ import { defineConfig } from 'eslint/config'
 export default defineConfig([...sitefreq])
 ```
 
-`strictTypes` holds the rules for code held stricter still: no casts, `any` or `!`.
+The strict type rules (no casts, `any` or `!`) are on. Code that can't hold to them yet turns
+off the ones it breaks in its own settings; `strictTypes` names them.

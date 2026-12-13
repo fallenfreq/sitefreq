@@ -8,6 +8,9 @@
 </template>
 
 <script setup lang="ts">
+import SfTooltip from '#/components/SfTooltip.vue'
+import SfButton from '#/components/ui/SfButton.vue'
+import SfIcon from '#/components/ui/SfIcon.vue'
 import type { ButtonSize } from './SfButton.vue'
 import type { IconName } from './SfIcon.vue'
 

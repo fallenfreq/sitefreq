@@ -18,6 +18,7 @@
 </template>
 
 <script setup lang="ts">
+import SfPageShell from '#/components/ui/SfPageShell.vue'
 import { useEditor } from '#/composables/editor/useEditor'
 import { useNodeViewInteractions } from '#/composables/editor/useNodeViewInteractions'
 import { getContentExtensions } from '#/config/editor/contentExtensions'

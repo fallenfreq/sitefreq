@@ -64,6 +64,13 @@
 </template>
 
 <script setup lang="ts">
+import SfTooltip from '#/components/SfTooltip.vue'
+import SiteNavItem from '#/components/SiteNavItem.vue'
+import SiteNavMenuLink from '#/components/SiteNavMenuLink.vue'
+import MaterialIcon from '#/components/ui/MaterialIcon.vue'
+import SfMenu from '#/components/ui/SfMenu.vue'
+import SfMenuItem from '#/components/ui/SfMenuItem.vue'
+import SfPopover from '#/components/ui/SfPopover.vue'
 import { computed, markRaw, useSlots } from 'vue'
 import { useRoute } from 'vue-router'
 import AccountIcon from './account/AccountIcon.vue'

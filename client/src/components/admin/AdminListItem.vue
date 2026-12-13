@@ -27,6 +27,8 @@
 </template>
 
 <script setup lang="ts">
+import SfOverflowMenu from '#/components/ui/SfOverflowMenu.vue'
+import SfSwitch from '#/components/ui/SfSwitch.vue'
 defineProps<{ name: string; slug: string; published: boolean }>()
 defineEmits<{ 'update:published': [value: boolean] }>()
 </script>

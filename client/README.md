@@ -7,7 +7,8 @@ as themes are emitted in `@scope`: no compat code below it.
 
 ## Layout
 
-- `src/createSiteApp.ts`: the platform's startup, taking a site's settings.
+- `src/createSiteApp.ts`: the platform's startup, taking a site's settings; `src/siteSettings.ts`
+  holds them, for any component to read.
 - `src/index.ts`: the platform's public entry, all a site imports.
 - `build/sitefreq.ts`: the build setup a site's Vite config uses (`@sitefreq/client/build`).
 - Its own files import each other by `#/` paths (`imports` in `package.json`), which only the

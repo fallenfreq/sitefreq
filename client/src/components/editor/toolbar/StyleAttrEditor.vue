@@ -52,6 +52,7 @@
 </template>
 
 <script setup lang="ts">
+import SfButton from '#/components/ui/SfButton.vue'
 import { useDarkModeStore } from '#/stores/darkModeStore'
 import { css } from '@codemirror/lang-css'
 import { bracketMatching, defaultHighlightStyle, syntaxHighlighting } from '@codemirror/language'

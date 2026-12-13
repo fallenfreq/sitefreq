@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import EditorExitButton from '#/components/editor/EditorExitButton.vue'
+import TiptapEditor from '#/components/editor/TiptapEditor.vue'
+import SfStatusDisplay from '#/components/ui/SfStatusDisplay.vue'
 import { cancelModal, showConfirm } from '#/services/promptModal'
 import { useEditorStore } from '#/stores/editorStore'
 import { paramString } from '#/utils/router'

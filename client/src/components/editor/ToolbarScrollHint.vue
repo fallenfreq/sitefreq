@@ -17,6 +17,7 @@
 
 <script setup lang="ts">
 import MaterialIcon from '#/components/ui/MaterialIcon.vue'
+import SfButton from '#/components/ui/SfButton.vue'
 import { useToolbarRect } from '#/composables/editor/useToolbarRect'
 import type { Editor } from '@tiptap/vue-3'
 import { computed } from 'vue'

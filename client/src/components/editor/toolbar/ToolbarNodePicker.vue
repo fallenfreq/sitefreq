@@ -32,6 +32,8 @@
 </template>
 
 <script setup lang="ts">
+import SfMenu from '#/components/ui/SfMenu.vue'
+import SfMenuItem from '#/components/ui/SfMenuItem.vue'
 import type { ToolbarItemContext } from '#/editor/extensions/floatingToolbar/types'
 import type { Editor } from '@tiptap/vue-3'
 import { computed, ref } from 'vue'

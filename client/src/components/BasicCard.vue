@@ -24,6 +24,7 @@
 </template>
 
 <script setup lang="ts">
+import MaterialIcon from '#/components/ui/MaterialIcon.vue'
 import { computed } from 'vue'
 import { type RouteLocationRaw, useLink } from 'vue-router'
 

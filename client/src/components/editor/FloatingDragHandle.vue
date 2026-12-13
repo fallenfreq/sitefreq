@@ -21,6 +21,7 @@
 </template>
 
 <script setup lang="ts">
+import SfIcon from '#/components/ui/SfIcon.vue'
 import { useToolbarRect } from '#/composables/editor/useToolbarRect'
 import {
 	clearPendingDrag,

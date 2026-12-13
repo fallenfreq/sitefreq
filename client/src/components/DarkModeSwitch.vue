@@ -13,6 +13,8 @@
 </template>
 
 <script setup lang="ts">
+import MaterialIcon from '#/components/ui/MaterialIcon.vue'
+import SfSwitch from '#/components/ui/SfSwitch.vue'
 import { useDarkModeStore } from '#/stores/darkModeStore'
 const store = useDarkModeStore()
 </script>

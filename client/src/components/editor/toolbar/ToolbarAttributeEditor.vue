@@ -98,6 +98,7 @@
 </template>
 
 <script setup lang="ts">
+import SfButton from '#/components/ui/SfButton.vue'
 import { useToolbarNodeControl } from '#/composables/editor/useToolbarNodeControl'
 import { useNodeClassTokens } from '#/config/editor/nodeClassTokens'
 import type { EnumExtensionAttribute } from '#/editor/enumAttr'

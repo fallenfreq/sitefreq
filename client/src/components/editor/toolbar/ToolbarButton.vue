@@ -19,6 +19,9 @@
 </template>
 
 <script setup lang="ts">
+import SfTooltip from '#/components/SfTooltip.vue'
+import MaterialIcon from '#/components/ui/MaterialIcon.vue'
+import SfButton from '#/components/ui/SfButton.vue'
 // Attributes (the popover's trigger, current, disabled, click) go to the button, not the tooltip.
 defineOptions({ inheritAttrs: false })
 // It shows text, an icon (a Material Symbol's name), or what's put in it (a swatch); one of them.

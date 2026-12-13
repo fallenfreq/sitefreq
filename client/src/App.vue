@@ -1,20 +1,19 @@
 <script setup lang="ts">
+import BasicFooter from '#/components/BasicFooter.vue'
+import PromptModal from '#/components/input/PromptModal.vue'
+import SiteNav from '#/components/SiteNav.vue'
+import SfAnnouncer from '#/components/ui/SfAnnouncer.vue'
+import SfToasts from '#/components/ui/SfToasts.vue'
 import { useSyntaxHighlighting } from '#/composables/editor/syntaxHighlighting'
-import { computed, type Component } from 'vue'
+import { useSiteSettings } from '#/siteSettings'
+import { computed } from 'vue'
 import { RouterLink, RouterView, START_LOCATION, useRouter } from 'vue-router'
 import { useScrollRestoration } from 'vue-router/experimental'
 
-// The frame around every page, for now the only one, and the site's settings it draws
-// (createSiteApp.ts).
-defineProps<{
-	title: string
-	// The site's nav; SiteNav with the brand when the site gives none.
-	navigation?: Component | undefined
-	// The brand in that SiteNav; the title, linking home, when the site gives none.
-	brand?: Component | undefined
-	// The site's footer; the plain footer with the title when the site gives none.
-	footer?: Component | undefined
-}>()
+// The frame around every page, for now the only one, and the site's settings it draws: its nav
+// (else SiteNav with the brand), the brand in that SiteNav (else the title, linking home) and its
+// footer (else the plain footer with the title).
+const { title, navigation, brand, footer } = useSiteSettings()
 
 // Code block colours on every page, not only in the editor.
 useSyntaxHighlighting()

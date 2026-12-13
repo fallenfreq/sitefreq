@@ -7,7 +7,7 @@ state: unstarted
 priority:
 created: 2026-12-12
 completed:
-related: [T-151, T-158, T-159, T-161, T-162, T-163, T-164, T-165]
+related: [T-151, T-157, T-158, T-159, T-161, T-162, T-163, T-164, T-165]
 ---
 
 A placeholder for one stage of the platform split. The stages, in order: the site apart from the platform (T-165, then T-151 to T-158), safe setup and themes (T-159), a release others can install (T-160), Somefreq as an outside site (T-161), updating a site (T-162), setting up a site (T-163); the design system on its own comes later (T-164). When a stage starts, its part of the plan is checked against the code of the day and cut into session-sized tickets, and this one is closed.
@@ -138,3 +138,10 @@ the client's layout check setup (`client/e2e/globalSetup.ts`) and the component 
 settings (`client/tsconfig.app.json`) include the API's source; and a docs test
 (`test/docExamples.test.mjs`) reads the client's stylesheet. When the API presents itself as a
 package, these go through its exports.
+
+Found at T-157's review: `vue`, `vue-router`, `pinia` and `@tanstack/vue-query` are direct
+dependencies of both the client and Somefreq, and `client/build/sitefreq.ts` imports `vite` (a
+dev dependency of the client). In the workspace each resolves to one copy; installed, they become
+peer dependencies, as a Vue library and a Vite build setup declare them, so a site never gets a
+second router or Pinia. Node won't run TypeScript from inside `node_modules`, so the build setup
+ships as JavaScript.

@@ -59,6 +59,8 @@
 </template>
 
 <script setup lang="ts">
+import SfAnnouncer from '#/components/ui/SfAnnouncer.vue'
+import SfButton from '#/components/ui/SfButton.vue'
 import { cancelModal, modalRequest } from '#/services/promptModal'
 import { computed, nextTick, ref, useId, watch } from 'vue'
 

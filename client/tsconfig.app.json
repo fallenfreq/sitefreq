@@ -7,7 +7,6 @@
 		"./src/**/*.vue",
 		"./src/**/*.ts",
 		"./src/**/*.d.ts",
-		"components.d.ts",
 		"../api/src/**/*"
 	],
 	"exclude": ["src/**/__tests__/*"],
@@ -15,5 +14,7 @@
 		"allowJs": true,
 		"composite": true,
 		"tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo"
-	}
+	},
+	// A component a template uses is imported, or the check fails: it shows nothing otherwise.
+	"vueCompilerOptions": { "checkUnknownComponents": true }
 }

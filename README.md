@@ -7,7 +7,7 @@ styled by themes kept in the database. It runs on Cloudflare Pages, and began as
 - **`client/`**: the platform's pages and editor, in Vue 3, and the build setup a site uses
   (`client/README.md`).
 - **`somefreq/`**: Somefreq, the site built on it: its start, menu, footer and own pages, built
-  with the platform's setup. The platform never imports it.
+  with the platform's setup. The platform never imports it. Building a site: `docs/sites.md`.
 - **`api/`**: the API, signing in and the themes' stylesheet, as Cloudflare Pages Functions, with
   tRPC, Drizzle and D1 (`api/README.md`).
 - **`design-system/`**: the design system's data and its validator, one package the platform

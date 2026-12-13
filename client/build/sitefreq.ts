@@ -5,7 +5,6 @@
 import vue from '@vitejs/plugin-vue'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import Components from 'unplugin-vue-components/vite'
 import { normalizePath, type HtmlTagDescriptor, type Plugin, type PluginOption } from 'vite'
 import { viteStaticCopy } from 'vite-plugin-static-copy'
 import docs from '../plugins/docs.ts'
@@ -13,7 +12,6 @@ import { piniaHMRPlugin } from '../plugins/piniaHMR.ts'
 import touchFileAfterBuild from '../plugins/touchFileAfterBuild.ts'
 
 const fromHere = (relative: string) => fileURLToPath(new URL(relative, import.meta.url))
-const SOURCE = fromHere('../src/')
 // Self-hosted. Google's hosted icon font is the alternative: its stylesheet in place of this
 // preload, naming the icons it loads (`icon_names=`).
 const ICON_FONT = fromHere('../src/assets/MaterialSymbolsRounded.woff2')
@@ -92,15 +90,6 @@ export function sitefreq(): PluginOption[] {
 		// does: touching one after each build makes it pick the new client up.
 		touchFileAfterBuild(fromHere('../../api/functions/trpc/[[trpc]].js')),
 		vue(),
-		// The platform's templates use its components without importing them; a site's import
-		// what they use.
-		Components({
-			dirs: [fromHere('../src/components')],
-			dts: fromHere('../components.d.ts'),
-			include: [
-				new RegExp(`^${SOURCE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}.*\\.vue($|\\?)`),
-			],
-		}),
 		// The platform's public files (the editor's demo pictures), beside the site's own, at the
 		// same addresses: the plugin keeps a file's folders as seen from the site, so they're
 		// dropped. Its paths are globs, written with `/` (normalizePath).

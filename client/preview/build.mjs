@@ -15,7 +15,6 @@ import vue from '@vitejs/plugin-vue'
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import Components from 'unplugin-vue-components/vite'
 import { createServer } from 'vite'
 import { compileStyle, parse } from 'vue/compiler-sfc'
 
@@ -55,7 +54,6 @@ const server = await createServer({
 	},
 	plugins: [
 		vue(),
-		Components({ dts: false }),
 		{
 			name: 'preview:track-sfc',
 			transform(_code, id) {

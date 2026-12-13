@@ -11,8 +11,9 @@ import globals from 'globals'
 import tseslint from 'typescript-eslint'
 import vueParser from 'vue-eslint-parser'
 
-// No casts, `any` or `!`, so the types hold everywhere in the files given them. A rule's `check` is
-// written as a function, not a method, as TypeScript lets a method narrow what it's given.
+// No casts, `any` or `!`, so the types hold everywhere. A rule's `check` is written as a function,
+// not a method, as TypeScript lets a method narrow what it's given. On by default; code that
+// can't hold to them yet turns off what it breaks, in its own settings.
 export const strictTypes = {
 	'@typescript-eslint/no-explicit-any': 'error',
 	'@typescript-eslint/no-non-null-assertion': 'error',
@@ -26,8 +27,7 @@ export default defineConfig([
 			'**/dist',
 			'**/node_modules',
 			'**/.wrangler',
-			// Generated: unplugin-vue-components' list, Playwright's output.
-			'**/components.d.ts',
+			// Generated: Playwright's output.
 			'**/test-results',
 			'**/playwright-report',
 		],
@@ -69,8 +69,7 @@ export default defineConfig([
 		},
 		languageOptions: { parser: tseslint.parser, sourceType: 'module', globals: globals.node },
 		rules: {
-			'@typescript-eslint/no-explicit-any': 'off',
-			'@typescript-eslint/no-non-null-assertion': 'off',
+			...strictTypes,
 			'@typescript-eslint/no-dynamic-delete': 'off',
 			'no-unused-vars': 'off',
 			'@typescript-eslint/no-unused-vars': [

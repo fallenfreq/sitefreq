@@ -61,6 +61,11 @@
 </template>
 
 <script setup lang="ts">
+import CollectionGrid from '#/components/CollectionGrid.vue'
+import StackableSheet from '#/components/layout/StackableSheet.vue'
+import PageContent from '#/components/PageContent.vue'
+import SfPageShell from '#/components/ui/SfPageShell.vue'
+import SfStatusDisplay from '#/components/ui/SfStatusDisplay.vue'
 import { useIsAdmin } from '#/composables/useIsAdmin'
 import { useOpenItem } from '#/composables/useOpenItem'
 import { usePage } from '#/composables/usePage'

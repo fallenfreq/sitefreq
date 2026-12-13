@@ -3,8 +3,8 @@ import { notify, SfIconButton, showPrompt, trpc } from '@sitefreq/client'
 import { useMutation, useQuery } from '@tanstack/vue-query'
 import { onMounted, ref, toRaw, watch } from 'vue'
 import { useMapStore } from '../../stores/mapStore'
+import { useMarkerSheetStore } from '../../stores/markerSheetStore'
 import { useMarkerStore } from '../../stores/markerStore'
-import { useStackableSheetStore } from '../../stores/stackableSheetStore'
 
 export interface MapMarkerItem {
 	mapMarkersId: any
@@ -20,7 +20,7 @@ if (!mapStore.map) {
 	throw new Error('Map not found in store.')
 }
 
-const { openSheet } = useStackableSheetStore()
+const { openSheet } = useMarkerSheetStore()
 const root = ref<HTMLElement | null>(null)
 
 defineExpose({ root })

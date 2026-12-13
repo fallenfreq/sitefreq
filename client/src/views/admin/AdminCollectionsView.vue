@@ -60,6 +60,9 @@
 <script setup lang="ts">
 import AdminList from '#/components/admin/AdminList.vue'
 import AdminListItem from '#/components/admin/AdminListItem.vue'
+import SfIconButton from '#/components/ui/SfIconButton.vue'
+import SfMenuItem from '#/components/ui/SfMenuItem.vue'
+import SfPageShell from '#/components/ui/SfPageShell.vue'
 import { useListItemActions } from '#/composables/useListItemActions'
 import { showPrompt } from '#/services/promptModal'
 import { useAllTags } from '#/services/tags'

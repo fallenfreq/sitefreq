@@ -11,6 +11,7 @@
 </template>
 
 <script setup lang="ts">
+import SfIconButton from '#/components/ui/SfIconButton.vue'
 import { useRouter } from 'vue-router'
 
 const router = useRouter()

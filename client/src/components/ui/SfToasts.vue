@@ -48,6 +48,8 @@
 </template>
 
 <script setup lang="ts">
+import SfButton from '#/components/ui/SfButton.vue'
+import SfIconButton from '#/components/ui/SfIconButton.vue'
 import { dismiss, holdToasts, toasts } from '#/services/toast'
 import { nextTick, onMounted, ref, watch } from 'vue'
 

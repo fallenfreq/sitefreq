@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import SfButton from '#/components/ui/SfButton.vue'
 import { useAccountForm } from '#/composables/useAccountForm'
 import { type AccountProfile } from '#/composables/useAccountProfile'
 import { genderOptions, languageOptions } from '#/utils/accountOptions'

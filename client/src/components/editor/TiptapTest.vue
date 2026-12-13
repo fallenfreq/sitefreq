@@ -15,6 +15,7 @@
 </template>
 
 <script setup lang="ts">
+import SfButton from '#/components/ui/SfButton.vue'
 import { ref } from 'vue'
 
 const count = ref(0)

@@ -17,3 +17,7 @@
 		</div>
 	</SfPageShell>
 </template>
+
+<script setup lang="ts">
+import SfPageShell from '#/components/ui/SfPageShell.vue'
+</script>

@@ -1,5 +1,5 @@
 <template>
-	<BasicFooter title="somefreq">
+	<BasicFooter :title>
 		<a
 			href="https://github.com/fallenfreq"
 			target="_blank"
@@ -15,7 +15,8 @@
 <script setup lang="ts">
 import { faGithub } from '@fortawesome/free-brands-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
-import { BasicFooter, DarkModeSwitch } from '@sitefreq/client'
+import { BasicFooter, DarkModeSwitch, useSiteSettings } from '@sitefreq/client'
 
 // Somefreq's footer: the plain footer with the owner's GitHub and the dark mode switch.
+const { title } = useSiteSettings()
 </script>

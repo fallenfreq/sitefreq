@@ -22,6 +22,8 @@
 </template>
 
 <script lang="ts" setup>
+import SfOptionList from '#/components/ui/SfOptionList.vue'
+import SfPopover from '#/components/ui/SfPopover.vue'
 import { useHighlightedOption } from '#/composables/useHighlightedOption'
 import type { SlashItem } from '#/editor/extensions/commands/suggestion'
 import type { SuggestionProps } from '@tiptap/suggestion'

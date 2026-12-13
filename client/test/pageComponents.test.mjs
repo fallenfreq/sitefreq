@@ -30,6 +30,22 @@ test("a site's components come after the platform's, in the site's order", () =>
 	assert.deepEqual(joinPageComponents([siteCard, siteNote]), [...platform, siteCard, siteNote])
 })
 
+test("an ID that isn't a strict UUID is refused, so no built-in block is replaced", () => {
+	for (const uuid of [
+		'image',
+		'card',
+		'0B6F1C0E-2F55-4A8E-9A43-6D2B3C1E7F10',
+		'0b6f1c0e-2f55-0a8e-9a43-6d2b3c1e7f10',
+		'0b6f1c0e-2f55-4a8e-1a43-6d2b3c1e7f10',
+		'0b6f1c0e2f554a8e9a436d2b3c1e7f10',
+	])
+		assert.throws(
+			() => joinPageComponents([{ ...siteCard, uuid }]),
+			/<site-card> needs a UUID as its ID/,
+			uuid,
+		)
+})
+
 test('an ID used twice is refused, naming both', () => {
 	const copy = { ...siteCard, alias: 'site-copy' }
 	assert.throws(

@@ -12,6 +12,7 @@
 </template>
 
 <script lang="ts" setup>
+import BasicCard from '#/components/BasicCard.vue'
 import type { GridItem } from '#/utils/collectionPlaceholders'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 

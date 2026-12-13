@@ -30,8 +30,8 @@ const DATABASE = 'somefreq-db'
 const OUTPUT = join(apiDir, `.wrangler/seed-${target}.sql`)
 // D1 refuses a statement over 100 KB; inserts are split well below that.
 const MAX_STATEMENT_BYTES = 50_000
-// The collections the site's menu links to (client/src/App.vue), published and empty. One whose
-// address is taken is left as it is: its name, its pages, published or not.
+// The collections Somefreq's menu links to (somefreq/src/components/SomefreqNav.vue), published
+// and empty. One whose address is taken is left as it is: its name, its pages, published or not.
 const MENU_COLLECTIONS = [
 	{ name: 'Branding', slug: 'branding' },
 	{ name: 'Software Development', slug: 'software-development' },

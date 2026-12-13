@@ -47,6 +47,11 @@
 </template>
 
 <script setup lang="ts">
+import SfTooltip from '#/components/SfTooltip.vue'
+import SiteNavMenuLink from '#/components/SiteNavMenuLink.vue'
+import MaterialIcon from '#/components/ui/MaterialIcon.vue'
+import SfMenu from '#/components/ui/SfMenu.vue'
+import SfPopover from '#/components/ui/SfPopover.vue'
 import { useRoute } from 'vue-router'
 import { isAncestor, NavIcon, type NavItem } from './navItems'
 

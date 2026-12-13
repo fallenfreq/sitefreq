@@ -18,6 +18,9 @@
 </template>
 
 <script setup lang="ts">
+import SfIconButton from '#/components/ui/SfIconButton.vue'
+import SfMenu from '#/components/ui/SfMenu.vue'
+import SfPopover from '#/components/ui/SfPopover.vue'
 withDefaults(
 	defineProps<{
 		tooltip?: string

@@ -132,6 +132,12 @@
 </template>
 
 <script setup lang="ts">
+import DarkModeSwitch from '#/components/DarkModeSwitch.vue'
+import SfTooltip from '#/components/SfTooltip.vue'
+import SfBadge from '#/components/ui/SfBadge.vue'
+import SfButton from '#/components/ui/SfButton.vue'
+import SfMenuItem from '#/components/ui/SfMenuItem.vue'
+import SfOverflowMenu from '#/components/ui/SfOverflowMenu.vue'
 import { nextWarned, pageWarnings, warningVariantOf } from '#/editor/extensions/pageWarnings'
 import { editorTopBarHeight } from '#/editor/extensions/scrollClearOfEditorTopBar'
 import { useDragHandleStore } from '#/stores/dragHandleStore'

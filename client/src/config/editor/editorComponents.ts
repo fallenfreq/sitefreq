@@ -15,7 +15,9 @@ interface PropSpec {
 }
 
 interface ComponentData {
-	uuid: string
+	// Its name in saved JSON: a UUID, written as RFC 9562 does (lowercase), so it never clashes
+	// with TipTap's own block names or another component's (pageComponents.ts checks it).
+	uuid: `${string}-${string}-${string}-${string}-${string}`
 	alias: string
 	component: Component
 	props: Record<string, PropSpec>

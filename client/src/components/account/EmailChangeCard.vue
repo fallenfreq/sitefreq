@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import SfButton from '#/components/ui/SfButton.vue'
 import { type AccountProfile } from '#/composables/useAccountProfile'
 import { useEmailChange } from '#/composables/useEmailChange'
 import { computed } from 'vue'

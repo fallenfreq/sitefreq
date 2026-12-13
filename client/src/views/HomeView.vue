@@ -19,6 +19,9 @@
 </template>
 
 <script setup lang="ts">
+import PageContent from '#/components/PageContent.vue'
+import SfPageShell from '#/components/ui/SfPageShell.vue'
+import SfStatusDisplay from '#/components/ui/SfStatusDisplay.vue'
 import { useIsAdmin } from '#/composables/useIsAdmin'
 import { usePage } from '#/composables/usePage'
 

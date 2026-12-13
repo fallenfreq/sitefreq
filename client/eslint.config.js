@@ -35,17 +35,25 @@ export default defineConfig([
 	globalIgnores(['preview/out'], 'Client ignores'),
 	{ files: ['**/*.{js,mjs,cjs,ts,mts,cts,vue}'], languageOptions: { globals: globals.browser } },
 	{
-		files: ['**/*.vue'],
+		// The client's code doesn't hold to the strict type rules yet (T-169): these are the ones it
+		// breaks. The files held to them already are set again below.
+		files: ['**/*.{js,mjs,cjs,ts,mts,cts,vue}'],
 		rules: {
-			'vue/multi-word-component-names': ['error', { ignores: ['Button', 'Tooltip'] }],
-			// The platform's templates use its components without importing them (the build setup's
-			// unplugin-vue-components); a site's import theirs.
-			'vue/no-undef-components': 'off',
+			'@typescript-eslint/consistent-type-assertions': 'off',
+			'@typescript-eslint/method-signature-style': 'off',
+			'@typescript-eslint/no-explicit-any': 'off',
+			'@typescript-eslint/no-non-null-assertion': 'off',
 		},
 	},
 	{
-		// The public entry brings the platform's global types to a site's type check (index.ts):
-		// files of declarations, not modules, so referenced by path.
+		files: ['**/*.vue'],
+		rules: {
+			'vue/multi-word-component-names': ['error', { ignores: ['Button', 'Tooltip'] }],
+		},
+	},
+	{
+		// The public entry brings the platform's global types to a site's type check (index.ts): a
+		// file of declarations, not a module, so referenced by path.
 		files: ['src/index.ts'],
 		rules: { '@typescript-eslint/triple-slash-reference': ['error', { path: 'always' }] },
 	},

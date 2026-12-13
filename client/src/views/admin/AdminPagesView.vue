@@ -142,6 +142,10 @@
 <script setup lang="ts">
 import AdminList from '#/components/admin/AdminList.vue'
 import AdminListItem from '#/components/admin/AdminListItem.vue'
+import SfIconButton from '#/components/ui/SfIconButton.vue'
+import SfMenuItem from '#/components/ui/SfMenuItem.vue'
+import SfPageShell from '#/components/ui/SfPageShell.vue'
+import SfPopover from '#/components/ui/SfPopover.vue'
 import { useListItemActions } from '#/composables/useListItemActions'
 import { noAnswer } from '#/services/errors'
 import { useAllPages } from '#/services/pages'

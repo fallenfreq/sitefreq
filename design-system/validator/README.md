@@ -49,9 +49,10 @@ gzipped, as its main entry, the only one typed, loads CSS's syntax data too.
 - `core.ts`: what a rule and a result are, running the rules, and reading a block's own style.
 - `rules/`: a file for each rule.
 - `ownValue.ts`: whether a value is one of its own, for the rules that point one out.
-- Read by the client through its exports: `@sitefreq/validator/core` (the editor's page
-  reader, `client/src/editor/readPage.ts`) and `@sitefreq/validator/rules/<file>` (the
-  rules the editor runs, `client/src/editor/pageRules.ts`, and the client's tests).
+- Read by the client through its exports: `@sitefreq/design-system/validator` (the editor's
+  page reader, `client/src/editor/readPage.ts`) and
+  `@sitefreq/design-system/validator/rules/<file>` (the rules the editor runs,
+  `client/src/editor/pageRules.ts`, and the client's tests).
 - Checks:
     - `tsconfig.json` (`pnpm typecheck`): the repo's shared strict settings, and syntax Node
       can't strip or an import without its ending refused; `test/types.ts` holds what the types

@@ -1,7 +1,7 @@
 ---
 id: T-167
 name: 'Page builders call server actions from the editor, without code'
-epic: Editor
+epic: 'Ideas, not decided'
 type: idea
 state: unstarted
 priority:

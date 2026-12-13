@@ -1,4 +1,4 @@
-import sitefreq, { strictTypes } from '@sitefreq/eslint-config'
+import sitefreq from '@sitefreq/eslint-config'
 import { isPublicDoc } from '@sitefreq/shared/docs'
 import { defineConfig, globalIgnores } from 'eslint/config'
 import { readFileSync } from 'node:fs'
@@ -38,5 +38,15 @@ export default defineConfig([
 				},
 			]
 		: []),
-	{ files: ['shared/**/*.ts', 'design-system/**/*.{ts,mjs}'], rules: strictTypes },
+	{
+		// The API's code doesn't hold to the strict type rules yet (T-169): these are the ones it
+		// breaks.
+		files: ['api/**/*.{js,mjs,cjs,ts,mts,cts}'],
+		rules: {
+			'@typescript-eslint/consistent-type-assertions': 'off',
+			'@typescript-eslint/method-signature-style': 'off',
+			'@typescript-eslint/no-explicit-any': 'off',
+			'@typescript-eslint/no-non-null-assertion': 'off',
+		},
+	},
 ])

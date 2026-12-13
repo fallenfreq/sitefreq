@@ -41,6 +41,7 @@
 </template>
 
 <script setup lang="ts">
+import SfIconButton from '#/components/ui/SfIconButton.vue'
 import { useCollapseBreakpoint } from '#/composables/useCollapseBreakpoint'
 import { nextTick, onMounted, ref, useId, watch } from 'vue'
 const { isBelowThreshold } = useCollapseBreakpoint('md')

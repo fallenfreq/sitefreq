@@ -50,6 +50,7 @@
 </template>
 
 <script setup lang="ts">
+import SfPageShell from '#/components/ui/SfPageShell.vue'
 // The docs at /docs: the entry page (the design system's Introduction, then its contents: the
 // Guide in order, the Reference, and the rest), and each doc at its path in docs/ without .md (a
 // folder's README at the folder's path). A Guide page ends with the pages before and after it.

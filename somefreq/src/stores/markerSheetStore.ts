@@ -2,16 +2,16 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import type { MapMarkerItem } from '../components/map/AddMarkerSwitch.vue'
 
-interface StackableItem {
+interface MarkerSheetItem {
 	id: 'mapMarker'
 	content: MapMarkerItem
 }
 
-export const useStackableSheetStore = defineStore('stackableSheet', () => {
-	const sheetContent = ref<StackableItem | null>(null)
+export const useMarkerSheetStore = defineStore('markerSheet', () => {
+	const sheetContent = ref<MarkerSheetItem | null>(null)
 	const isSheetOpen = ref(false)
 
-	const openSheet = (item: StackableItem) => {
+	const openSheet = (item: MarkerSheetItem) => {
 		sheetContent.value = item
 		isSheetOpen.value = true
 	}

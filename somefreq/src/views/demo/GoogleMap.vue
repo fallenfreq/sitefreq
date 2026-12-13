@@ -19,8 +19,8 @@ import AddMarkerSwitch, { type MapMarkerItem } from '../../components/map/AddMar
 import GoogleAutocomplete from '../../components/map/GoogleAutocomplete.vue'
 import CurrentLocationMarker from '../../components/map/currentLocation.vue'
 import { useMapStore } from '../../stores/mapStore'
+import { useMarkerSheetStore } from '../../stores/markerSheetStore'
 import { useMarkerStore } from '../../stores/markerStore'
-import { useStackableSheetStore } from '../../stores/stackableSheetStore'
 
 const markerStore = useMarkerStore()
 
@@ -37,7 +37,7 @@ const clearFilter = (tag?: string) => {
 const mapStore = useMapStore()
 const darkModeStore = useDarkModeStore()
 
-const sheetStore = useStackableSheetStore()
+const sheetStore = useMarkerSheetStore()
 const { isSheetOpen, sheetContent } = storeToRefs(sheetStore)
 const { closeSheet } = sheetStore
 

@@ -23,7 +23,9 @@
 </template>
 
 <script setup lang="ts">
+import ToolbarButton from '#/components/editor/toolbar/ToolbarButton.vue'
 import type { ButtonVariant } from '#/components/ui/SfButton.vue'
+import SfPopover from '#/components/ui/SfPopover.vue'
 import { useVirtualKeyboard } from '#/composables/useVirtualKeyboard'
 import { onUnmounted, ref, watch } from 'vue'
 
