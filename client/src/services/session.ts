@@ -26,7 +26,7 @@ const ask = () =>
 
 /**
  * Settles once the server has said whether you're signed in: one question, asked at startup
- * (main.ts), and again by the next page that needs it if that one failed. Never rejects;
+ * (createSiteApp.ts), and again by the next page that needs it if that one failed. Never rejects;
  * false if there was no answer, which isn't the same as signed out (a page that needs sign-in
  * mustn't send you round to sign in again and again).
  */

@@ -10,7 +10,7 @@ export type ThemeToken = RouterOutputs['themes']['listTokens'][number]
 export type CollapseThreshold = RouterOutputs['themes']['listCollapseThresholds'][number]
 
 // Source of truth for sf-* token enumeration + resolved values in the editor.
-// Hydrated at app startup (fire-and-forget from main.ts); refetched after
+// Hydrated at app startup (fire-and-forget from createSiteApp.ts); refetched after
 // theme mutations once those land. Components read via computed refs so any
 // refetch propagates reactively.
 

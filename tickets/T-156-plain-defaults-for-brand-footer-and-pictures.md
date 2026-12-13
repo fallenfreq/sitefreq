@@ -26,4 +26,12 @@ with nothing site-specific (T-153). Somefreq's footer, moth brand and favicon be
 (T-157). A card with no picture shows a placeholder that names no site: the picture is the
 page's content, not the site's branding. The tab title and favicon come from the site.
 
+This ticket adds the `brand` and `footer` settings with their defaults (T-153). The frame around
+every page (navbar, page, footer) is expected to become a page container later, so they stay
+plain slots in the shell, with nothing built on them.
+
+Startup sets the tab title from `title` (T-153). Until the script runs, the tab shows the title
+in the site's `index.html`, so a site writes its title there too: an accepted limit, not worth a
+build step.
+
 Done when no platform file names Somefreq or draws its logo, and Somefreq looks as now.

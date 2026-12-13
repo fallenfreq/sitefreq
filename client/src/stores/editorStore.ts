@@ -7,7 +7,6 @@ import {
 	type CodeCursor,
 } from '@/editor/codeViewCursor'
 import { underEditorTopBar } from '@/editor/extensions/scrollClearOfEditorTopBar'
-import router from '@/router'
 import { noAnswer, notifyError } from '@/services/errors'
 import { showConfirm, showPrompt } from '@/services/promptModal'
 import { hasRole } from '@/services/session'
@@ -22,6 +21,7 @@ import { createDocument, elementFromString, type Editor } from '@tiptap/vue-3'
 import { TRPCClientError } from '@trpc/client'
 import { defineStore } from 'pinia'
 import { computed, nextTick, ref, shallowReactive, shallowRef, watch } from 'vue'
+import { useRouter } from 'vue-router'
 
 type NewPage = Parameters<typeof trpc.adminPages.create.mutate>[0]
 type ContentSave = Parameters<typeof trpc.adminPages.save.mutate>[0]
@@ -61,6 +61,8 @@ export interface OpenPage {
 }
 
 export const useEditorStore = defineStore('editor', () => {
+	// The app's router, as Pinia lets a store take what the app provides.
+	const router = useRouter()
 	const codeViewDefault = false
 	const isCodeView = ref(codeViewDefault)
 

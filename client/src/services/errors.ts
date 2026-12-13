@@ -57,7 +57,7 @@ export function errorMessage(error: unknown): string {
 // couldn't load passed on by the router, isn't shown again.
 const shown = new WeakSet<object>()
 
-// Code the site needs that couldn't load (Vite's event, main.ts): after a deploy, or the network.
+// Code the site needs that couldn't load (Vite's event, createSiteApp.ts): after a deploy, or the network.
 // A refresh loads the newest version; it's never done by itself, so the editor asks first about
 // unsaved edits (client/README.md, "New versions"). Shown once: a page a button goes to that
 // then can't open (the list's New page) mustn't also say "Something went wrong. Please try
@@ -75,7 +75,7 @@ export function notifyNotLoaded(error: unknown): void {
 
 // An error in a toast, and in full in the console: a read or a write that failed
 // (config/queryClient.ts), what a component's code didn't catch and a promise of ours that failed
-// with nothing waiting on it (main.ts).
+// with nothing waiting on it (createSiteApp.ts).
 export function notifyError(error: unknown): void {
 	if (typeof error === 'object' && error !== null) {
 		if (shown.has(error)) return

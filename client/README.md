@@ -6,6 +6,8 @@ as themes are emitted in `@scope`: no compat code below it.
 
 ## Layout
 
+- `src/createSiteApp.ts`: the platform's startup, taking a site's settings; `src/main.ts` is
+  Somefreq's start.
 - `src/views/`: the pages, and `src/router/` maps addresses to them.
 - `src/components/`: the site's parts, the editor's (`editor/`) and the demos' (`demos/`).
 - `src/editor/extensions/`: what the editor (TipTap) adds to its blocks and marks.
@@ -15,7 +17,7 @@ as themes are emitted in `@scope`: no compat code below it.
 - `src/trpc.ts`: the API's client, typed from `api/src/routes/appRouter.ts`. Writes go through
   `useMutation`, so one that fails says why, as a read through `useQuery` does
   (`src/config/queryClient.ts`); so does an error a component's code didn't catch, or a promise
-  of ours that failed with nothing waiting on it (`src/main.ts`).
+  of ours that failed with nothing waiting on it (`src/createSiteApp.ts`).
 - `src/assets/`: the base styles and the icon font.
 - `e2e/`: the layout checks. `test/`: the quick tests. `preview/`: the component preview.
 
@@ -38,7 +40,7 @@ and the pages make a block of each:
 A tab runs the version it opened. Each page's code is a file of its own, loaded when the page is
 first opened, and its name changes with each version; a deploy replaces every file. So in a tab
 open from before a deploy, a page it hasn't opened yet can't load: live answers the missing file
-with the site's page itself. Vite's documented fix (`vite:preloadError`, in `src/main.ts`) shows
+with the site's page itself. Vite's documented fix (`vite:preloadError`, in `src/createSiteApp.ts`) shows
 "This page couldn't load. Refresh to try again." with a Refresh button, which loads the new
 version (`src/services/errors.ts`). It never reloads by itself, so the editor asks before unsaved
 edits go.

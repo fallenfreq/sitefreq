@@ -9,7 +9,7 @@ import {
 // second and none of its pictures is still loading (Back and Forward find them loaded). Otherwise
 // it stays at its top, where a page not seen yet opens (or at its `#`). Scrolling, clicking or
 // typing first leaves it to the reader. The editor's place is its cursor instead (RememberCursor).
-// vue-router's ScrollRestoration keeps the places (main.ts, App.vue).
+// vue-router's ScrollRestoration keeps the places (createSiteApp.ts, App.vue).
 
 // Any later, and the reader would have started on the page before it moved.
 const WAIT = 1000

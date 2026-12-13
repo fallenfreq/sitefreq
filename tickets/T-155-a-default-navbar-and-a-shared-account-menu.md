@@ -32,6 +32,10 @@ database setting, and the platform has no menu-specific hooks.
 - A custom navbar decides its own look and should keep an obvious sign-in or account entry; the
   platform adds no second menu to it.
 
+This ticket adds the `navigation` setting with its default (T-153). The frame around every page
+(navbar, page, footer) is expected to become a page container later, so the setting stays a plain
+slot in the shell, with nothing built on it.
+
 Somefreq's navbar (T-157) composes `SiteNav`, its brand, the Demo links shown when signed in,
 the dark mode switch and the shared account menu.
 
