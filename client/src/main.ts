@@ -1,4 +1,5 @@
 // Somefreq's start: the platform with Somefreq's settings, then Somefreq's own extras.
+import SomefreqFooter from './components/SomefreqFooter.vue'
 import SomefreqNav from './components/SomefreqNav.vue'
 import { createSiteApp } from './createSiteApp'
 import { addKeyCombo } from './plugins/globalKeyPlugin'
@@ -7,6 +8,7 @@ import { useDarkModeStore } from './stores/darkModeStore'
 const app = createSiteApp({
 	title: 'somefreq',
 	navigation: SomefreqNav,
+	footer: SomefreqFooter,
 	routes: [
 		{
 			path: '/contact',

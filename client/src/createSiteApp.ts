@@ -32,6 +32,10 @@ export interface SiteSettings {
 	 * button; a nav of the site's own draws accountLinks its own way.
 	 */
 	navigation?: Component
+	/** The brand in the nav the platform draws when the site gives none. Without it, the title. */
+	brand?: Component
+	/** The site's footer. Without it, a plain footer with the title. */
+	footer?: Component
 }
 
 /** Starts the platform with the site's settings and returns the app for the site to mount. */
@@ -47,7 +51,8 @@ export function createSiteApp(settings: SiteSettings = {}): VueApp {
 	// wait for it themselves (router).
 	whenSignInKnown()
 
-	const app = createApp(App, { title, navigation: settings.navigation })
+	const { navigation, brand, footer } = settings
+	const app = createApp(App, { title, navigation, brand, footer })
 	// What a component's code didn't catch (its handlers, hooks, watchers, render) says so, as a
 	// failed read or write does; the console says where it came from (in a built app, as a link to
 	// Vue's list of where errors happen).

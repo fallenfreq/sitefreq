@@ -1,25 +1,20 @@
 <template>
 	<footer class="basic-footer sl-stack sf-gap-md sf-boundary-top">
 		<small class="sf-text-sm sf-loudness-1">
-			&copy; {{ year }} somefreq. All rights reserved.
+			&copy; {{ year }} {{ title }}. All rights reserved.
 		</small>
-		<div class="sl-cluster sf-gap-md">
-			<a
-				href="https://github.com/fallenfreq"
-				target="_blank"
-				rel="noopener noreferrer nofollow"
-				aria-label="GitHub (opens in new tab)"
-			>
-				<FontAwesomeIcon size="xl" :icon="faGithub" />
-			</a>
-			<DarkModeSwitch />
+		<div v-if="$slots['default']" class="sl-cluster sf-gap-md">
+			<slot />
 		</div>
 	</footer>
 </template>
 
 <script setup lang="ts">
-import { faGithub } from '@fortawesome/free-brands-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
+// A plain footer: the site's copyright line, then what the site puts in it (links, switches).
+defineProps<{
+	// The site's name, in the copyright line.
+	title: string
+}>()
 
 const year = new Date().getFullYear()
 </script>

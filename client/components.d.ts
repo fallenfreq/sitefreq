@@ -66,6 +66,7 @@ declare module 'vue' {
     SiteNavItem: typeof import('./src/components/SiteNavItem.vue')['default']
     SiteNavMenuLink: typeof import('./src/components/SiteNavMenuLink.vue')['default']
     SlashCommands: typeof import('./src/components/editor/SlashCommands.vue')['default']
+    SomefreqFooter: typeof import('./src/components/SomefreqFooter.vue')['default']
     SomefreqNav: typeof import('./src/components/SomefreqNav.vue')['default']
     StackableSheet: typeof import('./src/components/layout/StackableSheet.vue')['default']
     StyleAttrEditor: typeof import('./src/components/editor/toolbar/StyleAttrEditor.vue')['default']

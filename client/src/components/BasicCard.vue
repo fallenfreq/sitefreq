@@ -9,11 +9,14 @@
 			class="basic-card-picture sf-depth-1 sf-flush sl-aspect-4-3 sl-cover sl-object-cover"
 			style="--sl-cover-min: 0"
 		>
-			<MothLogo
+			<!-- No picture: a placeholder naming no site, as the picture is the page's, not the site's. -->
+			<MaterialIcon
 				v-if="imageUrl == ''"
-				class="basic-card-logo sf-opacity-1"
+				class="basic-card-placeholder sf-opacity-1"
 				aria-hidden="true"
-			/>
+			>
+				image
+			</MaterialIcon>
 			<img v-else :src="imageUrl" alt="" />
 		</div>
 		<h2>{{ title }}</h2>
@@ -48,13 +51,14 @@ const onClick = (e: MouseEvent) => {
 </script>
 
 <style scoped>
-/* Cuts the picture to the card's rounded corners. */
+/* Cuts the picture to the card's rounded corners; the placeholder is sized by its width. */
 .basic-card-picture {
 	overflow: clip;
+	container-type: inline-size;
 }
 
-.basic-card-logo {
-	width: 50%;
-	height: 50%;
+/* Sized to the picture box, as the picture it stands in for would be. */
+.basic-card-placeholder {
+	font-size: 40cqi;
 }
 </style>

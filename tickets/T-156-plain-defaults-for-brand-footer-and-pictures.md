@@ -3,10 +3,10 @@ id: T-156
 name: "Plain defaults where the platform shows Somefreq's brand"
 epic: 'Split: site from platform'
 type: feature
-state: unstarted
+state: done
 priority:
 created: 2026-12-12
-completed:
+completed: 2026-12-13
 related: [T-153, T-155, T-157]
 ---
 

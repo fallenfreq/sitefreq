@@ -1,0 +1,20 @@
+<template>
+	<BasicFooter title="somefreq">
+		<a
+			href="https://github.com/fallenfreq"
+			target="_blank"
+			rel="noopener noreferrer nofollow"
+			aria-label="GitHub (opens in new tab)"
+		>
+			<FontAwesomeIcon size="xl" :icon="faGithub" />
+		</a>
+		<DarkModeSwitch />
+	</BasicFooter>
+</template>
+
+<script setup lang="ts">
+import { faGithub } from '@fortawesome/free-brands-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
+
+// Somefreq's footer: the plain footer with the owner's GitHub and the dark mode switch.
+</script>

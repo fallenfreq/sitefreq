@@ -8,8 +8,12 @@ import { useScrollRestoration } from 'vue-router/experimental'
 // (createSiteApp.ts).
 defineProps<{
 	title: string
-	// The site's nav; SiteNav with the title when the site gives none.
+	// The site's nav; SiteNav with the brand when the site gives none.
 	navigation?: Component | undefined
+	// The brand in that SiteNav; the title, linking home, when the site gives none.
+	brand?: Component | undefined
+	// The site's footer; the plain footer with the title when the site gives none.
+	footer?: Component | undefined
 }>()
 
 // Code block colours on every page, not only in the editor.
@@ -33,7 +37,8 @@ const isEditor = computed(() => {
 			<component :is="navigation" v-if="navigation" />
 			<SiteNav v-else :items="[]">
 				<template #brand>
-					<RouterLink to="/">{{ title }}</RouterLink>
+					<component :is="brand" v-if="brand" />
+					<RouterLink v-else to="/" class="sf-text-lg">{{ title }}</RouterLink>
 				</template>
 			</SiteNav>
 		</header>
@@ -43,7 +48,10 @@ const isEditor = computed(() => {
 		</main>
 
 		<div class="app-end">
-			<BasicFooter v-if="!isEditor" class="app-footer" />
+			<template v-if="!isEditor">
+				<component :is="footer" v-if="footer" class="app-footer" />
+				<BasicFooter v-else :title class="app-footer" />
+			</template>
 		</div>
 	</div>
 	<PromptModal />
