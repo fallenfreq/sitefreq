@@ -1,10 +1,10 @@
 // Minimal Cloudflare D1 binding over node:sqlite, so drizzle's d1 driver can run the API's code
 // (the seed, the CSS generator, the routes) in memory — no wrangler, no local D1 files. Used by
 // the layout checks (client/e2e/globalSetup.ts), the component preview, the seed script
-// (seed.mjs) and the API's tests (api/test).
-import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+// (seed.mjs) and the tests of the API and of sites.
+import { readFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
+import { platformMigrations } from './migrations.mjs'
 
 const toParam = (v) => {
 	if (v === undefined) return null
@@ -43,14 +43,10 @@ function statement(db, sql, params = []) {
 	}
 }
 
-export function createMemoryD1(migrationsDir) {
+// `migrations`: the platform's (platformMigrations) or a site's (siteMigrations), in order.
+export function createMemoryD1(migrations = platformMigrations()) {
 	const db = new DatabaseSync(':memory:')
-	// One folder per migration, applied in name order (as wrangler does: api/wrangler.toml).
-	const folders = readdirSync(migrationsDir, { withFileTypes: true })
-		.filter((entry) => entry.isDirectory())
-		.map((entry) => entry.name)
-	for (const name of folders.sort())
-		db.exec(readFileSync(join(migrationsDir, name, 'migration.sql'), 'utf8'))
+	for (const { file } of migrations) db.exec(readFileSync(file, 'utf8'))
 	return {
 		prepare: (sql) => statement(db, sql),
 		// One transaction, as D1 runs a batch: if a statement fails, none of them stays. The
@@ -74,8 +70,8 @@ export function createMemoryD1(migrationsDir) {
 	}
 }
 
-/** A drizzle database in memory with the api's migrations applied. */
-export async function memoryDatabase(apiDir) {
+/** A drizzle database in memory with the platform's migrations applied. */
+export async function memoryDatabase() {
 	const { drizzle } = await import('drizzle-orm/d1')
-	return drizzle(createMemoryD1(join(apiDir, 'migrations')))
+	return drizzle(createMemoryD1())
 }

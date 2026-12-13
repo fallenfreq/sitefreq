@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { notify, SfIconButton, showPrompt, trpc } from '@sitefreq/client'
+import { notify, SfIconButton, showPrompt } from '@sitefreq/client'
 import { useMutation, useQuery } from '@tanstack/vue-query'
 import { onMounted, ref, toRaw, watch } from 'vue'
 import { useMapStore } from '../../stores/mapStore'
 import { useMarkerSheetStore } from '../../stores/markerSheetStore'
 import { useMarkerStore } from '../../stores/markerStore'
+import { trpc } from '../../trpc'
 
 export interface MapMarkerItem {
 	mapMarkersId: any
@@ -51,7 +52,7 @@ const toggleAddingMarkers = () => {
 // (config/queryClient.ts).
 const markerInsert = useMutation({
 	mutationFn: (input: { lat: number; lng: number; title: string; tags: string[] }) =>
-		trpc.mapMarker.insert.mutate(input),
+		trpc.somefreq.mapMarker.insert.mutate(input),
 	onSuccess: async ({ marker, tags: processedTags }, { lat, lng, title }) => {
 		const { AdvancedMarkerElement } = (await google.maps.importLibrary(
 			'marker',
@@ -130,7 +131,7 @@ const renderMarkers = async () => {
 const selectMarkers = (search?: string | number | google.maps.LatLngLiteral) => {
 	return useQuery({
 		queryKey: ['selectMarkers', search],
-		queryFn: () => trpc.mapMarker.select.query({ search }),
+		queryFn: () => trpc.somefreq.mapMarker.select.query({ search }),
 	})
 }
 

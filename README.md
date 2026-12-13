@@ -8,8 +8,8 @@ styled by themes kept in the database. It runs on Cloudflare Pages, and began as
   (`client/README.md`).
 - **`somefreq/`**: Somefreq, the site built on it: its start, menu, footer and own pages, built
   with the platform's setup. The platform never imports it. Building a site: `docs/sites.md`.
-- **`api/`**: the API, signing in and the themes' stylesheet, as Cloudflare Pages Functions, with
-  tRPC, Drizzle and D1 (`api/README.md`).
+- **`api/`**: the platform's server: the API, signing in and the themes' stylesheet, with tRPC,
+  Drizzle and D1, which a site's Cloudflare Worker runs (`api/README.md`).
 - **`design-system/`**: the design system's data and its validator, one package the platform
   uses only through its exports, as it will one day be its own repo (`design-system/README.md`).
 - **`shared/`**: the platform's code the API and the client both use as it is
@@ -36,11 +36,12 @@ super user's knowledge or skills.
 
 1. Node 24, and pnpm through Corepack: `corepack enable` (the version is `packageManager` in
    `package.json`), then `pnpm install`.
-2. The settings: `cp api/.dev.vars.example api/.dev.vars`, then fill it in. Without them the site
+2. The settings: `cp somefreq/.dev.vars.example somefreq/.dev.vars`, then fill it in. Without them the site
    loads, but signing in and the signed-in API fail. What each one is: `docs/hosting.md`,
    "Settings".
 3. Signing in needs a Zitadel project for development: `docs/auth.md`, "Zitadel".
-4. The local database: `pnpm migrate:push:local:api` creates it and applies the migrations,
+4. The local database: `pnpm migrate:push:local:api` creates it and applies the migrations (the
+   platform's and Somefreq's),
    and `pnpm seed:local` puts in the design (themes, rules) and the
    collections the menu links to. Without the seed the site has no styles. After a change to
    `api/src/schemas`: `docs/database.md`, "Migrations".
@@ -53,9 +54,9 @@ Hosting it: `docs/hosting.md`.
 ## Developing
 
 `pnpm dev` builds the site and the API as you edit, and serves the whole site at
-http://localhost:8788. For hot reload as well, `pnpm dev:vite:site` serves the site at
-http://localhost:5173 and passes `/trpc`, `/auth/` and `/styles` to 8788. `pnpm dev:api` serves
-the API with the site as last built. After a change to `shared/package.json` or `design-system/package.json`, restart
+http://localhost:8788 through Somefreq's Worker (`wrangler dev`), which reloads when either is
+rebuilt. For hot reload as well, `pnpm dev:vite:site` serves the site at http://localhost:5173 and
+passes `/trpc`, `/auth/` and `/styles` to 8788. After a change to `shared/package.json` or `design-system/package.json`, restart
 `pnpm dev`: its site build keeps the file as it was and fails on a new export.
 
 ## Commands
@@ -66,13 +67,13 @@ the API with the site as last built. After a change to `shared/package.json` or 
 | `pnpm dev:vite:site`          | Vite at 5173, with hot reload, passing API calls to 8788                                                                                                                                       |
 | `pnpm build`                  | Build site + API side by side, no type check. Cloudflare's build                                                                                                                               |
 | `pnpm typecheck`              | Type-check staged packages (`--all`: every package). Pre-commit runs it                                                                                                                        |
-| `pnpm test`                   | Tests: `test`, `design-system/`, `client/`, `api/` (builds the API first)                                                                                                                      |
+| `pnpm test`                   | Tests: `test`, `design-system/`, `client/`, `api/` (builds the API first), `somefreq/`                                                                                                         |
 | `pnpm test:ui`                | Layout checks in Chrome and WebKit (`client/e2e`, Playwright)                                                                                                                                  |
 | `pnpm docs:lists`             | Make the design system pages' class, token, rule and name lists from `design-system/vocabulary.ts`, `design-system/tokens.ts`, `design-system/validator/rules/` and `design-system/layouts.ts` |
 | `pnpm tickets`                | List the open tickets and check them (`--all`: the done ones too; `--epic Editor`: one epic's); `tickets/README.md`                                                                            |
 | `pnpm preview:components`     | Build the component preview (`--serve`: at http://localhost:4173)                                                                                                                              |
 | `pnpm migrate:api`            | Generate Drizzle migration files                                                                                                                                                               |
-| `pnpm migrate:push:local:api` | Apply migrations to local D1                                                                                                                                                                   |
+| `pnpm migrate:push:local:api` | Gather the platform's and Somefreq's migrations; apply them to local D1                                                                                                                        |
 | `pnpm migrate:push:api`       | Apply migrations to production D1                                                                                                                                                              |
 | `pnpm seed:local`             | Replace local D1's design with the seed's; add missing menu collections                                                                                                                        |
 | `pnpm seed:live`              | The same for production D1: says what it replaces and asks first                                                                                                                               |
@@ -91,7 +92,7 @@ builds, type-checks every package and runs the tests.
 
 ## Deploying
 
-A push to `main` deploys it: `docs/hosting.md`, "The Pages project".
+How it goes live: `docs/hosting.md`, "The Worker".
 
 ## The design system
 

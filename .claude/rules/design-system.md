@@ -4,7 +4,7 @@ paths:
     - design-system/**
     - api/src/domain/**
     - api/src/routes/themes/**
-    - api/functions_src/styles/**
+    - api/src/server/stylesheet.ts
     - api/scripts/seed.mjs
     - api/test/nodeViewSelectors.test.mjs
     - docs/design-system/**

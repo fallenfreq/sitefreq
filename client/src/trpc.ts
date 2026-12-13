@@ -1,8 +1,9 @@
 import { signedOut } from '#/services/session'
 import { createTRPCClient, httpBatchLink, type TRPCClient, type TRPCLink } from '@trpc/client'
+import type { AnyRouter } from '@trpc/server'
 import { tap } from '@trpc/server/observable'
 
-import type { AppRouter } from '@sitefreq/api/appRouter'
+import type { AppRouter, JoinedCalls } from '@sitefreq/api/appRouter'
 import superjson from 'superjson'
 
 // An answer that you're not signed in means your session has ended (docs/auth.md, "Client").
@@ -22,27 +23,46 @@ const signedOutLink: TRPCLink<AppRouter> =
 // second or two to send from a slow phone connection.
 const answerWithin = 30_000
 
-const trpc: TRPCClient<AppRouter> = createTRPCClient<AppRouter>({
-	links: [
-		signedOutLink,
-		httpBatchLink({
-			transformer: superjson,
-			// The page's own origin, with its sign-in cookie; in dev, Vite passes it on to wrangler
-			// (build/sitefreq.ts).
-			url: '/trpc',
-			// One signal for the time limit and tRPC's own cancel, joined by hand: WebKit can discard a
-			// signal from AbortSignal.any that only the fetch holds, and the fetch then never ends. The
-			// limit isn't cleared when the reply starts, so it covers reading the reply too.
-			fetch: (url, options) => {
-				const stop = new AbortController()
-				setTimeout(() => stop.abort(), answerWithin)
-				const cancel = options?.signal
-				if (cancel?.aborted) stop.abort()
-				else cancel?.addEventListener('abort', () => stop.abort(), { once: true })
-				return fetch(url, { ...options, signal: stop.signal })
-			},
-		}),
-	],
-})
+// The browser's way to make the platform's calls, and a site's: the same signing out and time limit.
+const callsClient = (): TRPCClient<AppRouter> =>
+	createTRPCClient<AppRouter>({
+		links: [
+			signedOutLink,
+			httpBatchLink({
+				transformer: superjson,
+				// The page's own origin, with its sign-in cookie; in dev, Vite passes it on to wrangler
+				// (build/sitefreq.ts).
+				url: '/trpc',
+				// One signal for the time limit and tRPC's own cancel, joined by hand: WebKit can discard a
+				// signal from AbortSignal.any that only the fetch holds, and the fetch then never ends. The
+				// limit isn't cleared when the reply starts, so it covers reading the reply too.
+				fetch: (url, options) => {
+					const stop = new AbortController()
+					setTimeout(() => stop.abort(), answerWithin)
+					const cancel = options?.signal
+					if (cancel?.aborted) stop.abort()
+					else cancel?.addEventListener('abort', () => stop.abort(), { once: true })
+					return fetch(url, { ...options, signal: stop.signal })
+				},
+			}),
+		],
+	})
 
-export { trpc }
+// The platform's calls, which its own pages and components make.
+const trpc: TRPCClient<AppRouter> = callsClient()
+
+/**
+ * A site's way to make its own calls, and the platform's, from the browser: the site's server
+ * joins them (`createSiteServer`'s `calls`), and this names them the same way, from their type:
+ * `createSiteTrpcClient<typeof somefreqCalls>()`.
+ */
+function createSiteTrpcClient<SiteCalls extends AnyRouter>(): TRPCClient<JoinedCalls<SiteCalls>>
+// A client's type only names the calls the server has: the links and what goes over the wire
+// are the platform's whichever calls are joined. tRPC types its links by conditional types that
+// TypeScript can't settle for a list still to be named, so the body makes the platform's client
+// and this overload names the joined list (the same trust as any tRPC client in its server's type).
+function createSiteTrpcClient(): TRPCClient<AppRouter> {
+	return callsClient()
+}
+
+export { createSiteTrpcClient, trpc }

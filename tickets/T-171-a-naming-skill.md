@@ -1,7 +1,7 @@
 ---
 id: T-171
 name: 'A naming skill, so code names no longer go to the owner'
-epic:
+epic: Ideas, not decided
 type: idea
 state: unstarted
 priority:

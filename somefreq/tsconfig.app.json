@@ -1,6 +1,7 @@
 {
 	"extends": ["@vue/tsconfig/tsconfig.dom.json", "../tsconfig.base.json"],
-	"include": ["env.d.ts", "src/**/*.ts", "src/**/*.vue"],
+	// The server's calls too, whose type the browser's call helper is made from (src/trpc.ts).
+	"include": ["env.d.ts", "src/**/*.ts", "src/**/*.vue", "server/**/*.ts"],
 	"compilerOptions": {
 		"composite": true,
 		"tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo"

@@ -35,8 +35,88 @@ title, its favicon, the `#app` box and its start. The platform's public files (t
 pictures) are served beside the site's, at the same addresses, so a site doesn't use those names
 for its own.
 
-For now the build goes to `api/client_dist`, which the API's Pages project serves; the site's
-`build` passes `--emptyOutDir`, its watch build doesn't, as tabs still open load the old files.
+The build goes to the site's `dist/`. The site's `build` passes `--emptyOutDir`; its watch build
+doesn't, as tabs still open load the old files.
+
+## Its server
+
+A site is one Cloudflare Worker: the platform's server and the site's built pages. Its server
+entry makes the platform's server with the site's server settings (its own calls: "Its calls"),
+and depends on the platform's API package, `@sitefreq/api`:
+
+```ts
+// server/index.ts
+import { createSiteServer } from '@sitefreq/api/server'
+
+export default createSiteServer({ calls: somefreqCalls })
+```
+
+Its `wrangler.toml` names that file as `main`, `dist/` as its static files (`[assets]`, bound as
+`ASSETS`, with no SPA setting), and its database, bound as `DB`. Cloudflare serves a file that's
+there without asking the server; any other address reaches the server, which answers the
+platform's own and gives the app's page for the rest. Its dev server is `wrangler dev`, which
+reloads when the site or the platform's server is rebuilt. Somefreq's is `somefreq/wrangler.toml`
+(`docs/hosting.md`, "The Worker").
+
+The seed is the platform's command, `sitefreq-seed local|live`, run from the site's folder.
+
+## Its calls
+
+A site's own calls are a tRPC router made with the platform's `router` and procedures
+(`publicProcedure`, `secureProcedure`, `adminProcedure`, `accountProcedure`, from
+`@sitefreq/api/server`), given to the server as its `calls` setting. The server joins them to the
+platform's at `/trpc`. All of a site's calls sit under one name, the site's own, so a platform
+update can never add one of the same name; a name both use stops the server as it starts, and a
+site's test that starts its server finds it first. Calls made any other way (a tRPC setup of the
+site's own) are joined too, but without what the platform's builders add: errors worded for the
+person, the sign-in checks, and a sign-in that can't be checked just now asking them to try
+again.
+
+```ts
+// server/calls.ts
+export const somefreqCalls = router({ somefreq: router({ mapMarker: markersRouter }) })
+
+// server/index.ts
+export default createSiteServer({ calls: somefreqCalls })
+```
+
+A call reads the site's own settings and secrets from its context's `env`, and checks them
+itself, so one that's missing stops only what needs it, which says so. Somefreq's map is the
+example: without its Google Maps key the map says it isn't set up, and the rest of the site works.
+The platform's helpers for queries (`writeTogether`, `newestId`, `mustExist`, `nameRule`, the
+errors a call can throw) come from the same entry.
+
+In the browser, a site makes its calls and the platform's with one helper, typed from its list.
+Its app's type check includes `server/` for that type.
+
+```ts
+// src/trpc.ts
+import { createSiteTrpcClient } from '@sitefreq/client'
+import type { somefreqCalls } from '../server/calls.ts'
+
+export const trpc = createSiteTrpcClient<typeof somefreqCalls>()
+```
+
+## Its tables
+
+A site's own tables are Drizzle tables in its `server/schemas/`, and their migrations, made by
+drizzle-kit from them (the site's `pnpm migrate`), are in its `migrations/`. The platform ships its
+own, which a site never copies or changes.
+
+- **Names carry the site's.** Each table and index name starts with the site's
+  (`somefreq_map_markers`), so a platform update can never clash with it.
+- **No link into a platform table.** A site's table stores a platform row's id as a plain value,
+  never a foreign key, and its code copes with a row that's gone: a platform migration that
+  rebuilds a table would delete every row that cascades from it (`docs/database.md`,
+  "Migrations"). The platform exports none of its tables; a site reads the platform's data
+  through its calls.
+- **Each owner's migrations change only its own tables.**
+
+`sitefreq-migrations` gathers both owners' migrations into the site's `gathered/`, which its
+`wrangler.toml` applies: the platform's at the top, the site's under its package's name
+(`gathered/somefreq/…`). The site's `migrate:push:local` and `migrate:push` run it first. A
+site's tests make an in-memory database from the same list (`siteMigrations` from
+`@sitefreq/api/migrations`, `createMemoryD1` from `@sitefreq/api/d1Memory`).
 
 ## Its settings
 

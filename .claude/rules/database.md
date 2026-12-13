@@ -8,13 +8,16 @@ paths:
     - api/src/auth/index.ts
     - api/src/auth/sessions.ts
     - api/src/config/trpc.ts
-    - api/functions_src/**
+    - api/src/server/**
     - api/migrations/**
+    - somefreq/server/schemas/**
+    - somefreq/server/map/**
+    - somefreq/migrations/**
     - api/scripts/seed.mjs
-    - api/default-pages/**
-    - api/sample-data/**
+    - somefreq/default-pages/**
+    - somefreq/sample-data/**
     - api/drizzle.config.ts
-    - api/wrangler.toml
+    - somefreq/wrangler.toml
 ---
 
 Code that reads or writes D1 follows `docs/database.md`, "How we use it". A migration follows

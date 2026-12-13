@@ -9,7 +9,6 @@ import {
 	showConfirm,
 	showPrompt,
 	StackableSheet,
-	trpc,
 	useDarkModeStore,
 } from '@sitefreq/client'
 import { useMutation } from '@tanstack/vue-query'
@@ -21,6 +20,7 @@ import CurrentLocationMarker from '../../components/map/currentLocation.vue'
 import { useMapStore } from '../../stores/mapStore'
 import { useMarkerSheetStore } from '../../stores/markerSheetStore'
 import { useMarkerStore } from '../../stores/markerStore'
+import { trpc } from '../../trpc'
 
 const markerStore = useMarkerStore()
 
@@ -98,7 +98,7 @@ let loader: Loader
 
 onMounted(async () => {
 	const loaderOptions: LoaderOptions = {
-		apiKey: await trpc.keys.googleMapsApiKey.query(),
+		apiKey: await trpc.somefreq.keys.googleMapsApiKey.query(),
 		version: 'weekly',
 		libraries: ['places', 'marker'],
 	}
@@ -138,7 +138,8 @@ watch(
 // The map's writes: each changes the marker once the server has saved it; one the server refuses
 // says why (config/queryClient.ts).
 const markerDeletion = useMutation({
-	mutationFn: (marker: MapMarkerItem) => trpc.mapMarker.delete.mutate(marker.mapMarkersId),
+	mutationFn: (marker: MapMarkerItem) =>
+		trpc.somefreq.mapMarker.delete.mutate(marker.mapMarkersId),
 	onSuccess: (_, marker) => {
 		marker.markerInstance.position = null
 		marker.markerInstance.map = null
@@ -148,7 +149,7 @@ const markerDeletion = useMutation({
 })
 const tagDeletion = useMutation({
 	mutationFn: ({ marker, tag }: { marker: MapMarkerItem; tag: string }) =>
-		trpc.mapMarker.deleteTagFromMarker.mutate({ markerId: marker.mapMarkersId, tag }),
+		trpc.somefreq.mapMarker.deleteTagFromMarker.mutate({ markerId: marker.mapMarkersId, tag }),
 	onSuccess: (_, { marker, tag }) => {
 		marker.tags = marker.tags.filter((t) => t !== tag)
 	},
@@ -156,14 +157,14 @@ const tagDeletion = useMutation({
 // The server splits the list and answers with the tags as it saved them.
 const tagAddition = useMutation({
 	mutationFn: ({ marker, tags }: { marker: MapMarkerItem; tags: string }) =>
-		trpc.mapMarker.addTagsToMarker.mutate({ markerId: marker.mapMarkersId, tags }),
+		trpc.somefreq.mapMarker.addTagsToMarker.mutate({ markerId: marker.mapMarkersId, tags }),
 	onSuccess: (addedTags, { marker }) => {
 		marker.tags.push(...addedTags)
 	},
 })
 const titleChange = useMutation({
 	mutationFn: ({ marker, title }: { marker: MapMarkerItem; title: string }) =>
-		trpc.mapMarker.update.mutate({ markerId: marker.mapMarkersId, title }),
+		trpc.somefreq.mapMarker.update.mutate({ markerId: marker.mapMarkersId, title }),
 	onSuccess: ({ updatedFields }, { marker, title }) => {
 		// As the server saved it (trimmed).
 		marker.title = updatedFields.title ?? title

@@ -6,8 +6,8 @@ paths:
     - api/src/config/trpc.ts
     - api/src/routes/session/**
     - api/src/routes/account/**
-    - api/functions_src/auth/**
-    - api/functions_src/trpc/**
+    - api/src/server/signIn.ts
+    - api/src/server/calls.ts
     - client/src/services/session.ts
     - client/src/router/**
     - client/src/trpc.ts

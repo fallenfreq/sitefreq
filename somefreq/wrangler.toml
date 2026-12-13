@@ -1,0 +1,43 @@
+# Somefreq's Worker: its server and its built pages (docs/hosting.md). The format:
+# https://developers.cloudflare.com/workers/wrangler/configuration/
+
+name = "somefreq"
+# The platform's server, with Somefreq's settings.
+main = "server/index.ts"
+compatibility_date = "2024-08-29"
+# will slow down cold starts
+compatibility_flags = [
+  "nodejs_compat"
+]
+
+upload_source_maps = true
+
+# The built site, served before the server is asked. No SPA setting: an address no file matches
+# reaches the server, which answers with the app's page.
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+
+[dev]
+port = 8788
+
+[[d1_databases]]
+binding = "DB" # The platform's server reads the database as env.DB
+database_name = "somefreq-db"
+database_id = "7f2fdab4-d3c2-4418-860b-c9f8817ddbd1"
+# The platform's migrations and Somefreq's own, gathered by the migrate commands
+# (docs/database.md, "Migrations"). drizzle-kit writes each as a folder (wrangler 4.98 and later
+# read it); wrangler records each by its path under gathered/.
+migrations_dir = "gathered"
+migrations_pattern = "gathered/**/migration.sql"
+
+# What each one is, and where the secrets are: docs/hosting.md, "Settings".
+[vars]
+# Mail, unused yet.
+SMTP_OUT_SERVER = "smtppro.zoho.eu"
+SMTP_OUT_PORT_TLS = "587"
+# Signing in (docs/auth.md, "Settings").
+OIDC_ISSUER = "https://somefreq-instance-45dyjl.zitadel.cloud"
+OIDC_CLIENT_ID = "393641495095256560"
+APP_ORIGINS = "https://somefreq.com"
+ZITADEL_PROJECT_ID = "282310388651981429"

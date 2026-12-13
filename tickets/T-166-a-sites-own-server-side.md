@@ -7,7 +7,7 @@ state: started
 priority:
 created: 2026-12-13
 completed:
-related: [T-154, T-157, T-158, T-159, T-160, T-162, T-163, T-167, T-170, T-171]
+related: [T-154, T-157, T-158, T-159, T-160, T-161, T-162, T-163, T-167, T-170, T-171]
 ---
 
 A site can add pages to the platform's front end (T-154), but not to its server: the server's
@@ -102,8 +102,11 @@ runtime, and two commands.
 ### The server
 
 - **Joined calls:** Somefreq's calls are made with the platform's tRPC setup and joined to the
-  platform's with tRPC's `mergeRouters`, which refuses a repeated name ("Duplicate key …") and
-  differing set-ups, so no clash check of our own. The refusal fires when the server starts, so
+  platform's with tRPC's `mergeRouters`, which refuses a repeated name ("Duplicate key …") and a
+  setup with its own error formatter or transformer, so no clash check of our own. Calls made
+  with a separate setup left at tRPC's defaults are joined without a word (found by the review,
+  2026-12-13): an accepted limit, said in `docs/sites.md`, "Its calls", as refusing them would
+  read tRPC's internal fields. The refusal fires when the server starts, so
   a Somefreq check builds the joined calls. New public exports of the api package (owner,
   2026-12-13: Claude names them, not too vague for where they're used, best practice):
   `createSiteServer(settings: SiteServerSettings)` returns the Worker (parallel to the front
@@ -210,3 +213,26 @@ Proved locally before any Cloudflare change: Somefreq's own server running the w
 signing in included, a fresh database built from both owners' migrations, and the browser checks
 passing (until T-158 they run through Somefreq's server); then the owner changes the setting and
 the first deploy is checked.
+
+### Progress (2026-12-13, uncommitted)
+
+- **Done, locally:** Somefreq is one Worker (`somefreq/wrangler.toml`, `somefreq/server/`) running
+  `createSiteServer` from `@sitefreq/api/server`; the four Functions became `api/src/server/`.
+  The site builds into `somefreq/dist`, `wrangler dev` on 8788 reloads on either build (the
+  touch-a-file plugin went). The platform has one fresh migration (same schema as the seven, map
+  tables aside: compared column by column); Somefreq's map tables are `somefreq_…` with their own
+  first migration; `sitefreq-migrations` gathers both into `somefreq/gathered/`, and Somefreq's
+  test checks the order against `wrangler d1 migrations list`. The map's calls are
+  `somefreq.mapMarker.*` and `somefreq.keys.googleMapsApiKey`, reading the key from `env` in the
+  context; the platform checks only `DB`. `createSiteTrpcClient<typeof somefreqCalls>()` makes
+  Somefreq's browser calls (an overload names the joined type: tRPC's conditional link types
+  can't be settled for a list still to be named). The seed is `sitefreq-seed`, run from the
+  site's folder against the `DB` binding. Somefreq's hand-run SQL moved to `somefreq/`. Local
+  database rebuilt fresh (the old one is in `~/cfp-stack-parked/local-d1-before-T-166/`).
+  Checks: typecheck, `pnpm test` (Somefreq's tests included), 1358/1360 browser checks, the two
+  WebKit ones a flake on rerun.
+- **Left:** the menu's collections still sit in the platform's seed; signed-in use of the map
+  tried by the owner; then live: a new database, the Worker in Cloudflare (Workers Builds, root
+  `somefreq`; its Node set there, by a build setting or a `.node-version` file, as
+  `wrangler.toml`'s variables reach only the running server), its secrets, the domain moved, the old Pages project and database kept until the
+  owner is happy. `main` isn't pushed until then: the Pages project can't build this layout.

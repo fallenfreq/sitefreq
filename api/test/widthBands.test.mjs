@@ -2,7 +2,6 @@
 import { drizzle } from 'drizzle-orm/d1'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { fileURLToPath } from 'node:url'
 import { listCollapseThresholds, setCollapseThreshold } from '../dist/domain/collapseThresholds.js'
 import { shownAlways, widthBands } from '../dist/domain/css/slLayout.js'
 import { createMemoryD1 } from '../scripts/d1Memory.mjs'
@@ -49,7 +48,7 @@ test('a block shown at every width is told by its classes, named', () => {
 })
 
 test('a width is a number and the same unit as the others, any unit', async () => {
-	const db = drizzle(createMemoryD1(fileURLToPath(new URL('../migrations/', import.meta.url))))
+	const db = drizzle(createMemoryD1())
 	await setCollapseThreshold(db, 'sm', '40rem')
 	await setCollapseThreshold(db, 'md', '48rem')
 	await assert.rejects(setCollapseThreshold(db, 'lg', '1024px'), /share one unit/)

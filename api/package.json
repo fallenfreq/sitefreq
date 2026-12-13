@@ -7,29 +7,35 @@
 		"./appRouter": {
 			"types": "./src/routes/appRouter.ts"
 		},
+		"./server": {
+			"types": "./dist/server/index.d.ts",
+			"default": "./dist/server/index.js"
+		},
 		"./d1Memory": "./scripts/d1Memory.mjs",
+		"./migrations": "./scripts/migrations.mjs",
 		"./rootThemeTokens": "./src/domain/rootThemeTokens.ts",
 		"./collapseThresholdDefaults": "./src/domain/collapseThresholdDefaults.ts"
 	},
+	"bin": {
+		"sitefreq-migrations": "./scripts/gatherMigrations.mjs",
+		"sitefreq-seed": "./scripts/seed.mjs"
+	},
 	"files": [
 		"dist",
+		"generated",
 		"src"
 	],
 	"scripts": {
-		"dev": "concurrently \"npm run build:watch\" \"npm run maintainer-docs:watch\" \"wrangler pages dev ./client_dist --live-reload\"",
+		"dev": "concurrently \"npm run build:watch\" \"npm run maintainer-docs:watch\"",
 		"build:watch": "tsc --build -w --noCheck",
-		"build": "rm -rf dist functions .tsbuildinfo && tsc --build --noCheck && node scripts/maintainerDocs.ts",
+		"build": "rm -rf dist generated .tsbuildinfo && pnpm run compile",
+		"compile": "node scripts/maintainerDocs.ts && tsc --build --noCheck",
 		"maintainer-docs": "node scripts/maintainerDocs.ts",
 		"maintainer-docs:watch": "node --watch-path=../docs --watch-path=../shared/docs.ts --watch-path=../design-system/docs.ts scripts/maintainerDocs.ts",
 		"type-check": "tsc -p tsconfig.check.json",
-		"test": "tsc --build --noCheck && node --test 'test/*.test.mjs'",
+		"test": "pnpm run compile && node --test 'test/*.test.mjs'",
 		"migrate": "drizzle-kit generate",
-		"migrate:custom": "drizzle-kit generate --custom",
-		"migrate:push:local": "wrangler d1 migrations apply somefreq-db --local",
-		"migrate:push": "wrangler d1 migrations apply somefreq-db --remote",
-		"logging": "wrangler pages deployment tail",
-		"seed:local": "node --no-warnings scripts/seed.mjs local",
-		"seed:live": "node --no-warnings scripts/seed.mjs live"
+		"migrate:custom": "drizzle-kit generate --custom"
 	},
 	"dependencies": {
 		"@cloudflare/workers-types": "^4.20240821.1",
@@ -53,7 +59,6 @@
 	},
 	"license": "MIT",
 	"devDependencies": {
-		"drizzle-kit": "1.0.0-rc.4",
-		"wrangler": "4.147.0"
+		"drizzle-kit": "1.0.0-rc.4"
 	}
 }

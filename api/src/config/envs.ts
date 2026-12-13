@@ -5,23 +5,8 @@ const d1DatabaseSchema = z.custom<D1Database>(
 	{ error: 'Invalid D1Database instance' },
 )
 
-const envSchema = z.object({
-	GOOGLE_MAPS_API_KEY: z.string(),
-	DB: d1DatabaseSchema,
-})
+// The platform's own settings, which every call needs. A site's code reads its own from the
+// calls' context (`env`), so a setting only it uses stops only what uses it.
+const platformEnvSchema = z.object({ DB: d1DatabaseSchema })
 
-type Envs = z.infer<typeof envSchema>
-let validatedEnv: Envs | null = null
-
-function initEnvs(envs: any) {
-	validatedEnv = envSchema.parse(envs)
-}
-
-function getEnv<Key extends keyof Envs>(key: Key): Envs[Key] {
-	if (!validatedEnv) {
-		throw new Error('Environment variables have not been initialized')
-	}
-	return validatedEnv[key]
-}
-
-export { getEnv, initEnvs, type Envs }
+export const platformEnv = (env: unknown) => platformEnvSchema.parse(env)

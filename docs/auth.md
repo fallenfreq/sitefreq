@@ -58,23 +58,23 @@ provider (their ids differ) and every session ending once; those are migration t
 
 ### Files
 
-| File                                 | Its one job                                                                                                                                              |
-| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `api/src/auth/provider.ts`           | The contract: `IdentityProvider`, `AccountProvider` and the types they return, in our terms. No code.                                                    |
-| `api/src/auth/oidc.ts`               | The standard OpenID Connect part of `IdentityProvider`, for any compliant provider (`openid-client` 6), with hooks for scopes and for claims → our user. |
-| `api/src/providers/zitadel.ts`       | The only code that knows Zitadel: its scopes, its role claim → our roles, and its `AccountProvider` (Zitadel's user API).                                |
-| `api/src/auth/index.ts`              | Puts sign-in together from its settings: chooses the adapter (one import and call), cookies, origins, the session store.                                 |
-| `api/src/auth/sessions.ts`           | Session rows in D1: create, read, refresh (one at a time), re-check, end. Uses `IdentityProvider`. No HTTP.                                              |
-| `api/src/auth/sealing.ts`            | Encrypting tokens at rest (WebCrypto). No imports, so unit tests load it directly.                                                                       |
-| `api/src/auth/http.ts`               | Cookies (names, attributes, clearing), the return-path rule, the cross-site request check. No imports, unit-tested.                                      |
-| `api/src/schemas/session.ts`         | The `sessions` table.                                                                                                                                    |
-| `api/functions_src/auth/[action].ts` | `/auth/login`, `/auth/callback` (GET), `/auth/logout` (POST): thin, calls the modules above.                                                             |
-| `api/src/routes/session/router.ts`   | `session.get`: who you are (name, email, roles) or nothing. Public.                                                                                      |
-| `api/src/routes/account/router.ts`   | `account.*`: your profile and email, through `AccountProvider`, with the session's token and the session's user id (never one from input).               |
-| `api/functions_src/trpc/[[trpc]].ts` | Rejects cross-site requests; gives the context a session loader.                                                                                         |
-| `api/src/config/trpc.ts`             | `secureProcedure` / `adminProcedure` / `accountProcedure` read the session (once per request, only when used).                                           |
+| File                               | Its one job                                                                                                                                              |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api/src/auth/provider.ts`         | The contract: `IdentityProvider`, `AccountProvider` and the types they return, in our terms. No code.                                                    |
+| `api/src/auth/oidc.ts`             | The standard OpenID Connect part of `IdentityProvider`, for any compliant provider (`openid-client` 6), with hooks for scopes and for claims → our user. |
+| `api/src/providers/zitadel.ts`     | The only code that knows Zitadel: its scopes, its role claim → our roles, and its `AccountProvider` (Zitadel's user API).                                |
+| `api/src/auth/index.ts`            | Puts sign-in together from its settings: chooses the adapter (one import and call), cookies, origins, the session store.                                 |
+| `api/src/auth/sessions.ts`         | Session rows in D1: create, read, refresh (one at a time), re-check, end. Uses `IdentityProvider`. No HTTP.                                              |
+| `api/src/auth/sealing.ts`          | Encrypting tokens at rest (WebCrypto). No imports, so unit tests load it directly.                                                                       |
+| `api/src/auth/http.ts`             | Cookies (names, attributes, clearing), the return-path rule, the cross-site request check. No imports, unit-tested.                                      |
+| `api/src/schemas/session.ts`       | The `sessions` table.                                                                                                                                    |
+| `api/src/server/signIn.ts`         | `/auth/login`, `/auth/callback` (GET), `/auth/logout` (POST): thin, calls the modules above.                                                             |
+| `api/src/routes/session/router.ts` | `session.get`: who you are (name, email, roles) or nothing. Public.                                                                                      |
+| `api/src/routes/account/router.ts` | `account.*`: your profile and email, through `AccountProvider`, with the session's token and the session's user id (never one from input).               |
+| `api/src/server/calls.ts`          | Rejects cross-site requests; gives the context a session loader.                                                                                         |
+| `api/src/config/trpc.ts`           | `secureProcedure` / `adminProcedure` / `accountProcedure` read the session (once per request, only when used).                                           |
 
-No root `_middleware.ts`: at the root it would run a Function in front of every static file.
+Static files are served without the server (`docs/hosting.md`, "The Worker"), so none of this runs for them.
 
 ### Signing in
 
@@ -161,7 +161,7 @@ no-store` on every `/auth/*` response.
 
 ### Forged requests
 
-In `[[trpc]].ts` and the logout handler: accept only `Sec-Fetch-Site: same-origin`; without that
+In `calls.ts` and the logout handler: accept only `Sec-Fetch-Site: same-origin`; without that
 header, require `Origin` in the allowed list (`APP_ORIGINS`); a missing or `null` Origin is
 refused. `/trpc` POSTs must be `application/json` (tRPC also takes form posts, which another site
 can send without asking). tRPC queries are GETs and change nothing. `Cache-Control: no-store` on
@@ -204,11 +204,11 @@ cookie, `code`, the verifier, or request bodies.
 
 ## Zitadel (the current provider)
 
-- One instance, its address `OIDC_ISSUER` (`api/wrangler.toml`), with a project per environment
+- One instance, its address `OIDC_ISSUER` (`somefreq/wrangler.toml`), with a project per environment
   (`somefreq-prod`, `somefreq-dev`). A project's id is `ZITADEL_PROJECT_ID`, and its Web app's
   client id and secret are `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET`: prod's ids in
-  `api/wrangler.toml` and its secret in Cloudflare, dev's all in `api/.dev.vars`. Dev signs in with the same instance unless
-  `api/.dev.vars` sets an `OIDC_ISSUER` of its own.
+  `somefreq/wrangler.toml` and its secret in Cloudflare, dev's all in `somefreq/.dev.vars`. Dev
+  signs in with the same instance unless `somefreq/.dev.vars` sets an `OIDC_ISSUER` of its own.
 - Per project (prod, dev): a Web app, code flow, Basic client secret, Authorization Code + Refresh
   Token grants. Redirect: `/auth/callback` (dev: 8788 and 5173, development mode on). Post-logout:
   `/`.
@@ -220,9 +220,9 @@ cookie, `code`, the verifier, or request bodies.
       `282311473735258121`, dev `282876108658061416`. Its redirects are
       `/auth/signinwin/zitadel` and `/auth/signinsilent/zitadel`.
     - An API app per project, which our server asked about each token (introspection): prod
-      `282314634059446901`, dev in `api/.dev.vars`.
+      `282314634059446901`, dev in `somefreq/.dev.vars`.
     - Their secrets: `ZITADEL_CLIENT_SECRET` in Cloudflare (Production); `ZITADEL_CLIENT_ID`,
-      `ZITADEL_CLIENT_SECRET` and `ZITADEL_INTROSPECTION_ENDPOINT` in `api/.dev.vars`. An older
+      `ZITADEL_CLIENT_SECRET` and `ZITADEL_INTROSPECTION_ENDPOINT` in `somefreq/.dev.vars`. An older
       version brings its other settings with it (`wrangler.toml`, the client's `.env` files).
 
 ## Settings
@@ -283,7 +283,8 @@ signed out is the real `session.get` (null); fake it only where the signed-in UI
 - Auth.js (what Zitadel's examples use): in maintenance since Sept 2025. Its cookie-only sessions
   can't be ended server-side, race on refresh, and the examples hand the access token to the
   browser. Better Auth brings its own user model; more than we need.
-- A root `_middleware.ts`: runs a Function in front of every static file.
+- Checking sessions in front of every static file (Workers' `run_worker_first`): a server request
+  for every file.
 - A required custom header on tRPC calls: with the same-origin check, JSON-only posts, a Strict
   cookie and read-only GETs it adds nothing here.
 - A runtime provider switch or plugin system: one import is enough until a second provider exists.

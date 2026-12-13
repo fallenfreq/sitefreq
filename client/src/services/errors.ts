@@ -20,7 +20,7 @@ const fieldNames: Record<string, string> = {
 }
 
 // A call the server didn't answer: no answer from tRPC at all, or one from before it
-// (api/functions_src/trpc/[[trpc]].ts).
+// (api/src/server/calls.ts).
 export function noAnswer(error: unknown): boolean {
 	return error instanceof TRPCClientError && !error.data
 }

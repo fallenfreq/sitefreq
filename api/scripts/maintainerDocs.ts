@@ -1,18 +1,15 @@
-// Writes dist/maintainerDocs.js and its types: the docs only maintainers read (shared/docs.ts says
-// which), by their path in docs/, each with its title and source. The Function at
-// /maintainer-docs/ imports it, so the docs go into its bundle and nowhere else: the built
-// client's files are anyone's to fetch, whatever address checks a Function makes. Run after the
-// build; `pnpm dev` reruns it when a doc changes.
-//
-// A JS module, not JSON: importing JSON needs `with { type: 'json' }` here, which the older
-// wrangler that Cloudflare's Pages build bundles Functions with (3.x, not ours) can't read.
+// Writes generated/maintainerDocs.js and its types: the docs only maintainers read
+// (shared/docs.ts says which), by their path in docs/, each with its title and source. The
+// server's /maintainer-docs/ (src/server/maintainerDocs.ts) imports it, so the docs go into the
+// server's bundle and nowhere else: the built site's files are anyone's to fetch, whatever
+// address checks the server makes. Run by the build; `pnpm dev` reruns it when a doc changes.
 import { docTitle } from '@sitefreq/design-system/docs'
 import { isPublicDoc, isSiteDoc } from '@sitefreq/shared/docs'
 import fs from 'node:fs'
 import path from 'node:path'
 
 const docsFolder = path.resolve(import.meta.dirname, '../../docs')
-const out = path.resolve(import.meta.dirname, '../dist/maintainerDocs.js')
+const out = path.resolve(import.meta.dirname, '../generated/maintainerDocs.js')
 
 // The type is written into the .d.ts below too: keep the two the same.
 const docs: Record<string, { title: string; source: string }> = {}

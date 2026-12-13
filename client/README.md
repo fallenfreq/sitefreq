@@ -1,8 +1,8 @@
 # client
 
 The platform's pages and editor, in Vue 3. A site builds it with its own code (`somefreq/` is one)
-through the build setup here, into `api/client_dist`, which the Pages project serves with the API.
-It has no settings of its own. Its browser floor is Safari 17.4,
+through the build setup here, into the site's `dist/`, which the site's Worker serves with the
+platform's server. It has no settings of its own. Its browser floor is Safari 17.4,
 as themes are emitted in `@scope`: no compat code below it.
 
 ## Layout

@@ -4,12 +4,11 @@ import { drizzle } from 'drizzle-orm/d1'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
-import { fileURLToPath } from 'node:url'
 import superjson from 'superjson'
 import { appRouter } from '../dist/routes/appRouter.js'
 import { createMemoryD1 } from '../scripts/d1Memory.mjs'
 
-const d1 = createMemoryD1(fileURLToPath(new URL('../migrations/', import.meta.url)))
+const d1 = createMemoryD1()
 const context = {
 	db: drizzle(d1),
 	session: { checkedUser: async () => ({ roles: ['admin'] }) },

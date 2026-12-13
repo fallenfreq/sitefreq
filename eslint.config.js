@@ -23,7 +23,7 @@ export default defineConfig([
 	globalIgnores(
 		[
 			'**/_demos',
-			'./api/{client_dist,functions}',
+			'./api/generated',
 			// Generated locally, ignored by git: the built component preview.
 			'**/preview/out',
 		],

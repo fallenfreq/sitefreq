@@ -1,0 +1,72 @@
+import type { AnyRouter } from '@trpc/server'
+import { fetchRequestHandler } from '@trpc/server/adapters/fetch'
+import { drizzle } from 'drizzle-orm/d1'
+import { fromOurPages } from '../auth/http.js'
+import { authFromEnv } from '../auth/index.js'
+import type { WaitUntil } from '../auth/sessions.js'
+import { platformEnv } from '../config/envs.js'
+import type { Context } from '../config/trpc.js'
+import { databaseError } from '../db.js'
+import type { ServerEnv } from './index.js'
+
+// /trpc: the calls, the platform's and the site's joined (index.ts).
+export async function calls(
+	request: Request,
+	env: ServerEnv,
+	waitUntil: WaitUntil,
+	router: AnyRouter,
+): Promise<Response> {
+	try {
+		const { DB } = platformEnv(env)
+		const auth = authFromEnv(env)
+		const refused = refusal(request, auth.appOrigins)
+		if (refused) return refused
+
+		const session = auth.forRequest(request, waitUntil)
+		return await fetchRequestHandler({
+			endpoint: '/trpc',
+			req: request,
+			router,
+			createContext: (): Context => {
+				return {
+					db: drizzle(DB),
+					session,
+					env,
+				}
+			},
+			// An answer that depends on who's signed in is never kept by a cache.
+			responseMeta: () =>
+				session.used ? { headers: new Headers({ 'Cache-Control': 'no-store' }) } : {},
+			// Logs every error the user can't act on, in full, but a failed query as the database
+			// put it (db.ts); what the answer says is decided in config/trpc.ts.
+			onError: ({ error, path }) => {
+				if (error.code === 'INTERNAL_SERVER_ERROR')
+					console.error(
+						`tRPC ${path ?? 'request'} failed:`,
+						databaseError(error.cause ?? error),
+					)
+			},
+		})
+	} catch (error) {
+		// Failures before or around tRPC: settings, sign-in setup, our own hooks.
+		console.error('tRPC handler failed:', error)
+		return new Response('Internal Server Error', { status: 500 })
+	}
+}
+
+// Anything but a query must come from our own pages, as JSON: tRPC also takes form posts, which
+// another site can send without asking. Queries are GETs and change nothing (docs/auth.md,
+// "Forged requests").
+function refusal(request: Request, origins: readonly string[]): Response | null {
+	if (request.method === 'GET' || request.method === 'HEAD') return null
+	if (!fromOurPages(request.headers, origins)) {
+		console.warn('Refused a cross-site request:', {
+			site: request.headers.get('Sec-Fetch-Site'),
+			origin: request.headers.get('Origin'),
+		})
+		return new Response('Forbidden', { status: 403 })
+	}
+	const type = request.headers.get('Content-Type')?.split(';')[0]?.trim().toLowerCase()
+	if (type !== 'application/json') return new Response('Unsupported Media Type', { status: 415 })
+	return null
+}

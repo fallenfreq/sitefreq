@@ -9,6 +9,8 @@ import { ConflictError, NotFoundError, ValidationError } from '../domain/errors.
 interface Context {
 	db: Db
 	session: RequestSession
+	/** The request's settings and bindings (wrangler.toml, secrets): a site's calls read theirs. */
+	env: Readonly<Record<string, unknown>>
 }
 
 const t = initTRPC.context<Context>().create({
@@ -20,7 +22,7 @@ const t = initTRPC.context<Context>().create({
 	// below), errors a route throws on purpose and tRPC's checks of the request. An input the
 	// check refused also sends its issues, field by field (zodError), for the client to word.
 	// Anything else is INTERNAL_SERVER_ERROR and says only "Internal Server Error"; onError in
-	// [[trpc]].ts logs it in full.
+	// server/calls.ts logs it in full.
 	errorFormatter: ({ shape, error }) => ({
 		...shape,
 		message: error.code === 'INTERNAL_SERVER_ERROR' ? 'Internal Server Error' : shape.message,
@@ -87,9 +89,18 @@ const domainErrors = t.middleware(async ({ next }) => {
 })
 
 const router = t.router
+const mergeRouters = t.mergeRouters
 const publicProcedure = t.procedure.use(domainErrors)
 const secureProcedure = publicProcedure.use(signedIn)
 const adminProcedure = publicProcedure.use(admin)
 const accountProcedure = publicProcedure.use(account)
 
-export { accountProcedure, adminProcedure, publicProcedure, router, secureProcedure, type Context }
+export {
+	accountProcedure,
+	adminProcedure,
+	mergeRouters,
+	publicProcedure,
+	router,
+	secureProcedure,
+	type Context,
+}

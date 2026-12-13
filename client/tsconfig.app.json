@@ -9,7 +9,9 @@
 		"./src/**/*.d.ts",
 		"../api/src/**/*"
 	],
-	"exclude": ["src/**/__tests__/*"],
+	// The API's server entry runs on Workers, whose types it needs, and the client never imports it:
+	// the api's own check covers it.
+	"exclude": ["src/**/__tests__/*", "../api/src/server/**"],
 	"compilerOptions": {
 		"allowJs": true,
 		"composite": true,

@@ -23,6 +23,12 @@ Seen since the plan, to check when the stage starts:
   replaces the plan's one wrapper file per address (below) with one server entry, its shape
   settled by a trial there. The platform's migrations start fresh there, so "existing
   history" below means from that one.
+- The api package's published files (`files` in `api/package.json`) leave out what T-166's
+  commands need outside this repo: the platform's `migrations/` and `scripts/` (`migrations.mjs`
+  and `d1Memory.mjs`, which `sitefreq-migrations`, `sitefreq-seed` and the `./migrations` and
+  `./d1Memory` exports load). The seed also runs the api's `compile` before reading `dist/`,
+  which an installed, prebuilt package can't do. Found by T-166's review with
+  `npm pack --dry-run`; check a packed package against a site outside the repo.
 
 ## The plan's part
 

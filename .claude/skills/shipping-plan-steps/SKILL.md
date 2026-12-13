@@ -11,7 +11,7 @@ when_to_use: Requests like "next step", "start step 3", "carry on with the plan"
 3. **Check** with what `CLAUDE.md` lists, and by running what the change does (the dev server, a
    query, the page), not only its types.
 4. **Review:** one agent, given the plan, the diff and what to look for, told to change nothing
-   and never to open `api/.dev.vars`.
+   and never to open `somefreq/.dev.vars`.
 5. **Verify** its findings with the `verifying-findings` skill.
 6. **Progress:** the step's entry in the plan (the date, what was checked, what was found) and
    its "Next" line.

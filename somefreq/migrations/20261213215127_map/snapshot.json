@@ -1,0 +1,189 @@
+{
+	"version": "7",
+	"dialect": "sqlite",
+	"id": "1ee183a3-e348-4278-a5cf-0fc67d35d7bf",
+	"prevIds": [
+		"00000000-0000-0000-0000-000000000000"
+	],
+	"ddl": [
+		{
+			"name": "somefreq_map_markers",
+			"entityType": "tables"
+		},
+		{
+			"name": "somefreq_marker_tags",
+			"entityType": "tables"
+		},
+		{
+			"name": "somefreq_tags",
+			"entityType": "tables"
+		},
+		{
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "map_markers_id",
+			"entityType": "columns",
+			"table": "somefreq_map_markers"
+		},
+		{
+			"type": "text(256)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "title",
+			"entityType": "columns",
+			"table": "somefreq_map_markers"
+		},
+		{
+			"type": "real",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "lat",
+			"entityType": "columns",
+			"table": "somefreq_map_markers"
+		},
+		{
+			"type": "real",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "lng",
+			"entityType": "columns",
+			"table": "somefreq_map_markers"
+		},
+		{
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "marker_id",
+			"entityType": "columns",
+			"table": "somefreq_marker_tags"
+		},
+		{
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "tag_id",
+			"entityType": "columns",
+			"table": "somefreq_marker_tags"
+		},
+		{
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "tag_id",
+			"entityType": "columns",
+			"table": "somefreq_tags"
+		},
+		{
+			"type": "text(128)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "name",
+			"entityType": "columns",
+			"table": "somefreq_tags"
+		},
+		{
+			"columns": [
+				"marker_id"
+			],
+			"tableTo": "somefreq_map_markers",
+			"columnsTo": [
+				"map_markers_id"
+			],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"nameExplicit": false,
+			"name": "fk_somefreq_marker_tags_marker_id_somefreq_map_markers_map_markers_id_fk",
+			"entityType": "fks",
+			"table": "somefreq_marker_tags"
+		},
+		{
+			"columns": [
+				"tag_id"
+			],
+			"tableTo": "somefreq_tags",
+			"columnsTo": [
+				"tag_id"
+			],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"nameExplicit": false,
+			"name": "fk_somefreq_marker_tags_tag_id_somefreq_tags_tag_id_fk",
+			"entityType": "fks",
+			"table": "somefreq_marker_tags"
+		},
+		{
+			"columns": [
+				"marker_id",
+				"tag_id"
+			],
+			"nameExplicit": false,
+			"name": "somefreq_marker_tags_pk",
+			"entityType": "pks",
+			"table": "somefreq_marker_tags"
+		},
+		{
+			"columns": [
+				"map_markers_id"
+			],
+			"nameExplicit": false,
+			"name": "somefreq_map_markers_pk",
+			"table": "somefreq_map_markers",
+			"entityType": "pks"
+		},
+		{
+			"columns": [
+				"tag_id"
+			],
+			"nameExplicit": false,
+			"name": "somefreq_tags_pk",
+			"table": "somefreq_tags",
+			"entityType": "pks"
+		},
+		{
+			"columns": [
+				{
+					"value": "tag_id",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"origin": "manual",
+			"name": "somefreq_marker_tags_tag_id_idx",
+			"entityType": "indexes",
+			"table": "somefreq_marker_tags"
+		},
+		{
+			"columns": [
+				{
+					"value": "name",
+					"isExpression": false
+				}
+			],
+			"isUnique": true,
+			"where": null,
+			"origin": "manual",
+			"name": "somefreq_tags_name_unique",
+			"entityType": "indexes",
+			"table": "somefreq_tags"
+		}
+	],
+	"renames": []
+}

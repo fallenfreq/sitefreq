@@ -1,6 +1,6 @@
 {
-	// Type-check only (pnpm typecheck). Covers src and functions_src in one pass, with
-	// `@/*` pointing at src so it doesn't need a prior build's dist/.
+	// Type-check only (pnpm typecheck), of src. It needs the maintainers' docs built first
+	// (generated/, by the build or `pnpm dev`).
 	"extends": "./tsconfig.base.json",
 	"compilerOptions": {
 		"noEmit": true,
@@ -9,5 +9,5 @@
 			"@/*": ["./src/*"]
 		}
 	},
-	"include": ["src/**/*.ts", "functions_src/**/*.ts"]
+	"include": ["src/**/*.ts"]
 }

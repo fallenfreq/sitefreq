@@ -71,7 +71,7 @@ async function main() {
 		mkdirSync(outDir, { recursive: true })
 
 		// 1. sf-system.css
-		const db = await memoryDatabase(apiDir)
+		const db = await memoryDatabase()
 		const { seed } = await load(join(apiDir, 'src/domain/seed.ts'))
 		await seed(db)
 		const { emitStylesheet } = await load(join(apiDir, 'src/domain/generateCss.ts'))

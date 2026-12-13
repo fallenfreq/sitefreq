@@ -9,7 +9,6 @@ import { normalizePath, type HtmlTagDescriptor, type Plugin, type PluginOption }
 import { viteStaticCopy } from 'vite-plugin-static-copy'
 import docs from '../plugins/docs.ts'
 import { piniaHMRPlugin } from '../plugins/piniaHMR.ts'
-import touchFileAfterBuild from '../plugins/touchFileAfterBuild.ts'
 
 const fromHere = (relative: string) => fileURLToPath(new URL(relative, import.meta.url))
 // Self-hosted. Google's hosted icon font is the alternative: its stylesheet in place of this
@@ -26,7 +25,7 @@ function platformPage(): Plugin {
 		config: () => ({
 			// In dev, the stylesheet, the API and signing in live on the wrangler server (8788):
 			// Vite's server passes them on, so the page calls its own origin in both modes. Live,
-			// Cloudflare Pages serves them all on one origin. The API and signing in keep the Host
+			// the site's Worker serves them all on one origin. The API and signing in keep the Host
 			// the browser used: the server builds addresses and checks origins from it.
 			server: {
 				proxy: {
@@ -37,9 +36,10 @@ function platformPage(): Plugin {
 				},
 			},
 			build: {
-				// Served by the API's Pages project, for now. Outside the site's folder, so Vite leaves
-				// what's there unless told (the site's build: --emptyOutDir).
-				outDir: fromHere('../../api/client_dist'),
+				// Into the site's dist/, which its Worker serves (its wrangler.toml). Emptied only when
+				// told (the site's build: --emptyOutDir): the watch build leaves the old files for tabs
+				// still open.
+				emptyOutDir: false,
 				// The CSS minifier rewrites `(max-width: X)` as range syntax `(width <= X)` when the
 				// target reads it (Chrome 104, Safari 16.4, Firefox 110); older browsers silently
 				// drop the rule. A target below those keeps the old syntax.
@@ -86,9 +86,6 @@ export function sitefreq(): PluginOption[] {
 		platformPage(),
 		piniaHMRPlugin(),
 		docs(fromHere('../../docs')),
-		// wrangler pages dev doesn't reload when the built client changes, only when a function
-		// does: touching one after each build makes it pick the new client up.
-		touchFileAfterBuild(fromHere('../../api/functions/trpc/[[trpc]].js')),
 		vue(),
 		// The platform's public files (the editor's demo pictures), beside the site's own, at the
 		// same addresses: the plugin keeps a file's folders as seen from the site, so they're

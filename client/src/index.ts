@@ -22,4 +22,4 @@ export { hasRole, signIn, signOut, signedIn, whenSignInKnown } from './services/
 export { notify } from './services/toast'
 export { useSiteSettings, type SiteSettings, type StartedSiteSettings } from './siteSettings'
 export { useDarkModeStore } from './stores/darkModeStore'
-export { trpc } from './trpc'
+export { createSiteTrpcClient, trpc } from './trpc'

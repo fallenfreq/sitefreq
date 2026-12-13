@@ -1,10 +1,12 @@
+#!/usr/bin/env -S node --no-warnings
 // pnpm seed:local / pnpm seed:live — puts the design-system seed (src/domain/seed.ts) into a
-// database. The seed runs here, in a throwaway database in memory, with all its checks; its rows
-// then go out as one SQL file of a few statements. Run against D1 directly, the seed's thousands
+// site's database: the one its wrangler.toml binds as DB, run from the site's folder. The seed
+// runs here, in a throwaway database in memory, with all its checks; its rows then go out as one
+// SQL file of a few statements. Run against D1 directly, the seed's thousands
 // of single-row queries go over Cloudflare's limit for one request (1,000), so no request seeds.
 //
-//   node scripts/seed.mjs local   your local database (the dev server needn't be running)
-//   node scripts/seed.mjs live    the live database, after saying what it replaces and asking
+//   sitefreq-seed local   your local database (the dev server needn't be running)
+//   sitefreq-seed live    the live database, after saying what it replaces and asking
 //
 // The file replaces the whole design (themes and everything under them, the class vocabulary),
 // writes the collapse thresholds it names, and adds the menu's collections if missing. Wrangler
@@ -20,14 +22,17 @@ import { createMemoryD1 } from './d1Memory.mjs'
 
 const target = process.argv[2]
 if (target !== 'local' && target !== 'live') {
-	console.error('Usage: node scripts/seed.mjs local|live')
+	console.error("Usage: sitefreq-seed local|live, from the site's folder")
 	process.exit(1)
 }
 
 const apiDir = dirname(dirname(fileURLToPath(import.meta.url)))
-const DATABASE = 'somefreq-db'
+const siteDir = process.cwd()
+// The binding the platform's server reads (api/src/server/index.ts); wrangler takes it in place of
+// the database's name.
+const DATABASE = 'DB'
 // One file per target: a local seed run while live waits at its question can't swap live's file.
-const OUTPUT = join(apiDir, `.wrangler/seed-${target}.sql`)
+const OUTPUT = join(siteDir, `.wrangler/seed-${target}.sql`)
 // D1 refuses a statement over 100 KB; inserts are split well below that.
 const MAX_STATEMENT_BYTES = 50_000
 // The collections Somefreq's menu links to (somefreq/src/components/SomefreqNav.vue), published
@@ -40,7 +45,7 @@ const MENU_COLLECTIONS = [
 // With `quiet`, the command's output is shown only if it fails.
 function run(command, args, { quiet = false, ...options } = {}) {
 	const result = spawnSync(command, args, {
-		cwd: apiDir,
+		cwd: siteDir,
 		stdio: quiet ? 'pipe' : 'inherit',
 		...options,
 	})
@@ -54,12 +59,12 @@ function run(command, args, { quiet = false, ...options } = {}) {
 	return result
 }
 
-// The seed is read from dist, so build it first: the same quick build the dev server runs.
-run(join(apiDir, '../node_modules/.bin/tsc'), ['--build', '--noCheck'])
+// The seed is read from dist, so the api's output is made first, as its build and tests make it.
+run('pnpm', ['run', 'compile'], { cwd: apiDir, quiet: true })
 const { seed } = await import('../dist/domain/seed.js')
 const { SEED_VERSION } = await import('../dist/domain/seedVersion.js')
 
-const d1 = createMemoryD1(join(apiDir, 'migrations'))
+const d1 = createMemoryD1()
 await seed(drizzle(d1))
 const rows = async (sql) => (await d1.prepare(sql).all()).results
 

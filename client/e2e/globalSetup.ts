@@ -32,7 +32,7 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
 		const { setToken } = await load('src/domain/themeTokens.ts')
 		const { createClassRuleTrusted } = await load('src/domain/classRules.ts')
 
-		const db = await memoryDatabase(apiDir)
+		const db = await memoryDatabase()
 		await seed(db)
 		const seeded: string = await emitStylesheet(db)
 
