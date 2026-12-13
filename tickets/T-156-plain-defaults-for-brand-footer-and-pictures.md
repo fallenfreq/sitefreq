@@ -28,7 +28,7 @@ page's content, not the site's branding. The tab title and favicon come from the
 
 This ticket adds the `brand` and `footer` settings with their defaults (T-153). Later, page
 frames place the nav and footer like any other component, with a default page frame; until then
-the shell's header and footer stand in for it (T-155), and these settings are plain slots in it,
+today's one page frame stands in for it (T-155), and these settings are plain slots in it,
 only so a site keeps its own brand and footer, with nothing built on them.
 
 Startup sets the tab title from `title` (T-153). Until the script runs, the tab shows the title

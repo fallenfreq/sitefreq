@@ -1,13 +1,13 @@
 ---
 id: T-155
-name: 'The nav as a component like any other, and a shared account menu'
+name: 'The nav as a component like any other, and headless account links'
 epic: 'Split: site from platform'
 type: feature
-state: unstarted
+state: done
 priority:
 created: 2026-12-12
-completed:
-related: [T-153, T-157]
+completed: 2026-12-13
+related: [T-153, T-156, T-157]
 ---
 
 ## Who it's for and the problem
@@ -24,22 +24,27 @@ items and slots: no second, "default" navbar is made. Its menu stays `NavItem`s 
 take functions and components), never a JSON or database setting, and the platform has no
 menu-specific hooks.
 
-- The account items (Log in, or Account, Admin for admins, and Sign out) become one shared piece
-  any nav can include, so a site's own nav doesn't copy them. Its name goes to the owner first.
+- Which account links someone sees is headless, with no look: `accountLinks`, a list that follows
+  sign-in (Log in; or Account, Admin for admins, and Sign out), each a title, an icon name and an
+  address or a command. A site's own nav draws it its own way. It decides only what shows: the
+  router and the server still refuse a protected address visited directly.
+- `SiteNav` always draws the account button with those links inside, so a site using it adds no
+  account items. It has no setting to hide the button: it is a site's main nav, where people look
+  for sign-in. A setting can come if someone needs one (an accepted limit, not code).
 - The session helpers a nav needs (`signedIn`, `hasRole`, `whenSignInKnown`, `signIn`,
-  `signOut`) are reachable through the platform's public client exports, so no site imports
-  platform internals.
-- Until page frames exist, the shell's header and footer stand in for the default page frame:
-  for a site that gives nothing, the header shows `SiteNav` with the site's brand and the account
-  items.
+  `signOut`), `accountLinks`, `SiteNav` with its item types, and the startup are reachable through
+  the platform's first public client entry, so no site imports platform internals.
+- Until page frames exist, today's one frame around every page (header, page and footer) stands
+  in for the default one: for a site that gives nothing, its header shows `SiteNav` with the
+  site's title as its brand (T-156 makes that the `brand` setting).
 - A site's own nav decides its own look and should keep an obvious sign-in or account entry; the
   platform adds no second menu to it.
 
-This ticket adds the `navigation` setting (T-153): a plain slot in the shell's header, only so a
+This ticket adds the `navigation` setting (T-153): a plain slot in that frame's header, only so a
 site such as Somefreq keeps its own menu until page frames replace it, with nothing built on it.
 
-Somefreq's nav (T-157) composes `SiteNav`, its brand, the Demo links shown when signed in, the
-dark mode switch and the shared account items.
+Somefreq's nav, `SomefreqNav`, composes `SiteNav`, its brand, the Demo links shown when signed in
+and the dark mode switch; T-157 moves it into Somefreq's package.
 
 Done when Somefreq's header looks and behaves as now (narrow screens too), the stand-in header
 signs in and out and shows Admin only to admins, and a protected address visited directly is

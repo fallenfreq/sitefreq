@@ -8,6 +8,7 @@ as themes are emitted in `@scope`: no compat code below it.
 
 - `src/createSiteApp.ts`: the platform's startup, taking a site's settings; `src/main.ts` is
   Somefreq's start.
+- `src/index.ts`: the platform's public entry, all a site imports.
 - `src/views/`: the pages, and `src/router/` maps addresses to them.
 - `src/components/`: the site's parts, the editor's (`editor/`) and the demos' (`demos/`).
 - `src/editor/extensions/`: what the editor (TipTap) adds to its blocks and marks.

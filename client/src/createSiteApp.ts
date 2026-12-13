@@ -12,7 +12,7 @@ import { whenSignInKnown } from '@/services/session'
 import { useThemeTokensStore } from '@/stores/themeTokensStore'
 import { VueQueryPlugin } from '@tanstack/vue-query'
 import { createPinia } from 'pinia'
-import { createApp, type App as VueApp } from 'vue'
+import { createApp, type Component, type App as VueApp } from 'vue'
 import { ScrollRestoration } from 'vue-router/experimental'
 import App from './App.vue'
 
@@ -27,6 +27,11 @@ export interface SiteSettings {
 	 * platform's pages use.
 	 */
 	routes?: readonly SiteRoute[]
+	/**
+	 * The site's nav, in the header. Without it, SiteNav with the title. SiteNav draws the account
+	 * button; a nav of the site's own draws accountLinks its own way.
+	 */
+	navigation?: Component
 }
 
 /** Starts the platform with the site's settings and returns the app for the site to mount. */
@@ -35,13 +40,14 @@ export function createSiteApp(settings: SiteSettings = {}): VueApp {
 	const pageComponents = joinPageComponents(settings.components)
 	const routes = joinRoutes(settings.routes)
 
-	document.title = settings.title ?? 'My site'
+	const title = settings.title ?? 'My site'
+	document.title = title
 
 	// Not waited for: the app shows now and follows sign-in when it's known; pages that need it
 	// wait for it themselves (router).
 	whenSignInKnown()
 
-	const app = createApp(App)
+	const app = createApp(App, { title, navigation: settings.navigation })
 	// What a component's code didn't catch (its handlers, hooks, watchers, render) says so, as a
 	// failed read or write does; the console says where it came from (in a built app, as a link to
 	// Vue's list of where errors happen).

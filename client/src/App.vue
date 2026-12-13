@@ -1,11 +1,16 @@
 <script setup lang="ts">
-import AccountIcon from '@/components/account/AccountIcon.vue'
-import type { NavItem } from '@/components/navItems'
 import { useSyntaxHighlighting } from '@/composables/editor/syntaxHighlighting'
-import { hasRole, signedIn, signOut } from '@/services/session'
-import { computed, markRaw } from 'vue'
-import { RouterView, START_LOCATION, useRouter } from 'vue-router'
+import { computed, type Component } from 'vue'
+import { RouterLink, RouterView, START_LOCATION, useRouter } from 'vue-router'
 import { useScrollRestoration } from 'vue-router/experimental'
+
+// The frame around every page, for now the only one, and the site's settings it draws
+// (createSiteApp.ts).
+defineProps<{
+	title: string
+	// The site's nav; SiteNav with the title when the site gives none.
+	navigation?: Component | undefined
+}>()
 
 // Code block colours on every page, not only in the editor.
 useSyntaxHighlighting()
@@ -20,64 +25,15 @@ const isEditor = computed(() => {
 	const at = router.currentRoute.value
 	return (at === START_LOCATION ? opening : at).meta.editor === true
 })
-
-const navItems = computed<NavItem[]>(() => {
-	return [
-		{ title: 'Contact', icon: 'info', to: '/contact' },
-		{
-			title: 'Portfolio',
-			icon: 'dashboard',
-			// The seed adds these collections if missing (MENU_COLLECTIONS in api/scripts/seed.mjs).
-			children: [
-				{ title: 'Branding', icon: 'view_comfy', to: '/c/branding' },
-				{
-					title: 'Software Development',
-					icon: 'view_comfy',
-					to: '/c/software-development',
-				},
-			],
-		},
-		{
-			title: 'Demo',
-			icon: 'science',
-			// The editor demo is open to anyone; the map needs sign-in (its route, main.ts).
-			children: [
-				{ title: 'Editor', icon: 'edit_note', to: '/demo/editor' },
-				...(signedIn.value ? [{ title: 'Map', icon: 'map', to: '/demo/map' }] : []),
-			],
-		},
-		{
-			title: 'Account',
-			icon: markRaw(AccountIcon),
-			iconOnly: true,
-			alwaysShown: true,
-			children: signedIn.value
-				? [
-						{ title: 'Account', icon: 'account_circle', to: '/account' },
-						...(hasRole('admin')
-							? [{ title: 'Admin', icon: 'settings', to: '/admin' }]
-							: []),
-						{
-							title: 'Sign out',
-							icon: 'exit_to_app',
-							action: signOut,
-						},
-					]
-				: [{ title: 'Log in', icon: 'person', to: '/account' }],
-		},
-	]
-})
 </script>
 
 <template>
 	<div class="app-frame">
 		<header v-if="!isEditor" class="app-header sl-inset">
-			<SiteNav :items="navItems">
+			<component :is="navigation" v-if="navigation" />
+			<SiteNav v-else :items="[]">
 				<template #brand>
-					<MothBrand />
-				</template>
-				<template #end>
-					<DarkModeSwitch />
+					<RouterLink to="/">{{ title }}</RouterLink>
 				</template>
 			</SiteNav>
 		</header>

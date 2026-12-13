@@ -64,14 +64,17 @@
 </template>
 
 <script setup lang="ts">
-import { computed, useSlots } from 'vue'
+import { computed, markRaw, useSlots } from 'vue'
 import { useRoute } from 'vue-router'
+import AccountIcon from './account/AccountIcon.vue'
+import { accountLinks } from './account/accountLinks'
 import { isAncestor, NavIcon, type NavItem } from './navItems'
 
 // A site's main navigation. Items go in as data: a link (to), a command (action) or a
 // group (children), which opens as a dropdown. On a narrow nav every item but the
 // always-shown ones moves into a menu, where groups expand in place. Filter the list
-// (signed in or not) before passing it.
+// (signed in or not) before passing it. The account button comes last, always: a main nav
+// is where people look for sign-in.
 const props = withDefaults(
 	defineProps<{
 		items: NavItem[]
@@ -83,8 +86,18 @@ const props = withDefaults(
 
 const route = useRoute()
 const slots = useSlots()
-const inlineItems = computed(() => props.items.filter((item) => !item.alwaysShown))
-const alwaysShownItems = computed(() => props.items.filter((item) => item.alwaysShown))
+const items = computed<NavItem[]>(() => [
+	...props.items,
+	{
+		title: 'Account',
+		icon: markRaw(AccountIcon),
+		iconOnly: true,
+		alwaysShown: true,
+		children: accountLinks.value,
+	},
+])
+const inlineItems = computed(() => items.value.filter((item) => !item.alwaysShown))
+const alwaysShownItems = computed(() => items.value.filter((item) => item.alwaysShown))
 // The inline links and the menu button never show together, so they share a column.
 const groupCount = computed(
 	() =>
