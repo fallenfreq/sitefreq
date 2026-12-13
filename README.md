@@ -18,6 +18,20 @@ styled by themes kept in the database. It runs on Cloudflare Pages, and began as
   (`eslint-config/README.md`).
 - **`docs/`**: how things work, and where to find the rest (`docs/README.md`).
 
+## Who it's for
+
+Sitefreq is meant to be run the way WordPress is: most people who run a site don't write code.
+
+- **Site owners** set up a site, pick its themes and components, write its pages in the editor,
+  and update it. None of that asks them to write code.
+- **Theme and component authors** make themes and components within the design system's rules.
+- **Super users** write a site's own code: its own pages, server calls and tables, as Somefreq's
+  map demo does.
+- **Maintainers** build the platform.
+
+A super user only adds. No core feature, and no step in setting up or updating a site, needs a
+super user's knowledge or skills.
+
 ## Setting it up
 
 1. Node 24, and pnpm through Corepack: `corepack enable` (the version is `packageManager` in

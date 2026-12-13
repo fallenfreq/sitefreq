@@ -7,7 +7,7 @@ state: unstarted
 priority:
 created: 2026-12-12
 completed:
-related: [T-151, T-157, T-158, T-159, T-161, T-162, T-163, T-164, T-165]
+related: [T-151, T-157, T-158, T-159, T-161, T-162, T-163, T-164, T-165, T-166]
 ---
 
 A placeholder for one stage of the platform split. The stages, in order: the site apart from the platform (T-165, then T-151 to T-158), safe setup and themes (T-159), a release others can install (T-160), Somefreq as an outside site (T-161), updating a site (T-162), setting up a site (T-163); the design system on its own comes later (T-164). When a stage starts, its part of the plan is checked against the code of the day and cut into session-sized tickets, and this one is closed.
@@ -19,6 +19,10 @@ Seen since the plan, to check when the stage starts:
 - The platform is named Sitefreq and its packages `@sitefreq/*` (T-165); the plan's
   `@cfp/platform` was a placeholder.
 - The design system's package (T-151) is one more package the release carries.
+- T-166 brings forward the built site going to the site's folder, not `api/client_dist`, and
+  replaces the plan's one wrapper file per address (below) with one server entry, its shape
+  settled by a trial there. The platform's migrations start fresh there, so "existing
+  history" below means from that one.
 
 ## The plan's part
 

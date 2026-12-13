@@ -15,6 +15,10 @@ A placeholder for one stage of the platform split. The stages, in order: the sit
 Most of this stage needs practice Cloudflare and Zitadel accounts. The plan's provider setup
 research and the owner's draft guide are here in full, after its own sections.
 
+Must meet the rule in the root README, "Who it's for": a site owner who doesn't write code sets
+up their site. The plan's installer below runs in a terminal with Cloudflare's own tools, so it
+needs a way for them.
+
 ## The plan's part
 
 As the owner's plan (9 November 2026) has it, written against the code of 13 October; the experiments and probes it cites are kept by the owner outside the repo.

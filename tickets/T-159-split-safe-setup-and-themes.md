@@ -7,7 +7,7 @@ state: unstarted
 priority:
 created: 2026-12-12
 completed:
-related: [T-002, T-116, T-123, T-137, T-151, T-158, T-160, T-161, T-162, T-163, T-164, T-165]
+related: [T-002, T-116, T-123, T-137, T-151, T-158, T-160, T-161, T-162, T-163, T-164, T-165, T-166]
 ---
 
 A placeholder for one stage of the platform split. The stages, in order: the site apart from the platform (T-165, then T-151 to T-158), safe setup and themes (T-159), a release others can install (T-160), Somefreq as an outside site (T-161), updating a site (T-162), setting up a site (T-163); the design system on its own comes later (T-164). When a stage starts, its part of the plan is checked against the code of the day and cut into session-sized tickets, and this one is closed.
@@ -22,6 +22,10 @@ Seen since the plan, to check when the stage starts:
 - The seed's portfolio collections (`MENU_COLLECTIONS` in `api/scripts/seed.mjs`) are
   Somefreq's content, not a new site's starting data.
 - The plan's counts of themes, tokens and rules are from 13 October; count again.
+- The plan's "Require Maps settings only for the map feature" is superseded by T-166: the map
+  and its key are Somefreq's, and the platform has no Maps settings.
+- The database name and ids become the site's settings in T-166, and the platform's migrations
+  start fresh there.
 - Tickets that touch it: T-002 (how a theme reaches a site), T-116, T-123, T-137 (seed on
   deploy).
 
