@@ -28,14 +28,14 @@ earlier, a setting's stand-in default would be Somefreq's menu, logo or footer k
 platform, which those tickets take out, and `routes` without T-154's clash check would let a site
 silently replace a core page (Vue Router replaces a route of the same name).
 
-| Setting      | What it is                                              | When left out               |
-| ------------ | ------------------------------------------------------- | --------------------------- |
-| `title`      | The browser tab's default title and fallback text brand | "My site" (this ticket)     |
-| `navigation` | The site's navbar, a Vue component                      | The default navbar (T-155)  |
-| `brand`      | The default navbar's brand, a Vue component             | Plain shared brand (T-156)  |
-| `footer`     | A Vue component                                         | Plain shared footer (T-156) |
-| `routes`     | A flat list of the site's routes and redirects          | None (T-154)                |
-| `components` | Extra page components, in today's `ComponentData` shape | None (this ticket, T-152)   |
+| Setting      | What it is                                              | When left out                            |
+| ------------ | ------------------------------------------------------- | ---------------------------------------- |
+| `title`      | The browser tab's default title and fallback text brand | "My site" (this ticket)                  |
+| `navigation` | The site's navbar, a Vue component                      | `SiteNav` with the account items (T-155) |
+| `brand`      | The stand-in header's brand, a Vue component            | Plain shared brand (T-156)               |
+| `footer`     | A Vue component                                         | Plain shared footer (T-156)              |
+| `routes`     | A flat list of the site's routes and redirects          | None (T-154)                             |
+| `components` | Extra page components, in today's `ComponentData` shape | None (this ticket, T-152)                |
 
 The order, from today's `main.ts`: check the settings (component UUIDs and aliases, route names
 and paths); make the one component list and the one router, which the editor store and the
@@ -49,5 +49,5 @@ editor's room below the page, and hiding the header and footer in the editor. A 
 hold no server secrets. Page titles stay the CMS's; `title` is only the default.
 
 Done when Somefreq runs on it unchanged in look and behaviour. An empty settings object giving
-the default navbar, neutral title, core routes and the empty home page comes with T-154–T-156;
+the stand-in header, neutral title, core routes and the empty home page comes with T-154–T-156;
 T-158 checks both.
