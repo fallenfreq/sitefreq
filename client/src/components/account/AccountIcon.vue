@@ -3,7 +3,7 @@
 </template>
 
 <script setup lang="ts">
-import { signedIn } from '@/services/session'
+import { signedIn } from '#/services/session'
 
 // The account icon, in the brand colour while you're signed in.
 </script>

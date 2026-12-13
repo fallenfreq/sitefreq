@@ -1,8 +1,8 @@
-import { accountProfileKey, type AccountProfile } from '@/composables/useAccountProfile'
-import { queryClient } from '@/config/queryClient'
-import { errorMessage } from '@/services/errors'
-import { trpc } from '@/trpc'
-import { genderOptions, knownLanguage } from '@/utils/accountOptions'
+import { accountProfileKey, type AccountProfile } from '#/composables/useAccountProfile'
+import { queryClient } from '#/config/queryClient'
+import { errorMessage } from '#/services/errors'
+import { trpc } from '#/trpc'
+import { genderOptions, knownLanguage } from '#/utils/accountOptions'
 import { useMutation } from '@tanstack/vue-query'
 import { reactive, ref, watch, type Ref } from 'vue'
 

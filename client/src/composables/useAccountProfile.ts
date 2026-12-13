@@ -1,4 +1,4 @@
-import { trpc } from '@/trpc'
+import { trpc } from '#/trpc'
 import type { AccountProfile } from '@sitefreq/api/appRouter'
 import { useQuery } from '@tanstack/vue-query'
 

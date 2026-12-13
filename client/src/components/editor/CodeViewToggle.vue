@@ -10,7 +10,7 @@
 </template>
 
 <script setup lang="ts">
-import { useEditorStore } from '@/stores/editorStore'
+import { useEditorStore } from '#/stores/editorStore'
 import ToolbarButton from './toolbar/ToolbarButton.vue'
 
 const editorStore = useEditorStore()

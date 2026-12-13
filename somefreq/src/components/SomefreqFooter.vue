@@ -15,6 +15,7 @@
 <script setup lang="ts">
 import { faGithub } from '@fortawesome/free-brands-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
+import { BasicFooter, DarkModeSwitch } from '@sitefreq/client'
 
 // Somefreq's footer: the plain footer with the owner's GitHub and the dark mode switch.
 </script>

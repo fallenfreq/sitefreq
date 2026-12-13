@@ -1,4 +1,4 @@
-import { kindOf } from '@/utils/editor/cantKeep'
+import { kindOf } from '#/utils/editor/cantKeep'
 import {
 	DOMSerializer,
 	type Attrs,

@@ -14,7 +14,7 @@ paths:
     - client/src/composables/useAccount*.ts
     - client/src/composables/useEmailChange.ts
     - client/preview/stubs/session.ts
-    - client/vite.config.ts
+    - client/build/sitefreq.ts
 ---
 
 Signing in is designed in `docs/auth.md`: a change follows it, and the doc changes with it.

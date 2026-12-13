@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { type AccountProfile } from '@/composables/useAccountProfile'
+import { type AccountProfile } from '#/composables/useAccountProfile'
 import { computed } from 'vue'
 
 const props = defineProps<{ profile: AccountProfile }>()

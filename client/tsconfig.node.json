@@ -1,12 +1,6 @@
 {
 	"extends": ["@tsconfig/node20/tsconfig.json", "../tsconfig.base.json"],
-	"include": [
-		"plugins",
-		"vite.config.*",
-		"vitest.config.*",
-		"cypress.config.*",
-		"nightwatch.conf.*"
-	],
+	"include": ["build", "plugins"],
 	"compilerOptions": {
 		"composite": true,
 		"noEmit": true,
@@ -15,6 +9,8 @@
 		"moduleResolution": "Bundler",
 		"types": ["node"],
 		"jsx": "preserve",
-		"jsxImportSource": "vue"
+		"jsxImportSource": "vue",
+		// Node loads the build setup as it is, so its imports name their files' endings.
+		"allowImportingTsExtensions": true
 	}
 }

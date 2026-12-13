@@ -1,4 +1,4 @@
-import { getBlockName, getHeadingName } from '@/utils/editor/nodeRegistry'
+import { getBlockName, getHeadingName } from '#/utils/editor/nodeRegistry'
 import { NodeSelection, TextSelection } from '@tiptap/pm/state'
 import type { Editor } from '@tiptap/vue-3'
 import type { ToolbarItemContext } from './types'

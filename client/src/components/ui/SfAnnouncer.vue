@@ -11,7 +11,7 @@
 </template>
 
 <script setup lang="ts">
-import { announcements } from '@/services/announce'
+import { announcements } from '#/services/announce'
 import { computed, onMounted, ref } from 'vue'
 
 // A copy inside a dialog reads what was sent while a modal was open; the page's copy reads

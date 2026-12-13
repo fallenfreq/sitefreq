@@ -8,7 +8,7 @@
 </template>
 
 <script setup lang="ts">
-import { SPLIT_TEMPLATES } from '@/config/editor/layoutTokens'
+import { SPLIT_TEMPLATES } from '#/config/editor/layoutTokens'
 import { type PropType } from 'vue'
 
 defineProps({

@@ -1,4 +1,4 @@
-import type { ToolbarItemContext } from '@/editor/extensions/floatingToolbar/types'
+import type { ToolbarItemContext } from '#/editor/extensions/floatingToolbar/types'
 import type { LookSetting } from '@sitefreq/design-system/textLooks'
 import { TextSelection } from '@tiptap/pm/state'
 import type { Editor } from '@tiptap/vue-3'

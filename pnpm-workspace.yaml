@@ -3,6 +3,8 @@ packages:
     - api
     - shared
     - design-system
+    - somefreq
+    - eslint-config
 
 onlyBuiltDependencies:
     - core-js

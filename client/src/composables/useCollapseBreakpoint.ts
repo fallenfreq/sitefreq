@@ -1,4 +1,4 @@
-import { useThemeTokensStore } from '@/stores/themeTokensStore'
+import { useThemeTokensStore } from '#/stores/themeTokensStore'
 import { ref, watch } from 'vue'
 
 export function useCollapseBreakpoint(name: string) {

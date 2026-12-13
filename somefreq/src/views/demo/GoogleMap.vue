@@ -1,19 +1,26 @@
 <script lang="ts" setup>
 /// <reference types="google.maps" />
-import AddMarkerSwitch, { type MapMarkerItem } from '@/components/demos/map/AddMarkerSwitch.vue'
-import GoogleAutocomplete from '@/components/demos/map/GoogleAutocomplete.vue'
-import CurrentLocationMarker from '@/components/demos/map/currentLocation.vue'
-import { showConfirm, showPrompt } from '@/services/promptModal'
-import { notify } from '@/services/toast'
-import { useDarkModeStore } from '@/stores/darkModeStore'
-import { useMapStore } from '@/stores/mapStore'
-import { useMarkerStore } from '@/stores/markerStore'
-import { useStackableSheetStore } from '@/stores/stackableSheetStore'
-import { trpc } from '@/trpc'
 import { Loader, type LoaderOptions } from '@googlemaps/js-api-loader'
+import {
+	notify,
+	SfButton,
+	SfChip,
+	SfIconButton,
+	showConfirm,
+	showPrompt,
+	StackableSheet,
+	trpc,
+	useDarkModeStore,
+} from '@sitefreq/client'
 import { useMutation } from '@tanstack/vue-query'
 import { storeToRefs } from 'pinia'
 import { nextTick, onMounted, ref, useCssModule, watch } from 'vue'
+import AddMarkerSwitch, { type MapMarkerItem } from '../../components/map/AddMarkerSwitch.vue'
+import GoogleAutocomplete from '../../components/map/GoogleAutocomplete.vue'
+import CurrentLocationMarker from '../../components/map/currentLocation.vue'
+import { useMapStore } from '../../stores/mapStore'
+import { useMarkerStore } from '../../stores/markerStore'
+import { useStackableSheetStore } from '../../stores/stackableSheetStore'
 
 const markerStore = useMarkerStore()
 
@@ -255,7 +262,13 @@ const openTitleEditPrompt = async (markerContent: MapMarkerItem) => {
 		</div>
 	</section>
 
-	<StackableSheet mobile-height="50%" desktop-width="65%" label="Marker details">
+	<StackableSheet
+		:open="isSheetOpen"
+		mobile-height="50%"
+		desktop-width="65%"
+		label="Marker details"
+		@close="closeSheet"
+	>
 		<div v-if="sheetContent?.id === 'mapMarker'" class="sl-stack sf-gap-md">
 			<div class="sl-cluster sl-align-y-center sf-gap-xs">
 				<h3 class="sf-heading-2">{{ sheetContent.content.title }}</h3>

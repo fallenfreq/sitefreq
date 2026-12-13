@@ -1,34 +1,33 @@
 // Preview stories: real components rendered with sample props. Markup in slots mirrors the
 // real consumers (e.g. AdminPagesView) so the preview shows what the app renders.
-import AccountDetailsCard from '@/components/account/AccountDetailsCard.vue'
-import AccountHeader from '@/components/account/AccountHeader.vue'
-import AccountIcon from '@/components/account/AccountIcon.vue'
-import EmailChangeCard from '@/components/account/EmailChangeCard.vue'
-import AdminList from '@/components/admin/AdminList.vue'
-import AdminListItem from '@/components/admin/AdminListItem.vue'
-import BasicCard from '@/components/BasicCard.vue'
+import AccountDetailsCard from '#/components/account/AccountDetailsCard.vue'
+import AccountHeader from '#/components/account/AccountHeader.vue'
+import AccountIcon from '#/components/account/AccountIcon.vue'
+import EmailChangeCard from '#/components/account/EmailChangeCard.vue'
+import AdminList from '#/components/admin/AdminList.vue'
+import AdminListItem from '#/components/admin/AdminListItem.vue'
+import BasicCard from '#/components/BasicCard.vue'
+import CollectionGrid from '#/components/CollectionGrid.vue'
+import NodePath from '#/components/editor/NodePath.vue'
+import ToolbarAttrRow from '#/components/editor/toolbar/ToolbarAttrRow.vue'
+import PromptModal from '#/components/input/PromptModal.vue'
+import StackableSheet from '#/components/layout/StackableSheet.vue'
+import type { NavItem } from '#/components/navItems'
+import SfChip from '#/components/SfChip.vue'
+import SfTooltip from '#/components/SfTooltip.vue'
+import SiteNav from '#/components/SiteNav.vue'
+import MaterialIcon from '#/components/ui/MaterialIcon.vue'
+import SfButton, { type ButtonVariant } from '#/components/ui/SfButton.vue'
+import SfIcon from '#/components/ui/SfIcon.vue'
+import SfIconButton from '#/components/ui/SfIconButton.vue'
+import SfPageShell from '#/components/ui/SfPageShell.vue'
+import SfPopover from '#/components/ui/SfPopover.vue'
+import SfStatusDisplay from '#/components/ui/SfStatusDisplay.vue'
+import SfSwitch from '#/components/ui/SfSwitch.vue'
+import SfToasts from '#/components/ui/SfToasts.vue'
+import PagePreview from '#/views/PagePreview.vue'
 import MothBrand from '@/components/brand/MothBrand.vue'
-import CollectionGrid from '@/components/CollectionGrid.vue'
-import NodePath from '@/components/editor/NodePath.vue'
-import ToolbarAttrRow from '@/components/editor/toolbar/ToolbarAttrRow.vue'
 import ToolbarIcon from '@/components/editor/toolbar/ToolbarIcon.vue'
-import PromptModal from '@/components/input/PromptModal.vue'
-import StackableSheet from '@/components/layout/StackableSheet.vue'
-import type { NavItem } from '@/components/navItems'
-import SfChip from '@/components/SfChip.vue'
-import SfTooltip from '@/components/SfTooltip.vue'
-import SiteNav from '@/components/SiteNav.vue'
-import MaterialIcon from '@/components/ui/MaterialIcon.vue'
-import SfButton, { type ButtonVariant } from '@/components/ui/SfButton.vue'
-import SfIcon from '@/components/ui/SfIcon.vue'
-import SfIconButton from '@/components/ui/SfIconButton.vue'
-import SfPageShell from '@/components/ui/SfPageShell.vue'
-import SfPopover from '@/components/ui/SfPopover.vue'
-import SfStatusDisplay from '@/components/ui/SfStatusDisplay.vue'
-import SfSwitch from '@/components/ui/SfSwitch.vue'
-import SfToasts from '@/components/ui/SfToasts.vue'
-import { useStackableSheetStore } from '@/stores/stackableSheetStore'
-import PagePreview from '@/views/PagePreview.vue'
 import { h, markRaw, type VNode } from 'vue'
 
 // EmailChangeCard reads its pending change from sessionStorage, which the server render
@@ -1026,7 +1025,6 @@ export const stories: Story[] = [
 		title: 'StackableSheet',
 		notes: 'Desktop layout inside a framed box (transform makes the fixed sheet sit in the frame). The X sits in its own row at the top right, is a real button (tab to it), and stays put while the body scrolls. The long heading wraps below the X instead of running under it. The small muted line left of the X is the sheet’s title (its label), also what screen readers announce.',
 		render: () => {
-			useStackableSheetStore().isSheetOpen = true
 			return h(
 				'div',
 				{
@@ -1035,7 +1033,12 @@ export const stories: Story[] = [
 				[
 					h(
 						StackableSheet,
-						{ mobileHeight: '50%', desktopWidth: '65%', label: 'Shop redesign' },
+						{
+							open: true,
+							mobileHeight: '50%',
+							desktopWidth: '65%',
+							label: 'Shop redesign',
+						},
 						() =>
 							h('div', { class: 'sl-stack sf-gap-sm' }, [
 								h(

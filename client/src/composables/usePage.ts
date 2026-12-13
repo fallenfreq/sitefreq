@@ -1,5 +1,5 @@
-import { usePageQuery } from '@/composables/usePageQuery'
-import { trpc } from '@/trpc'
+import { usePageQuery } from '#/composables/usePageQuery'
+import { trpc } from '#/trpc'
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 
 // A page's data and info. Loads it, shows nothing — the caller decides what to do with it.

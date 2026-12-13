@@ -25,8 +25,8 @@
 </template>
 
 <script setup lang="ts">
-import { useAnchorFallback } from '@/composables/useAnchorFallback'
-import { useScrollOverflow } from '@/composables/useScrollOverflow'
+import { useAnchorFallback } from '#/composables/useAnchorFallback'
+import { useScrollOverflow } from '#/composables/useScrollOverflow'
 import { computed, onMounted, ref, useId, watch } from 'vue'
 
 // A box that opens from a button, over everything, and closes on Esc or a click outside

@@ -19,8 +19,8 @@
 </template>
 
 <script setup lang="ts">
-import { useIsAdmin } from '@/composables/useIsAdmin'
-import { usePage } from '@/composables/usePage'
+import { useIsAdmin } from '#/composables/useIsAdmin'
+import { usePage } from '#/composables/usePage'
 
 // The home page is the page with the slug "home" — edit it in the editor like any other.
 const { page, notFound, loadFailed } = usePage('home')

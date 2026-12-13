@@ -10,9 +10,9 @@
 </template>
 
 <script setup lang="ts">
-import type { NavItem } from '@/components/navItems'
-import { signedIn } from '@/services/session'
+import { DarkModeSwitch, signedIn, SiteNav, type NavItem } from '@sitefreq/client'
 import { computed } from 'vue'
+import MothBrand from './brand/MothBrand.vue'
 
 // Somefreq's nav: its menu, the moth brand and the dark mode switch; SiteNav adds the account
 // button.

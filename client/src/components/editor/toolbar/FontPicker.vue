@@ -108,8 +108,8 @@
 </template>
 
 <script setup lang="ts">
-import SfChip from '@/components/SfChip.vue'
-import { SIZE_TO_LEADING, useFontPalette, type FontLooks } from '@/utils/editor/fontPalette'
+import SfChip from '#/components/SfChip.vue'
+import { SIZE_TO_LEADING, useFontPalette, type FontLooks } from '#/utils/editor/fontPalette'
 import { LOOKS, SIZES, type LookSetting } from '@sitefreq/design-system/textLooks'
 import { ref, watch } from 'vue'
 

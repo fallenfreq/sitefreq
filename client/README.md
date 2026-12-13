@@ -1,16 +1,19 @@
 # client
 
-The site and its editor, in Vue 3. Vite builds it into `api/client_dist`, which the Pages
-project serves with the API. It has no settings of its own. Its browser floor is Safari 17.4,
+The platform's pages and editor, in Vue 3. A site builds it with its own code (`somefreq/` is one)
+through the build setup here, into `api/client_dist`, which the Pages project serves with the API.
+It has no settings of its own. Its browser floor is Safari 17.4,
 as themes are emitted in `@scope`: no compat code below it.
 
 ## Layout
 
-- `src/createSiteApp.ts`: the platform's startup, taking a site's settings; `src/main.ts` is
-  Somefreq's start.
+- `src/createSiteApp.ts`: the platform's startup, taking a site's settings.
 - `src/index.ts`: the platform's public entry, all a site imports.
+- `build/sitefreq.ts`: the build setup a site's Vite config uses (`@sitefreq/client/build`).
+- Its own files import each other by `#/` paths (`imports` in `package.json`), which only the
+  platform's files can use.
 - `src/views/`: the pages, and `src/router/` maps addresses to them.
-- `src/components/`: the site's parts, the editor's (`editor/`) and the demos' (`demos/`).
+- `src/components/`: the platform's parts, and the editor's (`editor/`).
 - `src/editor/extensions/`: what the editor (TipTap) adds to its blocks and marks.
 - `src/services/`: the API's data as the pages use it, who's signed in, toasts and prompts, and
   what an error says (`errors.ts`, the one place a failed call to the server is put into words).
@@ -50,8 +53,8 @@ edits go.
 
 - Types: `vue-tsc --build`.
 - Quick tests: `test/`, in Node's runner (`pnpm test`), on the editor's own blocks with nothing
-  drawn. `test/editorModules.mjs` lets Node load the editor's code: its `@/` paths, its files
-  named without their ending, and its components as empty ones.
+  drawn. `test/editorModules.mjs` lets Node load the editor's code: its files named without
+  their ending, and its components as empty ones.
 - Layout: `e2e/`, in the installed Chrome and in Playwright's WebKit (Safari's engine), against the
   dev server at 8788 (started if needed), with a stylesheet built from the seed in memory. In each
   browser, every check runs under the root theme and again under a deliberately different test
@@ -69,7 +72,7 @@ Running it and its checks, from the root: `README.md`, "Developing" and "Command
 
 ## Known issues
 
-- `vite.config.ts` pins `cssTarget` below the browsers that read range syntax (Safari 14, Chrome 87,
+- The build setup pins `cssTarget` below the browsers that read range syntax (Safari 14, Chrome 87,
   Edge 88, Firefox 78; 2026-06-19), so the minifier keeps media queries they read. The floor has
   since been raised to Safari 17.4 (2026-10-01), which doesn't need it.
 - A tab open from before a deploy calls the server as its version did, so a call that has changed

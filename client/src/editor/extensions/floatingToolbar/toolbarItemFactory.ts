@@ -1,4 +1,4 @@
-import ToolbarButton from '@/components/editor/toolbar/ToolbarButton.vue'
+import ToolbarButton from '#/components/editor/toolbar/ToolbarButton.vue'
 import type { Editor } from '@tiptap/vue-3'
 import type { Component, VNodeChild } from 'vue'
 import { defineComponent, h } from 'vue'

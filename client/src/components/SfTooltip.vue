@@ -28,7 +28,7 @@
 </template>
 
 <script setup lang="ts">
-import { useAnchorFallback } from '@/composables/useAnchorFallback'
+import { useAnchorFallback } from '#/composables/useAnchorFallback'
 import { onUnmounted, ref, useId, watch } from 'vue'
 
 const props = defineProps<{

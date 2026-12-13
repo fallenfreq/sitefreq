@@ -1,5 +1,5 @@
-import { dropBlocks } from '@/editor/extensions/multiSelect'
-import { type NodePos } from '@/utils/editor/editorUtils'
+import { dropBlocks } from '#/editor/extensions/multiSelect'
+import { type NodePos } from '#/utils/editor/editorUtils'
 import type { Node as ProseMirrorNode, Slice } from '@tiptap/pm/model'
 import { NodeSelection, Plugin } from '@tiptap/pm/state'
 import { dropPoint } from '@tiptap/pm/transform'

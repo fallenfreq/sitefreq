@@ -56,8 +56,8 @@
 // Public docs are built into the site; an admin also gets the maintainers' docs from the server
 // (api/scripts/maintainerDocs.ts). A link goes only where its reader can follow; otherwise it's
 // plain text.
-import { hasRole, whenSignInKnown } from '@/services/session'
-import { INTRODUCTION, parseDoc, renderDoc, routeOf, sectionId, type Reader } from '@/utils/docs'
+import { hasRole, whenSignInKnown } from '#/services/session'
+import { INTRODUCTION, parseDoc, renderDoc, routeOf, sectionId, type Reader } from '#/utils/docs'
 import { citedDoc, CONTENTS, docsContents } from '@sitefreq/design-system/docs'
 import { publicDocs, rootDocs } from 'virtual:public-docs'
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'

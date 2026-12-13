@@ -59,7 +59,7 @@ import {
 	useColorPalette,
 	type PaletteFamily,
 	type ThemeColor,
-} from '@/utils/editor/colorPalette'
+} from '#/utils/editor/colorPalette'
 import { computed, ref, watch } from 'vue'
 
 const { families, alphaSteps, findShade } = useColorPalette()

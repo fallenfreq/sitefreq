@@ -1,4 +1,4 @@
-// Stand-in for '@/services/session'. The preview has no server to ask, so it shows the signed-in
+// Stand-in for '#/services/session'. The preview has no server to ask, so it shows the signed-in
 // look (the account icon in the brand colour), as an admin.
 import { computed } from 'vue'
 

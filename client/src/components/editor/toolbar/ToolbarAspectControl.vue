@@ -39,10 +39,10 @@
 </template>
 
 <script setup lang="ts">
-import SfChip from '@/components/SfChip.vue'
-import { useToolbarNodeControl } from '@/composables/editor/useToolbarNodeControl'
-import type { ToolbarItemContext } from '@/editor/extensions/floatingToolbar/types'
-import { getClassToken } from '@/utils/editor/classTokens'
+import SfChip from '#/components/SfChip.vue'
+import { useToolbarNodeControl } from '#/composables/editor/useToolbarNodeControl'
+import type { ToolbarItemContext } from '#/editor/extensions/floatingToolbar/types'
+import { getClassToken } from '#/utils/editor/classTokens'
 import type { Editor } from '@tiptap/vue-3'
 import { computed } from 'vue'
 import ToolbarPanelItem from './ToolbarPanelItem.vue'

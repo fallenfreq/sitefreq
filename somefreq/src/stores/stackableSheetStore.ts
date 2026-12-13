@@ -1,6 +1,6 @@
-import type { MapMarkerItem } from '@/components/demos/map/AddMarkerSwitch.vue'
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+import type { MapMarkerItem } from '../components/map/AddMarkerSwitch.vue'
 
 interface StackableItem {
 	id: 'mapMarker'

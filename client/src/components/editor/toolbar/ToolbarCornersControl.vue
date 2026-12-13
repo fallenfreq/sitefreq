@@ -18,11 +18,11 @@
 </template>
 
 <script setup lang="ts">
-import { useToolbarNodeControl } from '@/composables/editor/useToolbarNodeControl'
-import { useLayoutTokens } from '@/config/editor/layoutTokens'
-import type { ToolbarItemContext } from '@/editor/extensions/floatingToolbar/types'
-import { getClassToken } from '@/utils/editor/classTokens'
-import { getStyleProp } from '@/utils/editor/styleString'
+import { useToolbarNodeControl } from '#/composables/editor/useToolbarNodeControl'
+import { useLayoutTokens } from '#/config/editor/layoutTokens'
+import type { ToolbarItemContext } from '#/editor/extensions/floatingToolbar/types'
+import { getClassToken } from '#/utils/editor/classTokens'
+import { getStyleProp } from '#/utils/editor/styleString'
 import { CORNER_PROPERTIES } from '@sitefreq/design-system/corners'
 import type { Editor } from '@tiptap/vue-3'
 import { computed } from 'vue'

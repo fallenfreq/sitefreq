@@ -1,4 +1,4 @@
-import { useEditorStore } from '@/stores/editorStore'
+import { useEditorStore } from '#/stores/editorStore'
 import { storeToRefs } from 'pinia'
 import { watch } from 'vue'
 

@@ -1,19 +1,19 @@
-import { queryClient } from '@/config/queryClient'
+import { queryClient } from '#/config/queryClient'
 import {
 	codeWithCursor,
 	cursorFromCode,
 	lineOnScreen,
 	scrollLineTo,
 	type CodeCursor,
-} from '@/editor/codeViewCursor'
-import { underEditorTopBar } from '@/editor/extensions/scrollClearOfEditorTopBar'
-import { noAnswer, notifyError } from '@/services/errors'
-import { showConfirm, showPrompt } from '@/services/promptModal'
-import { hasRole } from '@/services/session'
-import { notify } from '@/services/toast'
-import { useDragHandleStore } from '@/stores/dragHandleStore'
-import { trpc } from '@/trpc'
-import { cantKeep } from '@/utils/editor/cantKeep'
+} from '#/editor/codeViewCursor'
+import { underEditorTopBar } from '#/editor/extensions/scrollClearOfEditorTopBar'
+import { noAnswer, notifyError } from '#/services/errors'
+import { showConfirm, showPrompt } from '#/services/promptModal'
+import { hasRole } from '#/services/session'
+import { notify } from '#/services/toast'
+import { useDragHandleStore } from '#/stores/dragHandleStore'
+import { trpc } from '#/trpc'
+import { cantKeep } from '#/utils/editor/cantKeep'
 import { useMutation } from '@tanstack/vue-query'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import { NodeSelection, Selection } from '@tiptap/pm/state'

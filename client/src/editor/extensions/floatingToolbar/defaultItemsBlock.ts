@@ -1,9 +1,9 @@
 import ToolbarNodePicker, {
 	type NodePickerItem,
-} from '@/components/editor/toolbar/ToolbarNodePicker.vue'
-import { languages } from '@/config/editor/lowlight'
-import { getExtensionOptions, prettifySelectedCode } from '@/utils/editor/editorUtils'
-import { getBlockName, getHeadingName, getNodeAlias } from '@/utils/editor/nodeRegistry'
+} from '#/components/editor/toolbar/ToolbarNodePicker.vue'
+import { languages } from '#/config/editor/lowlight'
+import { getExtensionOptions, prettifySelectedCode } from '#/utils/editor/editorUtils'
+import { getBlockName, getHeadingName, getNodeAlias } from '#/utils/editor/nodeRegistry'
 import type { BulletListOptions, OrderedListOptions, TaskListOptions } from '@tiptap/extension-list'
 import { Fragment, type ResolvedPos } from '@tiptap/pm/model'
 import { NodeSelection, TextSelection } from '@tiptap/pm/state'

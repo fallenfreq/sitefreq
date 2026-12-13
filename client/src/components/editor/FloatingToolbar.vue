@@ -31,15 +31,15 @@
 import {
 	resolveDragHandleTargetFromSelection,
 	type DragHandleOptions,
-} from '@/editor/extensions/dragHandle'
+} from '#/editor/extensions/dragHandle'
 import {
 	FloatingToolbarExtension,
 	type FloatingToolbarOptions,
-} from '@/editor/extensions/floatingToolbar'
-import type { ToolbarItemContext } from '@/editor/extensions/floatingToolbar/types'
-import { useDragHandleStore } from '@/stores/dragHandleStore'
-import { useMultiSelectStore } from '@/stores/multiSelectStore'
-import { getExtensionOptions } from '@/utils/editor/editorUtils'
+} from '#/editor/extensions/floatingToolbar/index'
+import type { ToolbarItemContext } from '#/editor/extensions/floatingToolbar/types'
+import { useDragHandleStore } from '#/stores/dragHandleStore'
+import { useMultiSelectStore } from '#/stores/multiSelectStore'
+import { getExtensionOptions } from '#/utils/editor/editorUtils'
 import type { Editor } from '@tiptap/vue-3'
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import OverflowRow from './OverflowRow.vue'

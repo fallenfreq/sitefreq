@@ -61,13 +61,13 @@
 </template>
 
 <script setup lang="ts">
-import { useIsAdmin } from '@/composables/useIsAdmin'
-import { useOpenItem } from '@/composables/useOpenItem'
-import { usePage } from '@/composables/usePage'
-import { usePagesByCollection } from '@/services/pages'
-import { trpc } from '@/trpc'
-import type { GridItem } from '@/utils/collectionPlaceholders'
-import { paramString } from '@/utils/router'
+import { useIsAdmin } from '#/composables/useIsAdmin'
+import { useOpenItem } from '#/composables/useOpenItem'
+import { usePage } from '#/composables/usePage'
+import { usePagesByCollection } from '#/services/pages'
+import { trpc } from '#/trpc'
+import type { GridItem } from '#/utils/collectionPlaceholders'
+import { paramString } from '#/utils/router'
 import { useQuery } from '@tanstack/vue-query'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'

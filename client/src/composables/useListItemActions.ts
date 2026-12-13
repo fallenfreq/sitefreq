@@ -1,6 +1,6 @@
-import { noAnswer } from '@/services/errors'
-import { showConfirm, showPrompt } from '@/services/promptModal'
-import { notify } from '@/services/toast'
+import { noAnswer } from '#/services/errors'
+import { showConfirm, showPrompt } from '#/services/promptModal'
+import { notify } from '#/services/toast'
 import { isSlug, notASlug, slugCase } from '@sitefreq/shared/slug'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 

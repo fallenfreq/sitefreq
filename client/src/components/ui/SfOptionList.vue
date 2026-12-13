@@ -22,7 +22,7 @@
 </template>
 
 <script setup lang="ts" generic="T">
-import { optionId } from '@/composables/useHighlightedOption'
+import { optionId } from '#/composables/useHighlightedOption'
 
 defineProps<{
 	id: string

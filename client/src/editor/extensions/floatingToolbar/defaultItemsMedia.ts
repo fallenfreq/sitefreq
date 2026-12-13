@@ -1,7 +1,7 @@
-import ToolbarImageUrlControl from '@/components/editor/toolbar/ToolbarImageUrlControl.vue'
-import ToolbarLinkControl from '@/components/editor/toolbar/ToolbarLinkControl.vue'
-import ToolbarYouTubeUrlControl from '@/components/editor/toolbar/ToolbarYouTubeUrlControl.vue'
-import { getNodeAlias } from '@/utils/editor/nodeRegistry'
+import ToolbarImageUrlControl from '#/components/editor/toolbar/ToolbarImageUrlControl.vue'
+import ToolbarLinkControl from '#/components/editor/toolbar/ToolbarLinkControl.vue'
+import ToolbarYouTubeUrlControl from '#/components/editor/toolbar/ToolbarYouTubeUrlControl.vue'
+import { getNodeAlias } from '#/utils/editor/nodeRegistry'
 import { toolbarCustomItem } from './toolbarItemFactory'
 
 export const mediaItems = [

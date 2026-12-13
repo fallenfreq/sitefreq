@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { useMapStore } from '@/stores/mapStore'
+import { SfButton } from '@sitefreq/client'
 import { onMounted, ref } from 'vue'
+import { useMapStore } from '../../stores/mapStore'
 const root = ref<HTMLElement | null>(null)
 const props = defineProps<{ map: google.maps.Map }>()
 

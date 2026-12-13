@@ -1,6 +1,6 @@
 import { builders as b, namedTypes as n, visit } from 'ast-types'
 import { parse, print } from 'recast'
-import typescriptParser from 'recast/parsers/typescript'
+import typescriptParser from 'recast/parsers/typescript.js'
 import type { Plugin } from 'vite'
 
 export function piniaHMRPlugin(): Plugin {

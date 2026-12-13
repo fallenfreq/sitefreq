@@ -52,7 +52,7 @@
 </template>
 
 <script setup lang="ts">
-import { useDarkModeStore } from '@/stores/darkModeStore'
+import { useDarkModeStore } from '#/stores/darkModeStore'
 import { css } from '@codemirror/lang-css'
 import { bracketMatching, defaultHighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { Compartment, EditorState } from '@codemirror/state'

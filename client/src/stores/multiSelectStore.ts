@@ -1,4 +1,4 @@
-import { type NodePos } from '@/utils/editor/editorUtils'
+import { type NodePos } from '#/utils/editor/editorUtils'
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 

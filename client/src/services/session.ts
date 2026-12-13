@@ -1,5 +1,5 @@
-import { connectionDropped } from '@/services/errors'
-import { trpc } from '@/trpc'
+import { connectionDropped } from '#/services/errors'
+import { trpc } from '#/trpc'
 import type { AppRouter } from '@sitefreq/api/appRouter'
 import type { inferRouterOutputs } from '@trpc/server'
 import { computed, shallowRef } from 'vue'

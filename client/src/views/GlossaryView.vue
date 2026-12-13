@@ -44,7 +44,7 @@
 <script setup lang="ts">
 // The docs' glossary as a page of the site, from the same data as docs/glossary.md
 // (docs/README.md, "The glossary").
-import { parseDoc, routeOf, sectionId } from '@/utils/docs'
+import { parseDoc, routeOf, sectionId } from '#/utils/docs'
 import {
 	definitionOf,
 	GLOSSARY,

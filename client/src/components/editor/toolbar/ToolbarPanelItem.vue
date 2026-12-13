@@ -23,8 +23,8 @@
 </template>
 
 <script setup lang="ts">
-import type { ButtonVariant } from '@/components/ui/SfButton.vue'
-import { useVirtualKeyboard } from '@/composables/useVirtualKeyboard'
+import type { ButtonVariant } from '#/components/ui/SfButton.vue'
+import { useVirtualKeyboard } from '#/composables/useVirtualKeyboard'
 import { onUnmounted, ref, watch } from 'vue'
 
 // A toolbar button that opens a panel. The panel is SfPopover; this adds the editor's

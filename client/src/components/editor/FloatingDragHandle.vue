@@ -21,15 +21,15 @@
 </template>
 
 <script setup lang="ts">
-import { useToolbarRect } from '@/composables/editor/useToolbarRect'
+import { useToolbarRect } from '#/composables/editor/useToolbarRect'
 import {
 	clearPendingDrag,
 	findNodeDOM,
 	setPendingDrag,
 	type DragHandleOptions,
-} from '@/editor/extensions/dragHandle'
-import { useDragHandleStore } from '@/stores/dragHandleStore'
-import { getExtensionOptions } from '@/utils/editor/editorUtils'
+} from '#/editor/extensions/dragHandle'
+import { useDragHandleStore } from '#/stores/dragHandleStore'
+import { getExtensionOptions } from '#/utils/editor/editorUtils'
 import { Fragment, Slice, type Node as PMNode } from '@tiptap/pm/model'
 import type { Editor } from '@tiptap/vue-3'
 import { computed } from 'vue'

@@ -1,6 +1,6 @@
-import type { ToolbarItemContext } from '@/editor/extensions/floatingToolbar/types'
-import type { NodePos } from '@/utils/editor/editorUtils'
-import { getStyleProp, setStyleProp } from '@/utils/editor/styleString'
+import type { ToolbarItemContext } from '#/editor/extensions/floatingToolbar/types'
+import type { NodePos } from '#/utils/editor/editorUtils'
+import { getStyleProp, setStyleProp } from '#/utils/editor/styleString'
 import type { Editor } from '@tiptap/vue-3'
 import { computed, ref, watch } from 'vue'
 

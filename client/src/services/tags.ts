@@ -1,4 +1,4 @@
-import { trpc } from '@/trpc'
+import { trpc } from '#/trpc'
 import { useQuery } from '@tanstack/vue-query'
 
 const usePublicTags = () =>

@@ -1,5 +1,5 @@
-import SlashCommands from '@/components/editor/SlashCommands.vue'
-import { getBlockName, getHeadingName, getNodeAlias } from '@/utils/editor/nodeRegistry'
+import SlashCommands from '#/components/editor/SlashCommands.vue'
+import { getBlockName, getHeadingName, getNodeAlias } from '#/utils/editor/nodeRegistry'
 import { type Editor, type Range } from '@tiptap/core'
 import { type SuggestionOptions, type SuggestionProps } from '@tiptap/suggestion'
 import { VueRenderer } from '@tiptap/vue-3'

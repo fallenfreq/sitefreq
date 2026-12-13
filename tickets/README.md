@@ -12,8 +12,9 @@ can be brought in as one story. What was done, and why, is in the commit message
 ## Current state (resume here)
 
 The platform split is under way, one stage at a time; its epics start with `Split:`. Stage 1,
-the site apart from the platform, is T-151 to T-158 and T-165: the rename to Sitefreq (T-165)
-first, then the design system's package (T-151). Each later stage is one placeholder ticket
+the site apart from the platform, is T-151 to T-158, T-165 and T-166: the rename to Sitefreq (T-165)
+first, then the design system's package (T-151), and a site's own server side (T-166) after
+Somefreq's package (T-157). Each later stage is one placeholder ticket
 holding its part of the plan (T-159 to T-164), cut into tickets when it starts.
 
 Then the tickets move to GitHub Issues, each in the repo its code is in, with an epic as a

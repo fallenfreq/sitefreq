@@ -6,3 +6,7 @@
 		</address>
 	</SfPageShell>
 </template>
+
+<script setup lang="ts">
+import { SfPageShell } from '@sitefreq/client'
+</script>

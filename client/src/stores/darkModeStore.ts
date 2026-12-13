@@ -1,4 +1,4 @@
-import type { Theme } from '@/constants/theme'
+import type { Theme } from '#/constants/theme'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 

@@ -13,7 +13,7 @@ const handleKeydown = (event: KeyboardEvent): void => {
 	}
 }
 
-// Keys for the whole app, registered once at startup (main.ts).
+// Keys for the whole app, registered once at startup (createSiteApp.ts).
 const addKeyCombo = (keyCombo: string, func: () => void): void => {
 	if (keyFunctionMap[keyCombo]) {
 		console.log(`Key combo ${keyCombo} is already registered.`)

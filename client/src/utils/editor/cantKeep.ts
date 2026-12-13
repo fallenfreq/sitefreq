@@ -1,4 +1,4 @@
-import { TextStyleMark } from '@/editor/extensions/textStyleMark'
+import { TextStyleMark } from '#/editor/extensions/textStyleMark'
 import { isLookProperty, readLook } from '@sitefreq/design-system/textLooks'
 import {
 	DOMParser,

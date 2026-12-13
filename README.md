@@ -4,13 +4,18 @@ My personal website, somefreq.com, and Sitefreq, the system it runs on: pages wr
 styled by themes kept in the database. It runs on Cloudflare Pages, and began as a rework of
 [mystack](https://github.com/fallenfreq/mystack).
 
-- **`client/`**: the site and its editor, in Vue 3 and Vite (`client/README.md`).
+- **`client/`**: the platform's pages and editor, in Vue 3, and the build setup a site uses
+  (`client/README.md`).
+- **`somefreq/`**: Somefreq, the site built on it: its start, menu, footer and own pages, built
+  with the platform's setup. The platform never imports it.
 - **`api/`**: the API, signing in and the themes' stylesheet, as Cloudflare Pages Functions, with
   tRPC, Drizzle and D1 (`api/README.md`).
 - **`design-system/`**: the design system's data and its validator, one package the platform
   uses only through its exports, as it will one day be its own repo (`design-system/README.md`).
 - **`shared/`**: the platform's code the API and the client both use as it is
   (`shared/README.md`).
+- **`eslint-config/`**: the lint settings the platform's packages and a site share
+  (`eslint-config/README.md`).
 - **`docs/`**: how things work, and where to find the rest (`docs/README.md`).
 
 ## Setting it up
@@ -33,19 +38,19 @@ Hosting it: `docs/hosting.md`.
 
 ## Developing
 
-`pnpm dev` builds the client and the API as you edit, and serves the whole site at
-http://localhost:8788. For hot reload as well, `pnpm dev:vite:client` serves the client at
+`pnpm dev` builds the site and the API as you edit, and serves the whole site at
+http://localhost:8788. For hot reload as well, `pnpm dev:vite:site` serves the site at
 http://localhost:5173 and passes `/trpc`, `/auth/` and `/styles` to 8788. `pnpm dev:api` serves
-the API with the client as last built. After a change to `shared/package.json` or `design-system/package.json`, restart
-`pnpm dev`: its client build keeps the file as it was and fails on a new export.
+the API with the site as last built. After a change to `shared/package.json` or `design-system/package.json`, restart
+`pnpm dev`: its site build keeps the file as it was and fails on a new export.
 
 ## Commands
 
 | Command                       | What it does                                                                                                                                                                                   |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm dev`                    | Build the client and API as you edit; serve the site at 8788                                                                                                                                   |
-| `pnpm dev:vite:client`        | Vite at 5173, with hot reload, passing API calls to 8788                                                                                                                                       |
-| `pnpm build`                  | Build client + API side by side, no type check. Cloudflare's build                                                                                                                             |
+| `pnpm dev`                    | Build the site and API as you edit; serve the site at 8788                                                                                                                                     |
+| `pnpm dev:vite:site`          | Vite at 5173, with hot reload, passing API calls to 8788                                                                                                                                       |
+| `pnpm build`                  | Build site + API side by side, no type check. Cloudflare's build                                                                                                                               |
 | `pnpm typecheck`              | Type-check staged packages (`--all`: every package). Pre-commit runs it                                                                                                                        |
 | `pnpm test`                   | Tests: `test`, `design-system/`, `client/`, `api/` (builds the API first)                                                                                                                      |
 | `pnpm test:ui`                | Layout checks in Chrome and WebKit (`client/e2e`, Playwright)                                                                                                                                  |

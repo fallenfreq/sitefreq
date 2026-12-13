@@ -98,13 +98,13 @@
 </template>
 
 <script setup lang="ts">
-import { useToolbarNodeControl } from '@/composables/editor/useToolbarNodeControl'
-import { useNodeClassTokens } from '@/config/editor/nodeClassTokens'
-import type { EnumExtensionAttribute } from '@/editor/enumAttr'
-import type { ToolbarItemContext } from '@/editor/extensions/floatingToolbar/types'
-import { blockWearsIn, warningsOn, warningVariantOf } from '@/editor/extensions/pageWarnings'
-import { getClassToken } from '@/utils/editor/classTokens'
-import { filterNonDefaultAttrs } from '@/utils/editor/editorUtils'
+import { useToolbarNodeControl } from '#/composables/editor/useToolbarNodeControl'
+import { useNodeClassTokens } from '#/config/editor/nodeClassTokens'
+import type { EnumExtensionAttribute } from '#/editor/enumAttr'
+import type { ToolbarItemContext } from '#/editor/extensions/floatingToolbar/types'
+import { blockWearsIn, warningsOn, warningVariantOf } from '#/editor/extensions/pageWarnings'
+import { getClassToken } from '#/utils/editor/classTokens'
+import { filterNonDefaultAttrs } from '#/utils/editor/editorUtils'
 import type { Editor } from '@tiptap/vue-3'
 import { computed, nextTick, ref, watch } from 'vue'
 import ToolbarAttrRow from './ToolbarAttrRow.vue'

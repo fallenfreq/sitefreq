@@ -13,6 +13,6 @@
 </template>
 
 <script setup lang="ts">
-import { useDarkModeStore } from '@/stores/darkModeStore'
+import { useDarkModeStore } from '#/stores/darkModeStore'
 const store = useDarkModeStore()
 </script>

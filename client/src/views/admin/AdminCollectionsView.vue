@@ -58,12 +58,12 @@
 </template>
 
 <script setup lang="ts">
-import AdminList from '@/components/admin/AdminList.vue'
-import AdminListItem from '@/components/admin/AdminListItem.vue'
-import { useListItemActions } from '@/composables/useListItemActions'
-import { showPrompt } from '@/services/promptModal'
-import { useAllTags } from '@/services/tags'
-import { trpc } from '@/trpc'
+import AdminList from '#/components/admin/AdminList.vue'
+import AdminListItem from '#/components/admin/AdminListItem.vue'
+import { useListItemActions } from '#/composables/useListItemActions'
+import { showPrompt } from '#/services/promptModal'
+import { useAllTags } from '#/services/tags'
+import { trpc } from '#/trpc'
 import { useMutation } from '@tanstack/vue-query'
 
 const { data: tags, isPending, isLoadingError } = useAllTags()

@@ -1,7 +1,7 @@
 <template>
 	<Transition appear name="slide">
 		<div
-			v-if="isOpen"
+			v-if="open"
 			ref="sheetEl"
 			class="sheet sl-inset sf-depth-3 sf-size-lg"
 			role="dialog"
@@ -41,36 +41,27 @@
 </template>
 
 <script setup lang="ts">
-import { useCollapseBreakpoint } from '@/composables/useCollapseBreakpoint'
-import { useStackableSheetStore } from '@/stores/stackableSheetStore'
-import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
-const sheetStore = useStackableSheetStore()
+import { useCollapseBreakpoint } from '#/composables/useCollapseBreakpoint'
+import { nextTick, onMounted, ref, useId, watch } from 'vue'
 const { isBelowThreshold } = useCollapseBreakpoint('md')
 
-const props = withDefaults(
-	defineProps<{
-		mobileHeight: string
-		desktopWidth: string
-		// Given: the parent decides when the sheet shows and handles `close`.
-		// Left out: the shared sheet store does.
-		open?: boolean | null
-		// The sheet's name, e.g. the title of what it shows: a small line in the top row,
-		// and what screen readers announce.
-		label?: string | undefined
-	}>(),
-	{ open: null },
-)
+// The page using the sheet decides when it shows and closes it on `close`.
+const props = defineProps<{
+	mobileHeight: string
+	desktopWidth: string
+	open: boolean
+	// The sheet's name, e.g. the title of what it shows: a small line in the top row,
+	// and what screen readers announce.
+	label?: string | undefined
+}>()
 
 const emit = defineEmits<{ close: [] }>()
-
-const isOpen = computed(() => props.open ?? sheetStore.isSheetOpen)
 
 const titleId = useId()
 
 const close = () => {
 	// Already closing (double click, or close then Escape during the slide-out).
-	if (!isOpen.value) return
-	if (props.open === null) sheetStore.closeSheet()
+	if (!props.open) return
 	emit('close')
 }
 
@@ -81,22 +72,26 @@ const close = () => {
 const sheetEl = ref<HTMLElement | null>(null)
 let returnFocusTo: HTMLElement | null = null
 
-watch(isOpen, async (open) => {
-	if (open) {
-		const active = document.activeElement
-		returnFocusTo = active instanceof HTMLElement && active !== document.body ? active : null
-		await nextTick()
-		sheetEl.value?.focus()
-		return
-	}
-	const focusInSheet = sheetEl.value?.contains(document.activeElement) ?? false
-	if (focusInSheet && returnFocusTo?.isConnected) returnFocusTo.focus()
-	returnFocusTo = null
-})
+watch(
+	() => props.open,
+	async (open) => {
+		if (open) {
+			const active = document.activeElement
+			returnFocusTo =
+				active instanceof HTMLElement && active !== document.body ? active : null
+			await nextTick()
+			sheetEl.value?.focus()
+			return
+		}
+		const focusInSheet = sheetEl.value?.contains(document.activeElement) ?? false
+		if (focusInSheet && returnFocusTo?.isConnected) returnFocusTo.focus()
+		returnFocusTo = null
+	},
+)
 
 // Open from the start (e.g. a copied link): nothing to return to, just move focus in.
 onMounted(() => {
-	if (isOpen.value) sheetEl.value?.focus()
+	if (props.open) sheetEl.value?.focus()
 })
 </script>
 

@@ -1,5 +1,5 @@
-import { editorComponents } from '@/config/editor/editorComponents'
-import { useLayoutTokens } from '@/config/editor/layoutTokens'
+import { editorComponents } from '#/config/editor/editorComponents'
+import { useLayoutTokens } from '#/config/editor/layoutTokens'
 import { computed } from 'vue'
 
 export interface ClassTokenSpec {

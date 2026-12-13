@@ -1,10 +1,10 @@
-import ToolbarAspectControl from '@/components/editor/toolbar/ToolbarAspectControl.vue'
-import ToolbarAttributeEditor from '@/components/editor/toolbar/ToolbarAttributeEditor.vue'
-import ToolbarColorControl from '@/components/editor/toolbar/ToolbarColorControl.vue'
-import ToolbarCornersControl from '@/components/editor/toolbar/ToolbarCornersControl.vue'
-import ToolbarFontControl from '@/components/editor/toolbar/ToolbarFontControl.vue'
-import ToolbarShadowControl from '@/components/editor/toolbar/ToolbarShadowControl.vue'
-import { useMultiSelectStore } from '@/stores/multiSelectStore'
+import ToolbarAspectControl from '#/components/editor/toolbar/ToolbarAspectControl.vue'
+import ToolbarAttributeEditor from '#/components/editor/toolbar/ToolbarAttributeEditor.vue'
+import ToolbarColorControl from '#/components/editor/toolbar/ToolbarColorControl.vue'
+import ToolbarCornersControl from '#/components/editor/toolbar/ToolbarCornersControl.vue'
+import ToolbarFontControl from '#/components/editor/toolbar/ToolbarFontControl.vue'
+import ToolbarShadowControl from '#/components/editor/toolbar/ToolbarShadowControl.vue'
+import { useMultiSelectStore } from '#/stores/multiSelectStore'
 import { toolbarCustomItem } from './toolbarItemFactory'
 
 export const styleItems = [

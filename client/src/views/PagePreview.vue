@@ -17,9 +17,9 @@
 </template>
 
 <script setup lang="ts">
-import { useIsAdmin } from '@/composables/useIsAdmin'
-import { usePage } from '@/composables/usePage'
-import { paramString } from '@/utils/router'
+import { useIsAdmin } from '#/composables/useIsAdmin'
+import { usePage } from '#/composables/usePage'
+import { paramString } from '#/utils/router'
 import { useRoute } from 'vue-router'
 
 const route = useRoute()

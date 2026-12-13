@@ -1,4 +1,4 @@
-import { editorComponents, type ComponentData } from '@/config/editor/editorComponents'
+import { editorComponents, type ComponentData } from '#/config/editor/editorComponents'
 import { inject, type InjectionKey } from 'vue'
 
 /** The components a site's pages can hold: the platform's, then the site's in its order. Each

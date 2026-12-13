@@ -1,4 +1,4 @@
-import { setStyleProp } from '@/utils/editor/styleString'
+import { setStyleProp } from '#/utils/editor/styleString'
 import {
 	isTextLooks,
 	LOOK_SETTINGS,

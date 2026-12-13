@@ -1,21 +1,21 @@
 import ToolbarNodePicker, {
 	type NodePickerItem,
-} from '@/components/editor/toolbar/ToolbarNodePicker.vue'
+} from '#/components/editor/toolbar/ToolbarNodePicker.vue'
 import {
 	blocksToMove,
 	blocksToMoveTo,
 	moveBlocks,
 	whereBlocksGo,
 	type MoveSide,
-} from '@/editor/extensions/multiSelect'
-import { useMultiSelectStore } from '@/stores/multiSelectStore'
+} from '#/editor/extensions/multiSelect'
+import { useMultiSelectStore } from '#/stores/multiSelectStore'
 import {
 	allAreSiblings,
 	getChildBlockPositions,
 	getSiblingPositions,
 	nodeAt,
 	type NodePos,
-} from '@/utils/editor/editorUtils'
+} from '#/utils/editor/editorUtils'
 import { Fragment, type NodeType } from '@tiptap/pm/model'
 import type { Editor } from '@tiptap/vue-3'
 import { h } from 'vue'

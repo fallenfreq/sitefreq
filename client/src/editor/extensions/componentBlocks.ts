@@ -1,5 +1,5 @@
-import { type ComponentData } from '@/config/editor/editorComponents'
-import { createVueNode } from '@/editor/extensions/customComponentNode'
+import { type ComponentData } from '#/config/editor/editorComponents'
+import { createVueNode } from '#/editor/extensions/customComponentNode'
 import { Extension } from '@tiptap/vue-3'
 
 interface ComponentBlocksStorage {

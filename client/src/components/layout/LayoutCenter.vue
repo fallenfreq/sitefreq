@@ -5,7 +5,7 @@
 </template>
 
 <script setup lang="ts">
-import { MAX_WIDTH } from '@/config/editor/layoutTokens'
+import { MAX_WIDTH } from '#/config/editor/layoutTokens'
 import { type PropType } from 'vue'
 
 defineProps({

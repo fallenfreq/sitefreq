@@ -7,11 +7,11 @@ state: unstarted
 priority:
 created: 2026-12-12
 completed:
-related: [T-152, T-153, T-154, T-155, T-157, T-159]
+related: [T-152, T-153, T-154, T-155, T-157, T-166]
 ---
 
 The stage's contract cases, checked in the app with its own test database and today's settings
-(the Maps key included, until stage 2 makes it optional, T-159). Somefreq covers the first two;
+(the Maps key included, until it becomes Somefreq's, T-166). Somefreq covers the first two;
 the rest need a second, minimal site in the workspace, used only by the checks:
 
 | Case                    | Checked                                                                                                            |
@@ -25,3 +25,7 @@ the rest need a second, minimal site in the workspace, used only by the checks:
 
 These cover the split inside this repo, not a new site installed from packages or a real sign-in
 (later stages).
+
+The platform's layout checks use Somefreq's favicons (`/favicon.png`, `/faviconAlt.png`,
+`/favicon.ico`) as pictures, and run against Somefreq's build; checks run against the test site
+need pictures of their own.

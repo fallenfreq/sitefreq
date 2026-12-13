@@ -1,6 +1,6 @@
-import { componentClassesIn } from '@/editor/componentBoxes'
-import type { checkPage, PageWarning } from '@/editor/pageRules'
-import type { Wears } from '@/editor/readPage'
+import { componentClassesIn } from '#/editor/componentBoxes'
+import type { checkPage, PageWarning } from '#/editor/pageRules'
+import type { Wears } from '#/editor/readPage'
 import type { Node as PMNode } from '@tiptap/pm/model'
 import { type EditorState, Plugin, PluginKey, type Transaction } from '@tiptap/pm/state'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
@@ -142,7 +142,7 @@ export const pageWarningsPlugin = (wearsOf: () => Wears) =>
 				queued = true
 				queueMicrotask(run)
 			}
-			void import('@/editor/pageRules').then((rules) => {
+			void import('#/editor/pageRules').then((rules) => {
 				check = rules.checkPage
 				queue()
 			})

@@ -1,4 +1,4 @@
-import { useIsAdmin } from '@/composables/useIsAdmin'
+import { useIsAdmin } from '#/composables/useIsAdmin'
 import { useQuery } from '@tanstack/vue-query'
 import { computed, ref, type Ref } from 'vue'
 

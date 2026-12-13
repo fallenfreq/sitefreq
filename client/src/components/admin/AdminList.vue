@@ -58,8 +58,8 @@
 </template>
 
 <script setup lang="ts">
-import { useCollapseBreakpoint } from '@/composables/useCollapseBreakpoint'
-import { useScrollOverflow } from '@/composables/useScrollOverflow'
+import { useCollapseBreakpoint } from '#/composables/useCollapseBreakpoint'
+import { useScrollOverflow } from '#/composables/useScrollOverflow'
 import { ref } from 'vue'
 
 // loadFailed: the list's read failed with nothing to show (TanStack's isLoadingError).

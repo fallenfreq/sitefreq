@@ -1,7 +1,7 @@
 // The rules the editor runs, every one that can break on a page (docs/editor.md, "The editor"),
 // on the page as the rules read it. Loaded on its own once the editor is open (pageWarnings.ts):
 // with the page reader, CSSTree and the rules' descriptions, 71 KB gzipped.
-import { readPage, type Wears } from '@/editor/readPage'
+import { readPage, type Wears } from '#/editor/readPage'
 import { check, type CssRule, type ElementRule } from '@sitefreq/design-system/validator'
 import { maxHideShowRun } from '@sitefreq/design-system/validator/rules/maxHideShowRun'
 import { noBleedingCenter } from '@sitefreq/design-system/validator/rules/noBleedingCenter'

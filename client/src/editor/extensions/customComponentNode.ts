@@ -1,5 +1,5 @@
-import { type ComponentData } from '@/config/editor/editorComponents'
-import { answerForBox } from '@/editor/componentBoxes'
+import { type ComponentData } from '#/config/editor/editorComponents'
+import { answerForBox } from '#/editor/componentBoxes'
 import {
 	Node,
 	NodeViewContent,

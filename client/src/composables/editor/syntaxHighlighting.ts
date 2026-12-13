@@ -1,5 +1,5 @@
-import type { Theme } from '@/constants/theme'
-import { useDarkModeStore } from '@/stores/darkModeStore'
+import type { Theme } from '#/constants/theme'
+import { useDarkModeStore } from '#/stores/darkModeStore'
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 
 import lightTheme from 'highlight.js/styles/base16/ros-pine-dawn.min.css?url'

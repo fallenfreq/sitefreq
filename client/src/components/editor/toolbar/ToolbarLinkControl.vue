@@ -11,7 +11,7 @@
 </template>
 
 <script setup lang="ts">
-import type { ToolbarItemContext } from '@/editor/extensions/floatingToolbar/types'
+import type { ToolbarItemContext } from '#/editor/extensions/floatingToolbar/types'
 import type { Editor } from '@tiptap/vue-3'
 import { computed } from 'vue'
 import ToolbarRevealInput from './ToolbarRevealInput.vue'

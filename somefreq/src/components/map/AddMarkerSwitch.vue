@@ -1,12 +1,10 @@
 <script setup lang="ts">
-import { showPrompt } from '@/services/promptModal'
-import { notify } from '@/services/toast'
-import { useMapStore } from '@/stores/mapStore'
-import { useMarkerStore } from '@/stores/markerStore'
-import { useStackableSheetStore } from '@/stores/stackableSheetStore'
-import { trpc } from '@/trpc'
+import { notify, SfIconButton, showPrompt, trpc } from '@sitefreq/client'
 import { useMutation, useQuery } from '@tanstack/vue-query'
 import { onMounted, ref, toRaw, watch } from 'vue'
+import { useMapStore } from '../../stores/mapStore'
+import { useMarkerStore } from '../../stores/markerStore'
+import { useStackableSheetStore } from '../../stores/stackableSheetStore'
 
 export interface MapMarkerItem {
 	mapMarkersId: any

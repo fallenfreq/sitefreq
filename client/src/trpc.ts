@@ -1,4 +1,4 @@
-import { signedOut } from '@/services/session'
+import { signedOut } from '#/services/session'
 import { createTRPCClient, httpBatchLink, type TRPCClient, type TRPCLink } from '@trpc/client'
 import { tap } from '@trpc/server/observable'
 
@@ -28,7 +28,7 @@ const trpc: TRPCClient<AppRouter> = createTRPCClient<AppRouter>({
 		httpBatchLink({
 			transformer: superjson,
 			// The page's own origin, with its sign-in cookie; in dev, Vite passes it on to wrangler
-			// (vite.config.ts).
+			// (build/sitefreq.ts).
 			url: '/trpc',
 			// One signal for the time limit and tRPC's own cancel, joined by hand: WebKit can discard a
 			// signal from AbortSignal.any that only the fetch holds, and the fetch then never ends. The

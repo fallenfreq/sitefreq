@@ -1,4 +1,4 @@
-import { trpc } from '@/trpc'
+import { trpc } from '#/trpc'
 import type { AppRouter } from '@sitefreq/api/appRouter'
 import type { inferRouterOutputs } from '@trpc/server'
 import { defineStore } from 'pinia'

@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import initialContent from '@/config/editor/initialContent.html?raw'
-import { cancelModal, showConfirm } from '@/services/promptModal'
-import { useEditorStore } from '@/stores/editorStore'
-import { paramString } from '@/utils/router'
+import { cancelModal, showConfirm } from '#/services/promptModal'
+import { useEditorStore } from '#/stores/editorStore'
+import { paramString } from '#/utils/router'
 import type { Content, Editor } from '@tiptap/vue-3'
 import { onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import {
@@ -12,6 +11,7 @@ import {
 	useRouter,
 	type RouteLocationNormalized,
 } from 'vue-router'
+import initialContent from '../config/editor/initialContent.html?raw'
 
 const route = useRoute()
 const router = useRouter()
@@ -157,7 +157,7 @@ async function whatOpens(): Promise<Opening | string> {
 	if (seed === 'true') return { content: initialContent, page: null, autoTag: null }
 	// The layout test cases (client/e2e), downloaded only when asked for.
 	if (seed === 'tests') {
-		const { default: testContent } = await import('@/config/editor/testContent.html?raw')
+		const { default: testContent } = await import('../config/editor/testContent.html?raw')
 		return { content: testContent, page: null, autoTag: null }
 	}
 	const raw = Number(autoTag)

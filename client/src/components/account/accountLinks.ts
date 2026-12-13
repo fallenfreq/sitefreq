@@ -1,5 +1,5 @@
-import type { NavLink } from '@/components/navItems'
-import { hasRole, signedIn, signOut } from '@/services/session'
+import type { NavLink } from '#/components/navItems'
+import { hasRole, signedIn, signOut } from '#/services/session'
 import { computed } from 'vue'
 
 // The account links someone sees, following sign-in, with no look: SiteNav draws them in its

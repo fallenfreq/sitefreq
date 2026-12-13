@@ -1,7 +1,7 @@
 <script lang="ts" setup>
-import { useAccountForm } from '@/composables/useAccountForm'
-import { type AccountProfile } from '@/composables/useAccountProfile'
-import { genderOptions, languageOptions } from '@/utils/accountOptions'
+import { useAccountForm } from '#/composables/useAccountForm'
+import { type AccountProfile } from '#/composables/useAccountProfile'
+import { genderOptions, languageOptions } from '#/utils/accountOptions'
 import { toRef } from 'vue'
 
 const props = defineProps<{ profile: AccountProfile }>()

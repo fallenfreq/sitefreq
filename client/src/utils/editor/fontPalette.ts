@@ -1,4 +1,4 @@
-import { useThemeTokensStore } from '@/stores/themeTokensStore'
+import { useThemeTokensStore } from '#/stores/themeTokensStore'
 import {
 	FONTS,
 	LEADINGS,

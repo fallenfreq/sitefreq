@@ -18,28 +18,31 @@
 </template>
 
 <script setup lang="ts">
-import { useEditor } from '@/composables/editor/useEditor'
-import { useNodeViewInteractions } from '@/composables/editor/useNodeViewInteractions'
-import { getContentExtensions } from '@/config/editor/contentExtensions'
-import { usePageComponents } from '@/config/editor/pageComponents'
-import Commands from '@/editor/extensions/commands/commands.js'
-import suggestion from '@/editor/extensions/commands/suggestion.js'
-import { DragHandle } from '@/editor/extensions/dragHandle'
-import { FloatingToolbarExtension, type ToolbarItem } from '@/editor/extensions/floatingToolbar'
-import { defaultToolbarItems } from '@/editor/extensions/floatingToolbar/defaultItems'
+import { useEditor } from '#/composables/editor/useEditor'
+import { useNodeViewInteractions } from '#/composables/editor/useNodeViewInteractions'
+import { getContentExtensions } from '#/config/editor/contentExtensions'
+import { usePageComponents } from '#/config/editor/pageComponents'
+import Commands from '#/editor/extensions/commands/commands'
+import suggestion from '#/editor/extensions/commands/suggestion'
+import { DragHandle } from '#/editor/extensions/dragHandle'
+import { defaultToolbarItems } from '#/editor/extensions/floatingToolbar/defaultItems'
+import {
+	FloatingToolbarExtension,
+	type ToolbarItem,
+} from '#/editor/extensions/floatingToolbar/index'
 import {
 	buildMultiDragSlice,
 	MultiSelectExtension,
 	multiSelectPluginKey,
-} from '@/editor/extensions/multiSelect'
-import { PageWarnings } from '@/editor/extensions/pageWarnings'
-import { PasteNotice } from '@/editor/extensions/pasteNotice'
-import { RememberCursor } from '@/editor/extensions/rememberCursor'
-import { ScrollClearOfEditorTopBar } from '@/editor/extensions/scrollClearOfEditorTopBar'
-import { UpdateAttributesAt } from '@/editor/extensions/updateAttributesAt'
-import { useDragHandleStore } from '@/stores/dragHandleStore'
-import { useEditorStore } from '@/stores/editorStore.js'
-import { useMultiSelectStore } from '@/stores/multiSelectStore'
+} from '#/editor/extensions/multiSelect'
+import { PageWarnings } from '#/editor/extensions/pageWarnings'
+import { PasteNotice } from '#/editor/extensions/pasteNotice'
+import { RememberCursor } from '#/editor/extensions/rememberCursor'
+import { ScrollClearOfEditorTopBar } from '#/editor/extensions/scrollClearOfEditorTopBar'
+import { UpdateAttributesAt } from '#/editor/extensions/updateAttributesAt'
+import { useDragHandleStore } from '#/stores/dragHandleStore'
+import { useEditorStore } from '#/stores/editorStore'
+import { useMultiSelectStore } from '#/stores/multiSelectStore'
 import Placeholder from '@tiptap/extension-placeholder'
 import { EditorContent, type Content, type Editor } from '@tiptap/vue-3'
 import { onBeforeUnmount, watch } from 'vue'

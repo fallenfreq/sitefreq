@@ -9,7 +9,7 @@
 </template>
 
 <script setup lang="ts">
-import type { ToolbarItemContext } from '@/editor/extensions/floatingToolbar/types'
+import type { ToolbarItemContext } from '#/editor/extensions/floatingToolbar/types'
 import { isValidYoutubeUrl } from '@tiptap/extension-youtube'
 import type { Editor } from '@tiptap/vue-3'
 import { computed } from 'vue'

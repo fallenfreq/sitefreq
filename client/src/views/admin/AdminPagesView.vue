@@ -140,13 +140,13 @@
 </template>
 
 <script setup lang="ts">
-import AdminList from '@/components/admin/AdminList.vue'
-import AdminListItem from '@/components/admin/AdminListItem.vue'
-import { useListItemActions } from '@/composables/useListItemActions'
-import { noAnswer } from '@/services/errors'
-import { useAllPages } from '@/services/pages'
-import { useAllTags } from '@/services/tags'
-import { trpc } from '@/trpc'
+import AdminList from '#/components/admin/AdminList.vue'
+import AdminListItem from '#/components/admin/AdminListItem.vue'
+import { useListItemActions } from '#/composables/useListItemActions'
+import { noAnswer } from '#/services/errors'
+import { useAllPages } from '#/services/pages'
+import { useAllTags } from '#/services/tags'
+import { trpc } from '#/trpc'
 import { useMutation, useQuery } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'

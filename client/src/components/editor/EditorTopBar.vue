@@ -132,10 +132,10 @@
 </template>
 
 <script setup lang="ts">
-import { nextWarned, pageWarnings, warningVariantOf } from '@/editor/extensions/pageWarnings'
-import { editorTopBarHeight } from '@/editor/extensions/scrollClearOfEditorTopBar'
-import { useDragHandleStore } from '@/stores/dragHandleStore'
-import { useEditorStore } from '@/stores/editorStore'
+import { nextWarned, pageWarnings, warningVariantOf } from '#/editor/extensions/pageWarnings'
+import { editorTopBarHeight } from '#/editor/extensions/scrollClearOfEditorTopBar'
+import { useDragHandleStore } from '#/stores/dragHandleStore'
+import { useEditorStore } from '#/stores/editorStore'
 import type { Editor } from '@tiptap/vue-3'
 import { storeToRefs } from 'pinia'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'

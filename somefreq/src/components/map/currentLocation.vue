@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { useMapStore } from '@/stores/mapStore'
 import { onBeforeUnmount, onMounted, ref, toRaw, watch } from 'vue'
+import { useMapStore } from '../../stores/mapStore'
 
 const mapStore = useMapStore()
 const customPin = ref<HTMLDivElement | null>(null)

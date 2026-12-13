@@ -12,7 +12,7 @@
 </template>
 
 <script lang="ts" setup>
-import type { GridItem } from '@/utils/collectionPlaceholders'
+import type { GridItem } from '#/utils/collectionPlaceholders'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 
 const props = defineProps<{

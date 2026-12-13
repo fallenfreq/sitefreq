@@ -1,4 +1,4 @@
-import { findBlockAtCoords, nodeAt, type NodePos } from '@/utils/editor/editorUtils'
+import { findBlockAtCoords, nodeAt, type NodePos } from '#/utils/editor/editorUtils'
 import { Fragment, type Node as PMNode } from '@tiptap/pm/model'
 import { NodeSelection, Plugin, PluginKey, type Transaction } from '@tiptap/pm/state'
 import { ReplaceAroundStep, ReplaceStep, Transform, type Step } from '@tiptap/pm/transform'

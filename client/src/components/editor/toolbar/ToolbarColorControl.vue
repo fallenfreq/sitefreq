@@ -15,15 +15,15 @@
 </template>
 
 <script setup lang="ts">
-import { useToolbarMarkControl } from '@/composables/editor/useToolbarMarkControl'
-import type { ToolbarItemContext } from '@/editor/extensions/floatingToolbar/types'
+import { useToolbarMarkControl } from '#/composables/editor/useToolbarMarkControl'
+import type { ToolbarItemContext } from '#/editor/extensions/floatingToolbar/types'
 import {
 	readThemeColor,
 	swatchColor,
 	type ThemeColor,
 	themeColorClasses,
-} from '@/utils/editor/colorPalette'
-import { getStyleProp } from '@/utils/editor/styleString'
+} from '#/utils/editor/colorPalette'
+import { getStyleProp } from '#/utils/editor/styleString'
 import type { Editor } from '@tiptap/vue-3'
 import { computed, type CSSProperties } from 'vue'
 import ColorPicker from './ColorPicker.vue'

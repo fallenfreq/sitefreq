@@ -4,13 +4,10 @@
 	"private": true,
 	"type": "module",
 	"exports": {
-		".": "./src/index.ts"
+		".": "./src/index.ts",
+		"./build": "./build/sitefreq.ts"
 	},
 	"scripts": {
-		"dev": "vite build --mode development --watch",
-		"dev:vite": "vite",
-		"build": "vite build --emptyOutDir",
-		"preview": "vite preview",
 		"type-check": "vue-tsc --build",
 		"test": "node --import ./test/editorModules.mjs --test 'test/*.test.mjs'",
 		"test:ui": "playwright test",
@@ -23,10 +20,6 @@
 		"@codemirror/state": "^6.6.0",
 		"@codemirror/theme-one-dark": "^6.1.3",
 		"@codemirror/view": "^6.43.0",
-		"@fortawesome/fontawesome-svg-core": "^6.7.2",
-		"@fortawesome/free-brands-svg-icons": "^6.7.2",
-		"@fortawesome/vue-fontawesome": "^3.0.8",
-		"@googlemaps/js-api-loader": "^1.16.8",
 		"@sitefreq/design-system": "workspace:*",
 		"@sitefreq/shared": "workspace:*",
 		"@tanstack/vue-query": "^5.79.0",
@@ -48,6 +41,8 @@
 		"@tiptap/suggestion": "^3.32.0",
 		"@tiptap/vue-3": "^3.32.0",
 		"@trpc/client": "11.28.0",
+		"@vitejs/plugin-vue": "^6.0.5",
+		"ast-types": "^0.14.2",
 		"github-slugger": "^2.0.0",
 		"hastscript": "^9.0.3",
 		"highlight.js": "^11.11.1",
@@ -56,26 +51,29 @@
 		"parse5": "^8.1.1",
 		"pinia": "^3.0.4",
 		"prettier": "^3.10.2",
+		"recast": "^0.23.11",
 		"superjson": "2.2.1",
 		"typescript": "6.0.3",
+		"unplugin-vue-components": "^29.0.0",
+		"vite-plugin-static-copy": "^4.1.1",
 		"vue": "^3.5.43",
 		"vue-router": "^5.4.0"
 	},
 	"devDependencies": {
 		"@playwright/test": "^1.63.0",
 		"@sitefreq/api": "workspace:*",
+		"@sitefreq/eslint-config": "workspace:*",
 		"@trpc/server": "11.28.0",
-		"@types/google.maps": "^3.64.1",
 		"@types/hast": "^3.0.5",
-		"@vitejs/plugin-vue": "^6.0.5",
 		"@vue/tsconfig": "^0.9.1",
-		"ast-types": "^0.14.2",
-		"eslint-plugin-vue": "^10.4.0",
+		"eslint": "^9.28.0",
+		"globals": "^16.2.0",
 		"hast-util-from-html": "^2.1.0",
-		"recast": "^0.23.11",
-		"unplugin-vue-components": "^29.0.0",
 		"vite": "^8.0.0",
-		"vue-eslint-parser": "^10.2.0",
 		"vue-tsc": "^3.3.3"
+	},
+	"imports": {
+		"#/*.vue": "./src/*.vue",
+		"#/*": "./src/*.ts"
 	}
 }

@@ -48,7 +48,7 @@
 </template>
 
 <script setup lang="ts">
-import { dismiss, holdToasts, toasts } from '@/services/toast'
+import { dismiss, holdToasts, toasts } from '#/services/toast'
 import { nextTick, onMounted, ref, watch } from 'vue'
 
 // The one place toasts show; mounted once in App. notify() from services/toast adds them.

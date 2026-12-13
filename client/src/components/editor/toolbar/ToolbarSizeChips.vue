@@ -25,7 +25,7 @@
 </template>
 
 <script setup lang="ts">
-import SfChip from '@/components/SfChip.vue'
+import SfChip from '#/components/SfChip.vue'
 
 // A row of the theme's sizes for one setting, after "none", which takes the setting off.
 defineProps<{

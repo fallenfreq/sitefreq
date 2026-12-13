@@ -1,4 +1,4 @@
-import { notify } from '@/services/toast'
+import { notify } from '#/services/toast'
 import type { AppRouter } from '@sitefreq/api/appRouter'
 import { TRPCClientError } from '@trpc/client'
 

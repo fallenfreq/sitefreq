@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useSyntaxHighlighting } from '@/composables/editor/syntaxHighlighting'
+import { useSyntaxHighlighting } from '#/composables/editor/syntaxHighlighting'
 import { computed, type Component } from 'vue'
 import { RouterLink, RouterView, START_LOCATION, useRouter } from 'vue-router'
 import { useScrollRestoration } from 'vue-router/experimental'

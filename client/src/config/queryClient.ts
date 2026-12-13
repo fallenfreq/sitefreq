@@ -1,4 +1,4 @@
-import { connectionDropped, notifyError } from '@/services/errors'
+import { connectionDropped, notifyError } from '#/services/errors'
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/vue-query'
 
 // A read or a write that fails says why, once, wherever it was made (services/errors.ts). A write

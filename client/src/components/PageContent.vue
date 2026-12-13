@@ -5,9 +5,9 @@
 </template>
 
 <script setup lang="ts">
-import { useEditor } from '@/composables/editor/useEditor'
-import { getContentExtensions } from '@/config/editor/contentExtensions'
-import { usePageComponents } from '@/config/editor/pageComponents'
+import { useEditor } from '#/composables/editor/useEditor'
+import { getContentExtensions } from '#/config/editor/contentExtensions'
+import { usePageComponents } from '#/config/editor/pageComponents'
 import { EditorContent } from '@tiptap/vue-3'
 import { ref, watch } from 'vue'
 

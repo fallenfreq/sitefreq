@@ -28,7 +28,7 @@
 </template>
 
 <script setup lang="ts">
-import { announce } from '@/services/announce'
+import { announce } from '#/services/announce'
 import { computed, ref, watch } from 'vue'
 
 export type ButtonLoudness = 1 | 2 | 3

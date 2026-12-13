@@ -26,11 +26,11 @@
 </template>
 
 <script setup lang="ts">
-import { useScrollOverflow } from '@/composables/useScrollOverflow'
-import { warningsOn, warningVariantOf } from '@/editor/extensions/pageWarnings'
-import { useDragHandleStore } from '@/stores/dragHandleStore'
-import { useEditorStore } from '@/stores/editorStore'
-import { getBlockName } from '@/utils/editor/nodeRegistry'
+import { useScrollOverflow } from '#/composables/useScrollOverflow'
+import { warningsOn, warningVariantOf } from '#/editor/extensions/pageWarnings'
+import { useDragHandleStore } from '#/stores/dragHandleStore'
+import { useEditorStore } from '#/stores/editorStore'
+import { getBlockName } from '#/utils/editor/nodeRegistry'
 import { NodeSelection, TextSelection } from '@tiptap/pm/state'
 import type { Editor } from '@tiptap/vue-3'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'

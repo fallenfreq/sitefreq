@@ -59,7 +59,7 @@
 </template>
 
 <script setup lang="ts">
-import { cancelModal, modalRequest } from '@/services/promptModal'
+import { cancelModal, modalRequest } from '#/services/promptModal'
 import { computed, nextTick, ref, useId, watch } from 'vue'
 
 const labelId = useId()

@@ -1,5 +1,5 @@
-import { notify } from '@/services/toast'
-import { cantKeep, type Lost } from '@/utils/editor/cantKeep'
+import { notify } from '#/services/toast'
+import { cantKeep, type Lost } from '#/utils/editor/cantKeep'
 import { DOMParser, type ParseOptions, type Schema, type Slice } from '@tiptap/pm/model'
 import { Plugin } from '@tiptap/pm/state'
 import { Extension } from '@tiptap/vue-3'

@@ -1,4 +1,4 @@
-import { isLookSpan } from '@/editor/extensions/textStyleMark'
+import { isLookSpan } from '#/editor/extensions/textStyleMark'
 import { Node } from '@tiptap/vue-3'
 
 const Span = Node.create({

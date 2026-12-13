@@ -1,4 +1,4 @@
-import { useThemeTokensStore } from '@/stores/themeTokensStore'
+import { useThemeTokensStore } from '#/stores/themeTokensStore'
 import { computed } from 'vue'
 
 // Hard-coded — no DB equivalent, layout-only opinions.

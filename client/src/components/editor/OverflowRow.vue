@@ -14,7 +14,7 @@
 </template>
 
 <script setup lang="ts">
-import { useScrollOverflow } from '@/composables/useScrollOverflow'
+import { useScrollOverflow } from '#/composables/useScrollOverflow'
 import { ref, toRef } from 'vue'
 
 const props = defineProps<{

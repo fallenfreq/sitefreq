@@ -1,5 +1,5 @@
-import { usePageQuery } from '@/composables/usePageQuery'
-import { trpc } from '@/trpc'
+import { usePageQuery } from '#/composables/usePageQuery'
+import { trpc } from '#/trpc'
 import { useQuery } from '@tanstack/vue-query'
 import { toValue, type MaybeRefOrGetter } from 'vue'
 
