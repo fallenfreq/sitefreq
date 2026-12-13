@@ -3,7 +3,31 @@ import { createSiteApp } from './createSiteApp'
 import { addKeyCombo } from './plugins/globalKeyPlugin'
 import { useDarkModeStore } from './stores/darkModeStore'
 
-const app = createSiteApp({ title: 'somefreq' })
+const app = createSiteApp({
+	title: 'somefreq',
+	routes: [
+		{
+			path: '/contact',
+			name: 'contact',
+			component: () => import('./views/ContactView.vue'),
+		},
+		// Earlier portfolio addresses go to the collections that hold that work.
+		{ path: '/portfolio/branding', redirect: '/c/branding' },
+		{ path: '/portfolio/web-design', redirect: '/c/software-development' },
+		{
+			// The demo content built into the app, so it's the same locally and live and reads
+			// nothing from the database.
+			path: '/demo/editor',
+			redirect: { name: 'editor', query: { seed: 'true' } },
+		},
+		{
+			path: '/demo/map',
+			name: 'map',
+			meta: { signIn: true },
+			component: () => import('./views/demo/GoogleMap.vue'),
+		},
+	],
+})
 
 // Secret pink mode, from anywhere in the app.
 const darkMode = useDarkModeStore()

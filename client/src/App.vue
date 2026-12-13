@@ -40,7 +40,7 @@ const navItems = computed<NavItem[]>(() => {
 		{
 			title: 'Demo',
 			icon: 'science',
-			// The editor demo is open to anyone; the map needs sign-in (router/index.ts).
+			// The editor demo is open to anyone; the map needs sign-in (its route, main.ts).
 			children: [
 				{ title: 'Editor', icon: 'edit_note', to: '/demo/editor' },
 				...(signedIn.value ? [{ title: 'Map', icon: 'map', to: '/demo/map' }] : []),

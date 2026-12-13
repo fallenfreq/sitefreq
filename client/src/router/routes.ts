@@ -1,0 +1,165 @@
+import {
+	createRouterMatcher,
+	type RouteRecordRaw,
+	type RouteRecordRedirect,
+	type RouteRecordSingleView,
+} from 'vue-router'
+import HomeView from '../views/HomeView.vue'
+
+/**
+ * A site's own page or redirect. No nested routes and no extra addresses: an old address is a
+ * redirect.
+ */
+export type SiteRoute = (RouteRecordSingleView | RouteRecordRedirect) & {
+	path: `/${string}`
+	alias?: never
+	children?: never
+}
+
+/** The platform's pages. */
+export const platformRoutes: readonly RouteRecordRaw[] = [
+	{
+		path: '/',
+		name: 'home',
+		component: HomeView,
+	},
+	{
+		path: '/docs/:path(.*)*',
+		name: 'docs',
+		component: () => import('../views/DocsView.vue'),
+	},
+	{
+		path: '/glossary',
+		name: 'glossary',
+		component: () => import('../views/GlossaryView.vue'),
+	},
+	{
+		path: '/account',
+		name: 'account',
+		meta: { signIn: true },
+		component: () => import('../views/AccountView.vue'),
+	},
+	{
+		path: '/admin',
+		name: 'admin',
+		meta: { signIn: true, role: 'admin' },
+		component: () => import('../views/AdminView.vue'),
+	},
+	{
+		path: '/c/:collectionSlug',
+		name: 'collection',
+		component: () => import('../views/CollectionView.vue'),
+	},
+	{
+		path: '/admin/pages',
+		name: 'admin-pages',
+		meta: { signIn: true, role: 'admin' },
+		component: () => import('../views/admin/AdminPagesView.vue'),
+	},
+	{
+		path: '/admin/collections',
+		name: 'admin-collections',
+		meta: { signIn: true, role: 'admin' },
+		component: () => import('../views/admin/AdminCollectionsView.vue'),
+	},
+	{
+		// The demo and the layout test cases, open to anyone, and a new page.
+		path: '/editor',
+		name: 'editor',
+		meta: { editor: true },
+		component: () => import('../views/TiptapEditorDemo.vue'),
+	},
+	{
+		// A stored page, for admins. The same view as /editor: moving between the two keeps it.
+		path: '/editor/:slug',
+		name: 'editor-page',
+		meta: { signIn: true, role: 'admin', editor: true },
+		component: () => import('../views/TiptapEditorDemo.vue'),
+	},
+	{
+		path: '/preview/:slug',
+		name: 'page-preview',
+		component: () => import('../views/PagePreview.vue'),
+	},
+	{
+		path: '/no-access',
+		name: 'no-access',
+		component: () => import('../views/NoAccess.vue'),
+	},
+]
+
+// An address's first part, as written (a site's address has no empty parts). Compared without
+// capitals, so a site can't cover a platform page by writing it in other capitals.
+function firstPart(path: string): string {
+	return (path.split('/')[1] ?? '').toLowerCase()
+}
+
+// How Vue Router reads a route's address: its placeholders and the pattern it matches.
+function matcherOf(route: RouteRecordRaw) {
+	const [matcher] = createRouterMatcher([route], {}).getRoutes()
+	if (!matcher) throw new Error(`Vue Router made nothing of the route ${route.path}`)
+	return matcher
+}
+
+// Whether a first part is a fixed word rather than a placeholder.
+function isFixed(part: string): boolean {
+	return matcherOf({ path: `/${part}`, component: {} }).keys.length === 0
+}
+
+/**
+ * The platform's routes, then the site's. The platform owns every address under its routes' first
+ * parts (and `/` itself), so a site route can't cover a platform page, now or when the platform
+ * adds pages under them: Vue Router would let it, silently. Refused, not warned: a warning is
+ * easily missed, and the platform links to its own pages.
+ */
+export function joinRoutes(siteRoutes: readonly SiteRoute[] = []): RouteRecordRaw[] {
+	const platformByPart = new Map<string, string>()
+	const named = new Map<RouteRecordRaw['name'], string>()
+	for (const { path, name } of platformRoutes) {
+		const part = firstPart(path)
+		if (!isFixed(part))
+			throw new Error(`The platform's route ${path} must start with a fixed word`)
+		if (!platformByPart.has(part)) platformByPart.set(part, path)
+		if (name) named.set(name, `the platform's ${path}`)
+	}
+
+	// Routes Vue Router matches with the same pattern: only one would ever be reached. The pattern
+	// keeps the address's capitals, so the same address in other capitals isn't caught.
+	const sitePatterns = new Map<string, string>()
+	for (const route of siteRoutes) {
+		const { path, name } = route
+		// Vue Router reads //c/news as /c/news, so the first part as written would be wrong.
+		if (path.includes('//'))
+			throw new Error(
+				`The site's route ${path} has an empty part (//): write it with single slashes`,
+			)
+		const part = firstPart(path)
+		if (!isFixed(part))
+			throw new Error(
+				`The site's route ${path} must start with a fixed word, not a placeholder, so it can't take a platform page's address`,
+			)
+		const platformPath = platformByPart.get(part)
+		if (platformPath)
+			throw new Error(
+				part === ''
+					? `The site's route ${path} is the platform's home page`
+					: `The site's route ${path} starts with /${part}, which the platform's ${platformPath} uses`,
+			)
+		const { re } = matcherOf(route)
+		const pattern = `${re.source}/${re.flags}`
+		const samePattern = sitePatterns.get(pattern)
+		if (samePattern)
+			throw new Error(`The site's routes ${samePattern} and ${path} are the same address`)
+		sitePatterns.set(pattern, path)
+		if (name) {
+			const sameName = named.get(name)
+			if (sameName)
+				throw new Error(
+					`The site's route ${path} is named "${String(name)}", as ${sameName} is`,
+				)
+			named.set(name, `the site's ${path}`)
+		}
+	}
+
+	return [...platformRoutes, ...siteRoutes]
+}

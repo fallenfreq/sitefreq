@@ -192,8 +192,9 @@ cookie, `code`, the verifier, or request bodies.
   whether the server answered: pages that need sign-in go home with a message rather than to sign
   in when it didn't), reactive `signedIn`, `hasRole()`, `signIn(returnTo)` (a full page load to
   `/auth/login`), `signOut()` (a form POST). A tRPC `UNAUTHORIZED` marks you signed out.
-- The router check: pages with `meta.signIn` wait for `whenSignInKnown()`, then send you to
-  sign in, or to `/no-access` without `meta.role`.
+- The router check: pages with `meta.signIn`, a site's as well as the platform's, wait for
+  `whenSignInKnown()`, then send you to sign in, or to `/no-access` without `meta.role`. A
+  link in a menu grants nothing: the check and the server decide, for direct visits too.
 - Account composables call `account.*`. No tokens, axios or provider URLs in the client.
 - tRPC uses a relative `/trpc`; Vite proxies `/trpc` and `/auth/` to 8788 with
   `changeOrigin: false` (the shorthand rewrites Host, which breaks the origin check and the

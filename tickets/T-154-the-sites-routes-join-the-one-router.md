@@ -3,10 +3,10 @@ id: T-154
 name: "The site's routes join the one router"
 epic: 'Split: site from platform'
 type: feature
-state: unstarted
+state: done
 priority:
 created: 2026-12-12
-completed:
+completed: 2026-12-13
 related: [T-153, T-159]
 ---
 
@@ -22,6 +22,17 @@ Before the single router is made, each name and path is checked against the plat
 clash fails clearly. No configurable core paths, nested or dynamic route API, merging, hooks or
 home page override. Menu entries don't make routes or grant access; the guards (`meta.signIn`,
 `meta.role`) and server checks still decide, for direct visits too.
+
+What counts as a clash (owner-approved): the platform owns the first part of its addresses (`/`
+itself and everything under `account`, `admin`, `c`, `editor`, `preview`, `no-access`, `docs`,
+`glossary`, read from its route list), so a site route must start with a fixed first part not on
+it. Exact matching would miss `/c/news`, which Vue Router lets beat `/c/:collectionSlug`
+silently; with first parts, platform pages added later under its own never break a site. A clash
+is refused, not warned: a warning is easily missed, and the platform links to its own pages. A
+site wanting a platform page replaced would get an explicit setting later. Names can't repeat;
+two site routes Vue Router reads as the same pattern are refused. No `alias` (an old address is a
+redirect) and no `//`. Accepted limits: no catch-all not-found page; the same site address in
+other capitals isn't caught.
 
 Today's split:
 

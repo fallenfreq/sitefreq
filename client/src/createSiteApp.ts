@@ -6,6 +6,7 @@ import { queryClient } from '@/config/queryClient'
 import globalKeyPlugin from '@/plugins/globalKeyPlugin'
 import { createSiteRouter } from '@/router'
 import { pagePlace } from '@/router/pagePlace'
+import { joinRoutes, type SiteRoute } from '@/router/routes'
 import { notifyError, notifyNotLoaded } from '@/services/errors'
 import { whenSignInKnown } from '@/services/session'
 import { useThemeTokensStore } from '@/stores/themeTokensStore'
@@ -21,12 +22,18 @@ export interface SiteSettings {
 	title?: string
 	/** The site's own page components, after the platform's. */
 	components?: readonly ComponentData[]
+	/**
+	 * The site's own pages and redirects. Their addresses can't start with a first part the
+	 * platform's pages use.
+	 */
+	routes?: readonly SiteRoute[]
 }
 
 /** Starts the platform with the site's settings and returns the app for the site to mount. */
 export function createSiteApp(settings: SiteSettings = {}): VueApp {
 	// Checked first, so a mistake in the settings stops startup before anything runs.
 	const pageComponents = joinPageComponents(settings.components)
+	const routes = joinRoutes(settings.routes)
 
 	document.title = settings.title ?? 'My site'
 
@@ -62,7 +69,7 @@ export function createSiteApp(settings: SiteSettings = {}): VueApp {
 	app.use(VueQueryPlugin, { queryClient })
 	// Each page keeps where it was scrolled (router/pagePlace.ts). Before the router, as the plugin
 	// needs.
-	const router = createSiteRouter()
+	const router = createSiteRouter(routes)
 	app.use(ScrollRestoration, { router, ...pagePlace })
 	app.use(router)
 
