@@ -7,7 +7,7 @@ state: started
 priority:
 created: 2026-12-13
 completed:
-related: [T-154, T-157, T-158, T-159, T-160, T-162, T-163, T-167, T-170]
+related: [T-154, T-157, T-158, T-159, T-160, T-162, T-163, T-167, T-170, T-171]
 ---
 
 A site can add pages to the platform's front end (T-154), but not to its server: the server's
@@ -104,12 +104,19 @@ runtime, and two commands.
 - **Joined calls:** Somefreq's calls are made with the platform's tRPC setup and joined to the
   platform's with tRPC's `mergeRouters`, which refuses a repeated name ("Duplicate key …") and
   differing set-ups, so no clash check of our own. The refusal fires when the server starts, so
-  a Somefreq check builds the joined calls. New public exports of the api package, their names to
-  the owner first.
+  a Somefreq check builds the joined calls. New public exports of the api package (owner,
+  2026-12-13: Claude names them, not too vague for where they're used, best practice):
+  `createSiteServer(settings: SiteServerSettings)` returns the Worker (parallel to the front
+  end's `createSiteApp(settings: SiteSettings)`); its `calls` setting is the site's own tRPC
+  router (Somefreq's: `somefreqCalls`); the call builders keep their names (`router`,
+  `publicProcedure`, `secureProcedure`, `adminProcedure`, `accountProcedure`).
 - **The browser side:** the platform exports a way to make the call helper (with today's
   signing-out and 30-second limit), over any call list; Somefreq makes its own from its joined
-  list's type, and the platform's components keep the platform's. Its name to the owner first.
-- **Secrets:** the calls' context carries the request's settings; the platform checks only its
+  list's type, and the platform's components keep the platform's. Named `createSiteTrpcClient`
+  (parallel to `createSiteServer`; not `createTrpcClient`, a case away from tRPC's own
+  `createTRPCClient`).
+- **Secrets:** the calls' context carries the request's settings (as `env`, Cloudflare's own
+  name for them); the platform checks only its
   own; Somefreq's map call reads its key from the context and, without it, only the map says it
   isn't set up. So a missing key no longer stops every data call and the stylesheet, a preview
   works except the map (and signing in, as today), and a new site never hears of a Maps key.
@@ -121,7 +128,13 @@ runtime, and two commands.
   (`api/sample-data/collections.sql` too, if it's Somefreq's).
 - **Deploy root (owner agreed):** Cloudflare builds from Somefreq's folder, and the built site goes
   there, not `api/client_dist` (brought forward from T-160).
-- **One server entry: not settled; a trial first.** Today a site would need a file per platform
+- **One server entry: Workers with static assets (owner, 2026-12-13, after the trial below).**
+  The site's server is one entry, the platform's server with the site's calls; no SPA setting,
+  so an address no file matched reaches it and gets the app's page. Cloudflare builds it from
+  Somefreq's folder (Workers Builds' root directory, its monorepo setting) until Somefreq has its
+  own repo (T-161). Free plan as Pages: server requests share the same 100,000 a day, pages and
+  pictures free. Live moves in the new database's cut-over, each step with the owner's go-ahead.
+- Why one entry, and the trial. Today a site would need a file per platform
   address (`functions/`), so a platform update adding an address (as the maintainers' docs once
   did) would need every site to add a file. Nuxt, SvelteKit and Astro write one entry instead
   (`_worker.js`, with `_routes.json` listing the server's addresses). And Cloudflare now points
@@ -132,12 +145,66 @@ runtime, and two commands.
   image's wrangler (3.114) taking it, and how a new site would be set up. Then one
   recommendation to the owner, before any Cloudflare change.
 
+#### Trial, local (2026-12-13)
+
+A throwaway site: one server entry (the platform's server with the site's calls), a page and a
+picture. Wrangler 4.147 unless named. The update added an address to the platform only; the
+site's files were checked unchanged (hashes).
+
+|                                | Pages `_worker.js`                                                | Workers, no SPA setting      | Workers, SPA setting                            |
+| ------------------------------ | ----------------------------------------------------------------- | ---------------------------- | ----------------------------------------------- |
+| Page, picture                  | no server                                                         | no server                    | no server                                       |
+| Deep link                      | no server                                                         | server answers with the page | no server                                       |
+| Sign-in address (a navigation) | server                                                            | server                       | **the page, no server**                         |
+| Address added by an update     | works if the build writes `_routes.json` from the platform's list | works, no list               | only if listed in the site's `run_worker_first` |
+| A missing old file             | the page, 200                                                     | the page, 200 (server)       | the page, 200 (server)                          |
+| Server edit in dev             | after a rebuild                                                   | live                         | live                                            |
+
+- Wrangler 3.114 served the Pages build (the server bundled first by the site's build) the same.
+- Workers also ran inside Vite's dev server with `@cloudflare/vite-plugin` 1.72.2 (Vite 8.4),
+  same answers, server edits live: one dev server instead of the watch build, wrangler on 8788
+  and the proxy. Pages can't use the plugin. Its 2.x no longer reads `wrangler.toml` (wants a
+  `cloudflare.config.ts`).
+- Cloudflare's migration page (2026-11-30) doesn't call Pages deprecated; it says Workers has
+  more features (Logs, cron, rate limiting, Secrets Store, gradual deploys). Moving the domain:
+  re-added to the Worker, "a possible interruption" between removing the Pages record and
+  adding it. Preview builds exist on Workers, less configurable than Pages' branch controls.
+
+#### Trial, deployed (2026-12-13, owner's go-ahead; both projects deleted after)
+
+- Wrangler 4.147's `pages project create` makes a Worker instead ("Cloudflare Pages (now part
+  of Cloudflare Workers)", "we strongly recommend using Workers instead"); an old-style Pages
+  project needs `--force`.
+- A Pages preview (`_worker.js`) and a Worker on workers.dev answered every address as locally.
+- Workers Builds runs "the Wrangler version set in your `package.json`" (its configuration page,
+  2026-12-09), so the build image's wrangler doesn't matter there. Its root directory is the
+  monorepo setting; how it installs a pnpm workspace from a subfolder isn't documented: checked
+  at the first real build.
+
+**Recommendation to the owner:** Workers with static assets, no SPA setting; the platform's
+server answers an address no file matched with the app's page.
+
 ### Measured before code
 
 - The gathered folder: wrangler sees both owners' migrations, sorts the platform's first
   (numbers before letters), and the test database takes the same list.
 - Somefreq's runtime use of the api package, and the build image's wrangler bundling the
   workspace's packages.
+
+**Measured 2026-12-13:**
+
+- Wrangler 4.147 with `migrations_pattern = "gathered/**/migration.sql"` applied today's seven
+  platform migrations, then `somefreq/…` ones, to a throwaway local database, recording each by
+  its path (`somefreq/<name>/migration.sql`). The order is by owner, not date: wrangler sorts
+  numbered folders before named ones (`compareMigrationPaths`), so a Somefreq migration dated
+  before the platform's last still ran after it. A platform migration added afterwards was
+  listed as new and applied. The test database reads one level today, so it needs the same
+  list; its check compares against `wrangler d1 migrations list` rather than copying the rule.
+- One Worker entry importing all four of today's server files (which import the built api,
+  `api/dist`, and through it `@sitefreq/shared` and `@sitefreq/design-system`) bundled with
+  wrangler 4.147 and `nodejs_compat`: 268 KiB gzipped, under the free plan's 3 MB. So the
+  build builds the api before Somefreq's server, as `pnpm -w run build` does today. On Workers
+  the build image's wrangler isn't used (above).
 
 Proved locally before any Cloudflare change: Somefreq's own server running the whole site,
 signing in included, a fresh database built from both owners' migrations, and the browser checks
