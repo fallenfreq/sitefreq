@@ -3,7 +3,7 @@ id: T-166
 name: "A site's own server calls, tables and secrets"
 epic: 'Split: site from platform'
 type: chore
-state: unstarted
+state: started
 priority:
 created: 2026-12-13
 completed:
@@ -38,3 +38,31 @@ the design suits a component's as well as a site's (T-167).
 
 This supersedes the plan's line in T-159 that keeps the Maps settings as an optional platform
 feature: the map and its key are Somefreq's.
+
+## Proposed to the owner, 2026-12-13 (not yet decided)
+
+Measured: the Pages project's root folder is `api/`. Its `functions/` (built from
+`functions_src/`: tRPC, signing in, the stylesheet, the maintainers' docs) are the server's entry
+points, `api/wrangler.toml` holds the bindings and Somefreq's settings (database, address, sign-in
+project), and `api/migrations/` every table's migrations, the map's included (drizzle-kit, from
+`api/src/schemas/*.ts`; `wrangler d1 migrations` applies one folder).
+
+Proposal, after Payload CMS (a site's route files re-export the package's handlers; its one config
+lists its own collections and endpoints; the site owns its database settings and migrations, made
+from Payload's tables and its own):
+
+- Somefreq gets a server part beside its front end: its own entry points, a line or two each,
+  calling the platform's server start with Somefreq's calls (the map's markers, its Maps key),
+  joined to the platform's with a clash refused, as routes are.
+- Its deploy settings (`wrangler.toml`: database, address, secrets) and its migrations, made from
+  the platform's tables plus the map's, move to Somefreq. Existing migrations keep their names,
+  so the live database sees nothing new.
+- **The decision for the owner: the deploy root.** Recommended: the Pages project builds from
+  Somefreq's folder (one Cloudflare setting, the owner's to change), and the built site goes in
+  Somefreq's folder, not `api/client_dist` (brought forward from T-160). The alternative,
+  Somefreq's build writing its entry points into `api/functions/` as its front end writes into
+  `api/client_dist`, changes nothing on Cloudflare yet but is another stopgap, and the
+  migrations don't fit it.
+- Proved locally before any Cloudflare change: Somefreq's own server running the whole site,
+  signing in included, and the browser checks passing; then the owner changes the setting and the
+  first deploy is checked.
