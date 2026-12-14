@@ -42,5 +42,6 @@ console, as today; checked as it is.
    stylesheet, and the WebKit checks found the fade from no theme that live has (T-173).
 2. The test site's settings are picked by the address (`test-site/src/settings.ts`). Done: empty
    settings (`client/e2e/siteSettings.spec.ts`); the home page's link to a page named Home is
-   documented as it is, not changed (the owner's call). Next: the other cases
-   above, each adding its settings.
+   documented as it is, not changed (the owner's call). A site route clashing,
+   by path and by name: the browser checks only that startup stops with the message, as the unit
+   tests check each rule. Next: the other cases above, each adding its settings.

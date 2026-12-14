@@ -18,6 +18,20 @@ const settingsByName = new Map<string, SiteSettings>([
 	],
 	// A site that gives nothing: every default.
 	['empty', {}],
+	// Routes the platform refuses, which stop startup: a page under the platform's collections, and
+	// a page named as the platform's admin page is.
+	[
+		'clashing-path',
+		{ routes: [{ path: '/c/news', component: () => import('./views/AboutView.vue') }] },
+	],
+	[
+		'clashing-name',
+		{
+			routes: [
+				{ path: '/old', name: 'admin', component: () => import('./views/AboutView.vue') },
+			],
+		},
+	],
 ])
 
 /** The settings the address names. A name that isn't one stops startup, so a mistyped check fails

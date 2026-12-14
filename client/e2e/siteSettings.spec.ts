@@ -14,6 +14,29 @@ async function openWith(page: Page, settings: string, path: string, themeClass: 
 
 const admin = { name: 'Admin', email: 'admin@example.test', roles: ['admin'] }
 
+// A setting the platform refuses stops startup: nothing is drawn, and the console says why. Each
+// rule's message is checked in client/test/routes.test.mjs; here, that a site meets it as it starts.
+test("a site route that takes a platform page's address or name stops startup, saying why", async ({
+	page,
+}) => {
+	const cases = [
+		[
+			'clashing-path',
+			"The site's route /c/news starts with /c, which the platform's /c/:collectionSlug uses",
+		],
+		['clashing-name', `The site's route /old is named "admin", as the platform's /admin is`],
+	] as const
+	for (const [settings, message] of cases) {
+		const errors: string[] = []
+		const onError = (error: Error) => errors.push(error.message)
+		page.on('pageerror', onError)
+		await page.goto(`/?settings=${settings}`)
+		await expect.poll(() => errors, settings).toEqual([message])
+		await expect(page.locator('#app > *'), `${settings}: nothing drawn`).toHaveCount(0)
+		page.off('pageerror', onError)
+	}
+})
+
 // A site that gives nothing gets every default: the title "My site", the platform's nav with it
 // as the brand, its plain footer, and the platform's own pages. With no home page, the home page
 // says so, and an admin is offered one (docs/editor.md, "The home page").
