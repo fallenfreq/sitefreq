@@ -21,3 +21,5 @@ Fix: the theme's stylesheet link now comes before the build's inline dark mode s
 browser holds an inline script until the stylesheets above it have loaded, so the app starts
 after the theme is in. Measured on the test site without live reload: the stylesheet was in
 before the app started on 3 of 3 loads, and the first frame had the theme's colours.
+
+A check guards it: on a first load with the stylesheet slowed, the page shows first in its theme.

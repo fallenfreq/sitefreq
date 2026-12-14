@@ -456,6 +456,36 @@ test('opening a page logs nothing', async ({ page }) => {
 	expect(logged).toEqual([])
 })
 
+// The app starts only once the theme's stylesheet is in: started before it, the page's first look
+// has no theme, and every colour fades from there when the stylesheet lands (Safari, T-173). The
+// stylesheet is slowed so the race is run every time.
+test('on a first load with a slow theme, the page shows first in its theme', async ({ page }) => {
+	const colours = () => {
+		const style = getComputedStyle(document.body)
+		return `${style.backgroundColor} ${style.color}`
+	}
+	// The page's colours when the app first shows anything.
+	await page.addInitScript(() => {
+		new MutationObserver((_, observer) => {
+			if (!document.querySelector('#app')?.firstElementChild) return
+			observer.disconnect()
+			const style = getComputedStyle(document.body)
+			Object.assign(window, { firstColours: `${style.backgroundColor} ${style.color}` })
+		}).observe(document, { childList: true, subtree: true })
+	})
+	await steadyRequests(page)
+	await page.route('**/styles/sf-system*', async (route) => {
+		await new Promise((resolve) => setTimeout(resolve, 500))
+		await route.fallback()
+	})
+	await page.goto('/about')
+	await expect(page.locator('main h1')).toHaveText('About')
+	await settle(page)
+	expect(
+		await page.evaluate(() => (window as unknown as { firstColours: string }).firstColours),
+	).toBe(await page.evaluate(colours))
+})
+
 // The sheet follows the theme's breakpoint for narrow screens. It waited for the theme to load,
 // and with the theme already loaded, stopping the wait threw.
 test('a collection opened once the theme has loaded logs no errors', async ({ page }) => {
