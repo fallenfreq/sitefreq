@@ -1,6 +1,14 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
-import { fakeReplies, moveTo, steadyRequests, typeAtEnd, useTheme, type Json } from './helpers'
+import {
+	fakeReplies,
+	moveTo,
+	steadyRequests,
+	storedPage,
+	typeAtEnd,
+	useTheme,
+	type Json,
+} from './helpers'
 
 // What the platform does with a site's settings, on the test site with the settings each case
 // names (test-site/src/settings.ts). A setting is read once, when the app starts, so each case
@@ -145,12 +153,85 @@ test("a site's own nav shows the account links for who's signed in, and doesn't 
 
 	// Visited directly: a visitor is sent to sign in, coming back; a member without the role, to No
 	// access.
+	// Loaded without a theme: the page leaves at once, so there's none to put on it.
+	await page.unrouteAll()
+	await steadyRequests(page)
 	for (const path of ['/admin', '/account']) {
 		const toSignIn = page.waitForRequest((request) => request.url().includes('/auth/login'))
-		await openAs(null, path)
+		await page.goto(`${path}?settings=own-nav`)
 		const returnTo = new URL((await toSignIn).url()).searchParams.get('returnTo')
 		expect(returnTo, `a visitor at ${path}`).toBe(`${path}?settings=own-nav`)
 	}
 	await openAs(member, '/admin')
 	await expect(page, 'signed in, not an admin, at /admin').toHaveURL(/\/no-access$/)
+})
+
+// A site's page component is a block like the platform's: the slash menu offers it and the
+// breadcrumbs name it by its tag, and its setting, class, style and id are kept through a save,
+// reopened from the saved JSON in the editor and on the page, and written back as the same HTML.
+test("a site's page component is offered, named and kept like the platform's", async ({
+	page,
+	themeClass,
+}) => {
+	const stored = (contentJson: string) => ({
+		pageId: 1,
+		version: 1,
+		...storedPage('stored', 'Stored', []),
+		contentJson,
+	})
+	const open = async (contentJson: string, path: string) => {
+		await page.unrouteAll()
+		await steadyRequests(page)
+		await fakeReplies(page, { 'session.get': admin, 'Pages.getBySlug': stored(contentJson) })
+		await openWith(page, 'own-component', path, themeClass)
+	}
+	const oneParagraph = JSON.stringify({
+		type: 'doc',
+		content: [{ type: 'paragraph', content: [{ type: 'text', text: 'A paragraph.' }] }],
+	})
+	await open(oneParagraph, '/editor/stored')
+	await typeAtEnd(page, ' /test')
+	const menu = page.getByRole('listbox', { name: 'Commands' })
+	await expect(menu.getByRole('option'), 'the slash menu').toHaveText(['test-note'])
+	await page.keyboard.press('Enter')
+	await expect(page.locator('.node-path button'), 'the breadcrumbs').toContainText(['test-note'])
+
+	// Its setting and the page builder's class, style and id, written in the code view.
+	const html =
+		'<test-note tone="loud" class="sf-gap-sm" style="color: red" id="intro"><p>Inside.</p></test-note>'
+	const codeView = page.getByRole('button', { name: 'Code view' })
+	await codeView.click()
+	await page.locator('.tiptap:visible').click()
+	await page.keyboard.press('ControlOrMeta+a')
+	await page.keyboard.type(html)
+	await codeView.click()
+	let saved = ''
+	await page.route(
+		(url) => url.pathname.includes('adminPages.save'),
+		(route) => {
+			saved = route.request().postDataJSON()[0].json.contentJson
+			return route.fulfill({ json: [{ result: { data: { json: { version: 2 } } } }] })
+		},
+	)
+	await page.getByRole('button', { name: /^Save/ }).click()
+	await expect.poll(() => saved, 'saved').not.toBe('')
+
+	const note = page.locator('aside[data-tone]')
+	const kept = async (where: string) => {
+		await expect(note, where).toHaveAttribute('data-tone', 'loud')
+		await expect(note, where).toHaveClass(/(^|\s)sf-gap-sm(\s|$)/)
+		await expect(note, where).toHaveAttribute('style', 'color: red;')
+		await expect(note, where).toHaveAttribute('id', 'intro')
+		await expect(note, where).toContainText('Inside.')
+	}
+	await open(saved, '/editor/stored')
+	await kept('reopened in the editor')
+	await codeView.click()
+	// The same block, its attributes in the order the editor writes them. An empty paragraph follows
+	// it: TipTap's trailing node, as the page ends with a block that isn't a paragraph.
+	await expect(page.locator('.tiptap:visible'), 'written back as HTML').toContainText(
+		'<test-note class="sf-gap-sm" id="intro" tone="loud" style="color: red;"><p>Inside.</p></test-note>',
+	)
+	await open(saved, '/preview/stored')
+	await kept('on the page')
 })

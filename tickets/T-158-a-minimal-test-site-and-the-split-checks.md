@@ -3,10 +3,10 @@ id: T-158
 name: 'A minimal test site, and checks that the site and platform are apart'
 epic: 'Split: site from platform'
 type: chore
-state: started
+state: done
 priority:
 created: 2026-12-12
-completed:
+completed: 2026-12-14
 related: [T-152, T-153, T-154, T-155, T-157, T-161, T-166, T-173, T-175]
 ---
 
@@ -49,5 +49,7 @@ console, as today; checked as it is.
    empty settings keep every platform component needs no check of its own, as the normal
    settings give none either and the layout checks open the test page holding all of them.
    A custom navbar: a nav of the test site's own (`OwnNav`) drawing `accountLinks`, documented in
-   `docs/sites.md`, "Its settings". Next: a site's page component. Documenting everything a site
-   imports is T-175.
+   `docs/sites.md`, "Its settings". A site's page component (`TestNote`, tag `test-note`): offered
+   in the slash menu, named in the breadcrumbs, its setting, class, style and id kept through a
+   save, reopened in the editor and on the page, and written back as the same HTML. Documenting
+   everything a site imports is T-175.

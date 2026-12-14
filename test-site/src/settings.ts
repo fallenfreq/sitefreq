@@ -1,8 +1,9 @@
 // The test site's settings, by name. A check picks one with the address when a page first loads
 // (`/?settings=empty`), as some cases need settings that can't all hold at once (T-158); without a
 // name, the normal ones.
-import type { ComponentData, SiteSettings } from '@sitefreq/client'
+import { enumAttr, type ComponentData, type SiteSettings } from '@sitefreq/client'
 import OwnNav from './components/OwnNav.vue'
+import TestNote from './components/TestNote.vue'
 import TestSiteNav from './components/TestSiteNav.vue'
 
 /** A page component the platform refuses, which startup stops at before drawing anything. */
@@ -26,6 +27,21 @@ const settingsByName = new Map<string, SiteSettings>([
 	['empty', {}],
 	// A nav of the site's own, drawing the account links its own way.
 	['own-nav', { navigation: OwnNav }],
+	// A page component of the site's own, with a setting of its own.
+	[
+		'own-component',
+		{
+			components: [
+				{
+					uuid: '3d8f2b6a-7c1e-4f5a-9b2d-8e6c4a1f0b73',
+					alias: 'test-note',
+					component: TestNote,
+					props: { tone: enumAttr('plain', ['plain', 'loud'] as const) },
+					content: 'block*',
+				},
+			],
+		},
+	],
 	// Routes the platform refuses, which stop startup: a page under the platform's collections, and
 	// a page named as the platform's admin page is.
 	[
