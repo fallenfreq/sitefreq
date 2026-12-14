@@ -56,6 +56,9 @@ function platformPage(): Plugin {
 					? `/@fs${ICON_FONT}`
 					: path.relative(path.dirname(filename), ICON_FONT)
 				return [
+					// Above the inline script, which holds the app's start until it has loaded: Safari
+					// otherwise can start the app first, and the colour fades then play from no theme.
+					{ tag: 'link', attrs: { rel: 'stylesheet', href: '/styles/sf-system' } },
 					{
 						// Dark from the first paint when the system asks for it (the dark mode store
 						// takes over once the app starts).
@@ -74,7 +77,6 @@ function platformPage(): Plugin {
 							crossorigin: 'anonymous',
 						},
 					},
-					{ tag: 'link', attrs: { rel: 'stylesheet', href: '/styles/sf-system' } },
 				].map((tag) => ({ ...tag, injectTo: 'head' }))
 			},
 		},
