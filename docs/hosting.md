@@ -19,9 +19,11 @@ run from `somefreq/` as `pnpm exec wrangler …`.
   `main`: root directory `/somefreq`, build command `pnpm -w run build`, deploy command
   `pnpm exec wrangler deploy` (the repo's own wrangler). Node comes from `somefreq/.node-version`,
   pnpm from the root `package.json`. Preview builds are off.
-- **Moving in:** until the domain moves, somefreq.com is still the old Pages project `cfp-stack`
-  (its automatic builds off) on `somefreq-db`; the Worker answers at
-  `somefreq.somefreq.workers.dev`, where signing in can't work (T-166).
+- **Its address:** somefreq.com, from `somefreq/wrangler.toml`'s `routes` (a custom domain:
+  Cloudflare makes its DNS record and certificate). With a route set, the workers.dev address
+  is off.
+- **The old Pages project** `cfp-stack` and database `somefreq-db` are kept, unused (automatic
+  builds off, no domain), until the owner is happy with the move (T-166).
 
 ## D1
 
@@ -48,8 +50,8 @@ Variables are `somefreq/wrangler.toml`'s `[vars]`. Secrets are set in the dashbo
 2. Zitadel (`docs/auth.md`, "Zitadel"); its ids and the site's address go in
    `somefreq/wrangler.toml`'s `[vars]`.
 3. The Worker: `pnpm exec wrangler deploy` from `somefreq/` makes it; then in its Settings →
-   Builds, connect the GitHub repository with the settings in "The Worker", and add the domain
-   in Domains & Routes.
+   Builds, connect the GitHub repository with the settings in "The Worker". The domain comes
+   from `routes`.
 4. The secrets ("Settings").
 5. The tables, the design, Somefreq's own seed and its home page: `pnpm migrate:push:api`,
    `pnpm seed:live`, `pnpm seed:site:live`, then from `somefreq/`

@@ -12,6 +12,11 @@ compatibility_flags = [
 
 upload_source_maps = true
 
+# Somefreq's address; Cloudflare makes its DNS record and certificate.
+routes = [
+  { pattern = "somefreq.com", custom_domain = true }
+]
+
 # The built site, served before the server is asked. No SPA setting: an address no file matches
 # reaches the server, which answers with the app's page.
 [assets]

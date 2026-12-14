@@ -234,7 +234,13 @@ the first deploy is checked.
 - **Since:** reviewed by an agent (no bugs; its five patches in the commit). The menu's
   collections are Somefreq's own seed (`somefreq/seed.sql`, `pnpm seed:site:local|live`), which
   the platform's seed doesn't know, so it goes by deleting the file and its two commands.
-- **Left:** signed-in use of the map tried by the owner; then live: a new database, the Worker in Cloudflare (Workers Builds, root
-  `somefreq`; its Node set there, by a build setting or a `.node-version` file, as
-  `wrangler.toml`'s variables reach only the running server), its secrets, the domain moved, the old Pages project and database kept until the
-  owner is happy. `main` isn't pushed until then: the Pages project can't build this layout.
+- **Live, 2026-12-14:** a new D1 database `somefreq` (both owners' migrations, the platform's
+  seed, Somefreq's seed and its home page); the Worker `somefreq` deployed, then built by Workers
+  Builds from `main` (root `/somefreq`; it installed the pnpm workspace from the subfolder and
+  built in 39 s); secrets set (the Maps key, a new session secret, a regenerated Zitadel client
+  secret); somefreq.com moved from the Pages project to the Worker (`routes` in
+  `somefreq/wrangler.toml`). Checked on live: page, deep link, stylesheet, a missing old file,
+  data calls, and sign-in's redirect to Zitadel. The old Pages project (builds off, no domain)
+  and `somefreq-db` are kept until the owner is happy.
+- **Left:** the owner signs in on live and tries the map; then delete the old Pages project and
+  database when the owner says.
