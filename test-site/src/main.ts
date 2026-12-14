@@ -1,12 +1,8 @@
-// The test site's start: a site as one is commonly made, which the platform's browser checks run
-// against (client/e2e).
+// The test site's start, which the platform's browser checks run against (client/e2e), with the
+// settings the address names (settings.ts).
 import { createSiteApp } from '@sitefreq/client'
-import TestSiteNav from './components/TestSiteNav.vue'
+import { settingsFromAddress } from './settings'
 
-const app = createSiteApp({
-	title: 'Test site',
-	navigation: TestSiteNav,
-	routes: [{ path: '/about', name: 'about', component: () => import('./views/AboutView.vue') }],
-})
+const app = createSiteApp(settingsFromAddress())
 
 app.mount('#app')
