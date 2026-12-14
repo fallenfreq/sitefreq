@@ -104,11 +104,11 @@ How the API talks to D1. The code that follows it is the example for anything ne
       with the old table ("Migrations" above), and no name it creates (an index, a table) is
       taken.
     - The foreign-key check (`PRAGMA foreign_key_check`, through
-      `pnpm exec wrangler d1 execute somefreq-db --remote --command`) is clean: a rebuild with a
+      `pnpm exec wrangler d1 execute DB --remote --command`) is clean: a rebuild with a
       key that points at nothing stops, and changes nothing.
     - The rows of each table it touches are counted, and any the owner wants kept are exported.
       Where it changes or merges rows, a query that only reads shows what it will do.
-2. **Note the Time Travel bookmark** (`pnpm exec wrangler d1 time-travel info somefreq-db`), so the
+2. **Note the Time Travel bookmark** (`pnpm exec wrangler d1 time-travel info somefreq`), so the
    database can be put back to it.
 3. **Order it with the push.** Production and every older deployment share the database
    (`docs/hosting.md`, "D1"). A migration that takes away what the running code reads waits

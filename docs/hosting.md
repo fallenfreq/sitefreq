@@ -15,15 +15,17 @@ run from `somefreq/` as `pnpm exec wrangler …`.
 - **From `somefreq/wrangler.toml`:** the D1 binding, the variables and the runtime
   (compatibility date and flags). Secrets are kept in Cloudflare ("Settings").
 - **Logs:** `pnpm logging:site` follows the Worker's (`wrangler tail`).
-- **Not in Cloudflare yet.** Live is still the Pages project `cfp-stack`, built from GitHub's
-  `fallenfreq/sitefreq` with the root directory `api`, serving the commit from before the Worker
-  (T-166, "A site's own server calls, tables and secrets"). It can't build this layout, so `main`
-  isn't pushed until live moves to the Worker.
+- **Built by Cloudflare** (Workers Builds) from GitHub's `fallenfreq/sitefreq` on every push to
+  `main`: root directory `/somefreq`, build command `pnpm -w run build`, deploy command
+  `pnpm exec wrangler deploy` (the repo's own wrangler). Node comes from `somefreq/.node-version`,
+  pnpm from the root `package.json`. Preview builds are off.
+- **Moving in:** until the domain moves, somefreq.com is still the old Pages project `cfp-stack`
+  (its automatic builds off) on `somefreq-db`; the Worker answers at
+  `somefreq.somefreq.workers.dev`, where signing in can't work (T-166).
 
 ## D1
 
-`somefreq-db`, bound as `DB`; its id is in `somefreq/wrangler.toml`. Production, previews and
-every older deployment share it. Its migrations and how they're applied: `docs/database.md`,
+`somefreq`, bound as `DB`; its id is in `somefreq/wrangler.toml`. Every deployment shares it. Its migrations and how they're applied: `docs/database.md`,
 "Migrations", "Applying a migration on live". Time Travel (`wrangler d1 time-travel`) puts it
 back to an earlier moment.
 
@@ -45,11 +47,13 @@ Variables are `somefreq/wrangler.toml`'s `[vars]`. Secrets are set in the dashbo
 1. A D1 database (`wrangler d1 create`); its name and id go in `somefreq/wrangler.toml`.
 2. Zitadel (`docs/auth.md`, "Zitadel"); its ids and the site's address go in
    `somefreq/wrangler.toml`'s `[vars]`.
-3. The Worker, built from the GitHub repository, and the domain added: its settings are written
-   here when live moves to it.
+3. The Worker: `pnpm exec wrangler deploy` from `somefreq/` makes it; then in its Settings →
+   Builds, connect the GitHub repository with the settings in "The Worker", and add the domain
+   in Domains & Routes.
 4. The secrets ("Settings").
-5. The tables, the design and Somefreq's own seed: `pnpm migrate:push:api`, then
-   `pnpm seed:live` and `pnpm seed:site:live`.
+5. The tables, the design, Somefreq's own seed and its home page: `pnpm migrate:push:api`,
+   `pnpm seed:live`, `pnpm seed:site:live`, then from `somefreq/`
+   `pnpm exec wrangler d1 execute DB --remote --file default-pages/home.sql`.
 
 ## Known issues
 
