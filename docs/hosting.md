@@ -22,8 +22,6 @@ run from `somefreq/` as `pnpm exec wrangler …`.
 - **Its address:** somefreq.com, from `somefreq/wrangler.toml`'s `routes` (a custom domain:
   Cloudflare makes its DNS record and certificate). With a route set, the workers.dev address
   is off.
-- **The old Pages project** `cfp-stack` and database `somefreq-db` are kept, unused (automatic
-  builds off, no domain), until the owner is happy with the move (T-166).
 
 ## D1
 

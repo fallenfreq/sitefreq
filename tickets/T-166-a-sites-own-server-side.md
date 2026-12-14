@@ -245,4 +245,6 @@ the first deploy is checked.
 - **Done, 2026-12-14:** the owner signed in on live. The map loads with Google's "For
   development purposes only" overlay: billing is off on the Maps key's Google Cloud project
   (the same locally), the owner's to turn on; the app's toast that comes with it is T-172.
-  The old Pages project and `somefreq-db` are deleted when the owner says.
+  Database `somefreq-db` deleted the same day (owner); the old Pages project `cfp-stack` is being
+  deleted (Cloudflare needs its ~200 old deployments deleted first; if it is still listed, finish it),
+  the database first saved to `~/cfp-stack-parked/live-d1-before-T-166/`.
