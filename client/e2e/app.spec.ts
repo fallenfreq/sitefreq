@@ -6,12 +6,17 @@ import {
 	box,
 	breakpoints,
 	css,
+	fakeReplies,
 	fontLoaded,
 	moveTo,
 	openTests,
+	Refusal,
 	settle,
 	steadyRequests,
+	storedPage,
+	typeAtEnd,
 	useTheme,
+	type Json,
 } from './helpers'
 
 // App screens: outside documents, a layout queries the layout around it.
@@ -152,48 +157,6 @@ test('while writing, the page scrolls on until its last line sits under the bars
 	expect(Math.abs(at.footer.top - at.content - at.margin), 'no room added').toBeLessThanOrEqual(1)
 })
 
-type Json = string | number | boolean | null | Json[] | { [key: string]: Json }
-
-/** The server refusing a call, as tRPC writes it (api/src/config/trpc.ts). */
-class Refusal {
-	constructor(
-		readonly code: string,
-		readonly message: string,
-		readonly zodError: Json = null,
-	) {}
-	get answer(): Json {
-		const { code, message, zodError } = this
-		return { error: { json: { message, code: -32000, data: { code, zodError } } } }
-	}
-}
-
-/** A faked call's answer: its data, a refusal, or either worked out from the request's address. */
-type Reply = Json | Refusal | ((address: string) => Json | Refusal)
-
-/**
- * Answer these API calls (by the end of their name) as given, whatever the database holds; other
- * calls go through.
- */
-async function fakeReplies(page: Page, replies: Record<string, Reply>): Promise<void> {
-	await page.route('**/trpc/**', async (route) => {
-		const address = route.request().url()
-		const calls = new URL(address).pathname.replace('/trpc/', '').split(',')
-		const faked = calls.map((call) => Object.keys(replies).find((name) => call.endsWith(name)))
-		if (!faked.some(Boolean)) return route.fallback()
-		// A batch with real calls in it goes to the API for their answers; one of faked calls only
-		// never reaches it.
-		const answers: Json[] = faked.every(Boolean) ? [] : await (await route.fetch()).json()
-		faked.forEach((name, at) => {
-			if (!name) return
-			const given = replies[name] ?? null
-			const reply = typeof given === 'function' ? given(address) : given
-			answers[at] =
-				reply instanceof Refusal ? reply.answer : { result: { data: { json: reply } } }
-		})
-		return route.fulfill({ json: answers })
-	})
-}
-
 /** API calls whose address holds `text` are never answered. */
 const never = (page: Page, text: string) =>
 	page.route(
@@ -206,14 +169,6 @@ const never = (page: Page, text: string) =>
 /** Finishes once a call whose address holds `text` is sent. */
 const sent = (page: Page, text: string) =>
 	page.waitForRequest((request) => request.url().includes(text))
-
-/** A stored page with this content, as the API returns it. */
-const storedPage = (slug: string, name: string, content: unknown[]) => ({
-	slug,
-	name,
-	published: true,
-	contentJson: JSON.stringify({ type: 'doc', content }),
-})
 
 test("a stored page sits on the page's line, as an app screen does", async ({
 	page,
@@ -625,16 +580,6 @@ test('Save in the code view saves the page, with the changes made to its code', 
 	expect(blocks).toEqual([['paragraph', 'From the code.']])
 	await expect(codeView, 'still in the code view').toHaveAttribute('aria-pressed', 'true')
 })
-
-/** Type at the end of the page in the editor, once it has the keys (it takes them a frame later). */
-async function typeAtEnd(page: Page, text: string) {
-	await page.locator('.tiptap').first().waitFor()
-	await page.evaluate(() =>
-		document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.commands.focus('end'),
-	)
-	await expect(page.locator('.tiptap').first()).toBeFocused()
-	await page.keyboard.type(text)
-}
 
 const leaveQuestion = (page: Page) =>
 	page.getByRole('dialog', { name: 'Leave without saving your changes?' })

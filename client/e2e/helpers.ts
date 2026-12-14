@@ -375,3 +375,63 @@ export async function toggleSelection(page: Page, at: number): Promise<void> {
 /** selectBlockAt, for the block with this id. */
 export const selectBlock = async (page: Page, id: string): Promise<void> =>
 	selectBlockAt(page, await nodePosition(page, id))
+
+export type Json = string | number | boolean | null | Json[] | { [key: string]: Json }
+
+/** The server refusing a call, as tRPC writes it (api/src/config/trpc.ts). */
+export class Refusal {
+	constructor(
+		readonly code: string,
+		readonly message: string,
+		readonly zodError: Json = null,
+	) {}
+	get answer(): Json {
+		const { code, message, zodError } = this
+		return { error: { json: { message, code: -32000, data: { code, zodError } } } }
+	}
+}
+
+/** A faked call's answer: its data, a refusal, or either worked out from the request's address. */
+export type Reply = Json | Refusal | ((address: string) => Json | Refusal)
+
+/**
+ * Answer these API calls (by the end of their name) as given, whatever the database holds; other
+ * calls go through.
+ */
+export async function fakeReplies(page: Page, replies: Record<string, Reply>): Promise<void> {
+	await page.route('**/trpc/**', async (route) => {
+		const address = route.request().url()
+		const calls = new URL(address).pathname.replace('/trpc/', '').split(',')
+		const faked = calls.map((call) => Object.keys(replies).find((name) => call.endsWith(name)))
+		if (!faked.some(Boolean)) return route.fallback()
+		// A batch with real calls in it goes to the API for their answers; one of faked calls only
+		// never reaches it.
+		const answers: Json[] = faked.every(Boolean) ? [] : await (await route.fetch()).json()
+		faked.forEach((name, at) => {
+			if (!name) return
+			const given = replies[name] ?? null
+			const reply = typeof given === 'function' ? given(address) : given
+			answers[at] =
+				reply instanceof Refusal ? reply.answer : { result: { data: { json: reply } } }
+		})
+		return route.fulfill({ json: answers })
+	})
+}
+
+/** A stored page with this content, as the API returns it. */
+export const storedPage = (slug: string, name: string, content: unknown[]) => ({
+	slug,
+	name,
+	published: true,
+	contentJson: JSON.stringify({ type: 'doc', content }),
+})
+
+/** Type at the end of the page in the editor, once it has the keys (it takes them a frame later). */
+export async function typeAtEnd(page: Page, text: string) {
+	await page.locator('.tiptap').first().waitFor()
+	await page.evaluate(() =>
+		document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.commands.focus('end'),
+	)
+	await expect(page.locator('.tiptap').first()).toBeFocused()
+	await page.keyboard.type(text)
+}

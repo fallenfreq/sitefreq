@@ -1,0 +1,71 @@
+import type { Page } from '@playwright/test'
+import { expect, test } from './fixtures'
+import { fakeReplies, moveTo, steadyRequests, typeAtEnd, useTheme } from './helpers'
+
+// What the platform does with a site's settings, on the test site with the settings each case
+// names (test-site/src/settings.ts). A setting is read once, when the app starts, so each case
+// loads its page with them.
+
+/** Load `path` on the test site started with the settings named `settings`. */
+async function openWith(page: Page, settings: string, path: string, themeClass: string | null) {
+	await page.goto(`${path}?settings=${settings}`)
+	await useTheme(page, themeClass)
+}
+
+const admin = { name: 'Admin', email: 'admin@example.test', roles: ['admin'] }
+
+// A site that gives nothing gets every default: the title "My site", the platform's nav with it
+// as the brand, its plain footer, and the platform's own pages. With no home page, the home page
+// says so, and an admin is offered one (docs/editor.md, "The home page").
+test('a site with empty settings starts with the defaults', async ({ page, themeClass }) => {
+	await steadyRequests(page)
+	// No home page, whatever the test database holds.
+	await fakeReplies(page, { 'Pages.getBySlug': null })
+	await openWith(page, 'empty', '/', themeClass)
+	await expect(page).toHaveTitle('My site')
+	const nav = page.locator('.app-header nav')
+	await expect(nav.getByRole('link', { name: 'My site' })).toHaveAttribute('href', '/')
+	await expect(nav.getByRole('button', { name: 'Account' })).toBeVisible()
+	await expect(nav.getByRole('link'), "the brand, no link of the site's").toHaveCount(1)
+	await expect(page.locator('.app-footer')).toContainText('My site')
+	await expect(page.getByText('Nothing here yet.')).toBeVisible()
+	await expect(page.getByText('Create a page named'), 'a visitor').toHaveCount(0)
+
+	// The platform's own pages, as an admin.
+	await fakeReplies(page, {
+		'session.get': admin,
+		'Pages.getBySlug': null,
+		'Tags.getBySlug': { tagId: 1, name: 'A collection', slug: 'test', published: true },
+		'Pages.listByCollection': [{ slug: 'listed', name: 'A listed page', imageUrl: null }],
+		// The pages list's calls, so the real server, which doesn't know the faked admin, never
+		// refuses one and signs them out.
+		'adminPages.list': [],
+		'adminTags.list': [],
+		listTagAssignments: [],
+	})
+	let madeName: string | null = null
+	await page.route(
+		(url) => url.pathname.includes('adminPages.create'),
+		(route) => {
+			madeName = route.request().postDataJSON()[0].json.name
+			return route.fulfill({
+				json: [{ result: { data: { json: { pageId: 1, slug: 'home', version: 1 } } } }],
+			})
+		},
+	)
+	await openWith(page, 'empty', '/c/test', themeClass)
+	await expect(page.getByText('A listed page'), 'a collection').toBeVisible()
+	await moveTo(page, '/admin/pages')
+	await expect(page.getByText('No pages found.'), 'the pages list').toBeVisible()
+
+	// The home page's offer leads to a save of a page named Home.
+	await moveTo(page, '/')
+	await page.getByRole('link', { name: 'Create a page named “Home”' }).click()
+	await expect(page).toHaveURL(/\/editor$/)
+	await typeAtEnd(page, 'Welcome.')
+	await page.getByRole('button', { name: /^Save/ }).click()
+	await page.getByRole('textbox', { name: 'Page name' }).fill('Home')
+	await page.getByRole('button', { name: 'Submit' }).click()
+	await expect(page).toHaveURL(/\/editor\/home$/)
+	expect(madeName, 'the name saved').toBe('Home')
+})

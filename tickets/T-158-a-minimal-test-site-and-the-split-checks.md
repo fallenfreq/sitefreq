@@ -40,4 +40,7 @@ console, as today; checked as it is.
    Somefreq's favicon as its pictures; it and the checks now use the platform's placeholders.
    Off Somefreq's dev server, its live reload no longer made Safari wait for the theme's
    stylesheet, and the WebKit checks found the fade from no theme that live has (T-173).
-2. Next: the cases above that need the other settings.
+2. The test site's settings are picked by the address (`test-site/src/settings.ts`). Done: empty
+   settings (`client/e2e/siteSettings.spec.ts`); the home page's link to a page named Home is
+   documented as it is, not changed (the owner's call). Next: the other cases
+   above, each adding its settings.

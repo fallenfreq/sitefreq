@@ -22,6 +22,11 @@ an [inset](glossary.md#inset) whose margin is its padding, so a page there sits 
 [inset line](glossary.md#inset-line), and its blocks can [bleed](glossary.md#bleed) to the sheet's
 edges.
 
+**The home page** is the page at the address `home`, which a page named "Home" gets on its first
+save. Until there is one, the home page says "Nothing here yet.", and an admin also sees a link,
+Create a page named "Home", that opens a new page in the editor. The editor asks for the name on
+the first save, as for any new page. The link doesn't fill it in.
+
 **The site's frame** puts the page margin (`--sf-spacing_page`) above the site's header and
 between the header, the page and the footer, as at the page's sides, so a page adds no space above
 or below of its own. The editor shows its own bars in place of the header and footer, and while the
