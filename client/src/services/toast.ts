@@ -35,9 +35,11 @@ function run(id: number, timer: Timer) {
 }
 
 /**
- * Show a message for duration ms (0 keeps it until closed): by default an error 10 s, else 5 s.
- * The same message again, while it's on screen, counts on that toast and starts its time again.
- * Returns what closes it, for a message that stops being true.
+ * Shows a message for `duration` ms (0 keeps it until closed): by default an error 10 s, else
+ * 5 s. `variant` is what kind of message it is: `danger` (an error), `warning`, `success` or
+ * `info`. `action` is a button that does what the message offers: `{ label, onClick }`, its words
+ * and what it does. The same message again, while it's on screen, counts on that toast and starts
+ * its time again. Returns what closes it, for a message that stops being true.
  */
 export function notify({
 	message,

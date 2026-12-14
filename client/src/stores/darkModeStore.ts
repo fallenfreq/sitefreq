@@ -2,6 +2,10 @@ import type { Theme } from '#/constants/theme'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
+/**
+ * Which theme the page shows, light or dark, as a Pinia store: `isDarkMode` reads it and, set,
+ * changes it, as DarkModeSwitch does. It starts from the device's setting.
+ */
 export const useDarkModeStore = defineStore('darkMode', () => {
 	// Starts from the OS preference: index.html adds theme-dark before the app loads.
 	const mode = ref<Theme>(

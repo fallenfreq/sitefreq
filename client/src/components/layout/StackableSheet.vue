@@ -40,23 +40,44 @@
 	</Transition>
 </template>
 
+<script lang="ts">
+/**
+ * A panel that slides in over the page: up from the bottom on a narrow screen, in from the right
+ * on a wide one, with a close button at its top. The page behind it stays usable. The page using
+ * it decides when it shows (`open`) and closes it on `close`; Escape on the sheet closes it too.
+ */
+export default {}
+</script>
+
 <script setup lang="ts">
 import SfIconButton from '#/components/ui/SfIconButton.vue'
 import { useCollapseBreakpoint } from '#/composables/useCollapseBreakpoint'
 import { nextTick, onMounted, ref, useId, watch } from 'vue'
 const { isBelowThreshold } = useCollapseBreakpoint('md')
 
-// The page using the sheet decides when it shows and closes it on `close`.
 const props = defineProps<{
+	/** Its height on a narrow screen, as a CSS length (`85%`). */
 	mobileHeight: string
+	/** Its width on a wide screen, as a CSS length (`50%`). */
 	desktopWidth: string
+	/** Whether it shows. */
 	open: boolean
-	// The sheet's name, e.g. the title of what it shows: a small line in the top row,
-	// and what screen readers announce.
+	/**
+	 * The sheet's name, e.g. the title of what it shows: a small line in the top row, and what
+	 * screen readers announce.
+	 */
 	label?: string | undefined
 }>()
 
-const emit = defineEmits<{ close: [] }>()
+defineSlots<{
+	/** What it shows, scrolling inside it. */
+	default?(): unknown
+}>()
+
+const emit = defineEmits<{
+	/** Asks the page to close it: its close button, or Escape. */
+	close: []
+}>()
 
 const titleId = useId()
 

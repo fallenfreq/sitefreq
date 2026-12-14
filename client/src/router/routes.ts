@@ -7,8 +7,9 @@ import {
 import HomeView from '../views/HomeView.vue'
 
 /**
- * A site's own page or redirect. No nested routes and no extra addresses: an old address is a
- * redirect.
+ * A site's own page or redirect: a Vue Router route record, with one component (`component`) or a
+ * `redirect`, and a `path` starting with `/`. No nested routes and no extra addresses: an old
+ * address is a redirect.
  */
 export type SiteRoute = (RouteRecordSingleView | RouteRecordRedirect) & {
 	path: `/${string}`

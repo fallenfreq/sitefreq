@@ -48,7 +48,10 @@ const callsClient = (): TRPCClient<AppRouter> =>
 		],
 	})
 
-// The platform's calls, which its own pages and components make.
+/**
+ * The platform's calls, from the browser: `trpc.session.get.query()`. A site making its own calls
+ * too uses `createSiteTrpcClient`.
+ */
 const trpc: TRPCClient<AppRouter> = callsClient()
 
 /**

@@ -2,9 +2,12 @@ import type { NavLink } from '#/components/navItems'
 import { hasRole, signedIn, signOut } from '#/services/session'
 import { computed } from 'vue'
 
-// The account links someone sees, following sign-in, with no look: SiteNav draws them in its
-// account button, and a site's own nav can draw them its own way. They decide only what shows;
-// the router and the server still refuse a protected address visited directly.
+/**
+ * The account links someone sees, following sign-in, as a computed list of NavLinks: "Log in";
+ * or Account, Admin for an admin, and Sign out. SiteNav draws them in its account button, and a
+ * site's own nav can draw them its own way. They decide only what shows: the router and the
+ * server still refuse a protected address visited directly.
+ */
 export const accountLinks = computed<NavLink[]>(() =>
 	signedIn.value
 		? [

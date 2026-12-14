@@ -63,6 +63,16 @@
 	</nav>
 </template>
 
+<script lang="ts">
+/**
+ * A site's main nav. Its items go in as data: links, commands and groups, which open as a
+ * dropdown. When the nav is narrow, every item but the always-shown ones moves into a menu, where
+ * groups expand in place. Filter the list (signed in or not) before passing it. The account button
+ * comes after the items, always: a main nav is where people look for sign-in.
+ */
+export default {}
+</script>
+
 <script setup lang="ts">
 import SfTooltip from '#/components/SfTooltip.vue'
 import SiteNavItem from '#/components/SiteNavItem.vue'
@@ -71,28 +81,29 @@ import MaterialIcon from '#/components/ui/MaterialIcon.vue'
 import SfMenu from '#/components/ui/SfMenu.vue'
 import SfMenuItem from '#/components/ui/SfMenuItem.vue'
 import SfPopover from '#/components/ui/SfPopover.vue'
-import { computed, markRaw, useSlots } from 'vue'
+import { computed, markRaw } from 'vue'
 import { useRoute } from 'vue-router'
 import AccountIcon from './account/AccountIcon.vue'
 import { accountLinks } from './account/accountLinks'
 import { isAncestor, NavIcon, type NavItem } from './navItems'
 
-// A site's main navigation. Items go in as data: a link (to), a command (action) or a
-// group (children), which opens as a dropdown. On a narrow nav every item but the
-// always-shown ones moves into a menu, where groups expand in place. Filter the list
-// (signed in or not) before passing it. The account button comes last, always: a main nav
-// is where people look for sign-in.
 const props = withDefaults(
 	defineProps<{
+		/** Its links, commands and groups, in order. */
 		items: NavItem[]
-		// The name screen readers announce for the nav.
+		/** The name screen readers announce for the nav. */
 		label?: string
 	}>(),
 	{ label: 'Main' },
 )
+const slots = defineSlots<{
+	/** The site's name or logo, at the start. */
+	brand?(): unknown
+	/** Anything after the links and the account button, such as a DarkModeSwitch. */
+	end?(): unknown
+}>()
 
 const route = useRoute()
-const slots = useSlots()
 const items = computed<NavItem[]>(() => [
 	...props.items,
 	{

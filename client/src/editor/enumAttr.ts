@@ -1,5 +1,9 @@
 import type { ExtensionAttribute } from '@tiptap/vue-3'
 
+/**
+ * A page component's setting with a fixed list of choices: `enumAttr('start', ['start', 'end'])`.
+ * The Attributes panel offers them, and the editor refuses any other value.
+ */
 export const enumAttr = <T>(defaultValue: T, options: readonly T[]) => ({
 	default: defaultValue,
 	options,

@@ -12,12 +12,12 @@ import { siteSettingsKey, type SiteSettings } from '#/siteSettings'
 import { useThemeTokensStore } from '#/stores/themeTokensStore'
 import { VueQueryPlugin } from '@tanstack/vue-query'
 import { createPinia } from 'pinia'
-import { createApp, type App as VueApp } from 'vue'
+import { createApp, type App } from 'vue'
 import { ScrollRestoration } from 'vue-router/experimental'
-import App from './App.vue'
+import AppFrame from './App.vue'
 
-/** Starts the platform with the site's settings and returns the app for the site to mount. */
-export function createSiteApp(settings: SiteSettings = {}): VueApp {
+/** Starts the platform with the site's settings and returns the Vue app for the site to mount. */
+export function createSiteApp(settings: SiteSettings = {}): App {
 	// Checked first, so a mistake in the settings stops startup before anything runs.
 	const pageComponents = joinPageComponents(settings.components)
 	const routes = joinRoutes(settings.routes)
@@ -30,7 +30,7 @@ export function createSiteApp(settings: SiteSettings = {}): VueApp {
 	// wait for it themselves (router).
 	whenSignInKnown()
 
-	const app = createApp(App)
+	const app = createApp(AppFrame)
 	// What a component's code didn't catch (its handlers, hooks, watchers, render) says so, as a
 	// failed read or write does; the console says where it came from (in a built app, as a link to
 	// Vue's list of where errors happen).

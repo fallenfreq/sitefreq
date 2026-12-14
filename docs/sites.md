@@ -6,10 +6,9 @@ components, built together with the platform's. Somefreq (`somefreq/`) is one.
 ## A site's package
 
 It depends on the platform's client, `@sitefreq/client`, and imports only what that package's
-public entry exports (`client/src/index.ts`): the startup, the settings, the nav, footer and other
-parts a site draws, the types its settings take, toasts and prompts, signing in and the API's
-client. The platform's own files reach each other by `#/` paths (`imports` in its
-`package.json`), which only its own files can use: a site's `#/` path is its own, and never
+public entry exports (`client/src/index.ts`), each listed in [site-reference.md](site-reference.md)
+with its props and fields. The platform's own files reach each other by `#/` paths (`imports` in
+its `package.json`), which only its own files can use: a site's `#/` path is its own, and never
 reaches into the platform.
 
 The platform never imports a site. A site's ESLint settings build on `@sitefreq/eslint-config`,
@@ -129,25 +128,15 @@ import { createSiteApp } from '@sitefreq/client'
 createSiteApp({ title: 'My site', routes: [], components: [] }).mount('#app')
 ```
 
-| Setting      | What it is                                | Without it                         |
-| ------------ | ----------------------------------------- | ---------------------------------- |
-| `title`      | The browser tab's title, and the site's   | "My site"                          |
-| `components` | Its page components, after the platform's | The platform's only                |
-| `routes`     | Its pages and redirects                   | The platform's only                |
-| `navigation` | Its nav, in the header                    | The platform's nav, with the brand |
-| `brand`      | The brand in the platform's nav           | The title, linking home            |
-| `footer`     | Its footer                                | The plain footer, with the title   |
+Each setting, and what the site gets without it, is under
+[`SiteSettings`](site-reference.md#sitesettings) in the reference.
 
-Any component reads them with `useSiteSettings()`, the title filled in when the site gave none:
-a site's footer names the site by `title` rather than writing it again. They come from the site's
-code, so they're fixed once the app starts: a change needs a rebuild. They're not reactive, and a
-component can't change them.
+Any component reads them with [`useSiteSettings()`](site-reference.md#usesitesettings): a site's
+footer names the site by `title` rather than writing it again.
 
-**A nav of the site's own.** A `navigation` built on `SiteNav` gets the account button with it. A
-nav the site writes itself gets none from the platform: it draws `accountLinks`, the links for
-whoever is signed in ("Log in"; or Account, Admin for an admin, and Sign out), its own way. The
-links only decide what shows: the platform still sends a visitor to sign in, and anyone without
-the page's role to No access, at a protected address visited directly, whatever the nav shows.
+**A nav of the site's own.** A `navigation` built on [`SiteNav`](site-reference.md#sitenav) gets
+the account button with it. A nav the site writes itself gets none from the platform: it draws
+[`accountLinks`](site-reference.md#accountlinks) its own way.
 
 ## What startup refuses
 

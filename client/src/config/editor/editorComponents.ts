@@ -8,24 +8,43 @@ import LayoutStack from '#/components/layout/LayoutStack.vue'
 import { enumAttr } from '#/editor/enumAttr'
 import { type Component } from 'vue'
 
+/**
+ * One setting of a page component, which a page builder sets in the Attributes panel. `enumAttr`
+ * makes one with a fixed list of choices.
+ */
 interface PropSpec {
+	/** Its value until the page builder sets one. */
 	default: unknown
+	/** The values it takes, which the Attributes panel offers as choices. */
 	options?: readonly unknown[]
+	/** Throws for a value it doesn't take, so the editor refuses a block holding one. */
 	validate?: (value: unknown) => void
 }
 
+/** A page component: a block page builders can add to a page in the editor. */
 interface ComponentData {
-	// Its name in saved JSON: a UUID, written as RFC 9562 does (lowercase), so it never clashes
-	// with TipTap's own block names or another component's (pageComponents.ts checks it).
+	/**
+	 * Its name in saved pages: a UUID, written as RFC 9562 does (lowercase), so it never clashes
+	 * with TipTap's own block names or another component's; startup checks it. Make one with
+	 * `crypto.randomUUID()`, and never change it.
+	 */
 	uuid: `${string}-${string}-${string}-${string}-${string}`
+	/** Its tag in a page's HTML, with a hyphen (`site-card`). */
 	alias: string
+	/** The Vue component that draws it; its slot is where the block's content goes. */
 	component: Component
+	/** Its settings, by name. */
 	props: Record<string, PropSpec>
-	// What the block holds, as a TipTap content expression: 'block*' (text typed straight in
-	// goes into a paragraph) or 'inline*'.
+	/**
+	 * What the block holds, as a TipTap content expression: 'block*' (text typed straight in goes
+	 * into a paragraph) or 'inline*'.
+	 */
 	content: string
+	/** Edited as one piece, with nothing inside it to edit (TipTap's atom). Without it, false. */
 	atom?: boolean
+	/** Whether its content can be typed into in the editor. Without it, true. */
 	contenteditable?: boolean
+	/** The element its content sits in. Without it, a `div`. */
 	contentAs?: 'div' | 'span' | 'p'
 }
 

@@ -9,11 +9,19 @@
 	</footer>
 </template>
 
+<script lang="ts">
+/** A plain footer: the site's copyright line, then what the site puts in it. */
+export default {}
+</script>
+
 <script setup lang="ts">
-// A plain footer: the site's copyright line, then what the site puts in it (links, switches).
 defineProps<{
-	// The site's name, in the copyright line.
+	/** The site's name, in the copyright line: `useSiteSettings().title`. */
 	title: string
+}>()
+defineSlots<{
+	/** Links and switches, in a row under the copyright line. */
+	default?(): unknown
 }>()
 
 const year = new Date().getFullYear()

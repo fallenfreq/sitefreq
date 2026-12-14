@@ -12,6 +12,11 @@
 	</SfSwitch>
 </template>
 
+<script lang="ts">
+/** A switch between the light and dark themes, for a site's nav or footer. */
+export default {}
+</script>
+
 <script setup lang="ts">
 import MaterialIcon from '#/components/ui/MaterialIcon.vue'
 import SfSwitch from '#/components/ui/SfSwitch.vue'

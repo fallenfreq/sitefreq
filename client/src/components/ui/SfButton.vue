@@ -27,6 +27,14 @@
 	</button>
 </template>
 
+<script lang="ts">
+/**
+ * The button, which the theme draws. Other attributes, listeners and classes go to the button
+ * itself. Its type is "button" unless it says otherwise, so it never submits a form by accident.
+ */
+export default {}
+</script>
+
 <script setup lang="ts">
 import { announce } from '#/services/announce'
 import { computed, ref, watch } from 'vue'
@@ -36,25 +44,38 @@ export type ButtonVariant =
 	'featured' | 'primary' | 'danger' | 'warning' | 'success' | 'info' | 'alt-1'
 export type ButtonSize = '2xs' | 'xs' | 'sm' | 'md' | 'lg' | 'xl'
 export interface ButtonProps {
-	// No loudness means the theme's plain button, as no size means its normal size.
+	/**
+	 * How much attention it asks for, from 1 (the least) to 3 (the most, a screen's main action).
+	 * No loudness means the theme's plain button.
+	 */
 	loudness?: ButtonLoudness | undefined
+	/** Its role, which the theme shows: danger for one that destroys something, and so on. */
 	variant?: ButtonVariant | undefined
-	// No size means the theme's normal button size.
+	/** Its size. No size means the theme's normal button size. */
 	size?: ButtonSize | undefined
-	// Marks the button as the current one of a set (the block you're in, the open tab, the
-	// selected type); screen readers hear it as current. Something that's on is `pressed`.
+	/**
+	 * Marks it as the current one of a set (the block you're in, the open tab, the selected type);
+	 * screen readers hear it as current. Something that's on is `pressed`.
+	 */
 	current?: boolean
-	// Makes it a toggle: true is on, false is off, and screen readers hear which. It shows
-	// on like `current`. Leave it out for a button that isn't a toggle.
+	/**
+	 * Makes it a toggle: true is on, false is off, and screen readers hear which. It shows on like
+	 * `current`. Leave it out for a button that isn't a toggle.
+	 */
 	pressed?: boolean | undefined
-	// Waiting on its action: shows as busy and can't be pressed again. It is never
-	// natively disabled while busy, even with `disabled` set, because a disabled button
-	// drops focus; aria-disabled tells assistive tech instead, and the click (mouse,
-	// touch, Enter, Space, form submit) is stopped before any handler runs. Handlers on
-	// other events (mousedown, keydown) are the caller's to guard.
+	/**
+	 * Waiting on its action: shows as busy and can't be pressed again, and screen readers hear
+	 * "Loading". The click (mouse, touch, Enter, Space, a form submitting) is stopped before any
+	 * handler runs; handlers on other events (mousedown, keydown) are yours to guard. It stays
+	 * focusable while busy, even with `disabled` set, as a disabled button drops focus.
+	 */
 	loading?: boolean
+	/** Can't be pressed. */
 	disabled?: boolean
-	// A button's own default is "submit", which submits any form it sits in.
+	/**
+	 * What it does in a form: "submit" submits the form it sits in. HTML's own default is "submit";
+	 * this one's is "button".
+	 */
 	type?: 'button' | 'submit' | 'reset'
 }
 
@@ -68,6 +89,10 @@ const {
 	disabled = false,
 	type = 'button',
 } = defineProps<ButtonProps>()
+defineSlots<{
+	/** Its words, and an icon if it has one. */
+	default?(): unknown
+}>()
 
 const isDisabled = computed(() => disabled || loading)
 

@@ -13,7 +13,12 @@ const handleKeydown = (event: KeyboardEvent): void => {
 	}
 }
 
-// Keys for the whole app, registered once at startup (createSiteApp.ts).
+/**
+ * A keyboard shortcut for the whole app, added once at startup: `addKeyCombo('Ctrl+Shift+K', go)`.
+ * The combo is its modifiers in the order Cmd, Ctrl, Shift, Alt, each followed by `+`, then the
+ * key as the browser names it (`event.key`: `K` with Shift held). A combo already added keeps
+ * its first function.
+ */
 const addKeyCombo = (keyCombo: string, func: () => void): void => {
 	if (keyFunctionMap[keyCombo]) {
 		console.log(`Key combo ${keyCombo} is already registered.`)

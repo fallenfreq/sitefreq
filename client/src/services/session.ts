@@ -10,8 +10,16 @@ import { computed, shallowRef } from 'vue'
 
 const current = shallowRef<inferRouterOutputs<AppRouter>['session']['get']>(null)
 
+/**
+ * Whether you're signed in, as a computed ref: false until the server has said
+ * (`whenSignInKnown`), and when your session ends.
+ */
 export const signedIn = computed(() => current.value !== null)
-export const hasRole = (role: string) => current.value?.roles.includes(role) ?? false
+/**
+ * Whether you're signed in with a role (`admin`). It reads what the server has said, so in a
+ * computed or a template it follows sign-in as `signedIn` does.
+ */
+export const hasRole = (role: string): boolean => current.value?.roles.includes(role) ?? false
 
 let known: Promise<boolean> | undefined
 
@@ -25,10 +33,10 @@ const ask = () =>
 	})
 
 /**
- * Settles once the server has said whether you're signed in: one question, asked at startup
- * (createSiteApp.ts), and again by the next page that needs it if that one failed. Never rejects;
- * false if there was no answer, which isn't the same as signed out (a page that needs sign-in
- * mustn't send you round to sign in again and again).
+ * Settles once the server has said whether you're signed in: one question, asked at startup,
+ * and again by the next page that needs it if that one failed. Never rejects; false if there was
+ * no answer, which isn't the same as signed out (a page that needs sign-in mustn't send you round
+ * to sign in again and again).
  */
 export function whenSignInKnown(): Promise<boolean> {
 	known ??= ask().then(
@@ -49,13 +57,13 @@ export function whenSignInKnown(): Promise<boolean> {
  * Leaves the page to sign in, then comes back to `returnTo`. `recent`: you prove who you are again
  * unless you did in the last few minutes (before a sensitive change).
  */
-export function signIn(returnTo: string, { recent = false } = {}) {
+export function signIn(returnTo: string, { recent = false } = {}): void {
 	const query = new URLSearchParams({ returnTo, ...(recent ? { recent: '1' } : {}) })
 	location.assign(`/auth/login?${query}`)
 }
 
 /** Signs out here and at the provider, then home. A form, so it's a page load our server answers. */
-export function signOut() {
+export function signOut(): void {
 	const form = document.createElement('form')
 	form.method = 'post'
 	form.action = '/auth/logout'

@@ -3,10 +3,10 @@ id: T-175
 name: A reference of what a site can import, made from the code
 epic: 'Split: site from platform'
 type: chore
-state: unstarted
+state: done
 priority:
 created: 2026-12-14
-completed:
+completed: 2026-12-14
 related: [T-155, T-157, T-158, T-160]
 ---
 

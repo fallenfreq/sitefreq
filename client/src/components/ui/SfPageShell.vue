@@ -15,8 +15,27 @@
 	</div>
 </template>
 
+<script lang="ts">
+/**
+ * A page's frame: its title with its actions in a row, which wraps when they don't fit, then the
+ * page. With no title, header or actions, the row is left out.
+ */
+export default {}
+</script>
+
 <script setup lang="ts">
-defineProps<{ title?: string }>()
+defineProps<{
+	/** The page's title, as its heading. */
+	title?: string
+}>()
+defineSlots<{
+	/** In place of the title, for a page that needs more than words (an avatar). */
+	header?(): unknown
+	/** Buttons for the page, at the row's end. */
+	actions?(): unknown
+	/** The page. */
+	default?(): unknown
+}>()
 </script>
 
 <style scoped>

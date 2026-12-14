@@ -4,23 +4,30 @@ import { inject, type Component, type InjectionKey } from 'vue'
 
 /** What a site hands the platform at startup. Each is optional; a change needs a rebuild. */
 export interface SiteSettings {
-	/** The browser tab's title. Pages don't set their own. */
+	/**
+	 * The browser tab's title, and the site's name. Pages don't set their own. Without it,
+	 * "My site".
+	 */
 	title?: string
-	/** The site's own page components, after the platform's. */
+	/** The site's own page components, after the platform's. Without it, the platform's only. */
 	components?: readonly ComponentData[]
 	/**
 	 * The site's own pages and redirects. Their addresses can't start with a first part the
-	 * platform's pages use.
+	 * platform's pages use. Without it, the platform's only.
 	 */
 	routes?: readonly SiteRoute[]
 	/**
-	 * The site's nav, in the header. Without it, SiteNav with the title. SiteNav draws the account
-	 * button; a nav of the site's own draws accountLinks its own way.
+	 * The site's nav, in the header. SiteNav draws the account button; a nav of the site's own draws
+	 * accountLinks its own way. Without it, a SiteNav with no links, only the brand and the account
+	 * button.
 	 */
 	navigation?: Component
-	/** The brand in the nav the platform draws when the site gives none. Without it, the title. */
+	/**
+	 * The brand in the nav the platform draws when the site gives none. Without it, the title,
+	 * linking home.
+	 */
 	brand?: Component
-	/** The site's footer. Without it, a plain footer with the title. */
+	/** The site's footer. Without it, a BasicFooter with the title. */
 	footer?: Component
 }
 
