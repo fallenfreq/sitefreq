@@ -11,6 +11,7 @@ import { type Component } from 'vue'
 /**
  * One setting of a page component, which a page builder sets in the Attributes panel. `enumAttr`
  * makes one with a fixed list of choices.
+ * @category Page components
  */
 interface PropSpec {
 	/** Its value until the page builder sets one. */
@@ -21,7 +22,10 @@ interface PropSpec {
 	validate?: (value: unknown) => void
 }
 
-/** A page component: a block page builders can add to a page in the editor. */
+/**
+ * A page component: a block page builders can add to a page in the editor.
+ * @category Page components
+ */
 interface ComponentData {
 	/**
 	 * Its name in saved pages: a UUID, written as RFC 9562 does (lowercase), so it never clashes

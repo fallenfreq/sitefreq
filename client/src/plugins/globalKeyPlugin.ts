@@ -18,6 +18,7 @@ const handleKeydown = (event: KeyboardEvent): void => {
  * The combo is its modifiers in the order Cmd, Ctrl, Shift, Alt, each followed by `+`, then the
  * key as the browser names it (`event.key`: `K` with Shift held). A combo already added keeps
  * its first function.
+ * @category Keys and dark mode
  */
 const addKeyCombo = (keyCombo: string, func: () => void): void => {
 	if (keyFunctionMap[keyCombo]) {

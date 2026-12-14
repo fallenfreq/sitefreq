@@ -5,6 +5,7 @@ import { computed, ref } from 'vue'
 /**
  * Which theme the page shows, light or dark, as a Pinia store: `isDarkMode` reads it and, set,
  * changes it, as DarkModeSwitch does. It starts from the device's setting.
+ * @category Keys and dark mode
  */
 export const useDarkModeStore = defineStore('darkMode', () => {
 	// Starts from the OS preference: index.html adds theme-dark before the app loads.
@@ -39,5 +40,14 @@ export const useDarkModeStore = defineStore('darkMode', () => {
 		}
 	}
 
-	return { mode, isDarkMode, isPinkMode, togglePinkMode }
+	return {
+		/** The theme it shows: `light`, `dark` or `pink`. */
+		mode,
+		/** Whether it's dark; set, it changes to dark or light. */
+		isDarkMode,
+		/** Whether it's the hidden pink theme. */
+		isPinkMode,
+		/** Turns the pink theme on, or back off to the theme before it. */
+		togglePinkMode,
+	}
 })

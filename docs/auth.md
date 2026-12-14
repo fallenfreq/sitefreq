@@ -113,10 +113,12 @@ and `urn:zitadel:iam:org:projects:roles`.
 - `__Host-signin-<state>`: the same but Lax, 10 minutes. One per sign-in under way, so sign-ins in
   two tabs don't undo each other.
 - Clearing either repeats `Secure; Path=/`, or the browser ignores it.
-- Dev over `http://localhost` (Safari refuses Secure cookies there): `somefreq-session` /
-  `somefreq-signin-<state>` without Secure, chosen by a setting in `.dev.vars`
-  (`DEV_INSECURE_COOKIES`), never by the request. The site's own names, since every app on
-  localhost shares cookies. Live only reads and writes the prefixed names.
+- Dev over `http://localhost` (Safari refuses Secure cookies there): `sitefreq-session` /
+  `sitefreq-signin-<state>` without Secure, chosen by a setting in `.dev.vars`
+  (`DEV_INSECURE_COOKIES`), never by the request. Every app on localhost shares cookies, so two
+  sites in dev in one browser share them: a session from one reads as signed out at the other (an
+  accepted limit; Playwright's checks each get their own browser). Live only reads and writes the
+  prefixed names.
 
 ### Tokens at rest
 

@@ -64,11 +64,11 @@ test("dev cookies have the site's own names and no Secure", () => {
 	const cookies = authCookies(true)
 	assert.equal(
 		cookies.session.set('abc', 60),
-		'somefreq-session=abc; Max-Age=60; Path=/; HttpOnly; SameSite=Strict',
+		'sitefreq-session=abc; Max-Age=60; Path=/; HttpOnly; SameSite=Strict',
 	)
 	assert.equal(
 		cookies.signIn(STATE).clear(),
-		`somefreq-signin-${STATE}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax`,
+		`sitefreq-signin-${STATE}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax`,
 	)
 })
 
@@ -97,7 +97,7 @@ test('cookies are read by exact name, and a value round-trips', () => {
 	assert.equal(live.signIn(STATE).read(header), value)
 	assert.equal(live.session.read(header), 'xyz')
 	// Live never reads the dev names, so a cookie set over http can't stand in for one.
-	assert.equal(live.session.read('somefreq-session=xyz; session=xyz'), null)
+	assert.equal(live.session.read('sitefreq-session=xyz; session=xyz'), null)
 	assert.equal(authCookies(true).session.read(header), null)
 	assert.equal(live.session.read(null), null)
 	assert.equal(live.session.read('__Host-Http-session=%E0%A4%A'), null) // malformed

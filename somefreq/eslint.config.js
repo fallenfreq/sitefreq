@@ -7,7 +7,7 @@ export default defineConfig([
 	{ files: ['**/*.{js,mjs,cjs,ts,mts,cts,vue}'], languageOptions: { globals: globals.browser } },
 	{
 		// The map demo's code doesn't hold to the strict type rules: these are the ones it breaks.
-		files: ['src/**/*.{ts,vue}'],
+		files: ['src/components/map/**', 'src/views/demo/GoogleMap.vue'],
 		rules: {
 			'@typescript-eslint/consistent-type-assertions': 'off',
 			'@typescript-eslint/no-explicit-any': 'off',

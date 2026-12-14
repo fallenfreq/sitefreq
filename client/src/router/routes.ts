@@ -8,12 +8,15 @@ import HomeView from '../views/HomeView.vue'
 
 /**
  * A site's own page or redirect: a Vue Router route record, with one component (`component`) or a
- * `redirect`, and a `path` starting with `/`. No nested routes and no extra addresses: an old
- * address is a redirect.
+ * `redirect`.
+ * @category Startup and settings
  */
 export type SiteRoute = (RouteRecordSingleView | RouteRecordRedirect) & {
+	/** Its address, starting with `/`. */
 	path: `/${string}`
+	/** None: an old address is a redirect. */
 	alias?: never
+	/** None: no nested routes. */
 	children?: never
 }
 

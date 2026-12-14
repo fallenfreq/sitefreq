@@ -25,3 +25,10 @@ their comments too). `pnpm test` fails when the section is out of date or an exp
 comment, so an export can't be added undocumented. This is how TypeScript libraries do it
 (TypeDoc, API Extractor). The same could later cover `@sitefreq/api/server`'s exports, which
 `docs/sites.md`, "Its calls", names by hand.
+
+**Since (stage 1 review, 2026-12-14):** the first version read the code itself (signatures cut
+from the source text, prop types by patterns). Owner: never our own parsing, always ask a source
+like TypeScript. So TypeDoc (with typedoc-plugin-markdown) writes the code part, grouped by each
+export's `@category`, and its checks (no comment, a type a site can't import) fail `pnpm test`;
+vue-component-meta reads the components, which TypeDoc can't, with prop types asked of
+TypeScript, and Prettier wraps the page.

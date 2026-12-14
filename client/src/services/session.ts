@@ -13,11 +13,13 @@ const current = shallowRef<inferRouterOutputs<AppRouter>['session']['get']>(null
 /**
  * Whether you're signed in, as a computed ref: false until the server has said
  * (`whenSignInKnown`), and when your session ends.
+ * @category Nav and signing in
  */
 export const signedIn = computed(() => current.value !== null)
 /**
  * Whether you're signed in with a role (`admin`). It reads what the server has said, so in a
  * computed or a template it follows sign-in as `signedIn` does.
+ * @category Nav and signing in
  */
 export const hasRole = (role: string): boolean => current.value?.roles.includes(role) ?? false
 
@@ -37,6 +39,7 @@ const ask = () =>
  * and again by the next page that needs it if that one failed. Never rejects; false if there was
  * no answer, which isn't the same as signed out (a page that needs sign-in mustn't send you round
  * to sign in again and again).
+ * @category Nav and signing in
  */
 export function whenSignInKnown(): Promise<boolean> {
 	known ??= ask().then(
@@ -54,15 +57,22 @@ export function whenSignInKnown(): Promise<boolean> {
 }
 
 /**
- * Leaves the page to sign in, then comes back to `returnTo`. `recent`: you prove who you are again
- * unless you did in the last few minutes (before a sensitive change).
+ * Leaves the page to sign in, then comes back.
+ * @param returnTo The address to come back to.
+ * @param options How to sign in.
+ * @param options.recent You prove who you are again unless you did in the last few minutes
+ * (before a sensitive change).
+ * @category Nav and signing in
  */
 export function signIn(returnTo: string, { recent = false } = {}): void {
 	const query = new URLSearchParams({ returnTo, ...(recent ? { recent: '1' } : {}) })
 	location.assign(`/auth/login?${query}`)
 }
 
-/** Signs out here and at the provider, then home. A form, so it's a page load our server answers. */
+/**
+ * Signs out here and at the provider, then home. A form, so it's a page load our server answers.
+ * @category Nav and signing in
+ */
 export function signOut(): void {
 	const form = document.createElement('form')
 	form.method = 'post'

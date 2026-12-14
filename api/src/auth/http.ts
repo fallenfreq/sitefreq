@@ -5,7 +5,8 @@
 // Live names carry prefixes, so the browser refuses them unless Secure, Path=/ and without a
 // Domain: no subdomain or plain-http page can set them. Safari won't keep Secure cookies over
 // http://localhost, so dev drops Secure and the prefixes, chosen by a dev-only setting, never by
-// the request; its names are the site's own, since every app on localhost shares cookies.
+// the request. Every app on localhost shares cookies, so two sites in dev in one browser share
+// the session too: one site's reads as signed out at the other (an accepted limit, dev only).
 export function authCookies(insecure: boolean) {
 	const cookie = (name: string, sameSite: 'Strict' | 'Lax') => {
 		const header = (value: string, maxAge: number) =>
@@ -26,13 +27,13 @@ export function authCookies(insecure: boolean) {
 	}
 	return {
 		// Strict: only our own fetches and the sign-out form need it.
-		session: cookie(insecure ? 'somefreq-session' : '__Host-Http-session', 'Strict'),
+		session: cookie(insecure ? 'sitefreq-session' : '__Host-Http-session', 'Strict'),
 		// One per sign-in under way, named by its state, so sign-ins in two tabs don't undo each
 		// other. Lax: it has to come back with the provider's redirect. The state arrives in the
 		// callback's address, so one that couldn't be a cookie name is refused (null).
 		signIn: (state: string | null) =>
 			state && /^[\w-]{1,128}$/.test(state)
-				? cookie(`${insecure ? 'somefreq-signin-' : '__Host-signin-'}${state}`, 'Lax')
+				? cookie(`${insecure ? 'sitefreq-signin-' : '__Host-signin-'}${state}`, 'Lax')
 				: null,
 	}
 }

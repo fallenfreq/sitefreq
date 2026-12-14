@@ -44,7 +44,7 @@
 /**
  * A panel that slides in over the page: up from the bottom on a narrow screen, in from the right
  * on a wide one, with a close button at its top. The page behind it stays usable. The page using
- * it decides when it shows (`open`) and closes it on `close`; Escape on the sheet closes it too.
+ * it decides when it shows (`open`) and closes it on `close`, which Escape on the sheet sends too.
  */
 export default {}
 </script>

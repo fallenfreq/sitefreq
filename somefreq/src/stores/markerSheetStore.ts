@@ -7,7 +7,7 @@ interface MarkerSheetItem {
 	content: MapMarkerItem
 }
 
-export const useMarkerSheetStore = defineStore('markerSheet', () => {
+export const useMarkerSheetStore = defineStore('somefreqMarkerSheet', () => {
 	const sheetContent = ref<MarkerSheetItem | null>(null)
 	const isSheetOpen = ref(false)
 

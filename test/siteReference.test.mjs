@@ -11,7 +11,7 @@ import {
 } from './siteReference.mjs'
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url))
-const reference = loadSiteReference(ROOT)
+const reference = await loadSiteReference(ROOT)
 
 test('everything a site can import is documented', () => {
 	assert.deepEqual(siteReferenceProblems(reference), [])

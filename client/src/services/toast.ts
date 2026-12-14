@@ -3,6 +3,10 @@ import { shallowReactive } from 'vue'
 // Short messages that pop up over the page and go by themselves (SfToasts shows them).
 // Plain functions, so they work outside components (the query client, editor utils).
 
+/**
+ * What kind of message a toast is; `danger` is an error. Written out where it's used.
+ * @inline
+ */
 export type ToastVariant = 'danger' | 'warning' | 'success' | 'info'
 
 export interface Toast {
@@ -35,11 +39,18 @@ function run(id: number, timer: Timer) {
 }
 
 /**
- * Shows a message for `duration` ms (0 keeps it until closed): by default an error 10 s, else
- * 5 s. `variant` is what kind of message it is: `danger` (an error), `warning`, `success` or
- * `info`. `action` is a button that does what the message offers: `{ label, onClick }`, its words
- * and what it does. The same message again, while it's on screen, counts on that toast and starts
- * its time again. Returns what closes it, for a message that stops being true.
+ * Shows a message that goes by itself. The same message again, while it's on screen, counts on
+ * that toast and starts its time again. Returns what closes it, for a message that stops being
+ * true.
+ * @param options The message.
+ * @param options.message Its words.
+ * @param options.variant What kind of message it is: `danger` (an error), `warning`, `success` or
+ * `info`.
+ * @param options.duration How long it shows, in ms; 0 keeps it until closed. Without it, 10 s for
+ * an error, else 5 s.
+ * @param options.action A button that does what the message offers: its words (`label`) and what
+ * it does (`onClick`).
+ * @category Asking and telling
  */
 export function notify({
 	message,

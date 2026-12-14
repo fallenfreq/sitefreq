@@ -34,7 +34,12 @@ export function cancelModal(): void {
 	else request.resolve(false)
 }
 
-/** Ask for text. Resolves null when cancelled. */
+/**
+ * Ask for text. Resolves null when cancelled.
+ * @param message The question.
+ * @param transform Rewrites the text as it's typed (`(value) => value.toLowerCase()`).
+ * @category Asking and telling
+ */
 export function showPrompt(
 	message: string,
 	transform?: (value: string) => string,
@@ -42,7 +47,14 @@ export function showPrompt(
 	return new Promise((resolve) => open({ kind: 'prompt', message, transform, resolve }))
 }
 
-/** Ask a yes/no question, e.g. before deleting. The OK button is marked as danger. */
+/**
+ * Ask a yes/no question, e.g. before deleting. The OK button is marked as danger. Resolves true
+ * for OK, false when cancelled.
+ * @param message The question.
+ * @param options How to ask.
+ * @param options.okText The OK button's words (`Delete`).
+ * @category Asking and telling
+ */
 export function showConfirm(message: string, { okText = 'OK' } = {}): Promise<boolean> {
 	return new Promise((resolve) => open({ kind: 'confirm', message, okText, resolve }))
 }

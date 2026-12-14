@@ -60,10 +60,10 @@ if (problems.length) {
 	const text = readFileSync(ROOT + GLOSSARY_PAGE, 'utf8')
 	write(GLOSSARY_PAGE, text, makeGlossary(text, glossary))
 }
-const reference = loadSiteReference(ROOT)
+const reference = await loadSiteReference(ROOT)
 const undocumented = siteReferenceProblems(reference)
 if (undocumented.length) {
-	for (const problem of undocumented) console.error(`client/src/index.ts: ${problem}`)
+	for (const problem of undocumented) console.error(`site reference: ${problem}`)
 	failed = true
 } else {
 	const text = readFileSync(ROOT + SITE_REFERENCE_PAGE, 'utf8')

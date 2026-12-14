@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, type Ref } from 'vue'
 
-export const useMapStore = defineStore('map', () => {
+export const useMapStore = defineStore('somefreqMap', () => {
 	const map: Ref<google.maps.Map | null> = ref(null)
 
 	function setMap(newMap: google.maps.Map | null) {

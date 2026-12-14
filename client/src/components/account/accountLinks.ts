@@ -7,6 +7,7 @@ import { computed } from 'vue'
  * or Account, Admin for an admin, and Sign out. SiteNav draws them in its account button, and a
  * site's own nav can draw them its own way. They decide only what shows: the router and the
  * server still refuse a protected address visited directly.
+ * @category Nav and signing in
  */
 export const accountLinks = computed<NavLink[]>(() =>
 	signedIn.value

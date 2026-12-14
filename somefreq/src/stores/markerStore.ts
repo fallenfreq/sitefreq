@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
-export const useMarkerStore = defineStore('markerStore', () => {
+export const useMarkerStore = defineStore('somefreqMarker', () => {
 	const allMarkers = ref<
 		Record<
 			number,
