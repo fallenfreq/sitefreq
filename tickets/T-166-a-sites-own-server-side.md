@@ -3,11 +3,11 @@ id: T-166
 name: "A site's own server calls, tables and secrets"
 epic: 'Split: site from platform'
 type: chore
-state: started
+state: done
 priority:
 created: 2026-12-13
-completed:
-related: [T-154, T-157, T-158, T-159, T-160, T-161, T-162, T-163, T-167, T-170, T-171]
+completed: 2026-12-14
+related: [T-154, T-157, T-158, T-159, T-160, T-161, T-162, T-163, T-167, T-170, T-171, T-172]
 ---
 
 A site can add pages to the platform's front end (T-154), but not to its server: the server's
@@ -242,5 +242,7 @@ the first deploy is checked.
   `somefreq/wrangler.toml`). Checked on live: page, deep link, stylesheet, a missing old file,
   data calls, and sign-in's redirect to Zitadel. The old Pages project (builds off, no domain)
   and `somefreq-db` are kept until the owner is happy.
-- **Left:** the owner signs in on live and tries the map; then delete the old Pages project and
-  database when the owner says.
+- **Done, 2026-12-14:** the owner signed in on live. The map loads with Google's "For
+  development purposes only" overlay: billing is off on the Maps key's Google Cloud project
+  (the same locally), the owner's to turn on; the app's toast that comes with it is T-172.
+  The old Pages project and `somefreq-db` are deleted when the owner says.
