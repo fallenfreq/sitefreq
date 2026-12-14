@@ -1,8 +1,13 @@
 // The test site's settings, by name. A check picks one with the address when a page first loads
 // (`/?settings=empty`), as some cases need settings that can't all hold at once (T-158); without a
 // name, the normal ones.
-import type { SiteSettings } from '@sitefreq/client'
+import type { ComponentData, SiteSettings } from '@sitefreq/client'
 import TestSiteNav from './components/TestSiteNav.vue'
+
+/** A page component the platform refuses, which startup stops at before drawing anything. */
+const refused = (uuid: ComponentData['uuid'], alias: string): SiteSettings => ({
+	components: [{ uuid, alias, component: {}, props: {}, content: 'block*' }],
+})
 
 const settingsByName = new Map<string, SiteSettings>([
 	// A site as one is commonly made: a nav of its own and a page.
@@ -32,6 +37,12 @@ const settingsByName = new Map<string, SiteSettings>([
 			],
 		},
 	],
+	// Page components the platform refuses: the platform's Stack's ID, the platform's Card's tag, a
+	// tag without a hyphen, and an ID that isn't a UUID.
+	['repeated-id', refused('535f350e-b2d6-4675-a371-cb582fee557c', 'site-stack')],
+	['repeated-tag', refused('c2b7e4a1-5d3f-4e8a-9b6c-0f1a2d3e4b5c', 'layout-card')],
+	['tag-without-hyphen', refused('6a9d3c2e-1b4f-4a7e-8c5d-2e3f4a5b6c7d', 'note')],
+	['not-a-uuid', refused('not-a-uuid-at-all', 'site-note')],
 ])
 
 /** The settings the address names. A name that isn't one stops startup, so a mistyped check fails

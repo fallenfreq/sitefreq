@@ -44,4 +44,8 @@ console, as today; checked as it is.
    settings (`client/e2e/siteSettings.spec.ts`); the home page's link to a page named Home is
    documented as it is, not changed (the owner's call). A site route clashing,
    by path and by name: the browser checks only that startup stops with the message, as the unit
-   tests check each rule. Next: the other cases above, each adding its settings.
+   tests check each rule. A repeated component the same way (a repeated ID or tag, a tag
+   without a hyphen, and an ID that isn't a UUID, a rule since this ticket was written); that
+   empty settings keep every platform component needs no check of its own, as the normal
+   settings give none either and the layout checks open the test page holding all of them.
+   Next: a custom navbar, then a site's page component.

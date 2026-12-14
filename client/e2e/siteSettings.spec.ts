@@ -15,23 +15,41 @@ async function openWith(page: Page, settings: string, path: string, themeClass: 
 const admin = { name: 'Admin', email: 'admin@example.test', roles: ['admin'] }
 
 // A setting the platform refuses stops startup: nothing is drawn, and the console says why. Each
-// rule's message is checked in client/test/routes.test.mjs; here, that a site meets it as it starts.
-test("a site route that takes a platform page's address or name stops startup, saying why", async ({
-	page,
-}) => {
-	const cases = [
+// rule's message is checked in client/test/routes.test.mjs and pageComponents.test.mjs; here, that
+// a site meets it as it starts.
+test('a setting the platform refuses stops startup, saying why', async ({ page }) => {
+	const cases: [settings: string, message: string | RegExp][] = [
 		[
 			'clashing-path',
 			"The site's route /c/news starts with /c, which the platform's /c/:collectionSlug uses",
 		],
 		['clashing-name', `The site's route /old is named "admin", as the platform's /admin is`],
-	] as const
+		[
+			'repeated-id',
+			'The page components <layout-stack> and <site-stack> have the same ID, 535f350e-b2d6-4675-a371-cb582fee557c',
+		],
+		[
+			'repeated-tag',
+			'Two page components use the tag <layout-card>: IDs 1e4d245a-16ac-4e60-96e9-1cf4ff6e2b93 and c2b7e4a1-5d3f-4e8a-9b6c-0f1a2d3e4b5c',
+		],
+		[
+			'tag-without-hyphen',
+			"The page component <note> needs a hyphen in its tag (<site-note>), as HTML's own custom tags do, so the editor never reads it as a built-in block",
+		],
+		// It suggests a new UUID, different each time.
+		[
+			'not-a-uuid',
+			/^The page component <site-note> needs a UUID as its ID \(\S+, say\), not "not-a-uuid-at-all", so it never takes the place of one of the editor's own blocks$/,
+		],
+	]
 	for (const [settings, message] of cases) {
 		const errors: string[] = []
 		const onError = (error: Error) => errors.push(error.message)
 		page.on('pageerror', onError)
 		await page.goto(`/?settings=${settings}`)
-		await expect.poll(() => errors, settings).toEqual([message])
+		await expect
+			.poll(() => errors, settings)
+			.toEqual([typeof message === 'string' ? message : expect.stringMatching(message)])
 		await expect(page.locator('#app > *'), `${settings}: nothing drawn`).toHaveCount(0)
 		page.off('pageerror', onError)
 	}
