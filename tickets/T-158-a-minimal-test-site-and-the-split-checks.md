@@ -7,7 +7,7 @@ state: started
 priority:
 created: 2026-12-12
 completed:
-related: [T-152, T-153, T-154, T-155, T-157, T-161, T-166, T-173]
+related: [T-152, T-153, T-154, T-155, T-157, T-161, T-166, T-173, T-175]
 ---
 
 The stage's contract cases, checked in the browser. The platform's checks run against a test site
@@ -48,4 +48,6 @@ console, as today; checked as it is.
    without a hyphen, and an ID that isn't a UUID, a rule since this ticket was written); that
    empty settings keep every platform component needs no check of its own, as the normal
    settings give none either and the layout checks open the test page holding all of them.
-   Next: a custom navbar, then a site's page component.
+   A custom navbar: a nav of the test site's own (`OwnNav`) drawing `accountLinks`, documented in
+   `docs/sites.md`, "Its settings". Next: a site's page component. Documenting everything a site
+   imports is T-175.

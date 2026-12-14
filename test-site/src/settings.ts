@@ -2,6 +2,7 @@
 // (`/?settings=empty`), as some cases need settings that can't all hold at once (T-158); without a
 // name, the normal ones.
 import type { ComponentData, SiteSettings } from '@sitefreq/client'
+import OwnNav from './components/OwnNav.vue'
 import TestSiteNav from './components/TestSiteNav.vue'
 
 /** A page component the platform refuses, which startup stops at before drawing anything. */
@@ -23,6 +24,8 @@ const settingsByName = new Map<string, SiteSettings>([
 	],
 	// A site that gives nothing: every default.
 	['empty', {}],
+	// A nav of the site's own, drawing the account links its own way.
+	['own-nav', { navigation: OwnNav }],
 	// Routes the platform refuses, which stop startup: a page under the platform's collections, and
 	// a page named as the platform's admin page is.
 	[

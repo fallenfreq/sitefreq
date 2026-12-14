@@ -143,6 +143,12 @@ a site's footer names the site by `title` rather than writing it again. They com
 code, so they're fixed once the app starts: a change needs a rebuild. They're not reactive, and a
 component can't change them.
 
+**A nav of the site's own.** A `navigation` built on `SiteNav` gets the account button with it. A
+nav the site writes itself gets none from the platform: it draws `accountLinks`, the links for
+whoever is signed in ("Log in"; or Account, Admin for an admin, and Sign out), its own way. The
+links only decide what shows: the platform still sends a visitor to sign in, and anyone without
+the page's role to No access, at a protected address visited directly, whatever the nav shows.
+
 ## What startup refuses
 
 The settings are checked before anything runs, and a mistake stops startup with a message naming

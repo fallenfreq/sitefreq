@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
-import { fakeReplies, moveTo, steadyRequests, typeAtEnd, useTheme } from './helpers'
+import { fakeReplies, moveTo, steadyRequests, typeAtEnd, useTheme, type Json } from './helpers'
 
 // What the platform does with a site's settings, on the test site with the settings each case
 // names (test-site/src/settings.ts). A setting is read once, when the app starts, so each case
@@ -109,4 +109,48 @@ test('a site with empty settings starts with the defaults', async ({ page, theme
 	await page.getByRole('button', { name: 'Submit' }).click()
 	await expect(page).toHaveURL(/\/editor\/home$/)
 	expect(madeName, 'the name saved').toBe('Home')
+})
+
+// A nav of the site's own draws the account links its own way; the platform adds no account button
+// beside it. The links decide only what shows: the platform's pages still turn away whoever may not
+// see them, visited directly (docs/sites.md, "Its settings").
+test("a site's own nav shows the account links for who's signed in, and doesn't guard the pages", async ({
+	page,
+	themeClass,
+}) => {
+	const member = { name: 'Member', email: 'member@example.test', roles: [] }
+	const nav = page.getByRole('navigation')
+	/** Load `path` with the site's own nav, as `who` (null: a visitor, as the test server says). */
+	const openAs = async (who: Json, path: string) => {
+		await page.unrouteAll()
+		await steadyRequests(page)
+		// The home page faked too: the test server, which doesn't know who's faked, would refuse an
+		// admin's read and sign them out.
+		if (who) await fakeReplies(page, { 'session.get': who, 'Pages.getBySlug': null })
+		await openWith(page, 'own-nav', path, themeClass)
+	}
+	const shows = (links: string[], who: string) =>
+		expect(nav.getByRole('listitem'), who).toHaveText(['Home', ...links])
+
+	await openAs(null, '/')
+	await shows(['Log in'], 'a visitor')
+	await expect(nav, 'one nav').toHaveCount(1)
+	await expect(page.getByRole('button', { name: 'Account' }), "no platform's button").toHaveCount(
+		0,
+	)
+	await openAs(admin, '/')
+	await shows(['Account', 'Admin', 'Sign out'], 'an admin')
+	await openAs(member, '/')
+	await shows(['Account', 'Sign out'], 'signed in, not an admin')
+
+	// Visited directly: a visitor is sent to sign in, coming back; a member without the role, to No
+	// access.
+	for (const path of ['/admin', '/account']) {
+		const toSignIn = page.waitForRequest((request) => request.url().includes('/auth/login'))
+		await openAs(null, path)
+		const returnTo = new URL((await toSignIn).url()).searchParams.get('returnTo')
+		expect(returnTo, `a visitor at ${path}`).toBe(`${path}?settings=own-nav`)
+	}
+	await openAs(member, '/admin')
+	await expect(page, 'signed in, not an admin, at /admin').toHaveURL(/\/no-access$/)
 })
