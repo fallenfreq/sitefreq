@@ -171,15 +171,15 @@ test("a video's new address keeps its class, style and id, and plays from the st
 test("a picture's new address keeps its class, style and id", async ({ page }) => {
 	await setPage(
 		page,
-		'<p>Above</p><img id="picture" class="sl-aspect-16-9" style="width: 50%" src="/favicon.png" />',
+		'<p>Above</p><img id="picture" class="sl-aspect-16-9" style="width: 50%" src="/placeholders/bauhaus-400x300.svg" />',
 	)
 	await selectBlock(page, 'picture')
 	await toolbar(page).getByRole('button', { name: 'image address', exact: true }).click()
 	const address = toolbar(page).getByRole('textbox', { name: 'image address' })
-	await address.fill('/faviconAlt.png')
+	await address.fill('/placeholders/bands-800x300.svg')
 	await address.press('Enter')
 	const picture = page.locator('#picture')
-	await expect(picture).toHaveAttribute('src', '/faviconAlt.png')
+	await expect(picture).toHaveAttribute('src', '/placeholders/bands-800x300.svg')
 	await expect(picture).toHaveClass(named('sl-aspect-16-9'))
 	await expect(picture).toHaveClass(selected)
 	await expect(picture).toHaveAttribute('style', 'width: 50%;')

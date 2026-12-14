@@ -8,6 +8,7 @@ const PACKAGES = {
 	'api scripts': { dir: 'api', cmd: ['tsc', '-p', 'scripts/tsconfig.json'] },
 	client: { dir: 'client', cmd: ['vue-tsc', '--build'] },
 	somefreq: { dir: 'somefreq', cmd: ['vue-tsc', '--build'] },
+	'test site': { dir: 'test-site', cmd: ['vue-tsc', '--build'] },
 	shared: { dir: 'shared', cmd: ['tsc', '-p', 'tsconfig.json'] },
 	'design system': { dir: 'design-system', cmd: ['tsc', '-p', 'tsconfig.json'] },
 }
@@ -29,13 +30,15 @@ function touched() {
 		if (f.startsWith('api/')) out.add('api')
 		if (f.startsWith('api/scripts/') || f === 'api/package.json') out.add('api scripts')
 		if (f.startsWith('client/')) out.add('client')
-		// Somefreq's check reads the platform's client code, as its build does.
+		// A site's check reads the platform's client code, as its build does.
 		if (f.startsWith('client/') || f.startsWith('somefreq/')) out.add('somefreq')
+		if (f.startsWith('client/') || f.startsWith('test-site/')) out.add('test site')
 		// The client's types come from api source (AppRouter, the schemas). The design system is
 		// used by shared/, the api and the client; shared/ by the api and the client.
 		if (f.startsWith('api/src/')) {
 			out.add('client')
 			out.add('somefreq')
+			out.add('test site')
 		}
 		if (f.startsWith('design-system/')) out.add('design system')
 		if (f.startsWith('design-system/') || f.startsWith('shared/')) {
@@ -44,6 +47,7 @@ function touched() {
 			out.add('api scripts')
 			out.add('client')
 			out.add('somefreq')
+			out.add('test site')
 		}
 	}
 	return out

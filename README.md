@@ -8,6 +8,8 @@ styled by themes kept in the database. It runs on Cloudflare Pages, and began as
   (`client/README.md`).
 - **`somefreq/`**: Somefreq, the site built on it: its start, menu, footer and own pages, built
   with the platform's setup. The platform never imports it. Building a site: `docs/sites.md`.
+- **`test-site/`**: a site of the platform's own, which its browser checks run against, with a
+  database of its own; never deployed.
 - **`api/`**: the platform's server: the API, signing in and the themes' stylesheet, with tRPC,
   Drizzle and D1, which a site's Cloudflare Worker runs (`api/README.md`).
 - **`design-system/`**: the design system's data and its validator, one package the platform
@@ -68,7 +70,7 @@ passes `/trpc`, `/auth/` and `/styles` to 8788. After a change to `shared/packag
 | `pnpm build`                  | Build site + API side by side, no type check. Cloudflare's build                                                                                                                               |
 | `pnpm typecheck`              | Type-check staged packages (`--all`: every package). Pre-commit runs it                                                                                                                        |
 | `pnpm test`                   | Tests: `test`, `design-system/`, `client/`, `api/` (builds the API first), `somefreq/`                                                                                                         |
-| `pnpm test:ui`                | Layout checks in Chrome and WebKit (`client/e2e`, Playwright)                                                                                                                                  |
+| `pnpm test:ui`                | Browser checks (Playwright): the platform's, in Chrome and WebKit, against the test site (`client/e2e`); then Somefreq's, in Chrome (`somefreq/e2e`)                                           |
 | `pnpm docs:lists`             | Make the design system pages' class, token, rule and name lists from `design-system/vocabulary.ts`, `design-system/tokens.ts`, `design-system/validator/rules/` and `design-system/layouts.ts` |
 | `pnpm tickets`                | List the open tickets and check them (`--all`: the done ones too; `--epic Editor`: one epic's); `tickets/README.md`                                                                            |
 | `pnpm preview:components`     | Build the component preview (`--serve`: at http://localhost:4173)                                                                                                                              |

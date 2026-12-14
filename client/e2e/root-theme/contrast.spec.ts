@@ -166,7 +166,7 @@ const CASES: {
 	},
 	{
 		name: "a menu's parent item, on a page under it",
-		html: '<button class="sf sf-is-contained sf-on-ancestor">Portfolio</button>',
+		html: '<button class="sf sf-is-contained sf-on-ancestor">Collections</button>',
 		part: 'words',
 		least: 4.5,
 	},
@@ -279,7 +279,7 @@ const CASES: {
 			},
 			{
 				name: `a menu's parent item, ${how}`,
-				html: `<button class="sf sf-is-contained sf-on-ancestor ${state}">Portfolio</button>`,
+				html: `<button class="sf sf-is-contained sf-on-ancestor ${state}">Collections</button>`,
 				part: 'words' as const,
 				least: 4.5,
 				pointer,

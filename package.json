@@ -24,7 +24,7 @@
 		"docs:lists": "node scripts/docLists.mjs",
 		"tickets": "node .claude/skills/updating-tickets/scripts/tickets.mjs",
 		"test": "node --test 'test/*.test.mjs' && pnpm --filter @sitefreq/design-system test && pnpm --filter @sitefreq/client test && pnpm --filter @sitefreq/api test && pnpm --filter somefreq test",
-		"test:ui": "pnpm --filter @sitefreq/client test:ui",
+		"test:ui": "pnpm --filter @sitefreq/client test:ui && pnpm --filter somefreq test:ui",
 		"dev:site": "pnpm --filter somefreq dev",
 		"dev:vite:site": "pnpm --filter somefreq dev:vite",
 		"build:site": "pnpm --filter somefreq build",

@@ -68,7 +68,7 @@ test('current and selected are filled with the selection colour, their text too'
 	page,
 	themeClass,
 }) => {
-	await open(page, '/contact', themeClass)
+	await open(page, '/about', themeClass)
 	const colours = await personsColours(page)
 	await show(
 		page,
@@ -83,10 +83,12 @@ test('current and selected are filled with the selection colour, their text too'
 	// The page you're on, in the site's bar, beside one you aren't.
 	const bar = page.getByRole('navigation', { name: 'Main' })
 	const shown = (target: Locator) => target.filter({ visible: true })
-	const here = shown(bar.getByRole('link', { name: 'Contact', exact: true }))
+	const here = shown(bar.getByRole('link', { name: 'About', exact: true }))
 	await expect(here).toHaveAttribute('aria-current', 'page')
 	expect(await look(here)).toEqual(selected)
-	expect(await look(shown(bar.getByRole('button', { name: 'Portfolio' })))).not.toEqual(selected)
+	expect(await look(shown(bar.getByRole('button', { name: 'Collections' })))).not.toEqual(
+		selected,
+	)
 
 	expect(await look(page.locator('#picked-chip'))).toEqual(selected)
 	expect((await look(page.locator('#picked-words'))).words).toBe(colours.selectionWords)
@@ -155,7 +157,7 @@ const letterEdges = async (
 	)
 
 test("the switch's knob shows, on and off, and its icon when on", async ({ page, themeClass }) => {
-	await open(page, '/contact', themeClass)
+	await open(page, '/about', themeClass)
 	const colours = await personsColours(page)
 	const toggle = page
 		.getByRole('navigation', { name: 'Main' })
@@ -261,7 +263,7 @@ test('inside current and selected, all is drawn in the selection colours', async
 	page,
 	themeClass,
 }) => {
-	await open(page, '/contact', themeClass)
+	await open(page, '/about', themeClass)
 	const colours = await personsColours(page)
 	await show(
 		page,
@@ -291,7 +293,7 @@ test('a line on a selected element shows, and tabbing to it shows too', async ({
 	themeClass,
 	browserName,
 }) => {
-	await open(page, '/contact', themeClass)
+	await open(page, '/about', themeClass)
 	await show(
 		page,
 		'<button id="before" class="sf">Before</button>'
@@ -325,7 +327,7 @@ test('a line on a selected element shows, and tabbing to it shows too', async ({
 })
 
 test('a swatch keeps its colour, with no line under the pointer', async ({ page, themeClass }) => {
-	await open(page, '/contact', themeClass)
+	await open(page, '/about', themeClass)
 	await show(
 		page,
 		'<button id="swatch" class="sf-swatch sf-on-hover" style="width: 24px; height: 24px; background: rgb(0, 128, 128)"></button>',
@@ -345,7 +347,7 @@ test('a button with a warning, tabbed to, looks different from one at rest', asy
 	themeClass,
 	browserName,
 }) => {
-	await open(page, '/contact', themeClass)
+	await open(page, '/about', themeClass)
 	await show(
 		page,
 		'<button id="before" class="sf">Before</button><button id="warned" class="sf sf-is-warning">Check</button>',

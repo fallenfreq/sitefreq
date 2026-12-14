@@ -627,7 +627,7 @@ test('a block dragged out of the block it was let go in goes to its end nearer t
 		page,
 		'<p id="ne-top">Top</p><ul id="ne-ul"><li id="ne-pa"><p id="ne-pap">Parent</p>'
 			+ '<ul id="ne-kids"><li id="ne-k1"><p id="ne-k1p">Child one</p></li><li id="ne-k2"><p id="ne-k2p">Child two</p></li><li id="ne-k3"><p id="ne-k3p">Child three</p></li></ul></li>'
-			+ '<li id="ne-x"><p id="ne-xp">Other</p></li></ul><img id="ne-img" src="/favicon.ico"><p id="ne-end">End</p>',
+			+ '<li id="ne-x"><p id="ne-xp">Other</p></li></ul><img id="ne-img" src="/placeholders/bauhaus-400x300.svg" width="32"><p id="ne-end">End</p>',
 	)
 	const dragOnto = async (id: string, onto: string, edge: 'top' | 'bottom') => {
 		await selectBlock(page, id)
@@ -3366,7 +3366,7 @@ test('a block whose type changes keeps its own id, class and style', async ({ pa
 test('ids the author gives are kept, even two the same', async ({ page }) => {
 	await insertAtEnd(
 		page,
-		'<p id="given">Has the id</p><p id="give-p">A paragraph</p><img id="give-img" src="/favicon.ico">'
+		'<p id="given">Has the id</p><p id="give-p">A paragraph</p><img id="give-img" src="/placeholders/bauhaus-400x300.svg">'
 			+ '<iframe data-youtube-video id="give-video" src="https://www.youtube.com/embed/3lTUAWOgoHs"></iframe>'
 			+ '<hr id="give-line">',
 	)
@@ -4198,8 +4198,8 @@ test('leaving the editor and coming back shows its content again, without a relo
 }) => {
 	const lastCase = page.locator('#align-cluster-x-end-last')
 	await expect(lastCase).toBeAttached()
-	await moveTo(page, '/contact')
-	await expect(page.locator('main h1')).toHaveText('Contact')
+	await moveTo(page, '/about')
+	await expect(page.locator('main h1')).toHaveText('About')
 	await moveTo(page, '/editor?seed=tests')
 	await expect(lastCase).toBeAttached()
 })
@@ -4212,8 +4212,8 @@ test('leaving the editor logs no errors', async ({ page }) => {
 		return parseFloat(style.paddingTop) - parseFloat(style.getPropertyValue('--toolbar-height'))
 	})
 	expect(room, 'the page has room at its top for the toolbar').toBeGreaterThan(0)
-	await moveTo(page, '/contact')
-	await expect(page.locator('main h1')).toHaveText('Contact')
+	await moveTo(page, '/about')
+	await expect(page.locator('main h1')).toHaveText('About')
 	expect(errors).toEqual([])
 })
 

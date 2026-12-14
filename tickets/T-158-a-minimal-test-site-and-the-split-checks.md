@@ -3,29 +3,41 @@ id: T-158
 name: 'A minimal test site, and checks that the site and platform are apart'
 epic: 'Split: site from platform'
 type: chore
-state: unstarted
+state: started
 priority:
 created: 2026-12-12
 completed:
-related: [T-152, T-153, T-154, T-155, T-157, T-166]
+related: [T-152, T-153, T-154, T-155, T-157, T-161, T-166, T-173]
 ---
 
-The stage's contract cases, checked in the app with its own test database and today's settings
-(the Maps key included, until it becomes Somefreq's, T-166). Somefreq covers the first two;
-the rest need a second, minimal site in the workspace, used only by the checks:
+The stage's contract cases, checked in the browser. The platform's checks run against a test site
+of the platform's own (`test-site/`, owner-approved name: a site used only by the checks, with a
+database of its own, never deployed and never a demo), so they don't depend on Somefreq, which
+leaves this repo in stage 4 (T-161). Somefreq, the owner's own site, gets checks of its own for
+what it adds. The test site chooses its settings when a page first loads, by the address
+(`?settings=empty`), as the cases need settings that can't all hold at once.
 
-| Case                    | Checked                                                                                                            |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Somefreq's menu, brand  | Narrow screens, Demo shown when signed in, account actions, theme controls, the editor's room                      |
-| Somefreq's routes       | Every address still works; a site route clashing with a core name or path fails clearly (T-154)                    |
-| Empty settings          | Default navbar, neutral title, core routes; the empty home page; an admin can create Home; sign-in works           |
-| A custom navbar         | Uses the public session helpers (T-155); no second menu; protected addresses visited directly still refused        |
-| A site's page component | Slash menu, class/style/id kept, its name shown, saved JSON and HTML reopen in the editor and on the page (T-152)  |
-| Repeated component      | A repeated UUID or alias, or an alias without a hyphen, fails clearly; empty settings keep every default component |
+| Case                    | Where     | Checked                                                                                                                  |
+| ----------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Somefreq's menu, brand  | Somefreq  | Its links and groups, Map only when signed in, the phone menu, the moth logo, the dark switches and the pink key         |
+| Somefreq's routes       | Somefreq  | Every address it adds still works                                                                                        |
+| A site route clashing   | test site | A route clashing with a core name or path stops startup, with its message (T-154)                                        |
+| Empty settings          | test site | Default navbar, "My site", core routes; the empty home page; an admin's "Create a page named Home" leads to a save       |
+| A custom navbar         | test site | Uses the public session helpers (T-155); no second menu; protected addresses visited directly still refused              |
+| A site's page component | test site | Slash menu, class/style/id kept, its name shown, saved JSON and HTML reopen in the editor and on the page (T-152)        |
+| Repeated component      | test site | A repeated UUID or tag, or a tag without a hyphen, stops startup with its message; empty settings keep every default one |
 
-These cover the split inside this repo, not a new site installed from packages or a real sign-in
-(later stages).
+Sign-in and saves are faked as in the platform's other checks, so the test database never
+changes. These cover the split inside this repo, not a new site installed from packages or a real
+sign-in (later stages). A setting that stops startup leaves a blank page with the message in the
+console, as today; checked as it is.
 
-The platform's layout checks use Somefreq's favicons (`/favicon.png`, `/faviconAlt.png`,
-`/favicon.ico`) as pictures, and run against Somefreq's build; checks run against the test site
-need pictures of their own.
+## Progress
+
+1. Done: the test site (its Worker on 8789, its database seeded at its start, its
+   normal settings: a nav with a link, a group and the dark switch, an About page), the platform's
+   checks moved onto it, Somefreq's own checks (`somefreq/e2e`). The platform's test page used
+   Somefreq's favicon as its pictures; it and the checks now use the platform's placeholders.
+   Off Somefreq's dev server, its live reload no longer made Safari wait for the theme's
+   stylesheet, and the WebKit checks found the fade from no theme that live has (T-173).
+2. Next: the cases above that need the other settings.

@@ -57,7 +57,8 @@ edits go.
   drawn. `test/editorModules.mjs` lets Node load the editor's code: its files named without
   their ending, and its components as empty ones.
 - Layout: `e2e/`, in the installed Chrome and in Playwright's WebKit (Safari's engine), against the
-  dev server at 8788 (started if needed), with a stylesheet built from the seed in memory. In each
+  test site (`test-site/`) on 8789, which each run builds and starts if needed, with a database
+  of its own and a stylesheet built from the seed in memory. In each
   browser, every check runs under the root theme and again under a deliberately different test
   theme (`e2e/testTheme.ts`, never seeded), so checks state behaviour, not looks or pixels; only
   the demo page's, the theme comparison and the root theme's own looks (`e2e/root-theme/`) run
@@ -65,8 +66,7 @@ edits go.
   demo page's snapshot fails on any move; an intended one is accepted with `--update-snapshots`.
   WebKit has its own (`webkit/`): it draws text and form controls a little differently.
   `SF_SYSTEM_CSS=<file>` checks another stylesheet. Known limits are checks
-  marked expected to fail (`e2e/known.spec.ts`). After editing client code, let the dev build finish
-  first: a page loaded mid-rebuild times out.
+  marked expected to fail (`e2e/known.spec.ts`).
 - Components: the preview built from `preview/`.
 
 Running it and its checks, from the root: `README.md`, "Developing" and "Commands".

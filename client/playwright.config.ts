@@ -3,9 +3,9 @@ import type { ThemeOption } from './e2e/fixtures'
 import { TEST_THEME_CLASS } from './e2e/testTheme'
 
 // Layout checks in a real browser (client/e2e), run with `pnpm test:ui`. They use the installed
-// Chrome and Playwright's WebKit (Safari's engine), and the dev server on 8788 (wrangler serves
-// the built client and the API), starting it if it isn't running. The stylesheet is built from the
-// seed in memory (e2e/globalSetup.ts). In each browser, every check runs under the root theme and
+// Chrome and Playwright's WebKit (Safari's engine), and the test site's server on 8789 (test-site/,
+// a site with a database of its own, never deployed), starting it if it isn't running. Each run
+// builds the test site first and its stylesheet from the seed in memory (e2e/globalSetup.ts). In each browser, every check runs under the root theme and
 // again under a deliberately different test theme; the demo page's, the theme comparison and the
 // root theme's own looks (root-theme/) once.
 const themes = [
@@ -27,7 +27,7 @@ export default defineConfig<ThemeOption>({
 	workers: 4,
 	reporter: 'list',
 	use: {
-		baseURL: 'http://localhost:8788',
+		baseURL: 'http://localhost:8789',
 		viewport: { width: 1440, height: 900 },
 	},
 	projects: [
@@ -45,9 +45,9 @@ export default defineConfig<ThemeOption>({
 		})),
 	],
 	webServer: {
-		command: 'pnpm dev',
+		command: 'pnpm --filter test-site start',
 		cwd: '..',
-		url: 'http://localhost:8788',
+		url: 'http://localhost:8789',
 		reuseExistingServer: true,
 		timeout: 180_000,
 	},

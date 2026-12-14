@@ -11,6 +11,7 @@
 		"type-check": "vue-tsc --build",
 		"lint": "eslint --fix",
 		"test": "node --test 'test/*.test.mjs'",
+		"test:ui": "playwright test",
 		"migrate": "drizzle-kit generate",
 		"migrate:gather": "sitefreq-migrations",
 		"migrate:list:local": "sitefreq-migrations && wrangler d1 migrations list DB --local",
@@ -40,6 +41,7 @@
 	},
 	"devDependencies": {
 		"@cloudflare/workers-types": "^4.20240821.1",
+		"@playwright/test": "^1.63.0",
 		"@sitefreq/eslint-config": "workspace:*",
 		"@types/google.maps": "^3.64.1",
 		"@vue/tsconfig": "^0.9.1",

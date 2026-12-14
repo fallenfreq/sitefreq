@@ -143,7 +143,10 @@ test('selected text is selected in the code, and back', async ({ page }) => {
 test('a selected block is its whole code selected, and comes back selected', async ({ page }) => {
 	const toolbar = page.locator('.floating-toolbar')
 	for (const [id, code] of [
-		['center-picture', '<img class="sl-center" id="center-picture" src="/favicon.png" />'],
+		[
+			'center-picture',
+			'<img class="sl-center" id="center-picture" src="/placeholders/bauhaus-400x300.svg" />',
+		],
 		[
 			'warned-stack',
 			'<layout-stack class="sl-inset" id="warned-stack"><p id="warned-stack-text">Two arrangements</p></layout-stack>',
