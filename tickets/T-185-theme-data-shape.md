@@ -7,7 +7,7 @@ state: started
 priority:
 created: 2026-12-15
 completed:
-related: [T-001, T-002, T-007, T-083, T-116, T-160, T-179, T-180, T-186]
+related: [T-001, T-002, T-007, T-083, T-116, T-160, T-179, T-180, T-186, T-187]
 ---
 
 ## Who it's for and the problem
@@ -90,6 +90,105 @@ element, then what the pseudo field holds), by count:
 
 Elements styled: input, textarea, button, a, summary, code, blockquote, ul, ol, pre, span,
 select, hr, table, td, tr, th.
+
+## The design (written up 2026-12-15, for a fresh review)
+
+Every decision below is the owner's, from the sections after this one, which are the working
+record: how each was reached, and its reasons. Where they differ, this section is current.
+
+**What others do.** WordPress's site editor, Webflow and Shopify give non-coders a fixed list of
+things to style; none has them write a selector, though all three also offer raw CSS beside the
+list, which we don't. WordPress: the site, a fixed list of elements (bare ones included), blocks,
+elements inside a block (one level), named variations, a short list of states, and breakpoints;
+a child theme names its parent, and a child can't have children. Webflow: a class, a combo class,
+or a tag inside a class, keyed by breakpoint and by states (hover, pressed, visited, focus,
+focus-visible, focus-within, placeholder, first/last/nth child). Shopify: a theme declares typed
+settings and merchants set values. Tailwind builds one property from several classes' values
+(`box-shadow` from a ring's colour and width), which is how parts work here.
+
+**What a theme holds.** Token values (the spec's tokens), parts of its own, and rules. A theme is
+edited by people who don't code, so every rule fits a closed list of shapes, and nobody writes
+CSS, selector text or a custom property name. Themes are stored as related SQL tables (themes,
+tokens, parts, rules and their pieces), so they can be queried; notes are columns. A theme travels
+as a JSON file (T-179).
+
+**Parent and child.** A theme names the one theme it's built on, or none. Two levels for now; it's
+stored as a reference to one theme, so deeper chains can come later. A child sets its own parts,
+its parent's and the spec's; what a part is (type, default, whether it passes down) is the
+parent's. The database refuses to delete a part or a parent still in use. A child's class goes
+only inside its parent's: a documented convention, not a check.
+
+**What a rule styles.** One of these shapes, with classes and elements picked from lists:
+
+- **Classes**: one or more vocabulary classes. A state comes only through a state class, which
+  carries its own pseudo-class (`sf-on-hover` → `:hover`). A rule never names a browser state,
+  except focus, on a rule that replaces the browser's focus outline (the spec's exception).
+- **Element + classes**: an element from the list, wearing `sf` or another class. Never a bare
+  element: only the fixed reset styles those (T-083). Paragraphs, list items and quotes wear `sf`
+  too, so a theme reaches them this way.
+- **Decoration**: `::before`, `::after` or `::placeholder` of one of the above.
+- **Inside and `:has()`**: one other element's classes, one step: inside (an ancestor wears
+  them) or `:has()` (a child, or something within, wears them).
+
+The plan's Except (`:not`) goes: icons and switches set "only an icon" instead (below).
+
+**Parts.** A part is a named value an element carries: a note, a type, a default or none (unset is
+a meaning: "the fill if there is one, else mine"), and whether boxes inside take it on. Every plain
+CSS property is a built-in part, so a simple look ("loud text is bold") needs nothing more.
+
+- **A class says what it means.** Where one CSS property is made from several meanings (a box in
+  error and targeted at once), each class sets its own part, and the theme makes the property from
+  the parts in one place: one formula, and the list of shapes it's written on. Within a theme a
+  property is made from parts or set plainly, never both.
+- **Two classes never set one part to opposite meanings**, since specificity would pick the
+  winner, not meaning. They get a part each: what holds text sets "room for letters", `sf-icon`
+  and `sf-switch` set "only an icon", and the padding is the padding plus the room for letters
+  unless only an icon.
+- **Values pass down, never up.** A passed-down part reaches boxes inside; the nearest box that
+  sets it wins. A fact that goes up or sideways ("this scroll area has a pinned element") is an
+  inside or `:has()` rule, or a class the component sets. A part can't switch a look on or off (style queries
+  aren't in the browsers supported).
+- **The spec's parts** keep fixed names, and a theme reads them without declaring them: the layout
+  channels (set by classes, not themes), the colour pairs' see-through amounts, and the three parts
+  the app reads.
+- **The stylesheet** makes a custom property for each part, with a prefix of its own and the
+  owning theme in its name, registered with `syntax: '*'` and whether it passes down; it writes
+  the default at each read, `inherit` for a decoration reading its box's part, and unsets
+  passed-down parts where each theme starts.
+
+**Values.** The W3C design tokens format's types (2025.10), its description holding the note; ours
+where it's too narrow for CSS: `em`, `lh` and `%`, "the colour around it", unset, and a maths
+builder (a number with a unit, a token, a part; plus, minus, times, `min`; two deep). Colours are
+whole colours (`rgb(…)`, hex, `oklch(…)`), and a rule adds its alpha step to one.
+
+**Cascade layers.** A rule goes in the layer of its highest `sf-` class; an element and an `sl-`
+class don't count, and a rule with no `sf-` class goes in `sf-element`. A state beats a context,
+as today: a selected row's pinned cell stays selected.
+
+**What the editor shows.** Everyone: each class's settings ("Error → line colour: danger ink").
+Theme makers too: the parts, the properties made from them, and adding a part.
+
+**Leaves the theme for fixed CSS:** behaviour, not looks: a checkbox sized to the text, and the
+between-children selector (the theme sets the line). The pinned-edge and frame-arrow rows wait on
+first-review findings 1 and 2. The family table under "The plan so far" holds each row's plan, as changed
+here.
+
+**Still open:**
+
+- Rules two steps deep (a frame whose scroll area has a pinned element on that edge): a
+  one-step form, or the owner's call, while mapping.
+- The colour table: recipes (tints, text colours), colour space, where their notes live.
+- The maths builder's gaps (first review, 15): divide and grouping (`(1lh - 1em) / 2`), keywords,
+  `content` strings, shorthands, gradients, comma lists, `translateY`, `blur`.
+- First-review findings to re-check against this design: 1, 2, 5, 6, 7, 8, 9, 11, 12, 14, 15
+  and 17. Settled: 3 (focus), 4 (inside), 10 (layers), 13 (with T-083), 16 (prior art,
+  above).
+- Names for the owner: the parts' prefix, the focus-within state class, and the parts named here
+  in plain words ("room for letters", "only an icon").
+- Proving while mapping: every root theme rule fits; the depth padding needs nothing repeated per
+  depth; a pinned cell's solid background and a state's tint combine; whole colours draw as today
+  in Chrome and Safari.
+- The SQL tables, made from the agreed shapes, last.
 
 ## The plan so far
 
@@ -289,17 +388,49 @@ Technical, settled by Claude (listed here, no decision needed):
 
 For the owner, one per message:
 
-- P2 + P13: a theme built on another isn't recorded (no base theme in the data), parts are
-  page-wide, so two themes' parts can clash and a stacked theme can do nothing.
-- P3: the list of value types (the review suggests the W3C design tokens format, 2025.10) and
-  colours held as whole colours.
-- P5: an icon button's padding (`.sf-icon` loses to `button.sf` on specificity).
-- P6, with first-review 13: text padding reaches bare `p`, `li`, `blockquote`.
-- P7: nested scroll areas and a passed-down "hidden on this side".
-- P9, with first-review 10: pinned rules' layer, so a pinned cell keeps current or selected.
+- P2 + P13, **agreed** (2026-12-15): a theme names the one theme it's built on (its parent), or
+  none. Two levels for now: a parent can't itself be a child (WordPress has the same limit). It's
+  stored as a reference to one theme, not a flag, so deeper chains can come later by dropping
+  that limit (a dark editorial built on editorial). A part belongs to the theme that adds it,
+  and its generated name includes that theme, so two themes' parts never clash. Only what the
+  data gives for free is enforced: a child's editor lists its own, its parent's and the spec's
+  parts; a part's type, default and passing down are the parent's; the database refuses to
+  delete a part or a parent still in use. The rest are documented conventions, not checks: a
+  child's class goes only inside its parent's; placed elsewhere it does less.
+- P3, **agreed** (2026-12-15): value types are the W3C design tokens format's (2025.10: colour,
+  dimension, number, font family, font weight, duration, easing curve; shadow, gradient, border,
+  stroke style, transition, typography), its description field holding the note. Ours, marked as
+  ours, where it's too narrow for CSS: units past `px` and `rem` (`em`, `lh`, `%`), "the colour
+  around it", unset (F2) and the maths builder; how a theme file writes them is T-179's. Colour
+  tokens and parts hold whole colours (`rgb(…)`, hex, `oklch(…)`), not bare "r g b"; a rule adds
+  its alpha step with `rgb(from var(…) r g b / alpha)`, at the floor (Safari 17.4). To prove in
+  Chrome and Safari before building: alpha classes and tint recipes draw as today. Recipes and
+  colour space are the colour table's.
+- P5, **agreed, owner not yet confident** (2026-12-15): each meaning gets its own part, so no
+  two classes set the same one and specificity never decides. What holds text sets "room for
+  letters" (unset: none); only `sf-icon` and `sf-switch` set "only an icon"; the padding is
+  drawn as padding plus the room for letters unless only an icon. Except goes; behaviour is as
+  today. Shown in Chrome beside the single-part version, which gives an icon button text's side
+  room.
+- P6, **agreed** (2026-12-15), settled with T-083: `p`, `li` and `blockquote` wear `sf` (the
+  editor writes it on every listed element), so "room for letters" is set on `p.sf`, `li.sf`,
+  `blockquote.sf` (element + classes); `sf-text-block` keeps covering wrappers. No new class and
+  no bare element. Without `sf` (pasted HTML) a depth's even padding applies; T-083's validator
+  suggestion flags it. T-083's spec edits include first-review 13 (themes/README.md: a theme
+  styles an element wearing `sf`). T-083 lands before or with this part.
+- P7, **closed** (2026-12-15): moot since F3 (nothing passes down; the pinned shadow stays the
+  inside shape). Nested scroll areas keep today's documented limit; a later fix is T-187.
+- P9, **agreed** (2026-12-15), with first-review 10: in a theme's rule, `sl-` classes don't count
+  towards its layer, as an element doesn't; it goes in its highest `sf-` class's layer, and a
+  rule with no `sf-` class in `sf-element`. A pinned cell's look stays in `sf-context`, so
+  current, selected and hover show over it as today. The background is drawn once from parts
+  (F1), so "solid underneath" and a state's tint combine: to check while mapping. The content
+  frame's focus-within state class goes in `sf-state`, so a quiet or contained frame lights on
+  focus (today they don't; no app frame combines them; a check comes with the state class).
+  Spec: cascade-layers.md, "A rule naming several classes".
 
-**Next:** take the six above with the owner, then write the design up again in plain terms
-(below), then map the root theme's rules onto it.
+**Next:** the six are settled. Write the design up again in plain terms (below), then map the
+root theme's rules onto it.
 
 **Words (owner, 2026-12-15):** "facet", "setting" and "drawing" above were coined and are
 dropped. The design uses the glossary's token and part, and CSS's own inside (descendant) and
