@@ -7,8 +7,12 @@ state: unstarted
 priority:
 created: 2026-12-15
 completed:
-related: [T-116, T-159, T-160, T-177, T-180, T-182]
+related: [T-116, T-159, T-160, T-177, T-180, T-182, T-185]
 ---
+
+Waits on T-185: the files take the theme data shape it settles, not today's. The format below
+and the plan's are to be redone from it, and the plan's per-token `kind` dropped (the spec
+already gives each token's kind).
 
 ## Who it's for and the problem
 

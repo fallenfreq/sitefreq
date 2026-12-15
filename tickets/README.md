@@ -15,8 +15,8 @@ The platform split is under way, one stage at a time; its epics start with `Spli
 the site apart from the platform, is T-151 to T-158, T-165 and T-166: the rename to Sitefreq (T-165)
 first, then the design system's package (T-151), and a site's own server side (T-166) after
 Somefreq's package (T-157). All are done and reviewed, as is T-175 (a reference of what a site
-can import). Stage 2, safe setup and themes, is T-177 to T-183, in that order (T-177 and T-178 done); its
-plan's text is in T-159. Each later stage is one placeholder ticket holding its part of the plan (T-160 to T-164),
+can import). Stage 2, safe setup and themes, is T-177 to T-183, in that order (T-177 and T-178 done),
+with T-185 (the theme data shape) before T-179; its plan's text is in T-159. Each later stage is one placeholder ticket holding its part of the plan (T-160 to T-164),
 cut into tickets when it starts.
 
 Then the tickets move to GitHub Issues, each in the repo its code is in, with an epic as a
