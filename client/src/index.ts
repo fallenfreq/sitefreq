@@ -3,7 +3,7 @@
 // types: its built-in modules (the docs).
 //
 // docs/site-reference.md is made from it (`pnpm docs:lists`, test/siteReference.mjs): TypeDoc
-// writes each export from its `/** */` comment, grouped by the comment's `@category`.
+// writes each export from its `/** */` comment, grouped by kind.
 /// <reference path="../env.d.ts" />
 
 export { accountLinks } from './components/account/accountLinks'

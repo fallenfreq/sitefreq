@@ -51,7 +51,7 @@ Variables are `somefreq/wrangler.toml`'s `[vars]`. Secrets are set in the dashbo
    Builds, connect the GitHub repository with the settings in "The Worker". The domain comes
    from `routes`.
 4. The secrets ("Settings").
-5. The tables, the design, Somefreq's own seed and its home page: `pnpm migrate:push:api`,
+5. The tables, the design, Somefreq's own seed and its home page: `pnpm migrate:push:live`,
    `pnpm seed:live`, `pnpm seed:site:live`, then from `somefreq/`
    `pnpm exec wrangler d1 execute DB --remote --file default-pages/home.sql`.
 

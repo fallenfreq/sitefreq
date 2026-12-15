@@ -9,7 +9,6 @@ import HomeView from '../views/HomeView.vue'
 /**
  * A site's own page or redirect: a Vue Router route record, with one component (`component`) or a
  * `redirect`.
- * @category Startup and settings
  */
 export type SiteRoute = (RouteRecordSingleView | RouteRecordRedirect) & {
 	/** Its address, starting with `/`. */

@@ -1,9 +1,9 @@
 // The site reference, docs/site-reference.md, made by `pnpm docs:lists` from the platform's public
 // client entry (client/src/index.ts), what a site can import. TypeDoc writes its TypeScript exports
-// (typedoc.config.js), grouped by each one's `@category`, and checks each has its comments. Vue's
+// (typedoc.config.js), grouped by kind, and checks each has its comments. Vue's
 // vue-component-meta reads its components, which TypeDoc can't, and whose exports are `@hidden`
 // from it. Prettier writes the page.
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { format, resolveConfig } from 'prettier'
@@ -16,47 +16,55 @@ const ENTRY = 'client/src/index.ts'
 const CONFIG = 'client/tsconfig.app.json'
 const REGION = /<!-- begin site reference -->\n[\s\S]*?<!-- end site reference -->/
 
-// TypeDoc's warnings and errors, kept as the reference's problems instead of printed.
+// TypeDoc's warnings and errors, kept as the reference's problems instead of printed; TypeDoc
+// still counts them.
 class Problems extends Logger {
 	messages = []
 	log(message, level) {
+		super.log(message, level)
 		if (level >= LogLevel.Warn) this.messages.push(message)
 	}
 }
 
-// The code part: TypeDoc's page, and the names it documents.
+const SETTINGS = 'typedoc.config.js'
+
+// The code part: TypeDoc's page, and the names it documents. Without a page, TypeDoc failed: its
+// problems say why.
 async function typedoc(root) {
 	const app = await Application.bootstrapWithPlugins(
-		{ options: resolve(root, 'typedoc.config.js'), logLevel: 'Warn' },
+		{ options: resolve(root, SETTINGS), logLevel: 'Warn' },
 		[new TypeDocReader(), new TSConfigReader()],
 	)
+	// Settings it can't read are reported as it loads them, before a logger of ours can take over.
+	if (app.logger.hasErrors() || app.logger.hasWarnings())
+		return { names: [], markdown: '', problems: [`${SETTINGS}: TypeDoc can't read it (above)`] }
 	const logger = new Problems()
 	app.logger = logger
 	const project = await app.convert()
 	if (!project) return { names: [], markdown: '', problems: logger.messages }
 	app.validate(project)
-	const fallback = app.options.getValue('defaultCategory')
-	const categorised = new Set(
-		(project.categories ?? [])
-			.filter(({ title }) => title !== fallback)
-			.flatMap(({ children }) => children),
-	)
 	// TypeDoc counts a comment holding only tags as documented; an entry needs its words.
 	const comment = (one) => one.comment ?? one.signatures?.[0]?.comment
-	const problems = [
-		...logger.messages,
-		...(project.children ?? [])
-			.filter((one) => !categorised.has(one))
-			.map(({ name }) => `${name}: no @category in its comment`),
+	const ours = [
 		...(project.children ?? [])
 			.filter((one) => !comment(one)?.summary.some(({ text }) => text.trim()))
 			.map(({ name }) => `${name}: no words in its /** */ comment`),
+		// Categories reorder the page, and the plugin's anchors then miss (typedoc.config.js).
+		...[project, ...(project.groups ?? [])]
+			.flatMap(({ categories }) => categories ?? [])
+			.filter(({ title }) => title !== app.options.getValue('defaultCategory'))
+			.flatMap(({ children }) => children)
+			.map(({ name }) => `${name}: no @category, as it reorders the page and its links miss`),
 	]
 	const out = mkdtempSync(join(tmpdir(), 'site-reference-'))
 	try {
 		app.options.setValue('out', out)
 		await app.generateOutputs(project)
-		const markdown = readFileSync(join(out, app.options.getValue('entryFileName')), 'utf8')
+		const page = join(out, app.options.getValue('entryFileName'))
+		const markdown = existsSync(page) ? readFileSync(page, 'utf8') : ''
+		// Gathered after writing, which reports problems of its own.
+		const problems = [...logger.messages, ...ours]
+		if (!markdown) problems.push(`${SETTINGS}: TypeDoc wrote no page`)
 		return { names: project.children?.map(({ name }) => name) ?? [], markdown, problems }
 	} finally {
 		rmSync(out, { recursive: true, force: true })
@@ -118,18 +126,22 @@ function entryExports(root) {
 }
 
 // A prop's type, as TypeScript has it: a list of fixed values by its values (`1 | 2 | 3`, not
-// ButtonLoudness, which a site can't look up); an optional prop's without `undefined`.
+// ButtonLoudness, which a site can't look up), and without `undefined`, which Vue's tool adds to
+// every optional prop whether it takes it or not (the page says so). `null` stays.
 function propType(type, checker) {
 	const parts = (type.isUnion() ? type.types : [type]).filter(
 		(one) => !(one.flags & ts.TypeFlags.Undefined),
 	)
-	if (parts.every((one) => one.isStringLiteral() || one.isNumberLiteral()))
-		return parts.map((one) => checker.typeToString(one)).join(' | ')
-	return checker.typeToString(
-		checker.getNonNullableType(type),
-		undefined,
-		ts.TypeFormatFlags.NoTruncation,
-	)
+	const nullable = parts.some((one) => one.flags & ts.TypeFlags.Null)
+	const values = parts.filter((one) => !(one.flags & ts.TypeFlags.Null))
+	const written = values.every((one) => one.isStringLiteral() || one.isNumberLiteral())
+		? values.map((one) => checker.typeToString(one)).join(' | ')
+		: checker.typeToString(
+				checker.getNonNullableType(type),
+				undefined,
+				ts.TypeFormatFlags.NoTruncation,
+			)
+	return nullable ? `${written} | null` : written
 }
 
 function component({ name, path }, vue, checker) {
@@ -161,6 +173,8 @@ function component({ name, path }, vue, checker) {
 export async function loadSiteReference(root) {
 	const entry = entryExports(root)
 	const code = await typedoc(root)
+	// Without TypeDoc's page, its problems are the only ones worth reading.
+	if (!code.markdown) return { markdown: '', components: [], problems: code.problems }
 	const vue = createChecker(resolve(root, CONFIG), { rawType: true })
 	const checker = vue.getProgram().getTypeChecker()
 	const components = entry.components.map((one) => component(one, vue, checker))
@@ -224,20 +238,28 @@ function section(one) {
 	return lines.join('\n')
 }
 
+// Vue's tool reports every optional prop as taking `undefined`; under exact optional types only
+// some do, which it can't tell.
+const OPTIONAL =
+	"An optional prop's type is shown without `undefined`. Whether it also takes `undefined` passed "
+	+ "on purpose (`:size=\"undefined\"`) isn't shown, as Vue's component tool doesn't report it: "
+	+ "the component's own declaration says, and the type check refuses it where it can't."
+
 function region({ markdown, components }) {
 	// Between entries, a rule, as TypeDoc's part has.
 	const entries = components
 		.toSorted((a, b) => a.name.localeCompare(b.name))
 		.map((one) => section(one))
 		.join('\n\n---\n\n')
-	const made = `${markdown.trim()}\n\n## Components\n\n${entries}`
+	const made = `${markdown.trim()}\n\n## Components\n\n${OPTIONAL}\n\n${entries}`
 	return `<!-- begin site reference -->\n\n${made}\n\n<!-- end site reference -->`
 }
 
-// The page with its entries made again from the code, as Prettier writes it, wrapping its lines.
+// The page with its entries made again from the code, as Prettier writes it with the repo's
+// settings, as the commit step and editors do.
 export async function makeSiteReference(root, text, reference) {
 	const file = resolve(root, SITE_REFERENCE_PAGE)
 	if (!REGION.test(text)) throw new Error(`${SITE_REFERENCE_PAGE} has no site reference markers`)
 	const made = text.replace(REGION, () => region(reference))
-	return format(made, { ...(await resolveConfig(file)), filepath: file, proseWrap: 'always' })
+	return format(made, { ...(await resolveConfig(file)), filepath: file })
 }

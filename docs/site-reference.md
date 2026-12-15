@@ -1,155 +1,13 @@
 # Site reference
 
-Everything a site can import from the platform's client, `@sitefreq/client`, grouped by what it's
-for. How a site is put together is in [sites.md](sites.md). Each entry is made from its code's own
-comment, so it says what the editor shows on hover.
+Everything a site can import from the platform's client, `@sitefreq/client`, by kind: interfaces,
+types, values, functions, then components. What each is for, and how a site is put together, is in
+[sites.md](sites.md). Each entry is made from its code's own comment, so it says what the editor
+shows on hover.
 
 <!-- begin site reference -->
 
-## Startup and settings
-
-### SiteSettings
-
-What a site hands the platform at startup. Each is optional; a change needs a rebuild.
-
-#### Properties
-
-##### brand?
-
-```ts
-brand?: Component;
-```
-
-The brand in the nav the platform draws when the site gives none. Without it, the title, linking
-home.
-
-##### components?
-
-```ts
-components?: readonly ComponentData[];
-```
-
-The site's own page components, after the platform's. Without it, the platform's only.
-
-##### footer?
-
-```ts
-footer?: Component;
-```
-
-The site's footer. Without it, a BasicFooter with the title.
-
-##### navigation?
-
-```ts
-navigation?: Component;
-```
-
-The site's nav, in the header. SiteNav draws the account button; a nav of the site's own draws
-accountLinks its own way. Without it, a SiteNav with no links, only the brand and the account
-button.
-
-##### routes?
-
-```ts
-routes?: readonly SiteRoute[];
-```
-
-The site's own pages and redirects. Their addresses can't start with a first part the platform's
-pages use. Without it, the platform's only.
-
-##### title?
-
-```ts
-title?: string;
-```
-
-The browser tab's title, and the site's name. Pages don't set their own. Without it, "My site".
-
----
-
-### SiteRoute
-
-```ts
-type SiteRoute = (RouteRecordSingleView | RouteRecordRedirect) & object
-```
-
-A site's own page or redirect: a Vue Router route record, with one component (`component`) or a
-`redirect`.
-
-#### Type Declaration
-
-##### alias?
-
-```ts
-alias?: never;
-```
-
-None: an old address is a redirect.
-
-##### children?
-
-```ts
-children?: never;
-```
-
-None: no nested routes.
-
-##### path
-
-```ts
-path: `/${string}`
-```
-
-Its address, starting with `/`.
-
----
-
-### StartedSiteSettings
-
-```ts
-type StartedSiteSettings = Readonly<SiteSettings & object>
-```
-
-The settings the site started with, the title filled in when it gave none. Fixed once the app
-starts, as they come from the site's code, so not reactive.
-
----
-
-### createSiteApp()
-
-```ts
-function createSiteApp(settings?): App
-```
-
-Starts the platform with the site's settings and returns the Vue app for the site to mount.
-
-#### Parameters
-
-##### settings?
-
-[`SiteSettings`](#sitesettings) = `{}`
-
-#### Returns
-
-`App`
-
----
-
-### useSiteSettings()
-
-```ts
-function useSiteSettings(): StartedSiteSettings
-```
-
-The site's settings, in a component's setup: the page frame's, or a site's own (its footer names the
-site by the title).
-
-#### Returns
-
-[`StartedSiteSettings`](#startedsitesettings)
-
-## Page components
+## Interfaces
 
 ### ComponentData
 
@@ -187,8 +45,8 @@ The Vue component that draws it; its slot is where the block's content goes.
 content: string
 ```
 
-What the block holds, as a TipTap content expression: 'block*' (text typed straight in goes into a
-paragraph) or 'inline*'.
+What the block holds, as a TipTap content expression: 'block*' (text typed straight in goes
+into a paragraph) or 'inline*'.
 
 ##### contentAs?
 
@@ -220,90 +78,17 @@ Its settings, by name.
 uuid: `${string}-${string}-${string}-${string}-${string}`
 ```
 
-Its name in saved pages: a UUID, written as RFC 9562 does (lowercase), so it never clashes with
-TipTap's own block names or another component's; startup checks it. Make one with
+Its name in saved pages: a UUID, written as RFC 9562 does (lowercase), so it never clashes
+with TipTap's own block names or another component's; startup checks it. Make one with
 `crypto.randomUUID()`, and never change it.
 
 ---
 
-### PropSpec
-
-One setting of a page component, which a page builder sets in the Attributes panel. `enumAttr` makes
-one with a fixed list of choices.
-
-#### Properties
-
-##### default
-
-```ts
-default: unknown;
-```
-
-Its value until the page builder sets one.
-
-##### options?
-
-```ts
-options?: readonly unknown[];
-```
-
-The values it takes, which the Attributes panel offers as choices.
-
-##### validate?
-
-```ts
-validate?: (value) => void;
-```
-
-Throws for a value it doesn't take, so the editor refuses a block holding one.
-
-###### Parameters
-
-###### value
-
-`unknown`
-
-###### Returns
-
-`void`
-
----
-
-### enumAttr()
-
-```ts
-function enumAttr<T>(defaultValue, options): PropSpec
-```
-
-A page component's setting with a fixed list of choices: `enumAttr('start', ['start', 'end'])`. The
-Attributes panel offers them, and the editor refuses any other value.
-
-#### Type Parameters
-
-##### T
-
-`T`
-
-#### Parameters
-
-##### defaultValue
-
-`T`
-
-##### options
-
-readonly `T`[]
-
-#### Returns
-
-[`PropSpec`](#propspec)
-
-## Nav and signing in
-
 ### NavItem
 
-A top-level SiteNav entry: a NavLink, or a group of them that opens as a dropdown. Groups go one
-level deep: a site's main nav stays short, and deeper structure belongs to the section itself.
+A top-level SiteNav entry: a NavLink, or a group of them that opens as a dropdown. Groups go
+one level deep: a site's main nav stays short, and deeper structure belongs to the section
+itself.
 
 #### Extends
 
@@ -349,8 +134,8 @@ The group's links: with them, it's a group.
 icon?: string | Component;
 ```
 
-A Material Symbols name, or a component that draws the icon itself (e.g. one that shows whether
-you're signed in). Wrap a component in `markRaw`.
+A Material Symbols name, or a component that draws the icon itself (e.g. one that shows
+whether you're signed in). Wrap a component in `markRaw`.
 
 ###### Inherited from
 
@@ -418,8 +203,8 @@ What it does when chosen: a command.
 icon?: string | Component;
 ```
 
-A Material Symbols name, or a component that draws the icon itself (e.g. one that shows whether
-you're signed in). Wrap a component in `markRaw`.
+A Material Symbols name, or a component that draws the icon itself (e.g. one that shows
+whether you're signed in). Wrap a component in `markRaw`.
 
 ##### title
 
@@ -439,16 +224,176 @@ The address it goes to: a link.
 
 ---
 
+### PropSpec
+
+One setting of a page component, which a page builder sets in the Attributes panel. `enumAttr`
+makes one with a fixed list of choices.
+
+#### Properties
+
+##### default
+
+```ts
+default: unknown;
+```
+
+Its value until the page builder sets one.
+
+##### options?
+
+```ts
+options?: readonly unknown[];
+```
+
+The values it takes, which the Attributes panel offers as choices.
+
+##### validate?
+
+```ts
+validate?: (value) => void;
+```
+
+Throws for a value it doesn't take, so the editor refuses a block holding one.
+
+###### Parameters
+
+###### value
+
+`unknown`
+
+###### Returns
+
+`void`
+
+---
+
+### SiteSettings
+
+What a site hands the platform at startup. Each is optional; a change needs a rebuild.
+
+#### Properties
+
+##### brand?
+
+```ts
+brand?: Component;
+```
+
+The brand in the nav the platform draws when the site gives none. Without it, the title,
+linking home.
+
+##### components?
+
+```ts
+components?: readonly ComponentData[];
+```
+
+The site's own page components, after the platform's. Without it, the platform's only.
+
+##### footer?
+
+```ts
+footer?: Component;
+```
+
+The site's footer. Without it, a BasicFooter with the title.
+
+##### navigation?
+
+```ts
+navigation?: Component;
+```
+
+The site's nav, in the header. SiteNav draws the account button; a nav of the site's own draws
+accountLinks its own way. Without it, a SiteNav with no links, only the brand and the account
+button.
+
+##### routes?
+
+```ts
+routes?: readonly SiteRoute[];
+```
+
+The site's own pages and redirects. Their addresses can't start with a first part the
+platform's pages use. Without it, the platform's only.
+
+##### title?
+
+```ts
+title?: string;
+```
+
+The browser tab's title, and the site's name. Pages don't set their own. Without it,
+"My site".
+
+## Type Aliases
+
+### SiteRoute
+
+```ts
+type SiteRoute = (RouteRecordSingleView | RouteRecordRedirect) & {
+	alias?: never
+	children?: never
+	path: `/${string}`
+}
+```
+
+A site's own page or redirect: a Vue Router route record, with one component (`component`) or a
+`redirect`.
+
+#### Type Declaration
+
+##### alias?
+
+```ts
+alias?: never;
+```
+
+None: an old address is a redirect.
+
+##### children?
+
+```ts
+children?: never;
+```
+
+None: no nested routes.
+
+##### path
+
+```ts
+path: `/${string}`
+```
+
+Its address, starting with `/`.
+
+---
+
+### StartedSiteSettings
+
+```ts
+type StartedSiteSettings = Readonly<
+	SiteSettings & {
+		title: string
+	}
+>
+```
+
+The settings the site started with, the title filled in when it gave none. Fixed once the app
+starts, as they come from the site's code, so not reactive.
+
+## Variables
+
 ### accountLinks
 
 ```ts
 const accountLinks: ComputedRef<NavLink[]>
 ```
 
-The account links someone sees, following sign-in, as a computed list of NavLinks: "Log in"; or
-Account, Admin for an admin, and Sign out. SiteNav draws them in its account button, and a site's
-own nav can draw them its own way. They decide only what shows: the router and the server still
-refuse a protected address visited directly.
+The account links someone sees, following sign-in, as a computed list of NavLinks: "Log in";
+or Account, Admin for an admin, and Sign out. SiteNav draws them in its account button, and a
+site's own nav can draw them its own way. They decide only what shows: the router and the
+server still refuse a protected address visited directly.
 
 ---
 
@@ -458,8 +403,159 @@ refuse a protected address visited directly.
 const signedIn: ComputedRef<boolean>
 ```
 
-Whether you're signed in, as a computed ref: false until the server has said (`whenSignInKnown`),
-and when your session ends.
+Whether you're signed in, as a computed ref: false until the server has said
+(`whenSignInKnown`), and when your session ends.
+
+---
+
+### trpc
+
+```ts
+const trpc: TRPCClient<AppRouter>
+```
+
+The platform's calls, from the browser: `trpc.session.get.query()`. A site making its own calls
+too uses `createSiteTrpcClient`.
+
+---
+
+### useDarkModeStore
+
+```ts
+const useDarkModeStore: StoreDefinition<
+	'darkMode',
+	Pick<
+		{
+			isDarkMode: WritableComputedRef<boolean, boolean>
+			isPinkMode: ComputedRef<boolean>
+			mode: Ref<'light' | 'dark' | 'pink', 'light' | 'dark' | 'pink'>
+			togglePinkMode: () => void
+		},
+		'mode'
+	>,
+	Pick<
+		{
+			isDarkMode: WritableComputedRef<boolean, boolean>
+			isPinkMode: ComputedRef<boolean>
+			mode: Ref<'light' | 'dark' | 'pink', 'light' | 'dark' | 'pink'>
+			togglePinkMode: () => void
+		},
+		'isDarkMode' | 'isPinkMode'
+	>,
+	Pick<
+		{
+			isDarkMode: WritableComputedRef<boolean, boolean>
+			isPinkMode: ComputedRef<boolean>
+			mode: Ref<'light' | 'dark' | 'pink', 'light' | 'dark' | 'pink'>
+			togglePinkMode: () => void
+		},
+		'togglePinkMode'
+	>
+>
+```
+
+Which theme the page shows, light or dark, as a Pinia store: `isDarkMode` reads it and, set,
+changes it, as DarkModeSwitch does. It starts from the device's setting.
+
+## Functions
+
+### addKeyCombo()
+
+```ts
+function addKeyCombo(keyCombo, func): void
+```
+
+A keyboard shortcut for the whole app, added once at startup: `addKeyCombo('Ctrl+Shift+K', go)`.
+The combo is its modifiers in the order Cmd, Ctrl, Shift, Alt, each followed by `+`, then the
+key as the browser names it (`event.key`: `K` with Shift held). A combo already added keeps
+its first function.
+
+#### Parameters
+
+##### keyCombo
+
+`string`
+
+##### func
+
+() => `void`
+
+#### Returns
+
+`void`
+
+---
+
+### createSiteApp()
+
+```ts
+function createSiteApp(settings?): App
+```
+
+Starts the platform with the site's settings and returns the Vue app for the site to mount.
+
+#### Parameters
+
+##### settings?
+
+[`SiteSettings`](#sitesettings) = `{}`
+
+#### Returns
+
+`App`
+
+---
+
+### createSiteTrpcClient()
+
+```ts
+function createSiteTrpcClient<SiteCalls>(): TRPCClient<JoinedCalls<SiteCalls>>
+```
+
+A site's way to make its own calls, and the platform's, from the browser: the site's server
+joins them (`createSiteServer`'s `calls`), and this names them the same way, from their type:
+`createSiteTrpcClient<typeof somefreqCalls>()`.
+
+#### Type Parameters
+
+##### SiteCalls
+
+`SiteCalls` _extends_ `AnyRouter`
+
+#### Returns
+
+`TRPCClient`\<`JoinedCalls`\<`SiteCalls`\>\>
+
+---
+
+### enumAttr()
+
+```ts
+function enumAttr<T>(defaultValue, options): PropSpec
+```
+
+A page component's setting with a fixed list of choices: `enumAttr('start', ['start', 'end'])`.
+The Attributes panel offers them, and the editor refuses any other value.
+
+#### Type Parameters
+
+##### T
+
+`T`
+
+#### Parameters
+
+##### defaultValue
+
+`T`
+
+##### options
+
+readonly `T`[]
+
+#### Returns
+
+[`PropSpec`](#propspec)
 
 ---
 
@@ -469,8 +565,8 @@ and when your session ends.
 function hasRole(role): boolean
 ```
 
-Whether you're signed in with a role (`admin`). It reads what the server has said, so in a computed
-or a template it follows sign-in as `signedIn` does.
+Whether you're signed in with a role (`admin`). It reads what the server has said, so in a
+computed or a template it follows sign-in as `signedIn` does.
 
 #### Parameters
 
@@ -484,77 +580,15 @@ or a template it follows sign-in as `signedIn` does.
 
 ---
 
-### signIn()
-
-```ts
-function signIn(returnTo, options?): void
-```
-
-Leaves the page to sign in, then comes back.
-
-#### Parameters
-
-##### returnTo
-
-`string`
-
-The address to come back to.
-
-##### options?
-
-How to sign in.
-
-###### recent?
-
-`boolean` = `false`
-
-You prove who you are again unless you did in the last few minutes (before a sensitive change).
-
-#### Returns
-
-`void`
-
----
-
-### signOut()
-
-```ts
-function signOut(): void
-```
-
-Signs out here and at the provider, then home. A form, so it's a page load our server answers.
-
-#### Returns
-
-`void`
-
----
-
-### whenSignInKnown()
-
-```ts
-function whenSignInKnown(): Promise<boolean>
-```
-
-Settles once the server has said whether you're signed in: one question, asked at startup, and again
-by the next page that needs it if that one failed. Never rejects; false if there was no answer,
-which isn't the same as signed out (a page that needs sign-in mustn't send you round to sign in
-again and again).
-
-#### Returns
-
-`Promise`\<`boolean`\>
-
-## Asking and telling
-
 ### notify()
 
 ```ts
 function notify(options): () => void
 ```
 
-Shows a message that goes by itself. The same message again, while it's on screen, counts on that
-toast and starts its time again. Returns what closes it, for a message that stops being true.
+Shows a message that goes by itself. The same message again, while it's on screen, counts on
+that toast and starts its time again. Returns what closes it, for a message that stops being
+true.
 
 #### Parameters
 
@@ -564,9 +598,13 @@ The message.
 
 ###### action?
 
-\{ `label`: `string`; `onClick`: () => `void`; \}
+\{
+`label`: `string`;
+`onClick`: () => `void`;
+\}
 
-A button that does what the message offers: its words (`label`) and what it does (`onClick`).
+A button that does what the message offers: its words (`label`) and what
+it does (`onClick`).
 
 ###### action.label
 
@@ -580,7 +618,8 @@ A button that does what the message offers: its words (`label`) and what it does
 
 `number` = `...`
 
-How long it shows, in ms; 0 keeps it until closed. Without it, 10 s for an error, else 5 s.
+How long it shows, in ms; 0 keeps it until closed. Without it, 10 s for
+an error, else 5 s.
 
 ###### message
 
@@ -592,7 +631,8 @@ Its words.
 
 `"success"` \| `"danger"` \| `"warning"` \| `"info"`
 
-What kind of message it is: `danger` (an error), `warning`, `success` or `info`.
+What kind of message it is: `danger` (an error), `warning`, `success` or
+`info`.
 
 #### Returns
 
@@ -606,8 +646,8 @@ What kind of message it is: `danger` (an error), `warning`, `success` or `info`.
 function showConfirm(message, options?): Promise<boolean>
 ```
 
-Ask a yes/no question, e.g. before deleting. The OK button is marked as danger. Resolves true for
-OK, false when cancelled.
+Ask a yes/no question, e.g. before deleting. The OK button is marked as danger. Resolves true
+for OK, false when cancelled.
 
 #### Parameters
 
@@ -659,106 +699,88 @@ Rewrites the text as it's typed (`(value) => value.toLowerCase()`).
 
 `Promise`\<`string` \| `null`\>
 
-## The API
-
-### trpc
-
-```ts
-const trpc: TRPCClient<AppRouter>
-```
-
-The platform's calls, from the browser: `trpc.session.get.query()`. A site making its own calls too
-uses `createSiteTrpcClient`.
-
 ---
 
-### createSiteTrpcClient()
+### signIn()
 
 ```ts
-function createSiteTrpcClient<SiteCalls>(): TRPCClient<JoinedCalls<SiteCalls>>
+function signIn(returnTo, options?): void
 ```
 
-A site's way to make its own calls, and the platform's, from the browser: the site's server joins
-them (`createSiteServer`'s `calls`), and this names them the same way, from their type:
-`createSiteTrpcClient<typeof somefreqCalls>()`.
-
-#### Type Parameters
-
-##### SiteCalls
-
-`SiteCalls` _extends_ `AnyRouter`
-
-#### Returns
-
-`TRPCClient`\<`JoinedCalls`\<`SiteCalls`\>\>
-
-## Keys and dark mode
-
-### useDarkModeStore
-
-```ts
-const useDarkModeStore: StoreDefinition<
-	'darkMode',
-	Pick<
-		{
-			isDarkMode: WritableComputedRef<boolean, boolean>
-			isPinkMode: ComputedRef<boolean>
-			mode: Ref<'light' | 'dark' | 'pink', 'light' | 'dark' | 'pink'>
-			togglePinkMode: () => void
-		},
-		'mode'
-	>,
-	Pick<
-		{
-			isDarkMode: WritableComputedRef<boolean, boolean>
-			isPinkMode: ComputedRef<boolean>
-			mode: Ref<'light' | 'dark' | 'pink', 'light' | 'dark' | 'pink'>
-			togglePinkMode: () => void
-		},
-		'isDarkMode' | 'isPinkMode'
-	>,
-	Pick<
-		{
-			isDarkMode: WritableComputedRef<boolean, boolean>
-			isPinkMode: ComputedRef<boolean>
-			mode: Ref<'light' | 'dark' | 'pink', 'light' | 'dark' | 'pink'>
-			togglePinkMode: () => void
-		},
-		'togglePinkMode'
-	>
->
-```
-
-Which theme the page shows, light or dark, as a Pinia store: `isDarkMode` reads it and, set, changes
-it, as DarkModeSwitch does. It starts from the device's setting.
-
----
-
-### addKeyCombo()
-
-```ts
-function addKeyCombo(keyCombo, func): void
-```
-
-A keyboard shortcut for the whole app, added once at startup: `addKeyCombo('Ctrl+Shift+K', go)`. The
-combo is its modifiers in the order Cmd, Ctrl, Shift, Alt, each followed by `+`, then the key as the
-browser names it (`event.key`: `K` with Shift held). A combo already added keeps its first function.
+Leaves the page to sign in, then comes back.
 
 #### Parameters
 
-##### keyCombo
+##### returnTo
 
 `string`
 
-##### func
+The address to come back to.
 
-() => `void`
+##### options?
+
+How to sign in.
+
+###### recent?
+
+`boolean` = `false`
+
+You prove who you are again unless you did in the last few minutes
+(before a sensitive change).
 
 #### Returns
 
 `void`
 
+---
+
+### signOut()
+
+```ts
+function signOut(): void
+```
+
+Signs out here and at the provider, then home. A form, so it's a page load our server answers.
+
+#### Returns
+
+`void`
+
+---
+
+### useSiteSettings()
+
+```ts
+function useSiteSettings(): StartedSiteSettings
+```
+
+The site's settings, in a component's setup: the page frame's, or a site's own (its footer
+names the site by the title).
+
+#### Returns
+
+[`StartedSiteSettings`](#startedsitesettings)
+
+---
+
+### whenSignInKnown()
+
+```ts
+function whenSignInKnown(): Promise<boolean>
+```
+
+Settles once the server has said whether you're signed in: one question, asked at startup,
+and again by the next page that needs it if that one failed. Never rejects; false if there was
+no answer, which isn't the same as signed out (a page that needs sign-in mustn't send you round
+to sign in again and again).
+
+#### Returns
+
+`Promise`\<`boolean`\>
+
 ## Components
+
+An optional prop's type is shown without `undefined`. Whether it also takes `undefined` passed on purpose (`:size="undefined"`) isn't shown, as Vue's component tool doesn't report it: the component's own declaration says, and the type check refuses it where it can't.
 
 ### BasicFooter
 
@@ -782,30 +804,26 @@ A switch between the light and dark themes, for a site's nav or footer.
 
 ### SfButton
 
-The button, which the theme draws. Other attributes, listeners and classes go to the button itself.
-Its type is "button" unless it says otherwise, so it never submits a form by accident.
+The button, which the theme draws. Other attributes, listeners and classes go to the button
+itself. Its type is "button" unless it says otherwise, so it never submits a form by accident.
 
 **Props**
 
-- `loudness` (`1 | 2 | 3`, optional): How much attention it asks for, from 1 (the least) to 3 (the
-  most, a screen's main action). No loudness means the theme's plain button.
-- `variant` (`"featured" | "primary" | "danger" | "warning" | "success" | "info" | "alt-1"`,
-  optional): Its role, which the theme shows: danger for one that destroys something, and so on.
-- `size` (`"2xs" | "xs" | "sm" | "md" | "lg" | "xl"`, optional): Its size. No size means the theme's
-  normal button size.
-- `current` (`boolean`, optional, default `false`): Marks it as the current one of a set (the block
-  you're in, the open tab, the selected type); screen readers hear it as current. Something that's
-  on is `pressed`.
-- `pressed` (`boolean`, optional): Makes it a toggle: true is on, false is off, and screen readers
-  hear which. It shows on like `current`. Leave it out for a button that isn't a toggle.
-- `loading` (`boolean`, optional, default `false`): Waiting on its action: shows as busy and can't
-  be pressed again, and screen readers hear "Loading". The click (mouse, touch, Enter, Space, a form
-  submitting) is stopped before any handler runs; handlers on other events (mousedown, keydown) are
-  yours to guard. It stays focusable while busy, even with `disabled` set, as a disabled button
-  drops focus.
+- `loudness` (`1 | 2 | 3`, optional): How much attention it asks for, from 1 (the least) to 3 (the most, a screen's main action).
+  No loudness means the theme's plain button.
+- `variant` (`"featured" | "primary" | "danger" | "warning" | "success" | "info" | "alt-1"`, optional): Its role, which the theme shows: danger for one that destroys something, and so on.
+- `size` (`"2xs" | "xs" | "sm" | "md" | "lg" | "xl"`, optional): Its size. No size means the theme's normal button size.
+- `current` (`boolean`, optional, default `false`): Marks it as the current one of a set (the block you're in, the open tab, the selected type);
+  screen readers hear it as current. Something that's on is `pressed`.
+- `pressed` (`boolean`, optional): Makes it a toggle: true is on, false is off, and screen readers hear which. It shows on like
+  `current`. Leave it out for a button that isn't a toggle.
+- `loading` (`boolean`, optional, default `false`): Waiting on its action: shows as busy and can't be pressed again, and screen readers hear
+  "Loading". The click (mouse, touch, Enter, Space, a form submitting) is stopped before any
+  handler runs; handlers on other events (mousedown, keydown) are yours to guard. It stays
+  focusable while busy, even with `disabled` set, as a disabled button drops focus.
 - `disabled` (`boolean`, optional, default `false`): Can't be pressed.
-- `type` (`"button" | "submit" | "reset"`, optional, default `"button"`): What it does in a form:
-  "submit" submits the form it sits in. HTML's own default is "submit"; this one's is "button".
+- `type` (`"button" | "submit" | "reset"`, optional, default `"button"`): What it does in a form: "submit" submits the form it sits in. HTML's own default is "submit";
+  this one's is "button".
 
 **Slots**
 
@@ -819,14 +837,12 @@ A chip: a small button standing for something a person entered, picked or can ac
 
 **Props**
 
-- `size` (`"2xs" | "xs" | "sm" | "md" | "lg" | "xl"`, optional): Its size, from the tightest to the
-  largest. No size means the theme's normal chip size.
+- `size` (`"2xs" | "xs" | "sm" | "md" | "lg" | "xl"`, optional): Its size, from the tightest to the largest. No size means the theme's normal chip size.
 - `current` (`boolean`, optional): Marks it as the one that's on right now, of a set.
-- `pressed` (`boolean`, optional): Makes it a toggle (a filter that's on or off); screen readers
-  hear which. Shows on like `current`. Leave it out for a chip that isn't a toggle.
+- `pressed` (`boolean`, optional): Makes it a toggle (a filter that's on or off); screen readers hear which. Shows on like
+  `current`. Leave it out for a chip that isn't a toggle.
 - `selected` (`boolean`, optional): Marks it as the option a setting is set to, out of several.
-- `hover` (`boolean`, optional, default `true`): Shows when the pointer is over it. False for a chip
-  that does nothing when pressed.
+- `hover` (`boolean`, optional, default `true`): Shows when the pointer is over it. False for a chip that does nothing when pressed.
 - `disabled` (`boolean`, optional): Can't be pressed; drops `hover`, like SfButton.
 
 **Slots**
@@ -837,25 +853,21 @@ A chip: a small button standing for something a person entered, picked or can ac
 
 ### SfIconButton
 
-A button showing only an icon, with a tooltip that is also its name for screen readers. It takes
-SfButton's props too (`loudness`, `disabled`…), which go to the button.
+A button showing only an icon, with a tooltip that is also its name for screen readers. It
+takes SfButton's props too (`loudness`, `disabled`…), which go to the button.
 
 **Props**
 
-- `icon`
-  (`"check" | "edit" | "settings" | "plus" | "arrow-left" | "three-dot" | "drag-handle" | "x" | "spinner" | "trash" | "eye" | "eye-off" | "chevron-down"`,
-  required): The icon it shows.
-- `tooltip` (`string`, required): What it does, in a few words: its tooltip, and its name for screen
-  readers.
-- `size` (`"2xs" | "xs" | "sm" | "md" | "lg" | "xl"`, optional, default `"xs"`): Its size, as
-  SfButton's.
+- `icon` (`"check" | "edit" | "settings" | "plus" | "arrow-left" | "three-dot" | "drag-handle" | "x" | "spinner" | "trash" | "eye" | "eye-off" | "chevron-down"`, required): The icon it shows.
+- `tooltip` (`string`, required): What it does, in a few words: its tooltip, and its name for screen readers.
+- `size` (`"2xs" | "xs" | "sm" | "md" | "lg" | "xl"`, optional, default `"xs"`): Its size, as SfButton's.
 
 ---
 
 ### SfPageShell
 
-A page's frame: its title with its actions in a row, which wraps when they don't fit, then the page.
-With no title, header or actions, the row is left out.
+A page's frame: its title with its actions in a row, which wraps when they don't fit, then the
+page. With no title, header or actions, the row is left out.
 
 **Props**
 
@@ -871,10 +883,10 @@ With no title, header or actions, the row is left out.
 
 ### SiteNav
 
-A site's main nav. Its items go in as data: links, commands and groups, which open as a dropdown.
-When the nav is narrow, every item but the always-shown ones moves into a menu, where groups expand
-in place. Filter the list (signed in or not) before passing it. The account button comes after the
-items, always: a main nav is where people look for sign-in.
+A site's main nav. Its items go in as data: links, commands and groups, which open as a
+dropdown. When the nav is narrow, every item but the always-shown ones moves into a menu, where
+groups expand in place. Filter the list (signed in or not) before passing it. The account button
+comes after the items, always: a main nav is where people look for sign-in.
 
 **Props**
 
@@ -890,17 +902,17 @@ items, always: a main nav is where people look for sign-in.
 
 ### StackableSheet
 
-A panel that slides in over the page: up from the bottom on a narrow screen, in from the right on a
-wide one, with a close button at its top. The page behind it stays usable. The page using it decides
-when it shows (`open`) and closes it on `close`, which Escape on the sheet sends too.
+A panel that slides in over the page: up from the bottom on a narrow screen, in from the right
+on a wide one, with a close button at its top. The page behind it stays usable. The page using
+it decides when it shows (`open`) and closes it on `close`, which Escape on the sheet sends too.
 
 **Props**
 
 - `mobileHeight` (`string`, required): Its height on a narrow screen, as a CSS length (`85%`).
 - `desktopWidth` (`string`, required): Its width on a wide screen, as a CSS length (`50%`).
 - `open` (`boolean`, required): Whether it shows.
-- `label` (`string`, optional): The sheet's name, e.g. the title of what it shows: a small line in
-  the top row, and what screen readers announce.
+- `label` (`string`, optional): The sheet's name, e.g. the title of what it shows: a small line in the top row, and what
+  screen readers announce.
 
 **Slots**
 

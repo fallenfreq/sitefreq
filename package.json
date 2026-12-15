@@ -35,8 +35,8 @@
 		"format": "prettier --write .",
 		"migrate:api": "pnpm --filter @sitefreq/api migrate",
 		"migrate:custom": "pnpm --filter @sitefreq/api migrate:custom",
-		"migrate:push:api": "pnpm --filter somefreq migrate:push",
-		"migrate:push:local:api": "pnpm --filter somefreq migrate:push:local",
+		"migrate:push:live": "pnpm --filter somefreq migrate:push:live",
+		"migrate:push:local": "pnpm --filter somefreq migrate:push:local",
 		"logging:site": "pnpm --filter somefreq logging",
 		"seed:local": "pnpm --filter somefreq seed:local",
 		"seed:live": "pnpm --filter somefreq seed:live",
@@ -76,7 +76,7 @@
 		"typedoc": "^0.28.20",
 		"typedoc-plugin-markdown": "^4.14.1",
 		"typescript": "~6.0.3",
-		"vue-component-meta": "^3.3.3",
+		"vue-component-meta": "^3.4.1",
 		"yaml": "^2.9.1"
 	},
 	"packageManager": "pnpm@10.14.0+sha512.ad27a79641b49c3e481a16a805baa71817a04bbe06a38d17e60e2eaee83f6a146c6a688125f5792e48dd5ba30e7da52a5cda4c3992b9ccf333f9ce223af84748"

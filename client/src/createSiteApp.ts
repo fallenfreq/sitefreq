@@ -16,10 +16,7 @@ import { createApp, type App } from 'vue'
 import { ScrollRestoration } from 'vue-router/experimental'
 import AppFrame from './App.vue'
 
-/**
- * Starts the platform with the site's settings and returns the Vue app for the site to mount.
- * @category Startup and settings
- */
+/** Starts the platform with the site's settings and returns the Vue app for the site to mount. */
 export function createSiteApp(settings: SiteSettings = {}): App {
 	// Checked first, so a mistake in the settings stops startup before anything runs.
 	const pageComponents = joinPageComponents(settings.components)

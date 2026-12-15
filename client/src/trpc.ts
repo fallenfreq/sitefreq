@@ -51,7 +51,6 @@ const callsClient = (): TRPCClient<AppRouter> =>
 /**
  * The platform's calls, from the browser: `trpc.session.get.query()`. A site making its own calls
  * too uses `createSiteTrpcClient`.
- * @category The API
  */
 const trpc: TRPCClient<AppRouter> = callsClient()
 
@@ -59,7 +58,6 @@ const trpc: TRPCClient<AppRouter> = callsClient()
  * A site's way to make its own calls, and the platform's, from the browser: the site's server
  * joins them (`createSiteServer`'s `calls`), and this names them the same way, from their type:
  * `createSiteTrpcClient<typeof somefreqCalls>()`.
- * @category The API
  */
 function createSiteTrpcClient<SiteCalls extends AnyRouter>(): TRPCClient<JoinedCalls<SiteCalls>>
 // A client's type only names the calls the server has: the links and what goes over the wire

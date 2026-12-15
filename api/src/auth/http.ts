@@ -6,7 +6,8 @@
 // Domain: no subdomain or plain-http page can set them. Safari won't keep Secure cookies over
 // http://localhost, so dev drops Secure and the prefixes, chosen by a dev-only setting, never by
 // the request. Every app on localhost shares cookies, so two sites in dev in one browser share
-// the session too: one site's reads as signed out at the other (an accepted limit, dev only).
+// the session too: one site's reads as signed out at the other, and signing in at one signs you
+// out of the other (an accepted limit, dev only).
 export function authCookies(insecure: boolean) {
 	const cookie = (name: string, sameSite: 'Strict' | 'Lax') => {
 		const header = (value: string, maxAge: number) =>

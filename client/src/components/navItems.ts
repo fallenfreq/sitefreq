@@ -1,10 +1,7 @@
 import { type Component, h } from 'vue'
 import MaterialIcon from './ui/MaterialIcon.vue'
 
-/**
- * A link or command in SiteNav. Give it exactly one of `to` or `action`.
- * @category Nav and signing in
- */
+/** A link or command in SiteNav. Give it exactly one of `to` or `action`. */
 export interface NavLink {
 	/** Its words. Always required: an icon-only item uses them as its name and tooltip. */
 	title: string
@@ -23,7 +20,6 @@ export interface NavLink {
  * A top-level SiteNav entry: a NavLink, or a group of them that opens as a dropdown. Groups go
  * one level deep: a site's main nav stays short, and deeper structure belongs to the section
  * itself.
- * @category Nav and signing in
  */
 export interface NavItem extends NavLink {
 	/** The group's links: with them, it's a group. */

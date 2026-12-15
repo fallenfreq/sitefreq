@@ -113,7 +113,7 @@ own, which a site never copies or changes.
 
 `sitefreq-migrations` gathers both owners' migrations into the site's `gathered/`, which its
 `wrangler.toml` applies: the platform's at the top, the site's under its package's name
-(`gathered/somefreq/…`). The site's `migrate:push:local` and `migrate:push` run it first. A
+(`gathered/somefreq/…`). The site's `migrate:push:local` and `migrate:push:live` run it first. A
 site's tests make an in-memory database from the same list (`siteMigrations` from
 `@sitefreq/api/migrations`, `createMemoryD1` from `@sitefreq/api/d1Memory`).
 
@@ -153,8 +153,8 @@ it, rather than a page that silently does the wrong thing.
 - **A component ID that isn't a strict UUID:** lowercase, its version and variant in their places,
   as `crypto.randomUUID()` makes one. The ID is the component's name in saved pages, so it can
   never be one of the editor's own block names (`image`, `paragraph`) and take its place, nor
-  another component's. The type catches an ID that isn't five parts joined by hyphens; startup
-  checks the rest.
+  another component's. The type only catches an ID with fewer than four hyphens; startup checks
+  the rest.
 - **A component tag without a hyphen** (`site-card`, not `card`), as HTML's own custom tags must
   have: no tag of HTML's has one, so a component is never read back as a built-in block.
 - **A component ID or tag used twice,** the site's or the platform's: a repeat is an error, never

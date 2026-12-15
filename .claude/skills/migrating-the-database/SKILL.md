@@ -15,7 +15,7 @@ live". Claude's part:
    `pnpm migrate:list:local --persist-to <copy>` (it gathers first) must show only the new
    migration (a wrong path makes an empty database and lists them all). Apply it there
    (`pnpm exec wrangler d1 migrations apply DB --local --persist-to <copy>`, gathered already) and check every row it should keep is kept.
-3. **Apply it locally:** `pnpm migrate:push:local:api`, then the checks of the procedure's last
+3. **Apply it locally:** `pnpm migrate:push:local`, then the checks of the procedure's last
    step.
 4. **Live:** the procedure, step by step. Auto mode lets only `migrations list --remote` through (not yet tried as `pnpm migrate:list`);
    the other checks (`d1 execute --remote`) and every change need manual mode, so ask the owner

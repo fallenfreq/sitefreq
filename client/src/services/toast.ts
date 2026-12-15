@@ -50,7 +50,6 @@ function run(id: number, timer: Timer) {
  * an error, else 5 s.
  * @param options.action A button that does what the message offers: its words (`label`) and what
  * it does (`onClick`).
- * @category Asking and telling
  */
 export function notify({
 	message,

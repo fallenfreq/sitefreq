@@ -54,7 +54,7 @@ How the API talks to D1. The code that follows it is the example for anything ne
   have their own, in the site's `migrations/` (`docs/sites.md`, "Its tables"); the site's one
   database gets both. `sitefreq-migrations` gathers them into the site's `gathered/`, the
   platform's at the top and the site's under its name, and wrangler applies that folder, which it
-  finds through `migrations_pattern` (`pnpm migrate:push:local:api`, then `pnpm migrate:push:api`
+  finds through `migrations_pattern` (`pnpm migrate:push:local`, then `pnpm migrate:push:live`
   for live, as "Applying a migration on live" says). Wrangler applies folders with numbered names
   before named ones, so the platform's come first; Somefreq's tests check the gathered list's
   order against wrangler's. Wrangler records each one applied in `d1_migrations` under its path
@@ -98,8 +98,8 @@ How the API talks to D1. The code that follows it is the example for anything ne
 ## Applying a migration on live
 
 1. **Read-only checks**, from `somefreq/`:
-    - `pnpm migrate:list` shows only the migrations meant to run. It gathers them first, as
-      `migrate:push` does, so it lists what the push would apply.
+    - `pnpm migrate:list:live` shows only the migrations meant to run. It gathers them first, as
+      `migrate:push:live` does, so it lists what the push would apply.
     - In `sqlite_master`, nothing else points at a table the migration rebuilds, or its rows go
       with the old table ("Migrations" above), and no name it creates (an index, a table) is
       taken.
@@ -113,7 +113,7 @@ How the API talks to D1. The code that follows it is the example for anything ne
 3. **Order it with the push.** Production and every older deployment share the database
    (`docs/hosting.md`, "D1"). A migration that takes away what the running code reads waits
    until the push that stops reading it is live; one that the new code relies on goes first.
-4. **Apply it:** `pnpm migrate:push:api`, from the root.
+4. **Apply it:** `pnpm migrate:push:live`, from the root.
 5. **Check:** the rows it touched, counted against before; the foreign-key check; and, when it
    touched the design's tables, the stylesheet (`/styles/sf-system`), byte for byte as before.
 

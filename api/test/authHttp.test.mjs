@@ -60,7 +60,7 @@ test('live cookies are prefixed, Secure, HttpOnly and scoped to the whole site',
 	}
 })
 
-test("dev cookies have the site's own names and no Secure", () => {
+test('dev cookies have plain names, without the secure prefixes, and no Secure', () => {
 	const cookies = authCookies(true)
 	assert.equal(
 		cookies.session.set('abc', 60),

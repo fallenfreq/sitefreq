@@ -28,7 +28,8 @@ comment, so an export can't be added undocumented. This is how TypeScript librar
 
 **Since (stage 1 review, 2026-12-14):** the first version read the code itself (signatures cut
 from the source text, prop types by patterns). Owner: never our own parsing, always ask a source
-like TypeScript. So TypeDoc (with typedoc-plugin-markdown) writes the code part, grouped by each
-export's `@category`, and its checks (no comment, a type a site can't import) fail `pnpm test`;
+like TypeScript. So TypeDoc (with typedoc-plugin-markdown) writes the code part, grouped by kind
+(topic groups made the plugin's anchors miss; owner chose kind over loosening the link check), and
+its checks (no comment, a type a site can't import) fail `pnpm test`;
 vue-component-meta reads the components, which TypeDoc can't, with prop types asked of
 TypeScript, and Prettier wraps the page.
