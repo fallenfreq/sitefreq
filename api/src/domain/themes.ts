@@ -57,28 +57,26 @@ export function touchTheme(db: Db, themeId: string) {
 // One creation path. Callers may pin `id` (for import or seed reproducibility)
 // or `activationClass` (for human-readable system-ish themes); both default to
 // system-derived values otherwise. A new theme is installed, not enabled.
-// `activationClass: null` is for the seed's Root alone, which has no class yet.
 
 export interface CreateThemeInput {
 	name: string
 	id?: string
 	version?: string
-	activationClass?: string | null
+	activationClass?: string
 }
 
 export async function createTheme(
 	db: Db,
 	input: CreateThemeInput,
-): Promise<{ id: string; version: string; activationClass: string | null }> {
+): Promise<{ id: string; version: string; activationClass: string }> {
 	if (!input.name.trim()) throw new ValidationError('Theme name is required')
 
 	const id = input.id ?? crypto.randomUUID()
 	const version = input.version ?? '1.0.0'
 	assertValidVersion(version)
 
-	const activationClass =
-		input.activationClass === undefined ? deriveActivationClass(id) : input.activationClass
-	if (activationClass !== null) assertValidActivationClass(activationClass)
+	const activationClass = input.activationClass ?? deriveActivationClass(id)
+	assertValidActivationClass(activationClass)
 
 	try {
 		await db.insert(themes).values({ id, version, name: input.name.trim(), activationClass })
@@ -127,8 +125,8 @@ const MAX_ENABLED_THEMES = 50
 
 // Replaces the whole enabled list, in one batch: the first theme is the main one. Positions come
 // from the order sent. Each theme must be installed, and listed once; two enabled themes can't
-// share a class, as the class decides where a theme applies. A theme with no class can only be
-// the main one, which applies to the whole page.
+// share a class, as the class decides where a theme applies. The main theme needs one too: it
+// applies to the whole page and inside its class.
 export async function setEnabledThemes(db: Db, themeIds: readonly string[]): Promise<void> {
 	if (themeIds.length === 0) throw new ValidationError('At least one theme must be enabled')
 	if (themeIds.length > MAX_ENABLED_THEMES)
@@ -142,16 +140,10 @@ export async function setEnabledThemes(db: Db, themeIds: readonly string[]): Pro
 		).map((t) => [t.id, t.activationClass]),
 	)
 	const classes = new Set<string>()
-	for (const [position, id] of themeIds.entries()) {
+	for (const id of themeIds) {
 		const activationClass = installed.get(id)
 		if (activationClass === undefined) throw new NotFoundError(`Theme ${id} not found`)
-		if (activationClass === null) {
-			if (position > 0)
-				throw new ValidationError(
-					`Theme ${id} has no class, so it can only be the main theme`,
-				)
-			continue
-		}
+		if (activationClass === null) throw new ValidationError(`Theme ${id} has no class`)
 		if (classes.has(activationClass))
 			throw new ConflictError(`Two enabled themes have the class "${activationClass}"`)
 		classes.add(activationClass)

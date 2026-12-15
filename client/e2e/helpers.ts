@@ -138,6 +138,23 @@ export async function settle(page: Page): Promise<void> {
 	)
 }
 
+// The theme fades colours; measure what they settle on. A colour that finishes fading is inherited
+// and starts its children's fades, so it goes on until none are left. One that never ends (a
+// spinner) can't be finished, so it's left running.
+export const finishFades = async (page: Page) => {
+	await page.evaluate(async () => {
+		const ending = () =>
+			document
+				.getAnimations()
+				.filter((a) => Number.isFinite(Number(a.effect?.getComputedTiming().endTime)))
+		for (let round = 0; round < 20 && ending().length > 0; round++) {
+			for (const animation of ending()) animation.finish()
+			await new Promise(requestAnimationFrame)
+		}
+	})
+	await settle(page)
+}
+
 /** Go to `path` as the site nav does: moving between pages without loading the app again. */
 export async function moveTo(page: Page, path: string): Promise<void> {
 	await page.evaluate(

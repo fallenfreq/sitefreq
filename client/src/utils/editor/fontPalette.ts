@@ -48,7 +48,7 @@ export function useFontPalette() {
 
 	// The theme's values for the fixed steps it sets.
 	function buildPalette(prefix: string, slots: readonly string[]): FontOption[] {
-		return store.rootTokens.flatMap((t) => {
+		return store.tokens.flatMap((t) => {
 			const name = t.name.slice(prefix.length)
 			return t.name.startsWith(prefix) && slots.includes(name)
 				? [{ name, value: t.value }]

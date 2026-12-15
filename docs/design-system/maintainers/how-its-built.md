@@ -10,16 +10,26 @@ written, the fixed `sl-` layout CSS and collapse, a document in an inset and the
 blocks, high contrast, scroll areas, and a page's form underneath.
 
 **Which themes are written** is the site's list of enabled themes (`enabled_themes`), in its
-order; an installed theme not on it writes nothing, so installing one changes no page. The first
-is the main theme: its tokens on `:root`, its rules unscoped, and its tokens make the classes and
-the editor's options. Each after it is written in list order inside its class (`@scope`), so the
-order settles two themes' classes on one element. The list is replaced whole, in one batch
-(`setEnabledThemes` in `api/src/domain/themes.ts`), which refuses two enabled themes with one
-class: the class names the theme, not the release, so installed themes may share one. The
-stylesheet's cache key includes the list's order (`themeSignature`).
+order; an installed theme not on it writes nothing, so installing one changes no page. Where
+themes start is decided in one place (`whereThemesStart` in `api/src/domain/generateCss.ts`):
+each theme is written in list order inside its class (`@scope`), so the order settles two themes'
+classes on one element. The first is the main theme, written for `:root` as well as its class
+(`@scope (:root, .theme-root)`): the page needs no class. The others stop at the main theme's
+class (`@scope (.theme-dark) to (.theme-root)`), so it starts afresh. A theme's tokens go on its
+own root and every theme root inside its scope, so at each one the nearest theme's tokens are
+worked out again; inherited values are passed down finished, so a token set from another
+(`--sf-primary: var(--sf-primary-4)`) would otherwise keep the page's. For the same reason the
+page's base look (text colour, background, type: `elementDefaults`) goes on `body` and every themed
+element but `<html>`, where it would change what `rem` is. The classes and the editor's
+options come from every enabled theme's tokens, one a name (`listEnabledTokens` in
+`api/src/domain/themeTokens.ts`), so a token only a later theme sets has them too. The list is
+replaced whole, in one batch (`setEnabledThemes` in `api/src/domain/themes.ts`), which refuses a
+theme with no class and two enabled themes with one class: the class names the theme, not the
+release, so installed themes may share one. The stylesheet's cache key includes the list's order
+(`themeSignature`).
 
-**The `sl-` classes' CSS** (layout.md) is fixed, written by the generator after the root
-theme's rules: what each class does (`api/src/domain/css/slLayout.ts`), image fit
+**The `sl-` classes' CSS** (layout.md) is fixed, written by the generator after the themes'
+rules, which still win a tie with it, being scoped: what each class does (`api/src/domain/css/slLayout.ts`), image fit
 (`slObject.ts`), classes together (`slCombined.ts`), and collapse (below). The class names are
 in the DB vocabulary. The shapes and the fills that size a picture are listed once in
 `design-system/layouts.ts` (`SHAPES`, `FILLS`), which the fixed CSS and the validator read.

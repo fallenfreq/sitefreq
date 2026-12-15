@@ -28,7 +28,7 @@ export function useLayoutTokens() {
 	const store = useThemeTokensStore()
 
 	const keysWithPrefix = (prefix: string): string[] =>
-		store.rootTokens
+		store.tokens
 			.filter((t) => t.name.startsWith(prefix))
 			.map((t) => t.name.slice(prefix.length))
 

@@ -29,9 +29,9 @@ reason:
   pairs with the suggestions for `sf` missing or on the wrong element (T-083, "Only marked
   elements get the theme's look").
 - `no-layout-on-sl-classes` (a theme's rules): a rule that sets layout on an `sl-` class.
-  Themes set looks only (layout.md). Nothing holds them to it today: a non-root theme's
-  rules are scoped (`@scope`), and a scoped rule beats an unscoped one of equal
-  specificity, so a theme rule setting an `sl-` class's layout would win.
+  Themes set looks only (layout.md). Nothing holds them to it today: every theme's rules
+  are scoped (`@scope`), and a scoped rule beats an unscoped one of equal specificity, so a
+  theme rule setting an `sl-` class's layout would win.
 - `valid-selector-shape` (a theme's rules): a selector outside a closed set of shapes, as
   selectors are free text today. The shapes that can't reach through component blocks are
   outside it (docs/design-system/themes/README.md, "Rules are written for the page's HTML").

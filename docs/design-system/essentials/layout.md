@@ -217,6 +217,6 @@ one fixed side and one flexible. No theme can make `sl-stack` horizontal. What e
 does, and what two mean together (a cluster that scrolls, a [bleed](../../glossary.md#bleed)
 inside an inset), is the maintainers' decision, not a theme's. It's
 [fixed CSS](../../glossary.md#fixed-css), the same under every theme, in a
-[cascade layer](../../glossary.md#cascade-layer) after the theme's (cascade-layers.md). A theme's
-own rules on `sl-` classes set looks only, such as hiding `sl-scroll-x`'s scrollbar or drawing
-arrows on a scroll frame.
+[cascade layer](../../glossary.md#cascade-layer) after the `sf-` classes' (cascade-layers.md). A
+theme's own rules on `sl-` classes go in that layer too and win a tie with it, so they set looks
+only, such as hiding `sl-scroll-x`'s scrollbar or drawing arrows on a scroll frame.

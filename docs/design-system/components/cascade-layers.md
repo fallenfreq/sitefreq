@@ -27,7 +27,7 @@ all.
 | `sf-semantic`   | A class made for each [semantic token](../../glossary.md#semantic-token), setting one property to it (`sf-fg_primary`)                                                                                                                                           |
 | `sf-utility`    | Classes that set one property to a [scale step](../../glossary.md#scale-step) (`sf-text-xl`), and the editor's colour and [alpha](../../glossary.md#alpha) classes, which work in pairs                                                                          |
 | `sf-state`      | `sf-on-*`: [state classes](../../glossary.md#state-class), above `sf-utility` so hover and focus win over its classes                                                                                                                                            |
-| `sl-layout`     | `sl-*`: layout, above the [theme](../../glossary.md#theme)'s layers, so it wins where it sets a property                                                                                                                                                         |
+| `sl-layout`     | `sl-*`: layout, above the [theme](../../glossary.md#theme)'s `sf-` layers, so it wins where it sets a property                                                                                                                                                   |
 | `high-contrast` | The app's fixed rules for [high contrast](../../glossary.md#high-contrast), for every theme (docs/design-system/themes/README.md, "High contrast"). Highest                                                                                                      |
 
 An author starts from bundles, and a [variant](../../glossary.md#variant) changes only the bundle
@@ -85,9 +85,10 @@ their order numbers, and the nearest theme wins when themes nest. It doesn't bea
 compound selector of the root theme's (`.sf-depth-1.sf-loudness-3`). The order number settles ties
 only among the root theme's rules, or among one theme's.
 
-Why: a theme's rules are scoped to the theme, and a scope adds no specificity. CSS ranks rules by
-specificity first; then a scoped rule above an unscoped one, and the nearer scope first; and only
-then by the order the rules are written in, which the order number sets.
+Why: a theme's rules are scoped to the theme, the root theme's to the whole page, and a scope adds
+no specificity. CSS ranks rules by specificity first; then the nearer scope first; and only then by
+the order the rules are written in. The order number sets it among one theme's rules, and a theme's
+rules come after the root theme's, so a theme on `<html>` wins too.
 
 Theme authors: a theme that restyles what a modifier changes (a
 [depth](../../glossary.md#depth)'s padding, which a size sets) restyles the modifier too, in its own

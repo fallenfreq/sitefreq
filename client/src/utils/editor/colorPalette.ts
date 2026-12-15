@@ -71,16 +71,16 @@ export const themeColorClasses = (
 
 const ALPHA = /^--sf-alpha-(\d+)$/
 
-// The theme's colours and alpha steps, from its tokens. A colour is a family and a shade:
-// `--sf-primary-5` is family `primary`, shade `5`; one with no number (`--sf-fg_primary`) is a
-// family of one. A token pointing at another (`--sf-primary: var(--sf-primary-4)`) is offered by
-// its own name, so a choice of it follows the theme.
+// The enabled themes' colours and alpha steps, from their tokens. A colour is a family and a
+// shade: `--sf-primary-5` is family `primary`, shade `5`; one with no number (`--sf-fg_primary`)
+// is a family of one. A token pointing at another (`--sf-primary: var(--sf-primary-4)`) is
+// offered by its own name, so a choice of it follows the theme.
 export function useColorPalette() {
 	const store = useThemeTokensStore()
 
 	const families = computed<PaletteFamily[]>(() => {
 		const groups: Record<string, PaletteShade[]> = {}
-		for (const tk of store.rootTokens) {
+		for (const tk of store.tokens) {
 			if (tk.kind !== 'color-triplet') continue
 			if (!tk.name.startsWith('--sf-')) continue
 			const name = tk.name.slice('--sf-'.length)
@@ -100,7 +100,7 @@ export function useColorPalette() {
 
 	// Lowest alpha first, as the slider runs to solid.
 	const alphaSteps = computed<AlphaStep[]>(() =>
-		store.rootTokens
+		store.tokens
 			.flatMap((tk) => {
 				const name = tk.name.match(ALPHA)?.[1]
 				const value = Number(tk.value)

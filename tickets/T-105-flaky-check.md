@@ -7,7 +7,7 @@ state: unstarted
 priority:
 created: 2026-11-27
 completed:
-related: []
+related: [T-177]
 ---
 
 **A flaky check:** "the editor opens a stored page where its cursor was left" (`app.spec.ts`)

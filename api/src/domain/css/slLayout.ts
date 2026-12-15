@@ -13,10 +13,9 @@ import { throughNodeViews } from './nodeViewSelectors.js'
 // the maintainer's to decide, not a theme's, so it's written here rather than as rules; the
 // class names stay in the DB vocabulary. A theme's rules on sl- classes set looks only (the
 // hidden scrollbar, a scroll frame's arrows) and shape layout through the tokens read here
-// (spacing steps, page margin and width). Written after the DB rules of sl-layout, so at
-// equal specificity the arrangement here beats the root theme's rules. A non-root theme's
-// rules are scoped (@scope), and scope beats order, so nothing here stops one setting
-// layout; holding themes to looks is the validator's job (not built). Within this block,
+// (spacing steps, page margin and width). Every theme's rules are scoped (@scope), and scope
+// beats order, so nothing here stops one setting layout; holding themes to looks is the
+// validator's job (not built). Within this block,
 // two layouts on one element are settled by name order (the order they're written in from the DB);
 // modifiers come after them.
 //   sl-stack — padded by the padding it's given (sf-padding-*), as a default in the lowest

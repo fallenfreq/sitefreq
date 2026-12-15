@@ -10,16 +10,18 @@ rules for classes where it needs them. It's turned on by its
 [theme class](../../glossary.md#theme-class) ("Turning a theme on").
 
 ```css
-/* token values: no cascade layer needed, as each custom property cascades on its own */
+/* token values: no cascade layer needed, as each custom property cascades on its own; the app
+   writes them so they're worked out again wherever a theme starts ("Turning a theme on") */
 .theme-editorial {
 	--sf-primary: 30 64 175;
 	--sf-fg_on_primary: 248 250 252;
 	--sf-primary_ink: var(--sf-primary);
 }
 
-/* its own rules for classes: they must go in the class's cascade layer, scoped to the theme */
+/* its own rules for classes: they must go in the class's cascade layer, scoped to the theme and
+   stopping at the root theme's class (here .theme-base) */
 @layer sf-bundle {
-	@scope (.theme-editorial) {
+	@scope (.theme-editorial) to (.theme-base) {
 		.sf-depth-1 {
 			box-shadow: none;
 			border-left: var(--sf-stroke-3) solid rgb(var(--sf-primary_ink));
@@ -46,11 +48,14 @@ reaches only that section:
 <section class="theme-editorial">…</section>
 ```
 
-Whatever a theme doesn't set comes from the [root theme](../../glossary.md#root-theme) underneath,
-and on a section that includes [tokens](../../glossary.md#token) the root theme sets from another.
-If the root theme sets `--sf-primary` to `var(--sf-primary-4)`, it does so once, for the whole page.
-A theme on `<html>` that changes `--sf-primary-4` moves `--sf-primary` with it; a theme on a
-section doesn't, so it sets `--sf-primary` too.
+The element wearing a theme class starts as a page in that theme: its text colour, background and
+type are the theme's for the page, and whatever the theme works out from
+[tokens](../../glossary.md#token) is worked out there from the theme's. That holds for an element
+inside a box too: it paints the theme's page background over the box's, and what the box gives the
+elements inside it doesn't follow the theme. To theme a box, put the class on the box itself.
+
+The [root theme](../../glossary.md#root-theme) applies to the whole page without its class, and has
+a theme class too.
 
 ## Themes stack, as dark mode does
 
@@ -58,6 +63,9 @@ Themes stack: a theme's class on an element inside another theme's takes what it
 rest from the theme around it. A dark version of a theme is a theme of its own that sets only what
 dark changes, its class on an element inside the one wearing the theme it darkens. Give each theme
 class its own element: two on one element are ordered by the stylesheet, not by the page.
+
+The [root theme](../../glossary.md#root-theme)'s class starts afresh: inside it, the page looks as it would with no other theme on,
+and themes inside it stack on it as usual.
 
 A dark mode switch is a component like any other (docs/design-system/components/README.md,
 "Writing a component block"). It adds and removes the dark theme's class, as any theme is turned on.
@@ -76,15 +84,18 @@ Its own rule for a class goes inside the class's `@layer` block, as the
 
 ```css
 @layer sf-bundle {
-	/* a root theme's rule: its values from tokens */
-	.sf-depth-1 {
-		background: rgb(var(--sf-surface-0));
-		box-shadow: var(--sf-shadow-md) rgb(var(--sf-shadow) / var(--sf-shadow-opacity));
-		border-radius: var(--sf-radius-2);
+	/* a root theme's rule: its values from tokens, for the whole page and inside its class */
+	@scope (:root, .theme-base) {
+		.sf-depth-1 {
+			background: rgb(var(--sf-surface-0));
+			box-shadow: var(--sf-shadow-md) rgb(var(--sf-shadow) / var(--sf-shadow-opacity));
+			border-radius: var(--sf-radius-2);
+		}
 	}
 
-	/* another theme's own rule: in the same layer; where themes nest, the nearest one wins */
-	@scope (.theme-editorial) {
+	/* another theme's own rule: in the same layer; where themes nest, the nearest one wins, and
+	   none reaches inside the root theme's class */
+	@scope (.theme-editorial) to (.theme-base) {
 		.sf-depth-1 {
 			box-shadow: none;
 			border-left: var(--sf-stroke-3) solid rgb(var(--sf-primary_ink));
@@ -222,7 +233,7 @@ A small theme that follows steps 1 to 5:
 
 /* 3: a card drawn another way, in sf-bundle and scoped to the theme */
 @layer sf-bundle {
-	@scope (.theme-editorial) {
+	@scope (.theme-editorial) to (.theme-base) {
 		.sf-depth-1 {
 			box-shadow: none;
 			border-left: var(--sf-stroke-3) solid rgb(var(--sf-primary_ink));

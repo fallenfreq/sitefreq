@@ -493,16 +493,10 @@ for (const mode of MODES)
 			}
 			// The theme's colours: its tokens that hold one (three numbers), as now resolved.
 			const root = getComputedStyle(document.documentElement)
-			const names = new Set<string>()
-			// The theme's own stylesheet; another site's (the fonts) can't be read.
-			const sheet = [...document.styleSheets].find((s) =>
-				s.href?.includes('/styles/sf-system'),
-			)!
-			for (const rule of sheet.cssRules)
-				if (rule instanceof CSSStyleRule && rule.selectorText === ':root')
-					for (const name of rule.style) if (name.startsWith('--sf-')) names.add(name)
-			const colours = [...names].filter((name) =>
-				/^\d+ \d+ \d+$/.test(root.getPropertyValue(name).trim()),
+			const colours = [...root].filter(
+				(name) =>
+					name.startsWith('--sf-')
+					&& /^\d+ \d+ \d+$/.test(root.getPropertyValue(name).trim()),
 			)
 
 			const host = document.createElement('div')

@@ -54,8 +54,7 @@ its own, picked to read as a line on the page, so a [theme](../../../glossary.md
 ours that changes a [fill](../../../glossary.md#fill) sets that fill's ink too. In dark, the fills
 already reach 3:1 on the page, so the brand, warning and success inks are set to their fills'
 [tokens](../../../glossary.md#token) and follow a changed fill; danger and info have inks of their
-own. These follow a fill only where the [theme class](../../../glossary.md#theme-class) is on
-`<html>` (docs/design-system/themes/README.md, "Turning a theme on").
+own.
 
 **Text on a fill** (`fg_on_*`) is white on danger and info, and dark on the brand, warning and
 success, where white falls short of 4.5:1 on the [fill](../../../glossary.md#fill), as most systems

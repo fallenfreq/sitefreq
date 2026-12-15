@@ -22,7 +22,7 @@ import {
 import { type ClassRuleWithClasses, listAllRules } from './classRules.js'
 import { type CollapseThreshold, listCollapseThresholds } from './collapseThresholds.js'
 import { blockSpacing } from './css/blockSpacing.js'
-import { SF_ELEMENT_DEFAULTS } from './css/elementDefaults.js'
+import { elementDefaults } from './css/elementDefaults.js'
 import { EMBEDS } from './css/embeds.js'
 import { HIGH_CONTRAST } from './css/highContrast.js'
 import { NODE_VIEWS } from './css/nodeViews.js'
@@ -44,7 +44,7 @@ import {
 import { SL_OBJECT } from './css/slObject.js'
 import { ValidationError } from './errors.js'
 import { SEED_ROOT_ID, SEED_VERSION } from './seedVersion.js'
-import { listAllTokens } from './themeTokens.js'
+import { listAllTokens, listEnabledTokens } from './themeTokens.js'
 import { getTheme, listEnabledThemes } from './themes.js'
 import { type ClassKind, KIND_SORT_ORDER, KIND_TO_LAYER, type Layer } from './types.js'
 
@@ -53,38 +53,36 @@ import { type ClassKind, KIND_SORT_ORDER, KIND_TO_LAYER, type Layer } from './ty
 // in-isolate memo keyed by `themeSignature` — cheap aggregate query that
 // changes whenever themes/tokens/rules/vocabulary do.
 
-// Only enabled themes are written, in the list's order: the first, the main theme, for the whole
-// page, and each after it inside its class.
+// Only enabled themes are written, in the list's order, each inside its class; the first, the
+// main theme, also for the whole page.
 export async function emitStylesheet(db: Db): Promise<string> {
-	const [themesList, seedRoot, allTokens, allRules, collapseThresholds] = await Promise.all([
-		listEnabledThemes(db),
-		getTheme(db, SEED_ROOT_ID),
-		listAllTokens(db),
-		listAllRules(db),
-		listCollapseThresholds(db),
-	])
+	const [themesList, seedRoot, allTokens, enabledTokens, allRules, collapseThresholds] =
+		await Promise.all([
+			listEnabledThemes(db),
+			getTheme(db, SEED_ROOT_ID),
+			listAllTokens(db),
+			listEnabledTokens(db),
+			listAllRules(db),
+			listCollapseThresholds(db),
+		])
 	if (seedRoot && seedRoot.version !== SEED_VERSION)
 		console.warn(
 			`[sf-system] DB seed version ${seedRoot.version} !== code version ${SEED_VERSION} — run pnpm seed:local (seed:live for live)`,
 		)
-	const [rootTheme] = themesList
-	if (!rootTheme) throw new ValidationError('No theme is enabled — seed has not been applied')
+	const starts = whereThemesStart(themesList)
+	if (enabledTokens.length === 0) throw new ValidationError('No enabled theme has tokens')
 
 	const tokensByTheme = groupTokensByTheme(allTokens)
-	const rootTokens = tokensByTheme.get(rootTheme.id)
-	if (!rootTokens || rootTokens.length === 0)
-		throw new ValidationError(`Root theme ${rootTheme.id} has no tokens`)
-
-	const buckets = classifyTokens(rootTokens)
+	const buckets = classifyTokens(enabledTokens)
 	const rulesByLayer = groupRulesByLayer(allRules)
 	const bands = widthBands(collapseThresholds)
-	const rich = (layer: Layer) => emitRichLayer(layer, themesList, rootTheme, rulesByLayer, bands)
+	const rich = (layer: Layer) => emitRichLayer(layer, starts.scoped, rulesByLayer, bands)
 
 	const sections = [
 		HEADER,
 		RESET,
-		SF_ELEMENT_DEFAULTS,
-		emitTokenBlocks(themesList, rootTheme, tokensByTheme),
+		elementDefaults(starts.baseLookOn),
+		emitTokenBlocks(starts, tokensByTheme, enabledTokens),
 		rich('sf-element'),
 		rich('sf-bundle'),
 		rich('sf-variant'),
@@ -93,8 +91,8 @@ export async function emitStylesheet(db: Db): Promise<string> {
 		emitUtilityLayer(buckets),
 		rich('sf-state'),
 		rich('sl-layout'),
-		// Hand-written blocks come after the DB rules of their layer, so they sit
-		// above every cascade_order at equal specificity.
+		// Fixed CSS comes after the DB rules of its layer, but themes' rules are scoped, so they
+		// still win ties with it (emitRichLayer).
 		SL_LAYOUT,
 		SL_OBJECT,
 		SL_COMBINED,
@@ -176,6 +174,58 @@ export async function themeSignature(db: Db): Promise<string> {
 const HEADER = `/* Generated from D1 — written at runtime, do not cache stale. */
 @layer reset, ui, sf-element, sf-bundle, sf-variant, sf-context, sf-semantic, sf-utility, sf-state, sl-layout, high-contrast;`
 
+// ─── Where each theme applies ───────────────────────────────────────────
+// The one place that says where themes start: the page and every element wearing an enabled
+// theme's class (a theme root). At each theme root the theme stack is worked out again, so
+// what is worked out from tokens follows the themes there, not the page around it
+// (docs/design-system/themes/README.md, "Turning a theme on"). Within a scope the nearest theme
+// wins, and from the same element the later in the list.
+
+interface ScopedTheme {
+	theme: Theme
+	/** The `@scope` prelude: where this theme applies. */
+	scope: string
+}
+
+interface ThemeStarts {
+	scoped: ScopedTheme[]
+	/** In a theme's scope: its own root and every theme root inside it, for its tokens. */
+	tokensOn: string
+	/** The page and every themed element but `<html>`, for the page's base look. */
+	baseLookOn: string
+}
+
+function whereThemesStart(themesList: readonly Theme[]): ThemeStarts {
+	const classes = themesList.map((theme) => {
+		// setEnabledThemes refuses a theme with no class; the column allows one.
+		if (theme.activationClass === null)
+			throw new ValidationError(`Theme ${theme.id} has no class`)
+		return `.${theme.activationClass}`
+	})
+	const [mainClass] = classes
+	if (mainClass === undefined)
+		throw new ValidationError('No theme is enabled — seed has not been applied')
+	const all = classes.join(', ')
+	return {
+		// The main theme applies to the page too, so the page needs no class of its own; its
+		// class starts the stack afresh, so the others stop there.
+		scoped: themesList.map((theme, i) => ({
+			theme,
+			scope: i === 0 ? `(:root, ${mainClass})` : `(${classes[i]}) to (${mainClass})`,
+		})),
+		tokensOn: `:where(:scope, ${all})`,
+		// Not <html>: there the base text size would change what rem is, and its background would
+		// cover a theme's own body background below a short page.
+		baseLookOn: `:where(body, :not(:root):is(${all}))`,
+	}
+}
+
+// Added to the element a theme rule styles. In `@scope` a rule otherwise styles only what is
+// inside the element wearing the theme's class; naming `:scope` lets it style that element too
+// (`*` keeps the match as it was). The styled element must still be the theme's; the boxes a rule
+// names around it (`.sf-divide-y > * + *`) may be outside.
+const THEMED_ELEMENT_TOO = ':where(:scope, *)'
+
 // ─── Tokens ─────────────────────────────────────────────────────────────
 
 function groupTokensByTheme(tokens: ThemeToken[]): Map<string, ThemeToken[]> {
@@ -188,19 +238,33 @@ function groupTokensByTheme(tokens: ThemeToken[]): Map<string, ThemeToken[]> {
 	return out
 }
 
+// Each theme's tokens go on its own root and every theme root inside its scope, so a token set
+// from another (`--sf-primary: var(--sf-primary-4)`) is worked out again wherever a theme
+// changes what it reads. The main theme unsets those only other themes set, so its class starts
+// afresh. Nothing unlayered sets a theme token, so `:where` costs nothing.
 function emitTokenBlocks(
-	themesList: Theme[],
-	rootTheme: Theme,
+	{ scoped, tokensOn }: ThemeStarts,
 	tokensByTheme: Map<string, ThemeToken[]>,
+	enabledTokens: readonly ThemeToken[],
 ): string {
 	const blocks: string[] = []
-	for (const theme of themesList) {
-		const list = tokensByTheme.get(theme.id)
-		if (!list) continue
-		const selector = theme === rootTheme ? ':root' : `.${theme.activationClass}`
-		let block = `${selector} {\n`
-		for (const tk of list) block += `\t${tk.name}: ${tk.value};\n`
-		block += '}'
+	for (const [i, { theme, scope }] of scoped.entries()) {
+		const own = (tokensByTheme.get(theme.id) ?? []).map((tk): [string, string] => [
+			tk.name,
+			tk.value,
+		])
+		const setHere = new Set(own.map(([name]) => name))
+		const unset =
+			i === 0
+				? enabledTokens
+						.filter((tk) => !setHere.has(tk.name))
+						.map((tk): [string, string] => [tk.name, 'initial'])
+				: []
+		const lines = [...own, ...unset]
+		if (lines.length === 0) continue
+		let block = `@scope ${scope} {\n\t${tokensOn} {\n`
+		for (const [name, value] of lines) block += `\t\t${name}: ${value};\n`
+		block += '\t}\n}'
 		blocks.push(block)
 	}
 	return blocks.join('\n\n')
@@ -242,7 +306,7 @@ function familyOf(suffix: string): string {
 	return m?.[1] ?? suffix
 }
 
-function classifyTokens(rootTokens: ThemeToken[]): Buckets {
+function classifyTokens(tokens: ThemeToken[]): Buckets {
 	const b: Buckets = {
 		palette: [],
 		semantic: [],
@@ -251,7 +315,7 @@ function classifyTokens(rootTokens: ThemeToken[]): Buckets {
 		shadow: [],
 		seeThrough: [],
 	}
-	for (const tk of rootTokens) {
+	for (const tk of tokens) {
 		// A token the spec hasn't makes no classes; setToken refuses one.
 		const token = findToken(tk.name)
 		if (!token) continue
@@ -366,28 +430,26 @@ function ruleLayerFor(
 
 function emitRichLayer(
 	layer: Layer,
-	themesList: Theme[],
-	rootTheme: Theme,
+	scoped: readonly ScopedTheme[],
 	rulesByLayer: Map<Layer, LayerRules>,
 	bands: readonly WidthBand[],
 ): string {
 	const layerMap = rulesByLayer.get(layer)
 	if (!layerMap || layerMap.size === 0) return ''
 
+	// Theme rules are scoped rather than prefixed: @scope adds no specificity, so a theme
+	// restyles a class without outranking the main theme's compound selectors. The nearest theme
+	// wins when themes nest; where two apply from the same element (the page, with the dark
+	// switch on), the later in the list wins, as its rules are written after. The element
+	// wearing the theme's class is themed too (THEMED_ELEMENT_TOO).
+	//   A scoped rule beats an unscoped one of equal specificity whatever their order, so a
+	// theme's rule here beats the fixed CSS of its layer written after it (SL_LAYOUT); themes set
+	// looks there, not layout (layout.md, "Theme contract").
 	let body = ''
-
-	const rootRules = layerMap.get(rootTheme.id)
-	if (rootRules) body += emitThemeBlocks(rootRules, '\t', bands)
-
-	// Theme rules are scoped rather than prefixed: @scope adds no specificity, so a
-	// theme restyles a class without outranking the root theme's compound selectors, and the
-	// nearest theme wins when themes nest. :scope is included — the element carrying the theme
-	// class is themed too.
-	for (const theme of themesList) {
-		if (theme === rootTheme) continue
+	for (const { theme, scope } of scoped) {
 		const themeRules = layerMap.get(theme.id)
 		if (!themeRules) continue
-		body += `\t@scope (.${theme.activationClass}) {\n${emitThemeBlocks(themeRules, '\t\t', bands)}\t}\n`
+		body += `\t@scope ${scope} {\n${emitThemeBlocks(themeRules, '\t\t', bands)}\t}\n`
 	}
 
 	if (body.length === 0) return ''
@@ -422,10 +484,10 @@ function emitThemeBlocks(
 		//   "Elsewhere" is tested on the block styled, not the block before: a test on the block
 		// before fails for every block in a document, and the browser then tries each block before
 		// it in turn, so typing in the code view, with its thousands of highlighted pieces, lags.
-		if (written === null || written === forBlocks(sel)) continue
+		if (written === null || written === forBlocks(sel, '', THEMED_ELEMENT_TOO)) continue
 		for (const band of bands) {
-			const inDocuments = forBlocks(sel, shownIn(band))
-			const elsewhere = forBlocks(sel, shownIn(band), OUTSIDE_DOCUMENTS)
+			const inDocuments = forBlocks(sel, shownIn(band), THEMED_ELEMENT_TOO)
+			const elsewhere = forBlocks(sel, shownIn(band), OUTSIDE_DOCUMENTS + THEMED_ELEMENT_TOO)
 			out += `${indent}@container ${DOCUMENT_CONTAINER} ${band.condition} {\n${rule(inDocuments, `${indent}\t`)}${indent}}\n`
 			out += `${indent}@container ${band.condition} {\n${rule(elsewhere, `${indent}\t`)}${indent}}\n`
 		}
@@ -436,10 +498,11 @@ function emitThemeBlocks(
 // A theme rule is written for the content tree; a block a component renders holds its child
 // blocks in a content box (nodeViewSelectors.ts). Rewritten after sorting, so ties keep the
 // order of the selector as written. A selector the helper can't rewrite is written as it is
-// (which still works for plain blocks) and reported, rather than failing the whole stylesheet.
+// (which still works for plain blocks, but not on the element wearing the theme's class) and
+// reported, rather than failing the whole stylesheet.
 function forNodeViews(selector: string, shown: string): string | null {
 	try {
-		return forBlocks(selector, shown)
+		return forBlocks(selector, shown, THEMED_ELEMENT_TOO)
 	} catch (error) {
 		console.warn(`[sf-system] ${(error as Error).message}; emitted as written`)
 		return null

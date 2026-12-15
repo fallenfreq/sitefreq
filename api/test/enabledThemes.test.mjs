@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { emitStylesheet, themeSignature } from '../dist/domain/generateCss.js'
 import { seed } from '../dist/domain/seed.js'
-import { setToken } from '../dist/domain/themeTokens.js'
+import { listEnabledTokens, setToken, unsetToken } from '../dist/domain/themeTokens.js'
 import {
 	createTheme,
 	deleteTheme,
@@ -55,17 +55,49 @@ test('the stylesheet follows the list: the first for the whole page, the rest in
 
 	await setEnabledThemes(db, [root.id, sea.id, pink.id, dark.id])
 	const css = await emitStylesheet(db)
-	const at = (selector) => css.indexOf(`${selector} {`)
-	assert.ok(at(':root') >= 0)
-	assert.ok(at(':root') < at('.theme-sea'))
-	assert.ok(at('.theme-sea') < at('.theme-pink'))
-	assert.ok(at('.theme-pink') < at('.theme-dark'))
-	// Dark's rules are scoped to its class, after Pink's tokens.
-	assert.match(css, /@scope \(\.theme-dark\)/)
+	// Each theme's first scope is its tokens.
+	const at = (theme) => css.search(new RegExp(`@scope \\(${theme}\\)`))
+	assert.ok(at(':root, \\.theme-root') >= 0)
+	assert.ok(at(':root, \\.theme-root') < at('\\.theme-sea'))
+	assert.ok(at('\\.theme-sea') < at('\\.theme-pink'))
+	assert.ok(at('\\.theme-pink') < at('\\.theme-dark'))
 
 	await setEnabledThemes(db, [root.id, pink.id])
 	const fewer = await emitStylesheet(db)
 	assert.doesNotMatch(fewer, /theme-dark|theme-sea/)
+})
+
+test('the main theme applies to the whole page and inside its class; any theme can be it', async () => {
+	const { db, root, dark, pink } = await seeded()
+	const css = await emitStylesheet(db)
+	assert.match(css, /@scope \(:root, \.theme-root\) \{/)
+	// The main theme's class starts afresh: the others stop there.
+	assert.match(css, /@scope \(\.theme-dark\) to \(\.theme-root\) \{/)
+
+	await setEnabledThemes(db, [dark.id, root.id, pink.id])
+	const darkFirst = await emitStylesheet(db)
+	assert.match(darkFirst, /@scope \(:root, \.theme-dark\) \{/)
+	assert.match(darkFirst, /@scope \(\.theme-root\) to \(\.theme-dark\) \{/)
+	assert.doesNotMatch(darkFirst, /@scope \(:root, \.theme-root\)/)
+})
+
+test('a token only a later theme sets makes classes and editor options, once', async () => {
+	const { db, root, dark } = await seeded()
+	await unsetToken(db, root.id, '--sf-spacing-xl')
+	assert.doesNotMatch(await emitStylesheet(db), /\.sf-gap-xl /)
+
+	await setToken(db, { themeId: dark.id, name: '--sf-spacing-xl', value: '3rem' })
+	const css = await emitStylesheet(db)
+	assert.equal(css.match(/\.sf-gap-xl \{/g)?.length, 1)
+	// The main theme unsets it, so the main theme's class starts afresh.
+	const main = css.slice(css.indexOf('@scope (:root, .theme-root)'))
+	assert.match(main.slice(0, main.indexOf('\n}')), /--sf-spacing-xl: initial;/)
+	const tokens = await listEnabledTokens(db)
+	assert.equal(tokens.find((t) => t.name === '--sf-spacing-xl')?.value, '3rem')
+	// One a name: the first theme in the list that sets it gives the value.
+	assert.equal(new Set(tokens.map((t) => t.name)).size, tokens.length)
+	const primary = tokens.find((t) => t.name === '--sf-primary')
+	assert.equal(primary?.themeId, root.id)
 })
 
 test('a reorder changes the stylesheet cache key', async () => {
@@ -90,8 +122,9 @@ test('the list refuses empty, repeated, unknown and shared-class lists, and chan
 		setEnabledThemes(db, [root.id, dark.id, darkAgain.id]),
 		/Two enabled themes have the class "theme-dark"/,
 	)
-	// Root has no class, so only the main theme's place takes it.
-	await assert.rejects(setEnabledThemes(db, [dark.id, root.id]), /can only be the main theme/)
+	// The column allows a theme with no class; the list doesn't, even as the main theme.
+	await db.insert(themes).values({ id: 'classless', name: 'Classless', activationClass: null })
+	await assert.rejects(setEnabledThemes(db, ['classless']), /has no class/)
 	assert.deepEqual(await enabledIds(db), before)
 
 	// Installed themes may share a class: a new version of Dark swaps in for the old one.
@@ -132,4 +165,25 @@ test('the migration enables every installed theme in the order the stylesheet us
 		(await listEnabledThemes(drizzle(d1))).map((t) => t.name),
 		['Root', 'Dark', 'Pink'],
 	)
+})
+
+test('the migration gives Root its class, and keeps one a site gave it', async () => {
+	const migrations = platformMigrations()
+	const at = migrations.findIndex((m) => m.path.includes('_root_theme_class/'))
+	const rootId = '01000000-0000-7000-8000-000000000000'
+	for (const [before, after] of [
+		[null, 'theme-root'],
+		['theme-own', 'theme-own'],
+	]) {
+		const d1 = createMemoryD1(migrations.slice(0, at))
+		await d1
+			.prepare(
+				'INSERT INTO themes (id, name, activation_class, created_at, updated_at) VALUES (?, ?, ?, 0, 0)',
+			)
+			.bind(rootId, 'Root', before)
+			.run()
+		await d1.exec(readFileSync(migrations[at].file, 'utf8'))
+		const row = await d1.prepare('SELECT activation_class FROM themes').first()
+		assert.equal(row.activation_class, after)
+	}
 })

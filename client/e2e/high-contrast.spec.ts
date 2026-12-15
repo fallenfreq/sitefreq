@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures'
-import { settle, steadyRequests, useTheme } from './helpers'
+import { finishFades, steadyRequests, useTheme } from './helpers'
 
 // High contrast (Windows' forced colours) swaps every colour for the person's own and keeps only
 // lines and text. What must still show there does, under every theme
@@ -15,18 +15,6 @@ const open = async (page: Page, path: string, themeClass: string | null) => {
 	await page.goto(path)
 	await useTheme(page, themeClass)
 	await finishFades(page)
-}
-
-// The theme fades colours; measure what they settle on. A colour that finishes fading is inherited
-// and starts its children's fades, so it goes on until none are left (a spinner never ends).
-const finishFades = async (page: Page) => {
-	await page.evaluate(async () => {
-		for (let round = 0; round < 20 && document.getAnimations().length > 0; round++) {
-			for (const animation of document.getAnimations()) animation.finish()
-			await new Promise(requestAnimationFrame)
-		}
-	})
-	await settle(page)
 }
 
 // The person's colours, as the browser resolves them.

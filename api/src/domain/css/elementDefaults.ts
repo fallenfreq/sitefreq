@@ -1,8 +1,11 @@
 // Page-wide base styles read from the theme's tokens: the page's colours and type, and the
-// focus ring. Written before the DB's sf-element rules, so a theme's rules for the same
-// selectors win within the layer; themes also override via sf-bundle or higher.
-export const SF_ELEMENT_DEFAULTS = `@layer sf-element {
-	body {
+// focus ring. A theme's own sf-element rules win over the base look, which has no specificity;
+// themes also override via sf-bundle or higher.
+//   The base look goes on the page and every themed element (`baseLookOn`, from the generator),
+// as each starts as a page in its theme: inherited values are passed down finished, so a themed
+// element works them out again from its own tokens.
+export const elementDefaults = (baseLookOn: string): string => `@layer sf-element {
+	${baseLookOn} {
 		color: rgb(var(--sf-fg_primary));
 		background-color: rgb(var(--sf-surface_page));
 		font-family: var(--sf-font-1);

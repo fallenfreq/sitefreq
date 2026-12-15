@@ -2454,7 +2454,7 @@ export async function seed(db: Db) {
 	await createTheme(db, {
 		id: ROOT_ID,
 		name: 'Root',
-		activationClass: null,
+		activationClass: 'theme-root',
 		version: SEED_VERSION,
 	})
 	await createTheme(db, {

@@ -2,11 +2,10 @@ import { trpc } from '#/trpc'
 import type { AppRouter } from '@sitefreq/api/appRouter'
 import type { inferRouterOutputs } from '@trpc/server'
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 
 type RouterOutputs = inferRouterOutputs<AppRouter>
-export type Theme = RouterOutputs['themes']['listEnabled'][number]
-export type ThemeToken = RouterOutputs['themes']['listTokens'][number]
+export type ThemeToken = RouterOutputs['themes']['listEnabledTokens'][number]
 export type CollapseThreshold = RouterOutputs['themes']['listCollapseThresholds'][number]
 
 // Source of truth for sf-* token enumeration + resolved values in the editor.
@@ -15,32 +14,20 @@ export type CollapseThreshold = RouterOutputs['themes']['listCollapseThresholds'
 // refetch propagates reactively.
 
 export const useThemeTokensStore = defineStore('themeTokens', () => {
-	// The enabled themes, in order, as the stylesheet writes them.
-	const themes = ref<Theme[]>([])
+	// The enabled themes' tokens, one a name, as the stylesheet makes classes from them.
 	const tokens = ref<ThemeToken[]>([])
 	const collapseThresholds = ref<CollapseThreshold[]>([])
 	const hydrated = ref(false)
 
-	// The main theme: the first enabled.
-	const rootTheme = computed(() => themes.value[0])
-
-	const rootTokens = computed<ThemeToken[]>(() => {
-		const r = rootTheme.value
-		if (!r) return []
-		return tokens.value.filter((t) => t.themeId === r.id)
-	})
-
 	async function hydrate() {
-		const [themeRows, tokenRows, thresholdRows] = await Promise.all([
-			trpc.themes.listEnabled.query(),
-			trpc.themes.listTokens.query(),
+		const [tokenRows, thresholdRows] = await Promise.all([
+			trpc.themes.listEnabledTokens.query(),
 			trpc.themes.listCollapseThresholds.query(),
 		])
-		themes.value = themeRows
 		tokens.value = tokenRows
 		collapseThresholds.value = thresholdRows
 		hydrated.value = true
 	}
 
-	return { themes, tokens, collapseThresholds, hydrated, rootTheme, rootTokens, hydrate }
+	return { tokens, collapseThresholds, hydrated, hydrate }
 })
