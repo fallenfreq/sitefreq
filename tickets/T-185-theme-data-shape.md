@@ -91,15 +91,16 @@ element, then what the pseudo field holds), by count:
 Elements styled: input, textarea, button, a, summary, code, blockquote, ul, ol, pre, span,
 select, hr, table, td, tr, th.
 
-## The design (written up 2026-12-15, for a fresh review)
+## The design (written up 2026-12-15, reviewed the same day)
 
-Every decision below is the owner's, from the sections after this one, which are the working
+The third review's report is kept outside the repo, at
+~/cfp-stack-parked/t185-review/review-3-design-2026-12-15.md. Every decision below is the owner's, from the sections after this one, which are the working
 record: how each was reached, and its reasons. Where they differ, this section is current.
 
 **What others do.** WordPress's site editor, Webflow and Shopify give non-coders a fixed list of
 things to style; none has them write a selector, though all three also offer raw CSS beside the
 list, which we don't. WordPress: the site, a fixed list of elements (bare ones included), blocks,
-elements inside a block (one level), named variations, a short list of states, and breakpoints;
+elements inside a block (one level), named variations, a short list of states, and fluid sizes (no breakpoints);
 a child theme names its parent, and a child can't have children. Webflow: a class, a combo class,
 or a tag inside a class, keyed by breakpoint and by states (hover, pressed, visited, focus,
 focus-visible, focus-within, placeholder, first/last/nth child). Shopify: a theme declares typed
@@ -112,7 +113,9 @@ CSS, selector text or a custom property name. Themes are stored as related SQL t
 tokens, parts, rules and their pieces), so they can be queried; notes are columns. A theme travels
 as a JSON file (T-179).
 
-**Parent and child.** A theme names the one theme it's built on, or none. Two levels for now; it's
+**Parent and child.** A theme names the one theme it's built on, or none: none means a main
+theme, and every other theme's parent is the main theme it stacks on. Two levels for now, so the
+spec's dark version of a theme can't yet set that theme's own parts; it's
 stored as a reference to one theme, so deeper chains can come later. A child sets its own parts,
 its parent's and the spec's; what a part is (type, default, whether it passes down) is the
 parent's. The database refuses to delete a part or a parent still in use. A child's class goes
@@ -122,72 +125,132 @@ only inside its parent's: a documented convention, not a check.
 
 - **Classes**: one or more vocabulary classes. A state comes only through a state class, which
   carries its own pseudo-class (`sf-on-hover` → `:hover`). A rule never names a browser state,
-  except focus, on a rule that replaces the browser's focus outline (the spec's exception).
+  except focus: a closed flag ("with keyboard focus") the editor allows only on a rule that
+  replaces the browser's focus outline. The spec gains this exception (context-and-states.md,
+  "Which states an element shows").
 - **Element + classes**: an element from the list, wearing `sf` or another class. Never a bare
   element: only the fixed reset styles those (T-083). Paragraphs, list items and quotes wear `sf`
   too, so a theme reaches them this way.
-- **Decoration**: `::before`, `::after` or `::placeholder` of one of the above.
+- **Decoration**: `::before`, `::after` or `::placeholder` of the element any shape styles,
+  inside and `:has()` included (the frame's arrows, a pinned edge's shadow).
 - **Inside and `:has()`**: one other element's classes, one step: inside (an ancestor wears
   them) or `:has()` (a child, or something within, wears them).
 
 The plan's Except (`:not`) goes: icons and switches set "only an icon" instead (below).
 
 **Parts.** A part is a named value an element carries: a note, a type, a default or none (unset is
-a meaning: "the fill if there is one, else mine"), and whether boxes inside take it on. Every plain
-CSS property is a built-in part, so a simple look ("loud text is bold") needs nothing more.
+a meaning: "the fill if there is one, else mine"), and whether boxes inside take it on. Every
+property on the properties table is a built-in part, so a simple look ("loud text is bold") needs
+nothing more.
 
 - **A class says what it means.** Where one CSS property is made from several meanings (a box in
   error and targeted at once), each class sets its own part, and the theme makes the property from
   the parts in one place: one formula, and the list of shapes it's written on. Within a theme a
-  property is made from parts or set plainly, never both.
-- **Two classes never set one part to opposite meanings**, since specificity would pick the
-  winner, not meaning. They get a part each: what holds text sets "room for letters", `sf-icon`
-  and `sf-switch` set "only an icon", and the padding is the padding plus the room for letters
-  unless only an icon.
+  property is made from parts or set plainly, never both: checked per longhand (a side's
+  logical and physical names as one), per target (the element, or its `::before`/`::after`), and
+  across a theme and its children.
+- **No winner by accident** (third review, F3; agreed 2026-12-15, replacing "two classes never
+  set one part to opposite meanings", which no editor could check). Two rules in one layer that
+  set the same part on classes that can meet need one rule's classes to include the other's (a
+  "both together" rule) or a higher order number on one class (vocabulary, cascade-layers.md,
+  "Ties within a layer"). Otherwise the editor warns and offers the fix (a both-together rule, or
+  a part each); the theme still saves. It needs the vocabulary to mark one-at-a-time groups
+  (variants, sizes, depths, loudness, heading levels; owner-approved), so classes that never meet
+  aren't flagged. `sf-is-error` gets a higher order number than `sf-is-warning`: a box with both
+  shows as an error (today warning wins by the alphabet; new behaviour). Measured on the root
+  theme's parts: 15 pairs flagged, all real meetings the alphabet decides (error and warning, a
+  loud icon button's text, an avatar's fill under a loudness, a hovered and targeted swatch's
+  line). If mapping shows the warnings are mostly noise even with the groups, the check goes and
+  this stays a documented convention (owner). Text and icons keep a part each: what holds text
+  sets "room for letters", `sf-icon` and `sf-switch` set "only an icon", and the padding is the
+  padding plus the room for letters unless only an icon.
+- **A part's value can be a formula over other parts** (third review, F2; agreed 2026-12-15).
+  This is how a theme makes a look once and reuses it: "tint" mixes the tint colour into the tint
+  base by 10% plus the step; a colour class sets the tint colour, hover sets the step, the dark
+  theme sets the tint base once (today it repeats 24 rules to swap the base), and any property
+  can read "tint". The stylesheet writes the formula out wherever it's read, so it uses that
+  element's parts; the editor refuses a formula that reads itself. A recipe's reason is its
+  formula's note, written once. Not functions with arguments: CSS's own (`@function`) aren't in
+  Safari 17.4, and arguments would be a second way to state what classes already state.
 - **Values pass down, never up.** A passed-down part reaches boxes inside; the nearest box that
   sets it wins. A fact that goes up or sideways ("this scroll area has a pinned element") is an
   inside or `:has()` rule, or a class the component sets. A part can't switch a look on or off (style queries
   aren't in the browsers supported).
 - **The spec's parts** keep fixed names, and a theme reads them without declaring them: the layout
-  channels (set by classes, not themes), the colour pairs' see-through amounts, and the three parts
-  the app reads.
+  channels (a theme sets them in its rules for classes, such as depth and size, never as token
+  values, and reads them), the colour pairs' see-through amounts, the three parts the app reads,
+  and the divider line, which the fixed between-children and between-rows CSS reads (its name
+  goes to the owner).
 - **The stylesheet** makes a custom property for each part, with a prefix of its own and the
-  owning theme in its name, registered with `syntax: '*'` and whether it passes down; it writes
+  owning theme's class and the part's name in it (stable names, never ids, so theme files and the
+  root theme's docs keep them), registered with `syntax: '*'` and whether it passes down; it writes
   the default at each read, `inherit` for a decoration reading its box's part, and unsets
   passed-down parts where each theme starts.
 
-**Values.** The W3C design tokens format's types (2025.10), its description holding the note; ours
-where it's too narrow for CSS: `em`, `lh` and `%`, "the colour around it", unset, and a maths
-builder (a number with a unit, a token, a part; plus, minus, times, `min`; two deep). Colours are
-whole colours (`rgb(…)`, hex, `oklch(…)`), and a rule adds its alpha step to one.
+**Properties** (third review, F1; agreed 2026-12-15). A table lists the CSS properties a theme may
+set, each with its value type, whether it passes down, and where it's allowed (any shape, or only
+decorations: the spec lets a theme place only its own `::before`/`::after`). The editor offers a
+class only these, and refuses a value of the wrong type. The list is made from the browsers' own
+property data (@webref/css or mdn-data), not typed by hand. Why: the closed list covered the
+rule's shape but not what it sets, so the editor couldn't say what a card can change or refuse
+`color: 12px`; WordPress's theme settings and Webflow's style panel are fixed property lists.
 
-**Cascade layers.** A rule goes in the layer of its highest `sf-` class; an element and an `sl-`
-class don't count, and a rule with no `sf-` class goes in `sf-element`. A state beats a context,
-as today: a selected row's pinned cell stays selected.
+**Values.** Typed by their property. The W3C design tokens format's types (2025.10), its
+description holding the note, including its composite types for `box-shadow` (a list of
+shadows), `border`, `transition` and gradients. Ours where it's too narrow for CSS: `em`, `lh` and
+`%`, "the colour around it", unset, transforms, blur, a decoration's text, each property's
+keywords, a maths builder (a number with a unit, a token, a part; plus, minus, times, `min`;
+two deep), and CSS's own colour operations for any theme, not our recipes: mix two colours by a
+percentage in a named colour space (`color-mix`), change a colour's lightness, strength or hue
+(relative colour), and set its alpha. Colours are whole colours, stored as the W3C format's colour
+object (colour space, components, alpha) and written out as CSS; a rule adds its alpha step to one.
+This replaces the spec's bare "r g b" tokens (colour.md, themes/README.md) and changes every reader:
+the generator, the fixed CSS, the client's colour tools and the validator's colour rule.
+References a value makes to tokens and parts are stored as rows, so the database can refuse a
+delete in use and answer "where is this part used".
+
+**Cascade layers.** A rule goes in the layer of its highest `sf-` class, counting the styled
+element's and, for inside and `:has()`, the other element's; an element and an `sl-` class don't
+count, and a rule with no `sf-` class goes in `sf-element` (new for cascade-layers.md, which puts
+only element rules there today; no fixed `sl-` CSS sets a look, so nothing visible moves). A state
+beats a context, as today: a pinned element that is itself current, selected or hovered shows it.
+(A selected row's pinned cell doesn't: the cell paints its own surface over the row's tint; no app
+table selects rows.)
 
 **What the editor shows.** Everyone: each class's settings ("Error → line colour: danger ink").
 Theme makers too: the parts, the properties made from them, and adding a part.
 
-**Leaves the theme for fixed CSS:** behaviour, not looks: a checkbox sized to the text, and the
-between-children selector (the theme sets the line). The pinned-edge and frame-arrow rows wait on
-first-review findings 1 and 2. The family table under "The plan so far" holds each row's plan, as changed
-here.
+**Leaves the theme for fixed CSS:** behaviour, not looks: a checkbox sized to the text, a table's
+`border-collapse` and `border-spacing`, hiding a row's scrollbar (`::-webkit-scrollbar` stays:
+`scrollbar-width` needs Safari 18.2), and the between-children and between-rows selectors (the
+theme sets the divider line). Bare `code` inside `pre` goes to the reset. The frame's arrows and an
+edge holding a pinned element stay theme rules, now that `:has()` is a shape (first-review 1
+moot); each edge's fade is a part, so no rule needs two `:has()` (first-review 2). The family table
+under "The plan so far" holds each row's plan, as changed here; where they differ, this section
+holds.
 
 **Still open:**
 
 - Rules two steps deep (a frame whose scroll area has a pinned element on that edge): a
   one-step form, or the owner's call, while mapping.
-- The colour table: recipes (tints, text colours), colour space, where their notes live.
-- The maths builder's gaps (first review, 15): divide and grouping (`(1lh - 1em) / 2`), keywords,
-  `content` strings, shorthands, gradients, comma lists, `translateY`, `blur`.
-- First-review findings to re-check against this design: 1, 2, 5, 6, 7, 8, 9, 11, 12, 14, 15
-  and 17. Settled: 3 (focus), 4 (inside), 10 (layers), 13 (with T-083), 16 (prior art,
-  above).
-- Names for the owner: the parts' prefix, the focus-within state class, and the parts named here
+- The colour table: mapping the root theme's recipes (tints, text colours) onto formula parts
+  and colour operations.
+- The maths builder's gaps (first review, 15): divide and grouping (`(1lh - 1em) / 2`) and
+  two-value shorthands; the rest is the properties table's.
+- First-review findings, re-checked by the third review: 1 moot, 2, 5, 11, 12, 15 and 17
+  answered above. Still for mapping: 6 (admin table cells wear no `sf`), 7 (T-083's), 8
+  (`button.sf-switch` needs `sf-switch` ranked above `sf`: an order number, the owner's), 9
+  (which element list: `span` is on the rule check's, not T-083's), 14 (a disabled swatch gains
+  the margin: new behaviour).
+- Spec pages the closed list narrows, edited with the code: themes/README.md (bare elements,
+  sibling rules such as `h2 + p`), cascade-layers.md (layers above), context-and-states.md (the
+  focus exception), colour.md (whole colours).
+- Names for the owner: the parts' prefix, the divider line part, the focus-within state class, and the parts named here
   in plain words ("room for letters", "only an icon").
 - Proving while mapping: every root theme rule fits; the depth padding needs nothing repeated per
   depth; a pinned cell's solid background and a state's tint combine; whole colours draw as today
-  in Chrome and Safari.
+  in Chrome and in Safari 17.4 itself (Playwright's WebKit is far newer; relative colour had gaps
+  before Safari 18).
 - The SQL tables, made from the agreed shapes, last.
 
 ## The plan so far
