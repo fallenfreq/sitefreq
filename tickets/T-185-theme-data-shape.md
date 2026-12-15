@@ -3,7 +3,7 @@ id: T-185
 name: 'Theme data shape'
 epic: 'Split: safe setup and themes'
 type: feature
-state: unstarted
+state: started
 priority:
 created: 2026-12-15
 completed:
@@ -30,14 +30,60 @@ belong in the format so they travel with it, rather than keeping two places.
 
 ## What it should do
 
-Design how a theme is stored, with a theme editor in mind, and settle it with the owner before
-any code:
+Design how a theme is stored, and settle it with the owner before any code. The owner's direction
+(2026-12-15):
 
-- Selectors in a real shape of their own, not text in the pseudo field.
-- Notes on tokens, rules and groups (the W3C design tokens format gives each token and group a
-  `$description`).
-- Groups, so one note and one change cover what a recipe makes today.
-- Whether every theme, the platform's own too, goes through one set of checks.
+- **Themes are styled by people who don't code**, in a theme editor that is as simple as it can
+  be. So every rule fits a closed schema: fixed shapes, each with a meaning the editor can offer,
+  check and store. No raw CSS or selector text. This is why themes started as tokens and classes
+  only, with no ancestry selectors; the root theme's rules that went past that broke the model
+  without a schema for them, and are breaks to fix, not reasons to widen the format.
+- **Stored in SQL by proper database design**: themes, tokens, rules, a rule's parts and the
+  relationships between rules as related tables, so a theme can be queried ("every rule that
+  styles cards, in every theme"). Notes are columns. JSON is only the file a theme travels as
+  (T-179).
+- The spec's "where a theme is stored is up to the app" only keeps the design system usable
+  without the platform; it doesn't free the platform from the design system's model.
+
+Ruled out: keeping the root theme written in TypeScript with theme files made from it (a theme
+editor edits the database, so there would be two sources), and storing rules as CSS text (a
+non-coder can't edit it, and nothing would hold rules to a schema).
+
+**First step:** a table of the root theme's rules by shape, for the owner to agree row by row:
+what each shape is for, whether it fits the original model (tokens, classes, states,
+decorations), and the proposal: a new named shape on the closed list, or a change that brings it
+back inside the model (fixed CSS, a token or a part). Check first how theme editors for
+non-coders define what can be styled (WordPress's site editor, Webflow). The closed list and the
+tables follow from the agreed table. Measured 2026-12-15, the shapes in use ("C" a class, "E" an
+element, then what the pseudo field holds), by count:
+
+| Rules | Shape                                                                                                        |
+| ----: | ------------------------------------------------------------------------------------------------------------ |
+|   197 | `.C`                                                                                                         |
+|   185 | `.C.C`                                                                                                       |
+|    58 | `.C.C.C`                                                                                                     |
+|    46 | `E.C`                                                                                                        |
+|    10 | `E.C.C`                                                                                                      |
+|    10 | `E`                                                                                                          |
+|    41 | `.C.C` or `.C.C.C` / `::before` or `::after`                                                                 |
+|    32 | `.C` / ` .C::after`                                                                                          |
+|    28 | `.C` / `:has(> .C)::before` or `::after`                                                                     |
+|    16 | `.C` or `E.C` / `:where(:not(.C, .C))`                                                                       |
+|     9 | `.C`, `.C.C`, `E.C` or `E.C.C` / `:focus-visible`                                                            |
+|     8 | `.C` / `:where(` a list of elements and classes `):where(:not(.C, .C))`                                      |
+|     8 | `.C.C` or `.C` / `:has(.C)`                                                                                  |
+|     4 | `.C` / ` .C`                                                                                                 |
+|     4 | `.C` / ` E`                                                                                                  |
+|     4 | `.C` / `:has(> .C.C)` or `:has(> .C.C .C)`, then `::before` or `::after`                                     |
+|     5 | `E.C` / `:is([role="switch"])` or `:is([type="checkbox"], [type="radio"])`                                   |
+|     2 | `.C.C` / `:has(.C):has(.C)`                                                                                  |
+|     2 | `.C` / ` > * + *`                                                                                            |
+|     2 | `E` / `:where(E *, …)` (text inside 14 elements)                                                             |
+|     2 | `.C` / `::placeholder`                                                                                       |
+|     5 | one each: `::-webkit-scrollbar`, `:enabled`, `:focus-within` on `.C`; `E.C` / ` code`; `E` / `:last-child E` |
+
+Elements styled: input, textarea, button, a, summary, code, blockquote, ul, ol, pre, span,
+select, hr, table, td, tr, th.
 
 It comes before T-179: theme files and their import (T-180) take this shape, and from the first
 release (T-160) the file format is public.
