@@ -15,6 +15,7 @@ import {
 	type ThemeToken,
 	classRules,
 	classVocabulary,
+	enabledThemes,
 	themeTokens,
 	themes,
 } from '../schemas/theme.js'
@@ -42,9 +43,9 @@ import {
 } from './css/slLayout.js'
 import { SL_OBJECT } from './css/slObject.js'
 import { ValidationError } from './errors.js'
-import { SEED_VERSION } from './seedVersion.js'
+import { SEED_ROOT_ID, SEED_VERSION } from './seedVersion.js'
 import { listAllTokens } from './themeTokens.js'
-import { getRootThemeOrThrow, listThemes } from './themes.js'
+import { getTheme, listEnabledThemes } from './themes.js'
 import { type ClassKind, KIND_SORT_ORDER, KIND_TO_LAYER, type Layer } from './types.js'
 
 // ─── Public API ──────────────────────────────────────────────────────────
@@ -52,18 +53,22 @@ import { type ClassKind, KIND_SORT_ORDER, KIND_TO_LAYER, type Layer } from './ty
 // in-isolate memo keyed by `themeSignature` — cheap aggregate query that
 // changes whenever themes/tokens/rules/vocabulary do.
 
+// Only enabled themes are written, in the list's order: the first, the main theme, for the whole
+// page, and each after it inside its class.
 export async function emitStylesheet(db: Db): Promise<string> {
-	const rootTheme = await getRootThemeOrThrow(db)
-	if (rootTheme.version !== SEED_VERSION)
-		console.warn(
-			`[sf-system] DB seed version ${rootTheme.version} !== code version ${SEED_VERSION} — run pnpm seed:local (seed:live for live)`,
-		)
-	const [themesList, allTokens, allRules, collapseThresholds] = await Promise.all([
-		listThemes(db),
+	const [themesList, seedRoot, allTokens, allRules, collapseThresholds] = await Promise.all([
+		listEnabledThemes(db),
+		getTheme(db, SEED_ROOT_ID),
 		listAllTokens(db),
 		listAllRules(db),
 		listCollapseThresholds(db),
 	])
+	if (seedRoot && seedRoot.version !== SEED_VERSION)
+		console.warn(
+			`[sf-system] DB seed version ${seedRoot.version} !== code version ${SEED_VERSION} — run pnpm seed:local (seed:live for live)`,
+		)
+	const [rootTheme] = themesList
+	if (!rootTheme) throw new ValidationError('No theme is enabled — seed has not been applied')
 
 	const tokensByTheme = groupTokensByTheme(allTokens)
 	const rootTokens = tokensByTheme.get(rootTheme.id)
@@ -79,7 +84,7 @@ export async function emitStylesheet(db: Db): Promise<string> {
 		HEADER,
 		RESET,
 		SF_ELEMENT_DEFAULTS,
-		emitTokenBlocks(themesList, tokensByTheme),
+		emitTokenBlocks(themesList, rootTheme, tokensByTheme),
 		rich('sf-element'),
 		rich('sf-bundle'),
 		rich('sf-variant'),
@@ -131,24 +136,29 @@ async function contentHash(text: string): Promise<string> {
 // Signature for the in-isolate cache: it changes whenever the generated CSS can. Each table
 // gives its row count (an add or remove); themes, vocabulary and collapse thresholds also give
 // their latest `updated_at` (an edit; token and rule changes bump their theme's through
-// `touchTheme`).
+// `touchTheme`). The enabled themes give their ids in order, as a reorder changes no count.
 export async function themeSignature(db: Db): Promise<string> {
-	const [themeAgg, tokenAgg, vocabAgg, ruleAgg, collapseThresholdAgg] = await Promise.all([
-		db
-			.select({ max: max(themes.updatedAt), count: count() })
-			.from(themes)
-			.get(),
-		db.select({ count: count() }).from(themeTokens).get(),
-		db
-			.select({ max: max(classVocabulary.updatedAt), count: count() })
-			.from(classVocabulary)
-			.get(),
-		db.select({ count: count() }).from(classRules).get(),
-		db
-			.select({ max: max(collapseThresholds.updatedAt), count: count() })
-			.from(collapseThresholds)
-			.get(),
-	])
+	const [enabled, themeAgg, tokenAgg, vocabAgg, ruleAgg, collapseThresholdAgg] =
+		await Promise.all([
+			db
+				.select({ themeId: enabledThemes.themeId })
+				.from(enabledThemes)
+				.orderBy(enabledThemes.position),
+			db
+				.select({ max: max(themes.updatedAt), count: count() })
+				.from(themes)
+				.get(),
+			db.select({ count: count() }).from(themeTokens).get(),
+			db
+				.select({ max: max(classVocabulary.updatedAt), count: count() })
+				.from(classVocabulary)
+				.get(),
+			db.select({ count: count() }).from(classRules).get(),
+			db
+				.select({ max: max(collapseThresholds.updatedAt), count: count() })
+				.from(collapseThresholds)
+				.get(),
+		])
 	// Drizzle types `.get()` as `T | undefined`, but aggregate queries
 	// always return exactly one row. Narrow with a throw.
 	if (!themeAgg || !tokenAgg || !vocabAgg || !ruleAgg || !collapseThresholdAgg)
@@ -157,7 +167,8 @@ export async function themeSignature(db: Db): Promise<string> {
 	const maxMs = themeAgg.max === null ? 0 : themeAgg.max.getTime()
 	const vocabMs = vocabAgg.max === null ? 0 : vocabAgg.max.getTime()
 	const collapseMs = collapseThresholdAgg.max === null ? 0 : collapseThresholdAgg.max.getTime()
-	return `${maxMs}.${themeAgg.count}.${tokenAgg.count}.${vocabMs}.${vocabAgg.count}.${ruleAgg.count}.${collapseMs}.${collapseThresholdAgg.count}`
+	const order = enabled.map((row) => row.themeId).join(',')
+	return `${order}.${maxMs}.${themeAgg.count}.${tokenAgg.count}.${vocabMs}.${vocabAgg.count}.${ruleAgg.count}.${collapseMs}.${collapseThresholdAgg.count}`
 }
 
 // ─── Header ─────────────────────────────────────────────────────────────
@@ -177,12 +188,16 @@ function groupTokensByTheme(tokens: ThemeToken[]): Map<string, ThemeToken[]> {
 	return out
 }
 
-function emitTokenBlocks(themesList: Theme[], tokensByTheme: Map<string, ThemeToken[]>): string {
+function emitTokenBlocks(
+	themesList: Theme[],
+	rootTheme: Theme,
+	tokensByTheme: Map<string, ThemeToken[]>,
+): string {
 	const blocks: string[] = []
 	for (const theme of themesList) {
 		const list = tokensByTheme.get(theme.id)
 		if (!list) continue
-		const selector = theme.isRoot ? ':root' : `.${theme.activationClass}`
+		const selector = theme === rootTheme ? ':root' : `.${theme.activationClass}`
 		let block = `${selector} {\n`
 		for (const tk of list) block += `\t${tk.name}: ${tk.value};\n`
 		block += '}'
@@ -369,7 +384,7 @@ function emitRichLayer(
 	// nearest theme wins when themes nest. :scope is included — the element carrying the theme
 	// class is themed too.
 	for (const theme of themesList) {
-		if (theme.isRoot) continue
+		if (theme === rootTheme) continue
 		const themeRules = layerMap.get(theme.id)
 		if (!themeRules) continue
 		body += `\t@scope (.${theme.activationClass}) {\n${emitThemeBlocks(themeRules, '\t\t', bands)}\t}\n`

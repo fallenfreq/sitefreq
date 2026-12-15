@@ -1,6 +1,6 @@
 import { VOCABULARY } from '@sitefreq/design-system/vocabulary'
 import type { Db } from '../db.js'
-import { classVocabulary, themes } from '../schemas/theme.js'
+import { classVocabulary, enabledThemes, themes } from '../schemas/theme.js'
 import {
 	type ClassOnlyRuleInput,
 	type ElementRuleInput,
@@ -10,14 +10,14 @@ import {
 import { COLLAPSE_THRESHOLDS } from './collapseThresholdDefaults.js'
 import { setCollapseThreshold } from './collapseThresholds.js'
 import { DARK_TOKEN_OVERRIDES, ROOT_TOKENS, type TokenValues } from './rootThemeTokens.js'
-import { SEED_VERSION } from './seedVersion.js'
-import { createTheme } from './themes.js'
+import { SEED_ROOT_ID, SEED_VERSION } from './seedVersion.js'
+import { createTheme, setEnabledThemes } from './themes.js'
 import { setToken } from './themeTokens.js'
 
 // ─── Fixture identities ──────────────────────────────────────────────────
 // Themes use stable UUIDs so the seed is reproducible across environments.
 
-const ROOT_ID = '01000000-0000-7000-8000-000000000000'
+const ROOT_ID = SEED_ROOT_ID
 const DARK_ID = '01000000-0000-7000-8000-000000000001'
 const PINK_ID = '01000000-0000-7000-8000-000000000002'
 
@@ -2440,6 +2440,8 @@ function applyRule(db: Db, themeId: string, r: RuleSpec) {
 // ─── Orchestrator ────────────────────────────────────────────────────────
 
 async function wipeDesignSystem(db: Db): Promise<void> {
+	// The enabled list first: it keeps an enabled theme from being deleted.
+	await db.delete(enabledThemes)
 	// Themes cascade: theme_tokens, class_rules → class_rule_classes
 	await db.delete(themes)
 	// Vocabulary stands alone after rules are gone (no junction rows reference it)
@@ -2452,7 +2454,7 @@ export async function seed(db: Db) {
 	await createTheme(db, {
 		id: ROOT_ID,
 		name: 'Root',
-		isRoot: true,
+		activationClass: null,
 		version: SEED_VERSION,
 	})
 	await createTheme(db, {
@@ -2465,6 +2467,7 @@ export async function seed(db: Db) {
 		name: 'Pink',
 		activationClass: 'theme-pink',
 	})
+	await setEnabledThemes(db, [ROOT_ID, DARK_ID, PINK_ID])
 
 	let tokensSet = 0
 	for (const [name, value] of Object.entries(ROOT_TOKENS)) {

@@ -31,7 +31,8 @@ export default async function globalSetup(): Promise<void> {
 		const load = (file: string) => vite.ssrLoadModule(`/@fs${join(apiDir, file)}`)
 		const { seed } = await load('src/domain/seed.ts')
 		const { emitStylesheet } = await load('src/domain/generateCss.ts')
-		const { createTheme } = await load('src/domain/themes.ts')
+		const { createTheme, listEnabledThemes, setEnabledThemes } =
+			await load('src/domain/themes.ts')
 		const { setToken } = await load('src/domain/themeTokens.ts')
 		const { createClassRuleTrusted } = await load('src/domain/classRules.ts')
 
@@ -50,6 +51,9 @@ export default async function globalSetup(): Promise<void> {
 				...rule,
 				classNames: [...rule.classNames],
 			})
+		// Last, after the seed's.
+		const enabled: { id: string }[] = await listEnabledThemes(db)
+		await setEnabledThemes(db, [...enabled.map((t) => t.id), theme.id])
 
 		mkdirSync(outDir, { recursive: true })
 		const stylesheet = join(outDir, 'sf-system.css')

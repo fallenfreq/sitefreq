@@ -5,9 +5,18 @@ for: [maintainers]
 
 # How it's built
 
-Which code does what in the design system, and why it's built that way: the fixed `sl-` layout
-CSS and collapse, a document in an inset and the parts the layout CSS keeps to itself, component
+Which code does what in the design system, and why it's built that way: which themes are
+written, the fixed `sl-` layout CSS and collapse, a document in an inset and the parts the layout CSS keeps to itself, component
 blocks, high contrast, scroll areas, and a page's form underneath.
+
+**Which themes are written** is the site's list of enabled themes (`enabled_themes`), in its
+order; an installed theme not on it writes nothing, so installing one changes no page. The first
+is the main theme: its tokens on `:root`, its rules unscoped, and its tokens make the classes and
+the editor's options. Each after it is written in list order inside its class (`@scope`), so the
+order settles two themes' classes on one element. The list is replaced whole, in one batch
+(`setEnabledThemes` in `api/src/domain/themes.ts`), which refuses two enabled themes with one
+class: the class names the theme, not the release, so installed themes may share one. The
+stylesheet's cache key includes the list's order (`themeSignature`).
 
 **The `sl-` classes' CSS** (layout.md) is fixed, written by the generator after the root
 theme's rules: what each class does (`api/src/domain/css/slLayout.ts`), image fit

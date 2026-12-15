@@ -3,10 +3,10 @@ id: T-177
 name: 'Which themes are on, and in what order'
 epic: 'Split: safe setup and themes'
 type: feature
-state: unstarted
+state: done
 priority:
 created: 2026-12-15
-completed:
+completed: 2026-12-15
 related: [T-159, T-178, T-180, T-183]
 ---
 
@@ -33,7 +33,12 @@ on, or choose the order.
   plan's checks). `is_root` stops deciding anything.
 - An existing site (Somefreq) moves over in a migration: every installed theme on, in the order
   the CSS uses today (the flagged theme first, then by name), so nothing looks different. Keep
-  the `is_root` column for now: dropping it rebuilds the themes table, which would cascade-delete
-  their tokens and rules. Migrations: the `migrating-the-database` skill.
+  the `is_root` column for now: the code running on live reads it until this is pushed, so it's
+  dropped after (T-183). Dropping it doesn't rebuild the table: drizzle-kit writes a plain
+  `DROP COLUMN`, as it has no foreign key (measured 2026-12-15). Migrations: the
+  `migrating-the-database` skill.
+- The list's write has no route yet: nothing on a screen changes it. When one comes, its write
+  carries the list it was made from and is refused if the list has changed since, as a page's
+  save does (docs/database.md, "A write sends only what changed").
 
 The main theme keeps writing to the whole page here; its class is T-178.

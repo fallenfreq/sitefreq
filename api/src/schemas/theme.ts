@@ -4,24 +4,39 @@ import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from 'driz
 // UUID-keyed for global uniqueness — themes can be exported, shared, and
 // imported between instances without slug collisions. `name` is the
 // author's canonical display name. `activation_class` is system-assigned
-// (stable across renames; saved content references it through the cascade).
+// (stable across renames; saved content references it through the cascade). It names the
+// theme, not the release, so installed themes may share one (a new version of Dark keeps
+// `theme-dark`); two enabled ones may not (`setEnabledThemes`).
 
-export const themes = sqliteTable(
-	'themes',
+export const themes = sqliteTable('themes', {
+	id: text('id', { length: 36 }).primaryKey(),
+	version: text('version', { length: 32 }).notNull().default('1.0.0'),
+	name: text('name', { length: 256 }).notNull(),
+	activationClass: text('activation_class', { length: 64 }),
+	// Unused: the enabled list decides the main theme. Dropped once no running code reads it.
+	isRoot: integer('is_root', { mode: 'boolean' }).notNull().default(false),
+	createdAt: integer('created_at', { mode: 'timestamp' })
+		.notNull()
+		.$defaultFn(() => new Date()),
+	updatedAt: integer('updated_at', { mode: 'timestamp' })
+		.notNull()
+		.$defaultFn(() => new Date()),
+})
+
+// ─── Enabled themes ──────────────────────────────────────────────────────
+// The installed themes whose CSS is written, in order: position 0 is the main theme, the rest
+// follow it. An installed theme not listed writes nothing. No cascade: an enabled theme can't be
+// deleted. Written only whole, by `setEnabledThemes`.
+
+export const enabledThemes = sqliteTable(
+	'enabled_themes',
 	{
-		id: text('id', { length: 36 }).primaryKey(),
-		version: text('version', { length: 32 }).notNull().default('1.0.0'),
-		name: text('name', { length: 256 }).notNull(),
-		activationClass: text('activation_class', { length: 64 }),
-		isRoot: integer('is_root', { mode: 'boolean' }).notNull().default(false),
-		createdAt: integer('created_at', { mode: 'timestamp' })
-			.notNull()
-			.$defaultFn(() => new Date()),
-		updatedAt: integer('updated_at', { mode: 'timestamp' })
-			.notNull()
-			.$defaultFn(() => new Date()),
+		themeId: text('theme_id', { length: 36 })
+			.primaryKey()
+			.references(() => themes.id),
+		position: integer('position').notNull(),
 	},
-	(table) => [uniqueIndex('themes_activation_class_unique').on(table.activationClass)],
+	(table) => [uniqueIndex('enabled_themes_position_unique').on(table.position)],
 )
 
 export const themeTokens = sqliteTable(
