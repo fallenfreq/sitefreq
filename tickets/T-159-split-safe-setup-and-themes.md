@@ -3,14 +3,21 @@ id: T-159
 name: 'Split, stage 2: safe setup and themes'
 epic: 'Split: safe setup and themes'
 type: feature
-state: unstarted
+state: done
 priority:
 created: 2026-12-12
-completed:
+completed: 2026-12-15
 related: [T-002, T-116, T-123, T-137, T-151, T-158, T-160, T-161, T-162, T-163, T-164, T-165, T-166]
 ---
 
 A placeholder for one stage of the platform split. The stages, in order: the site apart from the platform (T-165, then T-151 to T-158), safe setup and themes (T-159), a release others can install (T-160), Somefreq as an outside site (T-161), updating a site (T-162), setting up a site (T-163); the design system on its own comes later (T-164). When a stage starts, its part of the plan is checked against the code of the day and cut into session-sized tickets, and this one is closed.
+
+**Cut 2026-12-15** into the tickets of the epic `Split: safe setup and themes`, after checking
+the plan and its evidence against the code. Changes from the plan, owner-approved: two themes
+that are on can't share a class, but installed ones can, so a new version of a theme (a new ID)
+keeps its class and is swapped for the old one; Pink is Somefreq's own theme, not the
+platform's; the import is built to run from the site's server or a command, and who starts it
+for a site owner is T-163.
 
 The plan's outcome, ownership and limits, which hold for every stage, are kept here too, at the
 end.
