@@ -3,7 +3,7 @@ id: T-179
 name: 'Theme files'
 epic: 'Split: safe setup and themes'
 type: feature
-state: unstarted
+state: started
 priority:
 created: 2026-12-15
 completed:
@@ -34,6 +34,15 @@ handed to a site.
   browsers' data, filtered by what the spec fixes (each property's verdict to the owner as a
   measured table first); the schema; the published JSON Schema made from it, with a check that
   it's current.
+  The published JSON Schema is done (2026-12-16): `api/themes/theme.schema.json`, made by
+  `pnpm themes:schema` and checked current by the API's tests. JSON Schema says each of the
+  schema's checks it can, from the same code, so an editor flags what the schema refuses; the
+  tests run a file breaking each one through both. Not said there: a part's type and a colour
+  function given only numbers (checked in code only). Root and Dark name it by a relative `$schema`
+  until T-160 gives it a public address. Parked (owner, 2026-12-16): VS Code says "Matches a
+  schema that is not allowed" for a part with a default and a formula and a rule with two of
+  `inside`, `hasChild` and `has`, and "Missing property" for a rule that sets nothing; VS Code's
+  `errorMessage` keyword would give each the install's message.
 - Root and Dark are written from T-185's mapping, checked by the schema. Loading them, replacing
   the seed's theme data, and the check that their stylesheet is today's except for T-185's new
   behaviours are T-190's.

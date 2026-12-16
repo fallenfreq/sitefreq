@@ -64,14 +64,6 @@ export const THEME_UNITS: readonly string[] = [
 	'%',
 ].sort()
 
-// The keywords the properties' grammar names, in lower case as CSS writes them out. Some
-// properties also take names of their own (property names in `transition-property`, counter
-// styles in `list-style-type`), so these are suggestions; whether a word fits is the property's
-// grammar's call.
-export const THEME_KEYWORDS: readonly string[] = [...reached.keywords]
-	.filter((keyword) => !keyword.startsWith('-'))
-	.sort()
-
 // Whether text is a type in CSS's value definition syntax, the notation the specs write each
 // property's grammar in and `@property`'s `syntax` is part of (`<color>`, `<shadow>#`,
 // `<integer [0,1]>`, `<'border-top-style'>`), naming only types and properties CSS has: a part's
@@ -116,3 +108,11 @@ export const COLOUR_SPACES: readonly string[] = namedBy('color-space').keywords
 // file writes a colour made only of numbers as a colour object instead.
 export const NAMED_COLOURS: readonly string[] = namedBy('named-color').keywords
 export const COLOUR_FUNCTIONS: readonly string[] = namedBy('color-function').functions
+
+// The keywords the properties' grammar names, in lower case as CSS writes them out. Some
+// properties also take names of their own (property names in `transition-property`, counter
+// styles in `list-style-type`), so these are suggestions; whether a word fits is the property's
+// grammar's call. A colour's name is left out, as the format refuses it.
+export const THEME_KEYWORDS: readonly string[] = [...reached.keywords]
+	.filter((keyword) => !keyword.startsWith('-') && !NAMED_COLOURS.includes(keyword))
+	.sort()

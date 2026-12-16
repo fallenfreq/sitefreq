@@ -17,8 +17,68 @@ import {
 	THEME_UNITS,
 } from './themeValues.js'
 
-const eachOnce = (list: readonly string[]): boolean => new Set(list).size === list.length
-const notEmpty = (map: object): boolean => Object.keys(map).length > 0
+// ─── Checks JSON Schema can say too ──────────────────────────────────────
+// Each carries JSON Schema's words for it, so the published schema refuses what this does and a
+// code editor flags it as the file is written. The two not said there are marked where they are.
+
+const eachOnce = <List extends z.ZodArray<z.ZodType<string>>>(list: List, message: string) =>
+	list
+		.refine((items) => new Set(items).size === items.length, message)
+		.meta({ uniqueItems: true })
+const notEmpty = <Map extends z.ZodType<object>>(map: Map) =>
+	map
+		.refine((entries) => Object.keys(entries).length > 0, 'An empty map is left out')
+		.meta({ minProperties: 1 })
+
+// A rule between an object's keys, by which of them are written.
+interface KeysRule<Key extends string> {
+	holds: (written: object) => boolean
+	message: string
+	path?: Key[]
+	jsonSchema: z.core.JSONSchema.JSONSchema
+}
+const atMostOne = <const Key extends string>(
+	keys: readonly Key[],
+	message: string,
+): KeysRule<Key> => ({
+	holds: (written) => keys.filter((key) => key in written).length <= 1,
+	message,
+	jsonSchema: {
+		not: {
+			anyOf: keys.flatMap((key, at) =>
+				keys.slice(at + 1).map((other) => ({ required: [key, other] })),
+			),
+		},
+	},
+})
+const atLeastOne = <const Key extends string>(
+	keys: readonly Key[],
+	message: string,
+): KeysRule<Key> => ({
+	holds: (written) => keys.some((key) => key in written),
+	message,
+	jsonSchema: { anyOf: keys.map((key) => ({ required: [key] })) },
+})
+const needs = <const Key extends string>(
+	key: Key,
+	needed: Key,
+	message: string,
+): KeysRule<Key> => ({
+	holds: (written) => !(key in written) || needed in written,
+	message,
+	path: [needed],
+	jsonSchema: { dependentRequired: { [key]: [needed] } },
+})
+const withKeysRules = <Shape extends z.core.$ZodShape>(
+	object: z.ZodObject<Shape, z.core.$strict>,
+	rules: KeysRule<keyof Shape & string>[],
+) =>
+	object
+		.superRefine((written, context) => {
+			for (const { holds, message, path = [] } of rules)
+				if (!holds(written)) context.addIssue({ code: 'custom', message, path })
+		})
+		.meta({ allOf: rules.map(({ jsonSchema }) => jsonSchema) })
 
 // Lower case words joined by hyphens: a theme's class, and its parts' names.
 const NAME = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/
@@ -31,101 +91,101 @@ const note = z
 // CSS's own value as css-tree reads it: one piece, or a run of pieces in order, where CSS's
 // separators (comma, slash, the maths signs) are pieces of the run. Each piece is one of css-tree's,
 // written in the format's own forms, and the format's reads take the place of `var()`.
+//
+// A piece's description sits on its own key, never on the piece: a code editor shows the
+// description of what a key's value matches in place of the key's own.
 
 const NUMBERS_ONLY = 'A colour made only of numbers is written as a colour object'
 
-const number = z.number().meta({ description: 'A number; a yes-or-no value is 1 or 0' })
-const withUnit = z
-	.strictObject({ value: z.number(), unit: z.enum([...THEME_UNITS]) })
-	.meta({ description: 'A number with a unit, `0` too for a length or a time' })
-const colour = z
-	.strictObject({
-		colorSpace: z.enum([...COLOUR_SPACES]),
-		components: z.tuple([
-			z.union([z.number(), z.literal('none')]),
-			z.union([z.number(), z.literal('none')]),
-			z.union([z.number(), z.literal('none')]),
-		]),
-		alpha: z.number().min(0).max(1),
-	})
-	.meta({
+const number = z.number()
+const withUnit = z.strictObject({
+	value: z.number(),
+	unit: z
+		.enum([...THEME_UNITS])
+		.meta({ description: 'A number with a unit, `0` too for a length or a time' }),
+})
+const colour = z.strictObject({
+	colorSpace: z.enum([...COLOUR_SPACES]).meta({
 		description:
 			"A colour made only of numbers, in the W3C design tokens format's form; never hex, a colour's name or a colour function of numbers",
-	})
-const text = z.strictObject({ text: z.string() }).meta({
-	description: "Text: a decoration's content, or a font's name",
+	}),
+	components: z.tuple([
+		z.union([z.number(), z.literal('none')]),
+		z.union([z.number(), z.literal('none')]),
+		z.union([z.number(), z.literal('none')]),
+	]),
+	alpha: z.number().min(0).max(1),
+})
+const text = z.strictObject({
+	text: z.string().meta({ description: "Text: a decoration's content, or a font's name" }),
 })
 const keyword = z
 	.string()
 	.regex(NAME)
-	.meta({
-		description:
-			'A keyword, in lower case; `transparent`, `currentcolor` and the system colours are keywords',
-		examples: [...THEME_KEYWORDS],
-	})
+	.meta({ examples: [...THEME_KEYWORDS] })
 	.refine((word) => !NAMED_COLOURS.includes(word), NUMBERS_ONLY)
-const separator = z
-	.enum([',', '/', '+', '-', '*'])
-	.meta({ description: 'A comma, a slash, or a maths sign' })
-const readsToken = z
-	.strictObject({
-		token: z.enum(TOKENS_IN_FULL.map(({ name }) => name)),
-		role: z
-			.string()
-			.regex(/^[a-z][a-zA-Z]*$/)
-			.optional()
-			.meta({ description: 'One part of a composite token, by its W3C name: `color`' }),
-	})
-	.meta({ description: "Reads one of the spec's tokens" })
-const readsPart = z
-	.strictObject({ part: z.string().regex(NAME) })
-	.meta({ description: "Reads one of this theme's parts" })
-const readsParentPart = z
-	.strictObject({ parentPart: z.string().regex(NAME) })
-	.meta({ description: "Reads one of the parent theme's parts" })
-const readsSpecPart = z
-	.strictObject({ specPart: z.enum([...SPEC_PARTS]) })
-	.meta({ description: "Reads one of the spec's parts" })
+	.meta({ not: { enum: [...NAMED_COLOURS] } })
+const separator = z.enum([',', '/', '+', '-', '*'])
+const readsToken = z.strictObject({
+	token: z
+		.enum(TOKENS_IN_FULL.map(({ name }) => name))
+		.meta({ description: "Reads one of the spec's tokens" }),
+	role: z
+		.string()
+		.regex(/^[a-z][a-zA-Z]*$/)
+		.optional()
+		.meta({ description: 'One part of a composite token, by its W3C name: `color`' }),
+})
+const readsPart = z.strictObject({
+	part: z.string().regex(NAME).meta({ description: "Reads one of this theme's parts" }),
+})
+const readsParentPart = z.strictObject({
+	parentPart: z
+		.string()
+		.regex(NAME)
+		.meta({ description: "Reads one of the parent theme's parts" }),
+})
+const readsSpecPart = z.strictObject({
+	specPart: z.enum([...SPEC_PARTS]).meta({ description: "Reads one of the spec's parts" }),
+})
 
-const callsFunction = z
-	.strictObject({
-		function: z.enum([...THEME_FUNCTIONS]),
-		get args(): z.ZodArray<typeof piece> {
-			return z.array(piece).min(1)
-		},
-	})
-	.meta({ description: 'A CSS function, by its name without brackets, and what it is given' })
-const group = z
-	.strictObject({
-		get group(): z.ZodArray<typeof piece> {
-			return z.array(piece).min(1)
-		},
-	})
-	.meta({ description: 'Brackets in maths' })
-const firstSet = z
-	.strictObject({
-		get firstSet(): z.ZodArray<typeof value> {
-			return z.array(value).min(2)
-		},
-	})
-	.meta({ description: 'The first of these that is set' })
+const callsFunction = z.strictObject({
+	function: z.enum([...THEME_FUNCTIONS]).meta({
+		description: 'A CSS function, by its name without brackets',
+	}),
+	get args(): z.ZodArray<typeof piece> {
+		return z.array(piece).min(1).meta({ description: 'What the function is given' })
+	},
+})
+const group = z.strictObject({
+	get group(): z.ZodArray<typeof piece> {
+		return z.array(piece).min(1).meta({ description: 'Brackets in maths' })
+	},
+})
+const firstSet = z.strictObject({
+	get firstSet(): z.ZodArray<typeof value> {
+		return z.array(value).min(2).meta({ description: 'The first of these that is set' })
+	},
+})
 
-const piece = z.union([
-	number,
-	withUnit,
-	colour,
-	text,
-	keyword,
-	separator,
-	readsToken,
-	readsPart,
-	readsParentPart,
-	readsSpecPart,
-	callsFunction,
-	group,
-	firstSet,
-])
-const value = z.union([piece, z.array(piece).min(2)])
+const piece = z
+	.union([
+		number,
+		withUnit,
+		colour,
+		text,
+		keyword,
+		separator,
+		readsToken,
+		readsPart,
+		readsParentPart,
+		readsSpecPart,
+		callsFunction,
+		group,
+		firstSet,
+	])
+	.meta({ id: 'piece' })
+const value = z.union([piece, z.array(piece).min(2)]).meta({ id: 'value' })
 
 // A shadow token's value: the W3C format's shadow, or a list of them.
 const shadow = z.strictObject({
@@ -140,28 +200,37 @@ const tokenValue = z.union([value, shadow, z.array(shadow).min(2)])
 
 // ─── Settings ────────────────────────────────────────────────────────────
 
-const setting = <V extends z.ZodType>(of: V) => z.strictObject({ value: of, note: note.optional() })
+// The value's description is here, not on its shared definition (see "A value", above).
+const setting = <V extends z.ZodType>(of: V) =>
+	z.strictObject({
+		value: of.meta({
+			description:
+				"CSS's own value: one piece, or a run of pieces in order, with commas, slashes and maths signs as pieces. Keywords are in lower case (`transparent`, `currentcolor` and the system colours are keywords); a yes-or-no value is 1 or 0",
+		}),
+		note: note.optional(),
+	})
 const valueSetting = setting(value)
 // A rule may clear a part: `null` unsets it there.
 const partSetting = setting(value.nullable())
 
 const propertyName = z.enum(THEME_PROPERTIES.map(({ name }): string => name))
 const className = z.enum(VOCABULARY.map(({ name }) => name))
-const classList = z.array(className).min(1).refine(eachOnce, 'Each class is named once')
+const classList = eachOnce(z.array(className).min(1), 'Each class is named once')
 const partName = z
 	.string()
 	.regex(NAME)
 	.meta({ description: 'Lower case words joined by hyphens: `fill-alpha`' })
 
-const partMap = z.record(partName, partSetting).refine(notEmpty, 'An empty map is left out')
+const partMap = notEmpty(z.record(partName, partSetting))
 
 // ─── A part ──────────────────────────────────────────────────────────────
 
-const part = z
-	.strictObject({
+const part = withKeysRules(
+	z.strictObject({
 		label: z.string().min(1).meta({ description: 'Its name as the editor shows it' }),
 		type: z
 			.string()
+			// Not said in the published schema.
 			.refine(isCssType, "A type in CSS's notation, naming types and properties CSS has")
 			.meta({
 				description:
@@ -185,16 +254,14 @@ const part = z
 			description: 'What it is worked out from, for a part no rule sets',
 		}),
 		note: note.optional(),
-	})
-	.refine(
-		(declared) => declared.default === undefined || declared.formula === undefined,
-		'A part has a default or a formula, not both',
-	)
+	}),
+	[atMostOne(['default', 'formula'], 'A part has a default or a formula, not both')],
+)
 
 // ─── A rule ──────────────────────────────────────────────────────────────
 
-const rule = z
-	.strictObject({
+const rule = withKeysRules(
+	z.strictObject({
 		classes: classList.meta({ description: 'The classes the styled element wears' }),
 		element: z.enum([...HTML_ELEMENTS]).optional(),
 		decoration: z.enum(['before', 'after', 'placeholder']).optional(),
@@ -211,35 +278,28 @@ const rule = z
 		}),
 		parts: partMap.optional(),
 		parentParts: partMap.optional(),
-		specParts: z
-			.partialRecord(z.enum([...SPEC_PARTS]), partSetting)
-			.refine(notEmpty, 'An empty map is left out')
-			.optional(),
-		properties: z
-			.partialRecord(propertyName, valueSetting)
-			.refine(notEmpty, 'An empty map is left out')
-			.optional(),
-		makes: z
-			.array(propertyName)
-			.min(1)
-			.refine(eachOnce, 'Each property is named once')
+		specParts: notEmpty(z.partialRecord(z.enum([...SPEC_PARTS]), partSetting)).optional(),
+		properties: notEmpty(z.partialRecord(propertyName, valueSetting)).optional(),
+		makes: eachOnce(z.array(propertyName).min(1), 'Each property is named once')
 			.optional()
 			.meta({ description: 'The properties made from parts that are written on it' }),
 		note: note.optional(),
-	})
-	.refine(
-		({ inside, hasChild, has }) => [inside, hasChild, has].filter(Boolean).length <= 1,
-		'A rule has at most one of inside, hasChild and has',
-	)
-	.refine(
-		({ parts, parentParts, specParts, properties, makes }) =>
-			[parts, parentParts, specParts, properties, makes].some(Boolean),
-		'A rule sets or makes at least one thing',
-	)
+	}),
+	[
+		atMostOne(
+			['inside', 'hasChild', 'has'],
+			'A rule has at most one of inside, hasChild and has',
+		),
+		atLeastOne(
+			['parts', 'parentParts', 'specParts', 'properties', 'makes'],
+			'A rule sets or makes at least one thing',
+		),
+	],
+)
 
 // Each colour function given only numbers (`rgb(255 0 0)`: nothing it reads, works out or starts
 // `from`) anywhere in a file, by where it is. Checked over the whole file, as a check on the
-// function's own schema would read its own type.
+// function's own schema would read its own type. Not said in the published schema.
 function* coloursOfNumbers(
 	at: unknown,
 	path: (string | number)[] = [],
@@ -268,8 +328,8 @@ function* coloursOfNumbers(
 
 // ─── The theme ───────────────────────────────────────────────────────────
 
-export const themeFile = z
-	.strictObject({
+export const themeFile = withKeysRules(
+	z.strictObject({
 		$schema: z.string().optional().meta({
 			description: "The published schema's address, for code editors; never stored",
 		}),
@@ -284,39 +344,40 @@ export const themeFile = z
 			description: 'The ID of the theme it is built on; left out for a main theme',
 		}),
 		note: note.optional(),
-		tokens: z
-			.partialRecord(z.enum(TOKENS_IN_FULL.map(({ name }) => name)), setting(tokenValue))
-			.refine(notEmpty, 'An empty map is left out')
+		tokens: notEmpty(
+			z.partialRecord(z.enum(TOKENS_IN_FULL.map(({ name }) => name)), setting(tokenValue)),
+		)
 			.optional()
 			.meta({ description: "Values for the spec's tokens, by their whole name" }),
-		parts: z
-			.record(partName, part)
-			.refine(notEmpty, 'An empty map is left out')
+		parts: notEmpty(z.record(partName, part))
 			.optional()
 			.meta({ description: 'Its own parts, by name' }),
-		parentParts: z
-			.record(partName, valueSetting)
-			.refine(notEmpty, 'An empty map is left out')
+		parentParts: notEmpty(z.record(partName, valueSetting))
 			.optional()
 			.meta({ description: "Values it gives its parent's parts for the whole theme" }),
-		madeProperties: z
-			.partialRecord(propertyName, valueSetting)
-			.refine(notEmpty, 'An empty map is left out')
+		madeProperties: notEmpty(z.partialRecord(propertyName, valueSetting))
 			.optional()
 			.meta({ description: 'The properties it makes from parts, each with its formula' }),
 		rules: z.array(rule).min(1).optional(),
-	})
-	.refine(({ parts, class: themeClass }) => !parts || themeClass, {
-		message: 'A theme with parts needs a class',
-		path: ['class'],
-	})
-	.refine(({ parentParts, parent }) => !parentParts || parent, {
-		message: "Values for a parent's parts need a parent",
-		path: ['parent'],
-	})
+	}),
+	[
+		needs('parts', 'class', 'A theme with parts needs a class'),
+		needs('parentParts', 'parent', "Values for a parent's parts need a parent"),
+	],
+)
 	.superRefine((file, context) => {
 		for (const path of coloursOfNumbers(file))
 			context.addIssue({ code: 'custom', message: NUMBERS_ONLY, path })
 	})
+	.meta({
+		title: 'Sitefreq theme file',
+		description:
+			"A theme for Sitefreq's design system. Installing it also checks what this can't: references that resolve, each value against its property's grammar, a part's type, a colour function given only numbers, types that match, the same rule shape twice, and the app's own limits.",
+	})
 
 export type ThemeFile = z.infer<typeof themeFile>
+
+// The published JSON Schema made from it: what a code editor checks a theme file against and
+// explains on hover.
+export const themeFileJsonSchema = (): z.core.JSONSchema.JSONSchema =>
+	z.toJSONSchema(themeFile, { io: 'input' })

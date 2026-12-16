@@ -22,6 +22,7 @@
 		"build": "pnpm --filter '@sitefreq/*' --filter somefreq --parallel build",
 		"typecheck": "node scripts/typecheck.mjs",
 		"docs:lists": "node scripts/docLists.mjs",
+		"themes:schema": "pnpm --filter @sitefreq/api themes:schema",
 		"tickets": "node .claude/skills/updating-tickets/scripts/tickets.mjs",
 		"test": "node --test 'test/*.test.mjs' && pnpm --filter @sitefreq/design-system test && pnpm --filter @sitefreq/client test && pnpm --filter @sitefreq/api test && pnpm --filter somefreq test",
 		"test:ui": "pnpm --filter @sitefreq/client test:ui && pnpm --filter somefreq test:ui",

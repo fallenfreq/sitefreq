@@ -27,6 +27,11 @@ built pages beside it.
   `gathered/` for wrangler.
 - `scripts/maintainerDocs.ts`: builds the maintainers' docs into `generated/`, which the server
   imports; run by the build and `pnpm dev`. Type-checked by `scripts/tsconfig.json`.
+- `themes/`: the platform's theme files, and `theme.schema.json`, the published JSON Schema that
+  the tests and code editors check them against.
+- `scripts/themeSchema.ts`: `pnpm themes:schema`, which writes `themes/theme.schema.json` from the
+  theme file schema (`src/domain/themeFile.ts`); `pnpm test` checks it's current. Type-checked by
+  `scripts/tsconfig.json`.
 - `test/`: the tests ("Building and checking it").
 
 ## Building and checking it

@@ -34,6 +34,7 @@
 		"maintainer-docs:watch": "node --watch-path=../docs --watch-path=../shared/docs.ts --watch-path=../design-system/docs.ts scripts/maintainerDocs.ts",
 		"type-check": "tsc -p tsconfig.check.json",
 		"test": "pnpm run compile && node --test 'test/*.test.mjs'",
+		"themes:schema": "pnpm run compile && node scripts/themeSchema.ts",
 		"migrate": "drizzle-kit generate",
 		"migrate:custom": "drizzle-kit generate --custom"
 	},
@@ -61,6 +62,7 @@
 	},
 	"license": "MIT",
 	"devDependencies": {
+		"ajv": "^8.20.0",
 		"drizzle-kit": "1.0.0-rc.4"
 	}
 }

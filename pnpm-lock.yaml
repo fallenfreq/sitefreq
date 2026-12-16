@@ -145,6 +145,9 @@ importers:
         specifier: ^4.6.5
         version: 4.6.5
     devDependencies:
+      ajv:
+        specifier: ^8.20.0
+        version: 8.20.0
       drizzle-kit:
         specifier: 1.0.0-rc.4
         version: 1.0.0-rc.4
