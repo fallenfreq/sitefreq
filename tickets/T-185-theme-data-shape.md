@@ -62,7 +62,8 @@ Design how a theme is stored, and settle it with the owner before any code. The 
 - **Stored in SQL by proper database design**: themes, tokens, rules, a rule's parts and the
   relationships between rules as related tables, so a theme can be queried ("every rule that
   styles cards, in every theme"). Notes are columns. JSON is only the file a theme travels as
-  (T-179).
+  (T-179). The inside of a single value is the one JSON item stored, with what it reads as rows
+  (owner, 2026-12-16: "The tables", "How they're built").
 - The spec's "where a theme is stored is up to the app" only keeps the design system usable
   without the platform; it doesn't free the platform from the design system's model.
 
@@ -126,7 +127,7 @@ settings and merchants set values. Tailwind builds one property from several cla
 **What a theme holds.** Token values (the spec's tokens), parts of its own, and rules. A theme is
 edited by people who don't code, so every rule fits a closed list of shapes, and nobody writes
 CSS, selector text or a custom property name. Themes are stored as related SQL tables (themes,
-tokens, parts, rules and their pieces), so they can be queried; notes are columns. A theme travels
+tokens, parts, rules and what their values read), so they can be queried; notes are columns. A theme travels
 as a JSON file (T-179).
 
 **Parent and child.** A theme names the one theme it's built on, or none: none means a main
@@ -337,7 +338,13 @@ beats a context, as today: a pinned element that is itself current, selected or 
 table selects rows.)
 
 **What the editor shows.** Everyone: each class's settings ("Error → line colour: danger ink").
-Theme makers too: the parts, the properties made from them, and adding a part.
+Theme makers too: the parts, the properties made from them, and adding a part. A value shows as
+nested blocks; named blocks ("fade a colour", "mix two colours", "lighter or darker", plus, minus,
+times, smallest) each write CSS's own function in one fixed form (the fade writes
+`rgb(from X r g b / A)`, owner item 2), and a value shows as a named block only when it is exactly
+that form; anything else is a general function block, its arguments labelled from CSS's grammar
+(seventh review, 2: the fade alone is 121 of Root and Dark's 182 function calls). One written form:
+named blocks are a way to enter and show values, never a second stored shape.
 
 **Leaves the theme for fixed CSS:** behaviour, not looks: a checkbox sized to the text, a table's
 `border-collapse` and `border-spacing`, hiding a row's scrollbar (`::-webkit-scrollbar` stays:
@@ -533,7 +540,7 @@ the design's two, so the limit was dropped (owner item 1, below).
    order numbers agreed stay (error above warning, `sf-switch` above `sf`). Nothing draws
    differently: the stylesheet writes each rule with all its classes, as today.
 
-## The tables (drafted 2026-12-16, reviewed the same day, agreed by the owner)
+## The tables (drafted 2026-12-16, reviewed the same day, agreed by the owner; values redone the same day)
 
 Drafted by Claude without the owner (asked to go ahead overnight), from "The design" and the
 mapping above; the owner signs the tables off as a whole. The fourth review (mapping and tables)
@@ -544,14 +551,31 @@ written in here, and the rest are under
 drizzle-kit 1.0 rc on 2026-12-16 (a throwaway database), and each refusal and delete below was
 seen happen.
 
+Redone later the same day, when T-190 began: the owner asked whether the tables were good database
+design, with rows holding no blank values and data well separated. Three more reviews, kept beside
+the others (review-6 to review-8, each with its SQLite trial of Root and Dark), found the value's
+storage at fault and the rest sound; their decisions are written in below and listed under "For
+the owner (sixth to eighth reviews)".
+
 **How they're built.**
 
-- **Lists that come from the design system or from CSS are tables**, keyed by name and seeded
+- **No column is blank because of what kind of row it is** (owner, 2026-12-16): a kind flag
+  deciding which columns are filled hides two kinds of thing in one table, which the database
+  can't police. A blank is kept only for a genuinely optional fact (no parent theme, no
+  decoration, no note) and means only "there isn't one", never "unknown"; each such column's
+  comment says so, and queries test for it explicitly, as SQL's comparisons skip a blank. Why not
+  a table per optional fact, as C. J. Date's no-blanks view would have it: about ten more tables
+  and joins for no new check, and where the fact decides an owner, a missing row would silently
+  change the owner when its row is deleted. The one exception is `theme_settings`, below.
+- **Lists a theme's rows name are tables**, keyed by name and seeded
   from code as the vocabulary is today: the classes, the elements a rule may name, the spec's
   tokens and parts, and the CSS properties a theme may set. A theme's rows point at them, so the
   database refuses a rule naming a class or property that isn't on the list, and refuses to
-  delete an entry in use. A new entry is an insert.
-- **The format's own small lists are typed text checked by the app** (a piece's kind, a rule's
+  delete an entry in use. A new entry is an insert. The words inside a value (units, functions,
+  keywords, colour spaces) are the install check's (T-180), from the browsers' data; an upgrade
+  of that data (css-tree, mdn-data) checks every installed theme's values again in the same
+  change, as a grammar change can break a stored value without removing any name.
+- **The format's own small lists are typed text checked by the app** (a rule's
   relation, a decoration): an enum in the schema, refused by the input validators made from the
   tables (`docs/database.md`, "Inputs come from the tables"). No SQL `CHECK` for them: SQLite
   changes a `CHECK` only by rebuilding the table, and on D1 a rebuild deletes every row that
@@ -561,10 +585,11 @@ seen happen.
   six properties is six rows each naming its classes. Now the shape (what it styles) is one row
   and each thing it sets is a row under it. Measured on today's seed: 678 rule rows over 295
   distinct selectors; 1,030 class rows today.
-- **One table for everything a theme gives a value: settings.** A setting gives a token, a part
-  or a property a value, either on a shape or for the whole theme:
+- **One table for everything a theme gives a value: settings.** A setting gives a token, a spec
+  part (on a shape), a part or a property a value, either on a shape or for the whole theme:
     - a token, for the whole theme: the theme's token value;
     - a part, on a shape: what a class sets ("hover sets the fill alpha to 0.85");
+    - a spec part, on a shape: a class setting one of the spec's ("a quiet list's divider line");
     - a part, for the whole theme: the part's default in the theme that declares it, a theme-wide
       value in a child (it takes the default's place there), or a formula part's formula;
     - a property, on a shape: a plain setting ("loud text is bold");
@@ -574,7 +599,7 @@ seen happen.
     declaring theme's is its default (or formula), a child's on its parent's part is a theme-wide
     value. A whole-theme setting on a spec part, or a child's on its parent's formula part, has no
     meaning and is refused (a theme-wide formula would be worked out where the theme starts, not
-    on the element reading it). No setting means unset, so an unset piece is only for a rule
+    on the element reading it). No setting means unset, so an unset value (`null`) is only for a rule
     clearing a part. The reason for a default or formula lives in `parts.note`, and its setting has
     none. Deleting a part deletes its own default or formula in the same batch, and "where is this
     part used" leaves them out.
@@ -583,91 +608,114 @@ seen happen.
     its owner (fourth review, 1), and a theme's own part has one place for its default rather than
     two (a default and a theme-wide value were both possible).
 
-- **A value is stored as pieces**, one row each: a number, a colour, a token or part it reads, or
-  an operation over the pieces under it ("mix these two colours by this amount"). It's the usual
-  way to store a formula in SQL (a tree of rows, each pointing at the one above). Every piece
-  points at its setting, so deleting a setting deletes its value, and "where is this part used"
-  is one join from piece to setting to shape. A piece reading a part or token points at it, so
-  the database refuses deleting one in use. Ruled out: a value as JSON text in a column. The owner
-  wants JSON only as the travelling file, the project allows no SQL templates, so the query
-  builder couldn't look inside it, and its references would have to be copied into rows beside
-  it and kept in step by hand.
+    **The one exception to the blank rule** (owner, 2026-12-16; sixth review and eighth, 2): each
+    row fills one of its four targets (token, spec part, part, property) and leaves three blank,
+    and a whole-theme setting has no shape. Every one of those blanks is policed: a `CHECK` says
+    exactly one target, and each scope and target pair has its own unique rule. One row must own a
+    value and its reads so the database deletes them with their owner, and each split tried moves
+    the blanks or loses that delete: a table per kind of setting needs reads pointing at six
+    tables; a narrow table with a detail table per kind can't hold "one detail row each", and
+    deleting a shape would leave its values; a made-up "whole theme" shape is a blank in
+    disguise; one shared list of targets stops the database refusing a part's delete. Triggers
+    could keep a split's deletes, but Drizzle's schema can't hold them and a D1 rebuild drops
+    them. Single table with an exclusive arc is a standard shape for a row owned by one of several
+    kinds (Karwin, _SQL Antipatterns_, "Polymorphic Associations").
+
+- **A value is stored whole, its reads as rows** (owner, 2026-12-16; seventh and eighth reviews).
+  The setting's row holds the value in the file's own form (T-179's "A value") as one JSON item,
+  with each read of a part, token or spec part replaced by a number; what each number reads is a
+  row of its own ("A stored value", below). Each fact is stored once: where a read sits is in the
+  value, what it reads is only in the row, so the database alone keeps every part, token and spec
+  part a value reads in existence, refusing its delete while read, and a rename changes one row.
+  Deleting a setting deletes its reads. Why whole: nothing the tables answer looks inside a value
+  but its reads ("Questions the tables answer"), and under CSS's own values a tree of rows would
+  be mostly commas and words such as `r`, `g` and `b` (4,500 more rows for Root and Dark) while
+  the database still couldn't tell what a formula means. No system checked stores an
+  expression's syntax as rows: PostgreSQL keeps a view or a default as one stored tree with its
+  dependencies as rows, as do spreadsheets, WordPress, Blockly and Scratch, and the project
+  already stores a page's editor tree whole. Why numbers, not the names or ids in the value with
+  rows beside them (the seventh review's first form): those rows would be a copy the database
+  can't check, and a write that skipped them left a part deletable while still read, unseen
+  until a stylesheet failed (tried); with numbers such a write fails at once, as the value names
+  nothing. This is how a parameterised statement holds its values, and how PostgreSQL's own
+  query tree names its tables by number. It keeps the owner's direction (top): themes, tokens,
+  rules, parts and every relationship are rows; only the inside of a value is one item.
 - **Ids are chosen in code**: UUIDv7 text, as themes already have, for every row inside a theme
-  (shapes, parts, settings, pieces). Installing a theme is one batch (T-180), where a child row
+  (shapes, parts, settings). Installing a theme is one batch (T-180), where a child row
   needs its parent's id before either is written; `docs/database.md` says to choose such ids in
-  code, and pieces have no natural key to read one back by (fourth review, 2). Text keys get
+  code (fourth review, 2). Text keys get
   `NOT NULL` added by hand in the migration ("Migrations"). Files and the stylesheet use names,
   never ids.
 - **"In use" means refused at the end of the statement**: every key that refuses a delete in use
   is SQLite's default, no action, never `RESTRICT`. Deleting a theme removes its parts and the
-  pieces reading them in one cascade; `RESTRICT` would check each row on the way and refuse.
+  reads of them in one cascade; `RESTRICT` would check each row on the way and refuse.
 - **Limits and checks the app holds, not the tables**, so lifting or changing one changes no
-  table: two levels of themes; the safety limit of 8 levels and 100 pieces per value; a formula that
-  reads itself; a
+  table: two levels of themes; the safety limit of 8 levels and 300 pieces per value (every
+  word, number, separator and function a piece; owner item 1); a formula that reads itself; a
   worked-out part set by a rule; a token set on a shape; a whole-theme setting on a spec part or
   on a parent's formula part (above); a part read or set that isn't the theme's own, its parent's
-  or the spec's; a made property's setting that isn't a whole-theme property setting, or a shape
-  joining it that isn't of its theme or a child's; one made property per property across a theme
-  and its parent (a child doesn't make a property its parent makes), so a shape never joins two;
-  and every setting, formula part and made property having its value (and a made property its
-  shapes).
+  or the spec's; a made property's setting that isn't for the whole theme, or a shape
+  joining it that isn't of its theme or a child's; a child making a property its parent makes;
+  a side's logical and physical names both set, one plainly and one made (T-180); every formula
+  part and made property having its setting, and a made property its shapes. **One check of
+  what the tables store** runs in the API's tests on Root and Dark and after a migration on live
+  (`docs/database.md`, "Applying a migration on live"): every number in a value has its read row,
+  every read row is used, numbers run from 1 in order; and each shape's key is made again from
+  its columns and classes and matches ("Shapes don't change").
 
 **The tables.** New names say whose thing each holds. Every foreign key's column leads an index
 (`docs/database.md`); the unique ones are listed.
 
-| Table                                                | One row is                                                                                                                           | Columns                                                                                                                                                                                                                                                                                                                                                                                                                               | Keys and unique indexes                                                                                                                                                                                                                                                                                                                                                 |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `themes` (kept)                                      | a theme                                                                                                                              | as today, plus `parent_theme_id` (none for a main theme) and `note`; `is_root` goes, as planned                                                                                                                                                                                                                                                                                                                                       | `parent_theme_id` → `themes` (a parent with children can't be deleted). Added in place: drizzle-kit writes `ADD COLUMN`, no rebuild (tried)                                                                                                                                                                                                                             |
-| `enabled_themes` (kept)                              | an enabled theme and its place                                                                                                       | as today                                                                                                                                                                                                                                                                                                                                                                                                                              | as today                                                                                                                                                                                                                                                                                                                                                                |
-| `class_vocabulary` (kept)                            | a class                                                                                                                              | as today (kind, a state's pseudo-class, order number). T-188 adds the one-at-a-time groups and which elements each marker goes on, together                                                                                                                                                                                                                                                                                           | `name`                                                                                                                                                                                                                                                                                                                                                                  |
-| `theme_elements` (new; today in code)                | an element a rule may name                                                                                                           | `name`; `must_wear_sf` (T-083's list yes, `div` and `span` no)                                                                                                                                                                                                                                                                                                                                                                        | `name`                                                                                                                                                                                                                                                                                                                                                                  |
-| `css_properties` (new)                               | a CSS property a theme may set: longhands only, plus the properties CSS doesn't split (`box-shadow`, gradients, transforms, filters) | `name`; `value_type`; `passes_down`; `decorations_only`; `logical_group` (from the data: a side's logical and physical names share one, so "made from parts or set plainly, never both" is checked per group)                                                                                                                                                                                                                         | `name`                                                                                                                                                                                                                                                                                                                                                                  |
-| `design_tokens` (new)                                | one of the spec's tokens                                                                                                             | `name`, `value_type`. Replaces each theme row's `kind`: the spec gives each token's type (T-179)                                                                                                                                                                                                                                                                                                                                      | `name`                                                                                                                                                                                                                                                                                                                                                                  |
-| `parts` (new)                                        | a part: a theme's own, or the spec's when it has no theme                                                                            | `theme_id` (none for the spec's); `name` (the spec's: the whole custom property, `--sf-divider`; a theme's: its own name in CSS spelling, `fill-alpha`, written `--sfp-<theme class>-fill-alpha`); `label` (the editor's British English); `value_type`; `passes_down`; `worked_out` (a formula part, which no rule sets); `note`. A spec part has no stored default: a theme reading it gives its own "or else", as today's rules do | `theme_id` → `themes`, cascade; unique (`theme_id`, `name`), and unique `name` among the spec's (an index of their own, as SQLite counts every missing theme as different)                                                                                                                                                                                              |
-| `theme_rules` (replaces `class_rules`)               | a shape a theme styles                                                                                                               | `theme_id`; `element` (on the elements list, or none); `decoration` (`::before`, `::after`, `::placeholder` or none); `keyboard_focus` (the focus flag); `relation` (none, inside, a child, something within); `shape_key`; `note`                                                                                                                                                                                                    | `theme_id` → `themes`, cascade; `element` → `theme_elements`; unique (`theme_id`, `shape_key`); unique (`theme_id`, `id`), for settings' pair key                                                                                                                                                                                                                       |
-| `theme_rule_classes` (replaces `class_rule_classes`) | a class a shape names                                                                                                                | `rule_id`, `side` (the styled element's, or the other element's for inside and `:has()`), `class_name`                                                                                                                                                                                                                                                                                                                                | key (`rule_id`, `side`, `class_name`); `rule_id` → `theme_rules`, cascade; `class_name` → `class_vocabulary`                                                                                                                                                                                                                                                            |
-| `theme_settings` (new; replaces `theme_tokens`)      | a theme giving a token, part or property a value, on a shape or for the whole theme                                                  | `theme_id`; `rule_id` (none for the whole theme); `token_name`, `part_id` or `property` (exactly one, a `CHECK`); `note`                                                                                                                                                                                                                                                                                                              | `theme_id` → `themes`, cascade; (`theme_id`, `rule_id`) → `theme_rules` (`theme_id`, `id`), cascade, so a setting can't sit on another theme's shape; the three targets → their lists. Unique: per theme and token; per theme and part, and per theme and property, for the whole theme; per shape and part, and per shape and property                                 |
-| `made_property_shapes` (new)                         | a shape a property made from parts is written on                                                                                     | `setting_id` (a whole-theme property setting), `rule_id`. A child theme's shape may join its parent's                                                                                                                                                                                                                                                                                                                                 | key (`setting_id`, `rule_id`); both cascade                                                                                                                                                                                                                                                                                                                             |
-| `value_pieces` (new)                                 | a piece of a setting's value                                                                                                         | `setting_id`; `parent_id` (the piece it's under, or none for the value itself); `position` (its place in a list or an operation) or `role` (its name in a composite), never both (a `CHECK`); `kind`; then the columns its kind uses, below                                                                                                                                                                                           | `setting_id` → `theme_settings`, cascade; (`setting_id`, `parent_id`) → `value_pieces` (`setting_id`, `id`), cascade, so a piece can't sit under another setting's; `part_id` → `parts` and `token_name` → `design_tokens`, refused in use. Unique: (`setting_id`, `id`), for the pair key; one top piece per setting; (`parent_id`, `position`); (`parent_id`, `role`) |
+| Table                                                                        | One row is                                                                                                                           | Columns                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Keys and unique indexes                                                                                                                                                                                                                                                                                                                                                                                            |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `themes` (kept)                                                              | a theme                                                                                                                              | as today, plus `parent_theme_id` (blank: a main theme) and `note`; `is_root` goes, as planned                                                                                                                                                                                                                                                                                                                                                                   | `parent_theme_id` → `themes` (a parent with children can't be deleted). Added in place: drizzle-kit writes `ADD COLUMN`, no rebuild (tried)                                                                                                                                                                                                                                                                        |
+| `enabled_themes` (kept)                                                      | an enabled theme and its place                                                                                                       | as today                                                                                                                                                                                                                                                                                                                                                                                                                                                        | as today                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `class_vocabulary` (kept)                                                    | a class                                                                                                                              | as today (kind, order number) but its pseudo-class, which moves out. T-188 adds the one-at-a-time groups and which elements each marker goes on, together, each kept to the blank rule                                                                                                                                                                                                                                                                          | `name`                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `class_pseudo_classes` (new)                                                 | the pseudo-class a state class carries (`sf-on-hover` → `:hover`)                                                                    | `class_name`, `pseudo`, both required. Why apart: in `class_vocabulary` it was blank for every class but the "on" states, a blank by kind (found on rereading, 2026-12-16; owner). Moved out with `DROP COLUMN`, no rebuild (tried in SQLite)                                                                                                                                                                                                                   | key `class_name`; `class_name` → `class_vocabulary`, cascade                                                                                                                                                                                                                                                                                                                                                       |
+| `theme_elements` (new; today in code)                                        | an element a rule may name                                                                                                           | `name`; `must_wear_sf` (T-083's list yes, `div` and `span` no)                                                                                                                                                                                                                                                                                                                                                                                                  | `name`                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `css_properties` (new)                                                       | a CSS property a theme may set: longhands only, plus the properties CSS doesn't split (`box-shadow`, gradients, transforms, filters) | `name`; `place` (any rule, a box's own content, or only a theme's own `::before`/`::after`: "The design", Properties); `passes_down`. All required, as the design system's property list holds them. No value type: a property's grammar is the browsers' data, read by the install check, and nothing in SQL reads it. No side pairing: the browsers' data has none, so it lives with the check that reads it (T-180)                                          | `name`                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `design_tokens` (new)                                                        | one of the spec's tokens                                                                                                             | `name`. Replaces each theme row's `kind`. Its type (T-179) is read by the install check from the design system, not stored, until a query needs it                                                                                                                                                                                                                                                                                                              | `name`                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `spec_parts` (new; today in code)                                            | one of the spec's parts                                                                                                              | `name`: the whole custom property, `--sf-divider`. Seeded from the design system as the tokens are; its type becomes a column when the design system gives one. A spec part has no stored default: a theme reading it gives its own "or else", as today's rules do                                                                                                                                                                                              | `name`                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `parts` (new)                                                                | a theme's own part                                                                                                                   | `theme_id`; `name` (its own name in CSS spelling, `fill-alpha`, written `--sfp-<theme class>-fill-alpha`); `label` (the editor's British English); `value_type` (in CSS's value definition syntax, T-179); `passes_down`; `worked_out` (a formula part, which no rule sets); `note`. All required but `note`. Why apart from the spec's (sixth review, 2): one table made `theme_id` blank by kind, and a spec part couldn't fill a theme part's label and type | `theme_id` → `themes`, cascade; unique (`theme_id`, `name`)                                                                                                                                                                                                                                                                                                                                                        |
+| `theme_rules` (replaces `class_rules`)                                       | a shape a theme styles                                                                                                               | `theme_id`; `element` (on the elements list; blank: none named); `decoration` (`::before`, `::after` or `::placeholder`; blank: the element itself); `keyboard_focus` (the focus flag); `relation` (inside, a child or something within; blank: no other element); `shape_key`; `note`                                                                                                                                                                          | `theme_id` → `themes`, cascade; `element` → `theme_elements`; unique (`theme_id`, `shape_key`); unique (`theme_id`, `id`), for settings' pair key                                                                                                                                                                                                                                                                  |
+| `theme_rule_classes` (replaces `class_rule_classes`)                         | a class a shape names                                                                                                                | `rule_id`, `side` (the styled element's, or the other element's for inside and `:has()`), `class_name`                                                                                                                                                                                                                                                                                                                                                          | key (`rule_id`, `side`, `class_name`); `rule_id` → `theme_rules`, cascade; `class_name` → `class_vocabulary`                                                                                                                                                                                                                                                                                                       |
+| `theme_settings` (new; replaces `theme_tokens`)                              | a theme giving a token, spec part, part or property a value, on a shape or for the whole theme                                       | `theme_id`; `rule_id` (blank: the whole theme); `token_name`, `spec_part`, `part_id` or `property` (exactly one, a `CHECK`, final in the first migration); `value` (JSON text, required, `CHECK (json_valid(value))`: "A stored value"); `note`                                                                                                                                                                                                                 | `theme_id` → `themes`, cascade; (`theme_id`, `rule_id`) → `theme_rules` (`theme_id`, `id`), cascade, so a setting can't sit on another theme's shape; the four targets → their lists. Unique: per theme and token; per theme and part, and per theme and property, for the whole theme; per shape and spec part, per shape and part, and per shape and property; (`id`, `property`), for made properties' pair key |
+| `made_property_shapes` (new)                                                 | a shape a property made from parts is written on                                                                                     | `setting_id` (a whole-theme property setting), `property`, `rule_id`. A child theme's shape may join its parent's                                                                                                                                                                                                                                                                                                                                               | key (`setting_id`, `rule_id`); (`setting_id`, `property`) → `theme_settings` (`id`, `property`), cascade, so only a property setting is joined and the property can't differ from it; `rule_id` → `theme_rules`, cascade; unique (`rule_id`, `property`), so a shape joins at most one made property per property (sixth review, 4)                                                                                |
+| `setting_part_reads`, `setting_token_reads`, `setting_spec_part_reads` (new) | what one numbered read in a setting's value reads                                                                                    | `setting_id`; `number`; the part (`part_id`), token (`token_name`) or spec part (`spec_part`): one table per kind of read, so none needs an exclusive arc                                                                                                                                                                                                                                                                                                       | key (`setting_id`, `number`); `setting_id` → `theme_settings`, cascade; the target → its list, refused in use, with an index; unique (`setting_id`, target), so one thing read twice keeps one number                                                                                                                                                                                                              |
 
-**A piece's kinds** (the columns each uses). Changed by "Values" (2026-12-16): a value is CSS's
-own, so the operations and composites below give way to CSS's own functions and maths, with any
-CSS unit but container query units; the kinds are redone with T-179's schema, as its JSON forms
-are, and this list is history until then.
+**A stored value** (eighth review, 1). The file's value (T-179's "A value") with each read
+replaced by a number counted within its kind: `{ "part": 1 }` (a theme's own part or its
+parent's, told apart again on export by the part's theme), `{ "token": 1, "role": "color" }` (the
+role stays in the value: it picks one role of the token, and the dependency is on the token) and
+`{ "specPart": 1 }`. The same thing read twice keeps its number, and numbers run from 1 in the
+order they first appear, so a value has one stored form. Unset is JSON's `null`, never SQL's
+blank. Root's made `background-color` is stored as
+`{ "firstSet": [{ "function": "rgb", "args": ["from", { "part": 1 }, "r", "g", "b", "/", { "part": 2 }] }, { "part": 1 }, { "part": 3 }, …] }`
+with six read rows (part 1 is Fill colour, 2 Fill alpha, 3 State fill colour…).
 
-- **Number**: `number`, `unit` (none, or one of the units the design allows: `px`, `rem`, `em`, `lh`,
-  `%`, `deg`, `ms`…). A yes-or-no part's value is a number, 1 or 0, so the padding's "times T"
-  reads it.
-- **Colour**: `colour_space`, `component_1` to `component_3`, `alpha`: the W3C format's colour object.
-  A component with no value is the W3C format's `none`.
-- **Keyword**: `keyword`, checked against the keywords of the property it's for, or of the token's
-  type (a font stack's generic families, such as `sans-serif`, are keywords; its family names are
-  text). **Text**: `text` (a decoration's content, a font family's name).
-- **Reads a token**: `token_name`, and `token_role` to read one role of a composite token ("the
-  medium shadow's colour"). **Reads a part**: `part_id`.
-- **The current colour** (CSS's `currentColor`: in `color` the colour around the box, elsewhere
-  the box's own text colour), **unset**: no columns.
-- **First that's set**: its pieces, in order: "the fill, else the state fill, else …". Each is
-  read in turn; the generator declares any that is a formula as its own custom property on the
-  shapes that read it (the generator finding above).
-- **Operation**: `operation`, its pieces in order: plus, times and `min` take two or more, minus
-  two; mix, with its `colour_space`; the alpha operation, whose name and how it's written are for
-  the owner, below; change lightness, strength or hue, which takes the colour and one amount (scale
-  by or shift by), so a colour's own channel is never a piece.
-- **Composite** (a shadow, a border, a transition, a gradient, a transform): pieces by role. Roles
-  are the W3C format's keys (`offsetX`, `color`…) and ours where it's too narrow, marked as ours: a
-  gradient's direction, a stop's position as a length or maths, a transition's property. A
-  shadow token is a whole W3C shadow, its colour included (owner item 4, below).
-- **List** (comma-separated: several shadows, a font stack, two background positions) and
-  **sequence** (space-separated: `0 -0.5rem`): pieces in order.
-
-Which columns a kind may fill is the app's check, as above. The kinds are the ones "The design"
-lists under Values; a new value type adds a kind, not a table.
+- **One schema.** The stored value's schema is the file's value schema with the read forms taking
+  a number, made from it, never written again by hand; the column is read through it, never typed
+  with Drizzle's `$type`, which asserts a type nothing checks.
+- **One writer.** One function makes a value and its read rows from the same walk of the value,
+  in one batch; install, the editor's save and any copy go through it. A changed value is
+  written with its reads deleted and made again.
+- **Read whole.** A value can't be read without its rows, so reading a theme is 9 selects in one
+  batch (themes, parts, shapes, their classes, settings, made-property shapes and the three read
+  tables, each joined to its settings and filtered by theme; a list of setting ids would pass
+  D1's 100 values). The stylesheet and the export fail with a message on a number with no row.
+- **The editor** parses the value and shows each read by its row; the named blocks it offers are
+  "What the editor shows" ("The design").
 
 **Who deletes what.** Deleting a theme deletes all of it: its parts, shapes, settings and their
-pieces. Deleting a shape deletes its settings and their pieces; a property made from parts stays,
-written on its other shapes. A part, token, class, element or property still read or named
-somewhere can't be deleted, and nor can a theme another is built on.
+reads. Deleting a shape deletes its settings and their reads; a property made from parts stays,
+written on its other shapes. A part, spec part, token, class, element or property still read or
+named somewhere can't be deleted, and nor can a theme another is built on.
+
+**Rebuilding `theme_settings`** (eighth review, 3). On D1 a rebuild deletes every row that
+cascades from it ("Migrations"), and a value's read rows can't be made again from the value. So a
+migration that rebuilds it keeps aside, and puts back, the three read tables and
+`made_property_shapes` (tried: everything came back exactly). Its "exactly one target" `CHECK` is
+final in the first migration, so no rebuild is planned.
 
 **Shapes don't change.** One function writes each shape as text (element, classes, relation and
 the other element's classes, focus, decoration), stored with a unique index per theme, so a
@@ -675,7 +723,10 @@ theme can't hold the same shape twice and two requests adding it at once can't b
 (today's duplicate check reads first: a known issue in `docs/database.md`). The key repeats the
 shape's other columns and class rows, as SQL can't hold a set of rows unique; so a shape is
 never edited once written. Changing what a rule styles writes a new shape and moves its settings
-in one batch, and the key is written once, with its classes.
+in one batch, and the key is written once, with its classes. It is the one copy in the tables the
+database can't check (every other repeated column is held by a key), so the app's check makes it
+again and compares (eighth review, 4). A key column made from the set, unique, is one of the two
+usual ways to keep a set of rows unique; the other, a trigger, is ruled out above.
 
 **Order.** No rule order is stored: the stylesheet writes rules in a fixed order (layer, order
 numbers, then the written selector, as today's tie-break), so the CSS is the same however a theme
@@ -686,39 +737,40 @@ so a shape's settings need no order either. A theme file's rules may be listed i
 **Names in a theme file.** A file names everything, never ids. A part reference says whose part
 it is: the spec's, the theme's own or its parent's, as a child may name its own part like one of
 its parent's. A theme declaring parts must have a class, as its parts' custom properties are
-named by it (checked when it's installed).
+named by it (checked when it's installed). Installing turns each name into a number and a read
+row; export turns them back.
 
 **Examples, from the mapping:**
 
 - **Hover on a loud box sets the fill alpha to 0.85**: a shape (the hover and loud classes); a
-  setting on it (part Fill alpha); one piece (number 0.85).
-- **Fill alpha's default, 1**: a setting of Root's for the whole theme (part Fill alpha); one
-  piece.
+  setting on it (part Fill alpha), its value `0.85`.
+- **Line alpha's default, 1**: a setting of Root's for the whole theme (part Line alpha), its
+  value `1`.
 - **Background colour**: a setting of Root's for the whole theme (property `background-color`),
-  its shapes in `made_property_shapes`. Its value is a "first that's set" piece over three: the
-  fill at its alpha (the alpha operation, over two part pieces), the state fill (a part piece),
-  and a mix (an operation: `srgb`, the wash colour, the wash amount, and a "first that's set" of
-  the base background colour and `transparent`).
+  its shapes in `made_property_shapes`. Its value is a "first that's set": the fill at its alpha
+  (relative colour over two part reads), the fill, the state fill, and a `color-mix` of the wash
+  colour by the wash amount over a "first that's set" of the base background colour and
+  `transparent`; six part reads ("A stored value").
 - **The frame's left arrow**: a shape (the frame's class; relation: a child; the other element's
   classes `sl-scroll-x` and `sf-is-overflow-left`) setting the part Left arrow shown to 1; the
   arrow's decoration shape sets `opacity` to shown × (1 − pinned).
-- **Dark's tint base**: a setting of Dark's for the whole theme (Root's part Tint base colour), a
-  piece reading the token for the page's colour.
+- **Dark's tint base**: a setting of Dark's for the whole theme (Root's part Tint base colour),
+  its value one token read, of the token for the page's colour.
 - **The focus ring**: a shape with `keyboard_focus` set, setting `box-shadow` to a list of
-  composite shadow pieces that read the line's parts.
+  shadows that read the line's parts.
 
 **Questions the tables answer** with plain builder queries: every shape that styles cards, in
 every theme (`theme_rule_classes` by class); what a card can change and does (its shapes'
-settings, and the made properties written on them); where a part or token is used (pieces by
-`part_id` or `token_name`, joined to their settings and shapes; settings by `part_id`); which
+settings, and the made properties written on them); where a part, token or spec part is used
+(its read rows, joined to their settings and shapes; settings by their target); which
 themes build on a theme (`parent_theme_id`).
 
 **Not settled by the tables:**
 
-- **Size of a theme's install** (T-180 measures it): more rows than today's 1,700, as each value
-  is at least one piece, and fewer class rows, as shapes are shared. A piece has many columns, and
-  D1 takes at most 100 values a statement, so how many pieces go in one insert is part of the
-  measurement.
+- **Size of a theme's install** (T-180 checks it on a real database): Root and Dark are 2,706
+  rows in 113 insert statements at D1's 100 values a statement (eighth review, measured in
+  SQLite), as Drizzle binds only the values an insert gives: the installer leaves a missing value
+  out rather than sending `null`. Whether one batch of that fits D1's limits is T-180's.
 - **The move.** The new tables replace `theme_tokens`, `class_rules` and `class_rule_classes`.
   Themes come only from the seed today (no theme editor), so the themes are rewritten as files (T-179)
   and loaded into the new tables (T-190) rather than rows moved; re-checked on live before the migration, as no stored pages may need it.
@@ -732,13 +784,14 @@ were re-checked by a fifth review (~/cfp-stack-parked/t185-review/review-5-fixes
    while a one-off step reads more clearly inside its formula. The editor shows a formula as
    nested blocks, as Scratch and Blockly do for children (spreadsheets also nest freely; Excel's
    `LET` and Notion's `let` name a step inside one formula). Depth costs nothing in the database:
-   every piece records its setting, so a value or a theme is read in one query whatever its
-   depth. A part is something classes set or a result several formulas read, so one formula part
+   a value is stored whole, so a value or a theme is read the same way whatever its depth. A part is something classes set or a result several formulas read, so one formula part
    is added, **Shows text** = holds text × (1 − only an icon), read by all three paddings. A
-   safety limit, not a design rule: 8 levels and 100 pieces per value, refused with a plain
-   message when a theme is installed or saved (the root theme needs 3 and about 10), against
-   broken or hostile theme files; it can be raised without changing a table. Kept: one operation
-   takes several pieces, and a colour change takes a plain amount ("A piece's kinds").
+   safety limit, not a design rule: 8 levels and 300 pieces per value, refused with a plain
+   message when a theme is installed or saved, against broken or hostile theme files; it can be
+   raised without changing a table. Changed with CSS's own values (owner, 2026-12-16; sixth
+   review, 7): every word, number, separator and function in a value is a piece, so Root needs 5
+   levels and 74 pieces (its made `mask-image`, two gradients; the line's ring shadows 43 each),
+   and 100 would refuse an ordinary third gradient layer.
 2. **Agreed** (2026-12-16): how the alpha operation is written (fourth review, 4; fifth, 2). As
    relative colour, which sets the alpha exactly (today's look), not as a mix with `transparent`,
    which multiplies an alpha the colour already has: quiet text inside quiet text would drop to
@@ -761,8 +814,8 @@ were re-checked by a fifth review (~/cfp-stack-parked/t185-review/review-5-fixes
    shadow, its colour by default a reference to the theme's shadow colour and strength tokens. A
    size class draws the token's offsets, blur and spread, and its colour as "first that's set":
    the shadow colour part, else the token's own colour, as every value made from parts is. Stored
-   generically, in the same settings and pieces as any value; no table of its own. A piece reading
-   a token may name one of its roles, for any composite token. The stylesheet writes a composite
+   generically, in the same settings as any value; no table of its own. A read of a token may
+   name one of its roles, for any composite token. The stylesheet writes a composite
    token whole (`--sf-shadow-md`, colour included, for authors as in other token systems) and each
    role a rule reads by one naming pattern, the token's name then the role
    (`--sf-shadow-md-color`). New: a theme can give one size its own default colour. Nothing
@@ -790,7 +843,23 @@ were re-checked by a fifth review (~/cfp-stack-parked/t185-review/review-5-fixes
 7. **Agreed** (2026-12-16): the name "current colour" (fifth review, 8). The editor calls CSS's
    `currentColor` "current colour"; "Text colour" stays the part's name; the text colour a box
    ends up with is called by its CSS name, `color`, where the two could be confused. Written in
-   "The design", the parts table and "A piece's kinds".
+   "The design" and the parts table.
+
+**For the owner (sixth to eighth reviews)**, all agreed on 2026-12-16 (reviews in
+~/cfp-stack-parked/t185-review/, review-6 to review-8):
+
+1. **CSS's own values stay** (seventh review, 1). Nothing the tables answer used the meaning our
+   own operations gave; their use was the editor's, which keeps them as named blocks ("What the
+   editor shows").
+2. **A value stored whole, its reads as rows, by number** ("How they're built"; seventh review,
+   3; eighth, 1). Replaces `value_pieces`.
+3. **The blank rule and its one exception** ("How they're built"; eighth review, 2), after a
+   colleague's stricter view (no blanks at all) was weighed: both are proper design, and this one
+   is chosen now because moving a column to its own table later means a rebuild on D1.
+4. **Spec parts their own list** (sixth review, 2), **a made property's shapes keyed to its
+   property** (4), **the property and token lists as the code holds them** (6; the side pairing
+   goes to T-180), **the safety limit at 300 pieces** (7, owner item 1), **a missing relation
+   blank** (9), **what a settings rebuild keeps aside** (eighth, 3), **the shape key checked** (4), **a state's pseudo-class in a table of its own** (found on rereading).
 
 ## The plan so far
 

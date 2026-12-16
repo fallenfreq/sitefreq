@@ -28,9 +28,19 @@ themes, a site's own and later downloads:
   is chosen by the caller, never by the file.
 - After a lost answer, read by ID before trying again; a plain insert of the theme makes a second
   import of the same ID fail instead of writing into it.
-- **Measure first:** today's Root is about 1,700 writes (1 theme, 111 tokens, 646 rules, 964
-  rule classes; the plan counted 1,265). Check one batch of it on a throwaway live D1 database
-  against Cloudflare's limits before building on it.
+- **Measure first:** in T-185's tables Root and Dark are 2,706 rows in 113 insert statements
+  (measured in SQLite, T-185's "Not settled by the tables"; today's Root is about 1,700 writes).
+  Check one batch of it on a throwaway live D1 database against Cloudflare's limits before
+  building on it.
+- Values are written through the one function that writes a value and its read rows (T-185's "A
+  stored value"), as the seed does (T-190).
+- A side's logical and physical names (`margin-top`, `margin-block-start`) count as one property
+  for "made from parts or set plainly, never both" (T-185's Parts). The pairs live with the
+  design system's property list, made from a source or checked both ways: CSS Logical Properties
+  names them "logical property groups"; whether browser data lists them is to check.
+- The words inside a value (units, functions, keywords, colour spaces) are checked here, not by
+  database keys; an upgrade of css-tree or mdn-data checks every installed theme's values again in
+  the same change (T-185's "How they're built").
 - It takes a database, so it can run from the site's server or from a command; who starts it for
   a site owner is stage 6 (T-163).
 - Where a rule may set a property depends on whether its box holds blocks (T-185's Values,
