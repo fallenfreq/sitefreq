@@ -14,7 +14,7 @@ related: [T-185]
 same part on classes that can meet, where neither rule names the other's classes and no order
 number ranks one above. Which one shows then comes down to how the rules happen to be written. A
 warning in the theme editor would catch it, with its fix offered: a rule for both classes together,
-or a part each (T-185, "No winner by accident").
+or a part each (T-185's design, "No winner by accident").
 
 **Why it's later.** Run on the root theme as mapped (2026-12-16), the plain check flagged 275 pairs,
 195 with each element marker counted as one kind of thing, and nearly all were noise. Until it can

@@ -7,7 +7,7 @@ state: unstarted
 priority:
 created: 2026-12-15
 completed:
-related: [T-159, T-163, T-177, T-179, T-181]
+related: [T-159, T-163, T-177, T-179, T-181, T-185]
 ---
 
 ## Who it's for and the problem
@@ -22,7 +22,7 @@ themes, a site's own and later downloads:
 
 - An ID already installed is left as it is ("already installed"). A new one is checked whole
   (tokens, rules, its rules' classes on the vocabulary), then written as one batch: theme,
-  tokens, rules and their classes, rule order kept. A failure leaves nothing. It arrives off, so
+  tokens, rules and their classes (no order: T-185's fourth review, owner item 5). A failure leaves nothing. It arrives off, so
   its class may be one an installed theme already has (T-177).
 - A theme's own selectors are checked as a site's are; the seed's looser path for its own rules
   is chosen by the caller, never by the file.

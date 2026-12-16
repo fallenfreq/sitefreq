@@ -7,7 +7,7 @@ state: unstarted
 priority:
 created: 2026-12-05
 completed:
-related: []
+related: [T-185]
 ---
 
 **Only marked elements get the theme's look**, as `sf` means: outside the reset, rules need a

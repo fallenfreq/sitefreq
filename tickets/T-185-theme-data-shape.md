@@ -7,7 +7,7 @@ state: started
 priority:
 created: 2026-12-15
 completed:
-related: [T-001, T-002, T-007, T-083, T-116, T-124, T-160, T-179, T-180, T-186, T-187, T-188]
+related: [T-001, T-002, T-007, T-083, T-116, T-124, T-160, T-179, T-180, T-186, T-187, T-188, T-189]
 ---
 
 ## Who it's for and the problem
@@ -182,7 +182,7 @@ nothing more.
   inside or `:has()` rule, or a class the component sets. A part can't switch a look on or off (style queries
   aren't in the browsers supported).
 - **A theme-wide value** (agreed 2026-12-16, found while mapping). A theme may give a part, its
-  own or its parent's, one value for the whole theme: it takes the place of the part's default
+  parent's (for its own part, that is its default; owner, 2026-12-16), one value for the whole theme: it takes the place of the part's default
   inside that theme, whether or not the part passes down. Stored as a theme's token values are; the
   stylesheet writes it where the theme starts, and each read's default reads it first. Why: a
   child sets parts only through rules on classes and can't change a parent's default, so dark's
@@ -191,7 +191,7 @@ nothing more.
   (the W3C design tokens format, Material's theme builder).
 - **The spec's parts** keep fixed names, and a theme reads them without declaring them: the layout
   channels (a theme sets them in its rules for classes, such as depth and size, never as token
-  values, and reads them), the colour pairs' see-through amounts, the three parts the app reads,
+  values, and reads them), the colour pairs' properties (the shadow colour included: made from the design system's class families), the three parts the app reads,
   and the divider line, `--sf-divider` (agreed 2026-12-16), which the fixed between-children and
   between-rows CSS reads on each child or cell. Where it goes is the spec's (only between children,
   a hidden child leaves none: corners-lines-shadows.md); how it looks is the theme's, set on any
@@ -216,9 +216,9 @@ rule's shape but not what it sets, so the editor couldn't say what a card can ch
 **Values.** Typed by their property. The W3C design tokens format's types (2025.10), its
 description holding the note, including its composite types for `box-shadow` (a list of
 shadows), `border`, `transition` and gradients. Ours where it's too narrow for CSS: `em`, `lh` and
-`%`, "the colour around it", unset, transforms, blur, a decoration's text, each property's
+`%`, the current colour (CSS's `currentColor`), unset, transforms, blur, a decoration's text, each property's
 keywords, a maths builder (a number with a unit, a token, a part; plus, minus, times, `min`;
-two deep), and CSS's own colour operations for any theme, not our recipes: mix two colours by a
+nested to any depth, under a safety limit (agreed 2026-12-16, below)), and CSS's own colour operations for any theme, not our recipes: mix two colours by a
 percentage in a named colour space (`color-mix`), change a colour's lightness, strength or hue
 (relative colour), and set its alpha. Colours are whole colours, stored as the W3C format's colour
 object (colour space, components, alpha) and written out as CSS; a rule adds its alpha step to one.
@@ -228,7 +228,7 @@ can't take `currentColor` in relative colour (WebKit, "Safari 18.0"; caniuse: 16
 and today's 14 rules that do it (quiet text, the hover and press tint, the drag handle) likely
 fail there. Agreed 2026-12-16, at no cost as the format is new; today's theme isn't fixed
 separately.
-This replaces the spec's bare "r g b" tokens (colour.md, themes/README.md) and changes every reader:
+This replaces the spec's bare "r g b" tokens (colour.md, docs/design-system/themes/README.md) and changes every reader:
 the generator, the fixed CSS, the client's colour tools and the validator's colour rule.
 References a value makes to tokens and parts are stored as rows, so the database can refuse a
 delete in use and answer "where is this part used".
@@ -258,21 +258,22 @@ holds.
 - Rules two steps deep: a one-step form with parts (mapping, below).
 - The colour table: mapping the root theme's recipes (tints, text colours) onto formula parts
   and colour operations.
-- The maths builder's gaps (first review, 15): divide and grouping (`(1lh - 1em) / 2`) and
-  two-value shorthands; the rest is the properties table's.
+- The maths builder's gaps (first review, 15): divide and grouping (`(1lh - 1em) / 2`); two-value
+  shorthands are moot, as rules set only longhands (owner item 4 of the fourth review); the rest is the properties table's.
 - First-review findings, re-checked by the third review: 1 moot, 2, 5, 11, 12, 15 and 17
   answered above. Still for mapping: 6 (admin table cells wear no `sf`), 7 (T-083's), 8
   (`button.sf-switch` needs `sf-switch` ranked above `sf`: an order number, the owner's), 9
   (which element list: `span` is on the rule check's, not T-083's), 14 (a disabled swatch gains
   the margin: new behaviour).
-- Spec pages the closed list narrows, edited with the code: themes/README.md (bare elements,
+- Spec pages the closed list narrows, edited with the code: docs/design-system/themes/README.md (bare elements,
   sibling rules such as `h2 + p`), cascade-layers.md (layers above), context-and-states.md (the
-  focus exception), colour.md (whole colours).
+  focus exception), colour.md (whole colours), corners-lines-shadows.md and docs/design-system/themes/README.md (whole
+  shadow tokens, owner item 4 of the fourth review).
 - Names: all agreed while mapping (below).
 - Proving while mapping: every root theme rule fits; the depth padding needs nothing repeated per
   depth; a pinned cell's solid background and a state's tint combine; whole colours draw as today
   in Chrome. Not proved on a real Safari 17 (owner, 2026-12-16; see the mapping's item 7).
-- The SQL tables, made from the agreed shapes, last.
+- The SQL tables, made from the agreed shapes, last: drafted below ("The tables").
 
 ## Mapping the root theme (started 2026-12-16)
 
@@ -300,13 +301,13 @@ arrows. Borders, shadows and the rest stay plain settings.
   limit (T-187).
 - Leave the theme: hiding a row's scrollbar (2) for the scroll area's fixed CSS; checkbox sizing
   (2); `border-collapse`, `border-spacing` (2); the between-children (2) and last-row (1)
-  selectors; `position: relative` on a box whose `::before`/`::after` is placed against it (3): the
+  selectors; `position: relative` on a box whose `::before`/`::after` is placed against it (5: the glow on loud current and selected boxes, and the selected swatch): the
   generator writes it for any decoration placed against its box, so a theme never positions a box.
 - Element + classes: `button.sf-switch:is([role="switch"])` (3) becomes `button.sf-switch` (`sf-switch`
-  ordered above `sf`, item 3); `span.sf-loudness-3` fits as it is (item 4); bare
-  `table`/`td`/`th` (10) become `.sf` and links in running text (2) `a.sf` (T-083);
+  ordered above `sf`, item 3); `span.sf-loudness-3` fits as it is (item 4); 8 of the 10 bare
+  `table`/`td`/`th` rules become `.sf` (the other 2 leave, above) and links in running text (2) `a.sf` (T-083);
   `.sf-swatch:enabled` becomes `button.sf-swatch` (item 5).
-- `display`, `align-items`, `justify-content` (avatar 3, `a.sf` 1): layout, settled with the
+- `display`, `align-items`, `justify-content` (avatar 3, the link-button marker 1): layout, settled with the
   properties table.
 
 **Parts the root theme declares.** Names agreed with the owner (2026-12-16): the editor shows them
@@ -315,34 +316,35 @@ in British English and each part's type beside it; the custom property uses CSS'
 as a statement; the rest are amounts or looks, named for what they are. Parts are a theme's own:
 another theme names its own, a child uses its parent's.
 
-| Part (today's name)                                     | Type      | Unset or default                         | Passes down | Set by                                                                                                                |
-| ------------------------------------------------------- | --------- | ---------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------- |
-| Surface colour (surface-color)                          | colour    | the page's                               | yes         | depths                                                                                                                |
-| Base background colour (new)                            | colour    | none                                     | no          | depths (their surface), floating (the surface), contained (none), fields (light: surface-0, dark: page), pinned cells |
-| Fill colour (fill-color)                                | colour    | unset                                    | no          | loud boxes, tinted boxes (the tint), badge, avatar, thumb, scrim                                                      |
-| Fill alpha (new)                                        | number    | 1                                        | no          | hover × loud (0.85), pressed × loud (0.7): 14 rules become 2                                                          |
-| State fill colour (new)                                 | colour    | unset                                    | no          | current, selected (the tint)                                                                                          |
-| Wash colour, Wash amount (new)                          | colour, % | the text colour, 0%                      | no          | hover, pressed, a loudness-2 button, a contained field with focus; dragging (the brand's)                             |
-| Fill edge colour (fill-border-color)                    | colour    | unset                                    | no          | tinted and loud boxes                                                                                                 |
-| Colour, Ink colour (tint-color, ink-color)              | colour    | unset (readers fall to the brand)        | no          | variants                                                                                                              |
-| Text mix (new)                                          | %         | 50%                                      | no          | dark's danger (40%)                                                                                                   |
-| Text step (text-step)                                   | %         | 0%                                       | yes         | hover, pressed (25%)                                                                                                  |
-| Tint step, Tint at rest (new)                           | %         | 0%, 10%                                  | no          | hover (10%), pressed (20%); loudness-2 × featured (20%)                                                               |
-| Tint base colour (new)                                  | colour    | surface-0                                | –           | dark: the page, theme-wide                                                                                            |
-| Tint colour, Coloured text colour (new formulas)        | colour    | –                                        | –           | read by fills, current and the variants' text                                                                         |
-| Text colour (text-color)                                | colour    | unset                                    | no          | variants (the coloured text), fills (their text), an icon in a colour (its ink)                                       |
-| Base text colour (new)                                  | colour    | the colour around it                     | no          | depths and fields (the theme's text), `a.sf` (around), a link in running text (the brand's text)                      |
-| Shown text colour (new)                                 | colour    | unset                                    | no          | current, selected, ancestor, a tinted box (around), a drag handle hovered or dragged                                  |
-| Text alpha (text-alpha)                                 | number    | 1                                        | no          | quiet, drag handle (alpha-7); variants, hover, a quiet field with focus (1)                                           |
-| Line colour, Line alpha, Line style                     | as today  | as today                                 | no          | error, warning, targeted, hovered swatch                                                                              |
-| Depth radius, Depth shadow                              | as today  | unset                                    | yes         | depths                                                                                                                |
-| Holds text, Only an icon (new)                          | yes/no    | no                                       | no          | what holds text; `sf-icon`, `sf-switch` (P5; replaces "room for letters")                                             |
-| Block padding, Inline padding (new)                     | length    | the padding channel, else without a size | no          | `pre.sf`, cells, a counter over a box                                                                                 |
-| Padding without a size, Start padding, Arrow room (new) | length    | 0, unset, 0                              | no          | chips, tags, status (2xs); nested (xs); select (md)                                                                   |
-| Left edge fades (and right, top, bottom) (new)          | yes/no    | no                                       | no          | overflow classes (yes); an edge holding a pinned element (no)                                                         |
-| Left arrow shown, Left pinned (and right) (new)         | yes/no    | no                                       | no          | the frame, by `:has()`                                                                                                |
+| Part (today's name)                                     | Type      | Unset or default                                           | Passes down | Set by                                                                                                                                                                                |
+| ------------------------------------------------------- | --------- | ---------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Surface colour (surface-color)                          | colour    | the page's                                                 | yes         | depths                                                                                                                                                                                |
+| Base background colour (new)                            | colour    | none                                                       | no          | depths (their surface), floating (the surface), contained (none), fields (surface-0, in both themes), pinned cells                                                                    |
+| Fill colour (fill-color)                                | colour    | unset                                                      | no          | loud boxes, tinted boxes (the tint), badge, avatar, thumb, scrim                                                                                                                      |
+| Fill alpha (new)                                        | number    | 1                                                          | no          | hover × loud (0.85), pressed × loud (0.7): 14 rules become 2                                                                                                                          |
+| State fill colour (new)                                 | colour    | unset                                                      | no          | current, selected (the tint)                                                                                                                                                          |
+| Wash colour, Wash amount (new)                          | colour, % | the current colour, 0%                                     | no          | hover, pressed, a loudness-2 button, a contained field with focus; dragging (the brand's)                                                                                             |
+| Fill edge colour (fill-border-color)                    | colour    | unset                                                      | no          | tinted and loud boxes                                                                                                                                                                 |
+| Colour, Ink colour (tint-color, ink-color)              | colour    | unset (readers fall to the brand)                          | no          | variants                                                                                                                                                                              |
+| Text mix (new)                                          | %         | 50%                                                        | no          | dark's danger (40%)                                                                                                                                                                   |
+| Text step (text-step)                                   | %         | 0%                                                         | yes         | hover, pressed (25%)                                                                                                                                                                  |
+| Tint step, Tint at rest (new)                           | %         | 0%, 10%                                                    | no          | hover (10%), pressed (20%); loudness-2 × featured (20%)                                                                                                                               |
+| Tint base colour (new)                                  | colour    | surface-0                                                  | no          | dark: the page, theme-wide                                                                                                                                                            |
+| Tint colour, Coloured text colour (new formulas)        | colour    | –                                                          | –           | read by fills, current and the variants' text                                                                                                                                         |
+| Text colour (text-color)                                | colour    | unset                                                      | no          | variants (the coloured text), fills (their text), an icon in a colour (its ink)                                                                                                       |
+| Base text colour (new)                                  | colour    | the current colour (in `color`, the colour around the box) | no          | depths, fields and a card's table headers (the theme's text), `a.sf`, the link in running text (the brand's text), the link-button marker (around)                                    |
+| Shown text colour (new)                                 | colour    | unset                                                      | no          | current, selected (the Text colour part, else the colour's text, so a box with a fill keeps its own text), ancestor, a tinted box (around), a drag handle hovered or dragged          |
+| Text alpha (text-alpha)                                 | number    | 1                                                          | no          | quiet, drag handle, a card's table headers (alpha-7); variants, hover, a quiet field with focus, a dragged drag handle (1)                                                            |
+| Line colour, Line alpha, Line style                     | as today  | as today                                                   | no          | error, warning, targeted, hovered swatch                                                                                                                                              |
+| Depth radius, Depth shadow                              | as today  | unset                                                      | yes         | depths                                                                                                                                                                                |
+| Holds text, Only an icon (new)                          | yes/no    | no                                                         | no          | what holds text; `sf-icon`, `sf-switch` (P5; replaces "room for letters")                                                                                                             |
+| Shows text (new formula)                                | yes/no    | –                                                          | no          | holds text × (1 − only an icon); read by the paddings                                                                                                                                 |
+| Block padding, Inline padding (new)                     | length    | the padding channel, else without a size                   | no          | a counter over a box, the swatch (0)                                                                                                                                                  |
+| Padding without a size, Start padding, Arrow room (new) | length    | 0, unset, 0                                                | no          | chips, tags, status (2xs); `pre.sf` and cells (block sm, inline md, so the part is a block and an inline one: after the channel, decision 3); lists (1.5em), nested (xs); select (md) |
+| Left edge fades (and right, top, bottom) (new)          | yes/no    | no                                                         | no          | overflow classes (yes); an edge holding a pinned element (no)                                                                                                                         |
+| Left arrow shown, Left pinned (and right) (new)         | yes/no    | no                                                         | no          | the frame, by `:has()`                                                                                                                                                                |
 
-The spec's parts keep their names: the layout channels, the colour pairs, line width, line gap and
+The spec's parts keep their names: the layout channels, the colour pairs' properties (the shadow colour included: made from the design system's class families), line width, line gap and
 ring alpha (the app reads them), and `--sf-divider` (set on divide classes and `table.sf`).
 
 **Properties made from parts:**
@@ -355,19 +357,22 @@ background or transparent)`).
   colour longhand, so a select's arrow (its background image) stays the select's.
 - **Tint** (a formula part) = the colour (else the brand's) mixed into the tint base by the tint
   rest plus the tint step, in oklab. A tinted box's fill and current's state fill both read it.
-- **The colour's text** (a formula part) = today's recipe: the colour mixed into the text colour by
-  the colour mix, its chroma doubled, then stepped towards the text colour by the text step.
-- **Text colour** = shown text, else text, else base text, else the colour around it, at the text
-  alpha. Base text is what a box resets to, text what its colour or fill says, shown text what a
+- **The colour's text** (a formula part) = today's recipe: the colour mixed into the theme's text colour (its
+  token) by the text mix, its chroma doubled, then stepped towards the theme's text colour by the
+  text step.
+- **Text colour** (the made `color`) = shown text, else text, else base text, else the current
+  colour (in `color`, the colour around the box), at the text alpha. Base text is what a box resets to, text what its colour or fill says, shown text what a
   state or combination shows instead; so a red card's text stays red over its depth (variant
   beats depth as today), and a tinted box shows the text around it.
 - **The line**: outline and its offset as today's `drawsLine`; the focus ring stays a plain
   `box-shadow` rule with the focus flag, reading the line's parts.
-- **Padding**: with T for "holds text and not only an icon" (1 or 0): block = block padding − T ×
-  (½lh − ½em); inline start = start padding, else inline padding + T × side room; inline end =
-  inline padding + T × side room + arrow room; side room = min(0.25em, inline padding). Written
-  on the controls, chips, tags, status, padded counters, depths, `pre.sf` and cells, so nothing is
-  repeated per depth (the plan's open depth padding). `sf-flush` sets the channel to 0; its
+- **Padding**: with T for Shows text (a formula part: holds text × (1 − only an icon), 1 or 0):
+  block = block padding − T × (½lh − ½em); inline start = start padding, else inline padding + T ×
+  side room; inline end = inline padding + T × side room + arrow room; side room = min(0.25em, inline padding). Made per
+  longhand: block, inline start and inline end are three made properties, and each shape joins
+  the ones it uses (lists and nested boxes only inline start). Written on the controls, chips,
+  tags, status, padded counters, depths, `pre.sf`, cells, lists, nested boxes and the swatch, so
+  nothing is repeated per depth (the plan's open depth padding). `sf-flush` sets the channel to 0; its
   padding rule goes.
 - **Fade**: two gradients (left and right, top and bottom), combined by `mask-composite:
 intersect` in fixed CSS (Chrome). **Frame arrows**: opacity, above.
@@ -375,8 +380,8 @@ intersect` in fixed CSS (Chrome). **Frame arrows**: opacity, above.
 **Found in the generator (Chrome):** a formula that reads an unset part has to be declared as its
 own custom property on the shapes that read it. Then unset passes through and the "or else"
 applies. Written inline, the property turns transparent instead. So "written out at each read"
-becomes "declared at each read". The maths builder needs times by a number part. Formula parts
-keep every formula two deep.
+becomes "declared at each read". The maths builder needs times by a number part. The mapped formulas go three deep, past
+the design's two, so the limit was dropped (owner item 1, below).
 
 **New behaviour** (accepted by the owner on 2026-12-16 as described here, without a trial):
 
@@ -389,6 +394,12 @@ keep every formula two deep.
 5. A select's arrow side gains the side room (at most 0.25em).
 6. A bug fixed: a contained select with focus loses its arrow today, as the focus look's
    `background` clears the image (Chrome).
+7. A plain loud button that's current or pressed dims under the pointer, as one in a colour
+   already does (today it stays solid by rule order). Owner, 2026-12-16 (item 3 below).
+8. An ancestor nav item in a colour shows that colour's text, not the brand's (no nav item wears a
+   colour today). Owner, 2026-12-16.
+9. Size classes reach code blocks and table cells, whose padding reads the padding channel first
+   (so flush and depths reach them as today). Owner, 2026-12-16.
 
 **For the owner, one per message:**
 
@@ -425,6 +436,262 @@ keep every formula two deep.
    that rules those out (T-188; not by the combinations known pages use, as anyone may use a theme); until then a documented convention. The
    order numbers agreed stay (error above warning, `sf-switch` above `sf`). Nothing draws
    differently: the stylesheet writes each rule with all its classes, as today.
+
+## The tables (drafted 2026-12-16, reviewed the same day, agreed by the owner)
+
+Drafted by Claude without the owner (asked to go ahead overnight), from "The design" and the
+mapping above; the owner signs the tables off as a whole. The fourth review (mapping and tables)
+is kept outside the repo, at ~/cfp-stack-parked/t185-review/review-4-mapping-and-tables-2026-12-16.md;
+its findings, and a fifth review's of the fixes, that Claude settled under the agreed rules are
+written in here, and the rest are under
+"For the owner (fourth review)", below. Every structure here was tried in SQLite and generated by
+drizzle-kit 1.0 rc on 2026-12-16 (a throwaway database), and each refusal and delete below was
+seen happen.
+
+**How they're built.**
+
+- **Lists that come from the design system or from CSS are tables**, keyed by name and seeded
+  from code as the vocabulary is today: the classes, the elements a rule may name, the spec's
+  tokens and parts, and the CSS properties a theme may set. A theme's rows point at them, so the
+  database refuses a rule naming a class or property that isn't on the list, and refuses to
+  delete an entry in use. A new entry is an insert.
+- **The format's own small lists are typed text checked by the app** (a piece's kind, a rule's
+  relation, a decoration): an enum in the schema, refused by the input validators made from the
+  tables (`docs/database.md`, "Inputs come from the tables"). No SQL `CHECK` for them: SQLite
+  changes a `CHECK` only by rebuilding the table, and on D1 a rebuild deletes every row that
+  cascades from it ("Migrations"). A `CHECK` is kept only where the shape itself can't change,
+  such as "exactly one of these columns".
+- **A rule is a shape with settings.** Today one rule row is one property, so a selector setting
+  six properties is six rows each naming its classes. Now the shape (what it styles) is one row
+  and each thing it sets is a row under it. Measured on today's seed: 678 rule rows over 295
+  distinct selectors; 1,030 class rows today.
+- **One table for everything a theme gives a value: settings.** A setting gives a token, a part
+  or a property a value, either on a shape or for the whole theme:
+    - a token, for the whole theme: the theme's token value;
+    - a part, on a shape: what a class sets ("hover sets the fill alpha to 0.85");
+    - a part, for the whole theme: the part's default in the theme that declares it, a theme-wide
+      value in a child (it takes the default's place there), or a formula part's formula;
+    - a property, on a shape: a plain setting ("loud text is bold");
+    - a property, for the whole theme: a property made from parts, with the shapes it's written on.
+
+    What a part's own setting for the whole theme means follows from whose part it is: the
+    declaring theme's is its default (or formula), a child's on its parent's part is a theme-wide
+    value. A whole-theme setting on a spec part, or a child's on its parent's formula part, has no
+    meaning and is refused (a theme-wide formula would be worked out where the theme starts, not
+    on the element reading it). No setting means unset, so an unset piece is only for a rule
+    clearing a part. The reason for a default or formula lives in `parts.note`, and its setting has
+    none. Deleting a part deletes its own default or formula in the same batch, and "where is this
+    part used" leaves them out.
+
+    Why one table: each value then belongs to exactly one row, by a foreign key that deletes it with
+    its owner (fourth review, 1), and a theme's own part has one place for its default rather than
+    two (a default and a theme-wide value were both possible).
+
+- **A value is stored as pieces**, one row each: a number, a colour, a token or part it reads, or
+  an operation over the pieces under it ("mix these two colours by this amount"). It's the usual
+  way to store a formula in SQL (a tree of rows, each pointing at the one above). Every piece
+  points at its setting, so deleting a setting deletes its value, and "where is this part used"
+  is one join from piece to setting to shape. A piece reading a part or token points at it, so
+  the database refuses deleting one in use. Ruled out: a value as JSON text in a column. The owner
+  wants JSON only as the travelling file, the project allows no SQL templates, so the query
+  builder couldn't look inside it, and its references would have to be copied into rows beside
+  it and kept in step by hand.
+- **Ids are chosen in code**: UUIDv7 text, as themes already have, for every row inside a theme
+  (shapes, parts, settings, pieces). Installing a theme is one batch (T-180), where a child row
+  needs its parent's id before either is written; `docs/database.md` says to choose such ids in
+  code, and pieces have no natural key to read one back by (fourth review, 2). Text keys get
+  `NOT NULL` added by hand in the migration ("Migrations"). Files and the stylesheet use names,
+  never ids.
+- **"In use" means refused at the end of the statement**: every key that refuses a delete in use
+  is SQLite's default, no action, never `RESTRICT`. Deleting a theme removes its parts and the
+  pieces reading them in one cascade; `RESTRICT` would check each row on the way and refuse.
+- **Limits and checks the app holds, not the tables**, so lifting or changing one changes no
+  table: two levels of themes; the safety limit of 8 levels and 100 pieces per value; a formula that
+  reads itself; a
+  worked-out part set by a rule; a token set on a shape; a whole-theme setting on a spec part or
+  on a parent's formula part (above); a part read or set that isn't the theme's own, its parent's
+  or the spec's; a made property's setting that isn't a whole-theme property setting, or a shape
+  joining it that isn't of its theme or a child's; one made property per property across a theme
+  and its parent (a child doesn't make a property its parent makes), so a shape never joins two;
+  and every setting, formula part and made property having its value (and a made property its
+  shapes).
+
+**The tables.** New names say whose thing each holds. Every foreign key's column leads an index
+(`docs/database.md`); the unique ones are listed.
+
+| Table                                                | One row is                                                                                                                           | Columns                                                                                                                                                                                                                                                                                                                                                                                                                               | Keys and unique indexes                                                                                                                                                                                                                                                                                                                                                 |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `themes` (kept)                                      | a theme                                                                                                                              | as today, plus `parent_theme_id` (none for a main theme) and `note`; `is_root` goes, as planned                                                                                                                                                                                                                                                                                                                                       | `parent_theme_id` → `themes` (a parent with children can't be deleted). Added in place: drizzle-kit writes `ADD COLUMN`, no rebuild (tried)                                                                                                                                                                                                                             |
+| `enabled_themes` (kept)                              | an enabled theme and its place                                                                                                       | as today                                                                                                                                                                                                                                                                                                                                                                                                                              | as today                                                                                                                                                                                                                                                                                                                                                                |
+| `class_vocabulary` (kept)                            | a class                                                                                                                              | as today (kind, a state's pseudo-class, order number). T-188 adds the one-at-a-time groups and which elements each marker goes on, together                                                                                                                                                                                                                                                                                           | `name`                                                                                                                                                                                                                                                                                                                                                                  |
+| `theme_elements` (new; today in code)                | an element a rule may name                                                                                                           | `name`; `must_wear_sf` (T-083's list yes, `div` and `span` no)                                                                                                                                                                                                                                                                                                                                                                        | `name`                                                                                                                                                                                                                                                                                                                                                                  |
+| `css_properties` (new)                               | a CSS property a theme may set: longhands only, plus the properties CSS doesn't split (`box-shadow`, gradients, transforms, filters) | `name`; `value_type`; `passes_down`; `decorations_only`; `logical_group` (from the data: a side's logical and physical names share one, so "made from parts or set plainly, never both" is checked per group)                                                                                                                                                                                                                         | `name`                                                                                                                                                                                                                                                                                                                                                                  |
+| `design_tokens` (new)                                | one of the spec's tokens                                                                                                             | `name`, `value_type`. Replaces each theme row's `kind`: the spec gives each token's type (T-179)                                                                                                                                                                                                                                                                                                                                      | `name`                                                                                                                                                                                                                                                                                                                                                                  |
+| `parts` (new)                                        | a part: a theme's own, or the spec's when it has no theme                                                                            | `theme_id` (none for the spec's); `name` (the spec's: the whole custom property, `--sf-divider`; a theme's: its own name in CSS spelling, `fill-alpha`, written `--sfp-<theme class>-fill-alpha`); `label` (the editor's British English); `value_type`; `passes_down`; `worked_out` (a formula part, which no rule sets); `note`. A spec part has no stored default: a theme reading it gives its own "or else", as today's rules do | `theme_id` → `themes`, cascade; unique (`theme_id`, `name`), and unique `name` among the spec's (an index of their own, as SQLite counts every missing theme as different)                                                                                                                                                                                              |
+| `theme_rules` (replaces `class_rules`)               | a shape a theme styles                                                                                                               | `theme_id`; `element` (on the elements list, or none); `decoration` (`::before`, `::after`, `::placeholder` or none); `keyboard_focus` (the focus flag); `relation` (none, inside, a child, something within); `shape_key`; `note`                                                                                                                                                                                                    | `theme_id` → `themes`, cascade; `element` → `theme_elements`; unique (`theme_id`, `shape_key`); unique (`theme_id`, `id`), for settings' pair key                                                                                                                                                                                                                       |
+| `theme_rule_classes` (replaces `class_rule_classes`) | a class a shape names                                                                                                                | `rule_id`, `side` (the styled element's, or the other element's for inside and `:has()`), `class_name`                                                                                                                                                                                                                                                                                                                                | key (`rule_id`, `side`, `class_name`); `rule_id` → `theme_rules`, cascade; `class_name` → `class_vocabulary`                                                                                                                                                                                                                                                            |
+| `theme_settings` (new; replaces `theme_tokens`)      | a theme giving a token, part or property a value, on a shape or for the whole theme                                                  | `theme_id`; `rule_id` (none for the whole theme); `token_name`, `part_id` or `property` (exactly one, a `CHECK`); `note`                                                                                                                                                                                                                                                                                                              | `theme_id` → `themes`, cascade; (`theme_id`, `rule_id`) → `theme_rules` (`theme_id`, `id`), cascade, so a setting can't sit on another theme's shape; the three targets → their lists. Unique: per theme and token; per theme and part, and per theme and property, for the whole theme; per shape and part, and per shape and property                                 |
+| `made_property_shapes` (new)                         | a shape a property made from parts is written on                                                                                     | `setting_id` (a whole-theme property setting), `rule_id`. A child theme's shape may join its parent's                                                                                                                                                                                                                                                                                                                                 | key (`setting_id`, `rule_id`); both cascade                                                                                                                                                                                                                                                                                                                             |
+| `value_pieces` (new)                                 | a piece of a setting's value                                                                                                         | `setting_id`; `parent_id` (the piece it's under, or none for the value itself); `position` (its place in a list or an operation) or `role` (its name in a composite), never both (a `CHECK`); `kind`; then the columns its kind uses, below                                                                                                                                                                                           | `setting_id` → `theme_settings`, cascade; (`setting_id`, `parent_id`) → `value_pieces` (`setting_id`, `id`), cascade, so a piece can't sit under another setting's; `part_id` → `parts` and `token_name` → `design_tokens`, refused in use. Unique: (`setting_id`, `id`), for the pair key; one top piece per setting; (`parent_id`, `position`); (`parent_id`, `role`) |
+
+**A piece's kinds** (the columns each uses):
+
+- **Number**: `number`, `unit` (none, or one of the units the design allows: `px`, `rem`, `em`, `lh`,
+  `%`, `deg`, `ms`…). A yes-or-no part's value is a number, 1 or 0, so the padding's "times T"
+  reads it.
+- **Colour**: `colour_space`, `component_1` to `component_3`, `alpha`: the W3C format's colour object.
+  A component with no value is the W3C format's `none`.
+- **Keyword**: `keyword`, checked against the keywords of the property it's for, or of the token's
+  type (a font stack's generic families, such as `sans-serif`, are keywords; its family names are
+  text). **Text**: `text` (a decoration's content, a font family's name).
+- **Reads a token**: `token_name`, and `token_role` to read one role of a composite token ("the
+  medium shadow's colour"). **Reads a part**: `part_id`.
+- **The current colour** (CSS's `currentColor`: in `color` the colour around the box, elsewhere
+  the box's own text colour), **unset**: no columns.
+- **First that's set**: its pieces, in order: "the fill, else the state fill, else …". Each is
+  read in turn; the generator declares any that is a formula as its own custom property on the
+  shapes that read it (the generator finding above).
+- **Operation**: `operation`, its pieces in order: plus, times and `min` take two or more, minus
+  two; mix, with its `colour_space`; the alpha operation, whose name and how it's written are for
+  the owner, below; change lightness, strength or hue, which takes the colour and one amount (scale
+  by or shift by), so a colour's own channel is never a piece.
+- **Composite** (a shadow, a border, a transition, a gradient, a transform): pieces by role. Roles
+  are the W3C format's keys (`offsetX`, `color`…) and ours where it's too narrow, marked as ours: a
+  gradient's direction, a stop's position as a length or maths, a transition's property. A
+  shadow token is a whole W3C shadow, its colour included (owner item 4, below).
+- **List** (comma-separated: several shadows, a font stack, two background positions) and
+  **sequence** (space-separated: `0 -0.5rem`): pieces in order.
+
+Which columns a kind may fill is the app's check, as above. The kinds are the ones "The design"
+lists under Values; a new value type adds a kind, not a table.
+
+**Who deletes what.** Deleting a theme deletes all of it: its parts, shapes, settings and their
+pieces. Deleting a shape deletes its settings and their pieces; a property made from parts stays,
+written on its other shapes. A part, token, class, element or property still read or named
+somewhere can't be deleted, and nor can a theme another is built on.
+
+**Shapes don't change.** One function writes each shape as text (element, classes, relation and
+the other element's classes, focus, decoration), stored with a unique index per theme, so a
+theme can't hold the same shape twice and two requests adding it at once can't both succeed
+(today's duplicate check reads first: a known issue in `docs/database.md`). The key repeats the
+shape's other columns and class rows, as SQL can't hold a set of rows unique; so a shape is
+never edited once written. Changing what a rule styles writes a new shape and moves its settings
+in one batch, and the key is written once, with its classes.
+
+**Order.** No rule order is stored: the stylesheet writes rules in a fixed order (layer, order
+numbers, then the written selector, as today's tie-break), so the CSS is the same however a theme
+was entered, and the real ties T-188 lists keep today's winner. Rules set only longhands (owner item 4),
+so a shape's settings need no order either. A theme file's rules may be listed in any order
+(owner item 5).
+
+**Names in a theme file.** A file names everything, never ids. A part reference says whose part
+it is: the spec's, the theme's own or its parent's, as a child may name its own part like one of
+its parent's. A theme declaring parts must have a class, as its parts' custom properties are
+named by it (checked when it's installed).
+
+**Examples, from the mapping:**
+
+- **Hover on a loud box sets the fill alpha to 0.85**: a shape (the hover and loud classes); a
+  setting on it (part Fill alpha); one piece (number 0.85).
+- **Fill alpha's default, 1**: a setting of Root's for the whole theme (part Fill alpha); one
+  piece.
+- **Background colour**: a setting of Root's for the whole theme (property `background-color`),
+  its shapes in `made_property_shapes`. Its value is a "first that's set" piece over three: the
+  fill at its alpha (the alpha operation, over two part pieces), the state fill (a part piece),
+  and a mix (an operation: `srgb`, the wash colour, the wash amount, and a "first that's set" of
+  the base background colour and `transparent`).
+- **The frame's left arrow**: a shape (the frame's class; relation: a child; the other element's
+  classes `sl-scroll-x` and `sf-is-overflow-left`) setting the part Left arrow shown to 1; the
+  arrow's decoration shape sets `opacity` to shown × (1 − pinned).
+- **Dark's tint base**: a setting of Dark's for the whole theme (Root's part Tint base colour), a
+  piece reading the token for the page's colour.
+- **The focus ring**: a shape with `keyboard_focus` set, setting `box-shadow` to a list of
+  composite shadow pieces that read the line's parts.
+
+**Questions the tables answer** with plain builder queries: every shape that styles cards, in
+every theme (`theme_rule_classes` by class); what a card can change and does (its shapes'
+settings, and the made properties written on them); where a part or token is used (pieces by
+`part_id` or `token_name`, joined to their settings and shapes; settings by `part_id`); which
+themes build on a theme (`parent_theme_id`).
+
+**Not settled by the tables:**
+
+- **Size of a theme's install** (T-180 measures it): more rows than today's 1,700, as each value
+  is at least one piece, and fewer class rows, as shapes are shared. A piece has many columns, and
+  D1 takes at most 100 values a statement, so how many pieces go in one insert is part of the
+  measurement.
+- **The move.** The new tables replace `theme_tokens`, `class_rules` and `class_rule_classes`.
+  Themes come only from the seed today (no theme editor), so the seed is rewritten (T-179) rather
+  than rows moved; re-checked on live before the migration, as no stored pages may need it.
+
+**For the owner (fourth review)**, all seven agreed on 2026-12-16; the facts
+were re-checked by a fifth review (~/cfp-stack-parked/t185-review/review-5-fixes-2026-12-16.md):
+
+1. **Agreed** (2026-12-16): how deep a formula goes (fourth review, 3; fifth, 1). The design's
+   "two deep" is dropped: the mapped formulas go three deep (padding, coloured text), and naming
+   every in-between step as a part would fill the parts list with results nobody sets or reuses,
+   while a one-off step reads more clearly inside its formula. The editor shows a formula as
+   nested blocks, as Scratch and Blockly do for children (spreadsheets also nest freely; Excel's
+   `LET` and Notion's `let` name a step inside one formula). Depth costs nothing in the database:
+   every piece records its setting, so a value or a theme is read in one query whatever its
+   depth. A part is something classes set or a result several formulas read, so one formula part
+   is added, **Shows text** = holds text × (1 − only an icon), read by all three paddings. A
+   safety limit, not a design rule: 8 levels and 100 pieces per value, refused with a plain
+   message when a theme is installed or saved (the root theme needs 3 and about 10), against
+   broken or hostile theme files; it can be raised without changing a table. Kept: one operation
+   takes several pieces, and a colour change takes a plain amount ("A piece's kinds").
+2. **Agreed** (2026-12-16): how the alpha operation is written (fourth review, 4; fifth, 2). As
+   relative colour, which sets the alpha exactly (today's look), not as a mix with `transparent`,
+   which multiplies an alpha the colour already has: quiet text inside quiet text would drop to
+   0.49, about 2.9:1 on Root's page against 5.3:1 today, under WCAG's 4.5:1 (Dark: 4.5:1 against
+   7.7:1; measured from the seeded tokens). Fill alpha and Text alpha start unset, not 1, and each
+   formula falls back to the colour unfaded, so a colour goes through the fade only when a class
+   fades it. Accepted limit: on Safari 17.4–17.6 relative colour can't read the current colour, so
+   faded text there shows unfaded (readable, as today's rules likely do already); a box filled
+   with its own text colour (the badge) is never faded, so it still shows. This reopens agreed
+   item 7 for the alpha only. Not tried on a real Safari 17. What to simplify when the floor rises
+   is listed in T-189 (owner).
+3. **Agreed** (2026-12-16): three more new behaviours (fourth review, 6 and 10), all accepted as
+   recommended; listed as new behaviours 7 to 9 in the mapping. Code blocks and table cells keep
+   following flush and depths by reading the padding channel first, their own amount after it.
+   The owner: these read as improvements and bug fixes, a good sign for the design.
+4. **Agreed** (2026-12-16): shadow tokens are whole shadows (fourth review, 14). Shadows aren't a
+   special case: the spec already draws one from a shape, a colour and a strength, each set by its
+   own class, and the colour is a spec part. Only the token's stored type was odd (a shadow with
+   no colour, which the W3C format has no type for), so a shadow token becomes a whole W3C
+   shadow, its colour by default a reference to the theme's shadow colour and strength tokens. A
+   size class draws the token's offsets, blur and spread, and its colour as "first that's set":
+   the shadow colour part, else the token's own colour, as every value made from parts is. Stored
+   generically, in the same settings and pieces as any value; no table of its own. A piece reading
+   a token may name one of its roles, for any composite token. The stylesheet writes a composite
+   token whole (`--sf-shadow-md`, colour included, for authors as in other token systems) and each
+   role a rule reads by one naming pattern, the token's name then the role
+   (`--sf-shadow-md-color`). New: a theme can give one size its own default colour. Nothing
+   changes on screen. Spec change: corners-lines-shadows.md ("A shadow's shape", "The shadow's
+   colour") and the themes guide's example. Tailwind's theme shadows likewise carry their colour,
+   and a shadow colour class recolours one element (tailwindcss.com, "box-shadow").
+   Why the shadow is a composite while padding and borders are single values: CSS splits those into
+   longhands, which different classes set and the browser combines, but `box-shadow` has none in
+   any supported browser (`box-shadow-color` and the rest are a draft, CSS Borders 4; Firefox's
+   bug 1982770 is open). The token's roles, written as single values, act as our own longhands.
+   Also agreed: **rules set only longhands**, never a shorthand, wherever CSS has longhands; the
+   editor offers "all sides" in one input and saves it as the longhands (as Webflow's spacing
+   panel does). So the properties table lists only longhands and the properties CSS doesn't split,
+   `css_property_longhands` goes, and a shape's settings need no order (fifth review, 6, moot).
+   The root theme's `hr.sf { border: 0 }` becomes its longhands; nothing changes on screen.
+5. **Agreed** (2026-12-16): rule order in a theme file means nothing (fourth review, 17). Which
+   rule wins comes from layers, order numbers and, for a tie, the written selector, and rules set
+   only longhands, so the stylesheet is the same however a theme's rules are listed. T-179's "rule
+   order in the file is kept" and T-180's "rule order kept" are dropped, edited together.
+6. **Agreed** (2026-12-16): the tables as a whole ("The tables", above), including one change
+   from the draft: the five places that held a value (token values, part defaults, theme-wide
+   values, settings, made properties) are one settings table, so every value is deleted with its
+   owner by the database, and a theme's own part has one place for its default rather than two.
+   "The design" (Parts, "A theme-wide value") is changed to match.
+7. **Agreed** (2026-12-16): the name "current colour" (fifth review, 8). The editor calls CSS's
+   `currentColor` "current colour"; "Text colour" stays the part's name; the text colour a box
+   ends up with is called by its CSS name, `color`, where the two could be confused. Written in
+   "The design", the parts table and "A piece's kinds".
 
 ## The plan so far
 
@@ -572,7 +839,7 @@ one at a time with the owner:
   included.
 - **F2, agreed**: a facet can be unset, and unset is a meaning (a surface draws "the fill if
   there is one, else mine"; the spec's layout channels have no default, and each reader gives its
-  own, essentials/spacing.md). Most facets have a default; only those where absence means
+  own, docs/design-system/essentials/spacing.md). Most facets have a default; only those where absence means
   something are unset, and reading one can give a short "or else" chain (current's edge: the
   fill's edge, else the colour's ink, else the brand's). A fallback that differs by reader is that
   chain, or a setting in the lowest layer.
@@ -589,7 +856,7 @@ one at a time with the owner:
 - **F4, agreed**: rule 3 is dropped. A theme rule never names a browser state; states come only
   through the state classes, which carry theirs (`sf-on-hover` → `:hover`, `sf-on-focus` →
   `:focus-visible`), so the author writes one class and nobody types `:hover`
-  (essentials/context-and-states.md, "Which states an element shows"). One exception, the spec's
+  (docs/design-system/essentials/context-and-states.md, "Which states an element shows"). One exception, the spec's
   own: focus, only on a rule that replaces the browser's focus outline (the ring round the line
   of error, warning, targeted, a hovered swatch: 4 rules). Of today's other 5 `:focus-visible`
   rules, 3 need no condition (same result) and 2 (a quiet field's text while typed in) become
@@ -617,7 +884,7 @@ Technical, settled by Claude (listed here, no decision needed):
 - P8, a bug today: a passed-down part crosses into a section wearing another theme's class (the
   surface colour); the generator unsets passed-down parts where each theme starts.
 - P10: for a part that passes down, the nearest box that sets it wins, whatever its layer.
-- P11: the spec's parts the app reads have an unset value (themes/README.md); the layout channels
+- P11: the spec's parts the app reads have an unset value (docs/design-system/themes/README.md); the layout channels
   are set by classes, not themes.
 - P12: generated part names need a prefix of their own (the fixed CSS already uses `--sfx-`);
   the spec's parts keep their names. The prefix goes to the owner.
@@ -652,7 +919,7 @@ For the owner, one per message:
   editor writes it on every listed element), so "room for letters" is set on `p.sf`, `li.sf`,
   `blockquote.sf` (element + classes); `sf-text-block` keeps covering wrappers. No new class and
   no bare element. Without `sf` (pasted HTML) a depth's even padding applies; T-083's validator
-  suggestion flags it. T-083's spec edits include first-review 13 (themes/README.md: a theme
+  suggestion flags it. T-083's spec edits include first-review 13 (docs/design-system/themes/README.md: a theme
   styles an element wearing `sf`). T-083 lands before or with this part.
 - P7, **closed** (2026-12-15): moot since F3 (nothing passes down; the pinned shadow stays the
   inside shape). Nested scroll areas keep today's documented limit; a later fix is T-187.
@@ -680,7 +947,7 @@ custom properties ("sfx should be invisible"), since that design may make severa
 Each is re-checked against the new design before it is picked up. Foundational ones:
 
 1. The frame's arrows: putting `sf-is-overflow-*` on `sl-scroll-frame` fades the frame (the
-   classes draw a mask), against essentials/scroll-areas.md. The frame needs a fact of its own.
+   classes draw a mask), against docs/design-system/essentials/scroll-areas.md. The frame needs a fact of its own.
 2. A pinned edge's `:has(.sl-pin-*)` rules restore the other edge's gradient, which is the
    theme's look, so they can't be fixed CSS; the review suggests each edge's fade as a part.
 3. `:focus-visible` → `sf-on-focus` loses focus on elements without the class (colour picker
@@ -703,7 +970,7 @@ Patches:
 11. Parts aren't inherited, so a between-children part set on the list can't reach its children.
 12. `pre.sf code` → `code.sf` mixes two meanings; `pre code { font-family: inherit }` belongs in
     the reset.
-13. "Never a bare element" contradicts themes/README.md (a theme may style elements); add to
+13. "Never a bare element" contradicts docs/design-system/themes/README.md (a theme may style elements); add to
     T-083's spec edits. The depth padding's targets include bare `p`, `li`, `blockquote`.
 14. `:enabled` → `button.sf-swatch` gives a disabled swatch the margin (new behaviour).
 15. The value builder: padding-block divides and groups (`(1lh - 1em) / 2`); 65 values read a

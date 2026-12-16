@@ -26,7 +26,7 @@ handed to a site.
   Pink becomes Somefreq's own theme file (owner, 2026-12-15: it's Somefreq's Easter egg, and it
   tests a site's own themes from the start). The format is T-159's "Bundled theme file" (id,
   name, class, version, tokens, rules; no root flag, order or database ids), checked by a schema.
-  Rule order in the file is kept.
+  Rules may be listed in any order: the stylesheet's order doesn't come from it (T-185's fourth review, owner item 5).
 - The seed's theme data is replaced by the files, not kept beside them.
 - A check proves the CSS made from the files is the CSS made today.
 - A theme's ID means one exact release of it: once released (from the first release others can

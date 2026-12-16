@@ -15,7 +15,7 @@ related: [T-185]
 When one scroll area holds another, the two affect each other through their pinned elements: an
 inner pinned column picks up the outer area's edge shadow, and the outer area loses its padding
 and fade at an edge because of a pinned element in the inner one. Documented as a rare limit
-(essentials/scroll-areas.md, "Caveat — nested scroll areas"), kept by T-185 (P7) as it is.
+(docs/design-system/essentials/scroll-areas.md, "Caveat — nested scroll areas"), kept by T-185 (P7) as it is.
 
 ## What it should do
 
