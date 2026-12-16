@@ -6,9 +6,8 @@
 export const CLASS_KINDS = ['bundle', 'variant', 'context', 'state', 'layout', 'element'] as const
 export type ClassKind = (typeof CLASS_KINDS)[number]
 
-export interface VocabularyClass {
+interface VocabularyEntry {
 	name: string
-	kind: ClassKind
 	// What the class is for: one sentence of intent, never a look or how the CSS does it. How to
 	// wear it is a rule on its page, not part of its meaning. Plain text, no Markdown, as the
 	// pages show it in a text block.
@@ -19,6 +18,20 @@ export interface VocabularyClass {
 	// Tie-break within a layer: higher wins over classes of equal specificity. Default 0.
 	cascadeOrder?: number
 }
+
+interface ElementMarker extends VocabularyEntry {
+	kind: 'element'
+	// Whether its box can hold blocks, as its meaning says: where it can't, a theme may arrange and
+	// size the box's own content (docs/design-system/themes/README.md, "What a theme may write").
+	// `asItsElement` for `sf`, which names no thing of its own.
+	holdsBlocks: boolean | 'asItsElement'
+}
+
+interface OtherClass extends VocabularyEntry {
+	kind: Exclude<ClassKind, 'element'>
+}
+
+export type VocabularyClass = ElementMarker | OtherClass
 
 // A modifier must win ties against the classes it modifies, whatever their names.
 const MODIFIER_ORDER = 10
@@ -124,12 +137,14 @@ export const VOCABULARY: readonly VocabularyClass[] = [
 	{
 		name: 'sf',
 		kind: 'element',
+		holdsBlocks: 'asItsElement',
 		description: "Gives an HTML element the theme's look for that element",
 		examples: ['<button class="sf">'],
 	},
 	{
 		name: 'sf-chip',
 		kind: 'element',
+		holdsBlocks: false,
 		cascadeOrder: MODIFIER_ORDER,
 		description: 'A small item standing for something a person entered, picked or can act on',
 		examples: ['an entered email address', 'a filter', 'a suggestion'],
@@ -137,6 +152,7 @@ export const VOCABULARY: readonly VocabularyClass[] = [
 	{
 		name: 'sf-menu-item',
 		kind: 'element',
+		holdsBlocks: false,
 		cascadeOrder: MODIFIER_ORDER,
 		description: 'A row in a menu',
 		examples: ['a command', 'a link', "a group's heading", 'a setting', 'a suggested option'],
@@ -144,71 +160,83 @@ export const VOCABULARY: readonly VocabularyClass[] = [
 	{
 		name: 'sf-switch',
 		kind: 'element',
+		holdsBlocks: false,
 		description: 'A control that turns one thing on or off',
 		examples: ['dark mode'],
 	},
 	{
 		name: 'sf-thumb',
 		kind: 'element',
+		holdsBlocks: false,
 		description: 'The part of a track that moves to show its value',
 		examples: ["a switch's knob", "a slider's handle"],
 	},
 	{
 		name: 'sf-toast',
 		kind: 'element',
+		holdsBlocks: false,
 		description: 'A short message that appears over the page by itself and goes by itself',
 		examples: ['"Saved"', '"Couldn\'t connect"'],
 	},
 	{
 		name: 'sf-icon',
 		kind: 'element',
+		holdsBlocks: false,
 		description: 'Its content is one icon or picture, with no text',
 		examples: ["a close button's cross"],
 	},
 	{
 		name: 'sf-single-line',
 		kind: 'element',
+		holdsBlocks: false,
 		description: 'Its content is one line of text',
 		examples: ["a chip's or a button's label"],
 	},
 	{
 		name: 'sf-text-block',
 		kind: 'element',
+		holdsBlocks: false,
 		description: "A <span> or <div> holding running text, which its element doesn't say",
 		examples: ["a tooltip's words"],
 	},
 	{
 		name: 'sf-drag-handle',
 		kind: 'element',
+		holdsBlocks: false,
 		description: 'The part a person grabs to drag its item',
 	},
 	{
 		name: 'sf-swatch',
 		kind: 'element',
+		holdsBlocks: false,
 		description: 'A sample of a colour',
 		examples: ['a colour to pick', 'a preview'],
 	},
 	{
 		name: 'sf-tag',
 		kind: 'element',
+		holdsBlocks: false,
 		description: 'A short label, for reading only, naming a category the item belongs to',
 		examples: ['"Recipe"', '"Draft guide"'],
 	},
 	{
 		name: 'sf-status',
 		kind: 'element',
+		holdsBlocks: false,
 		description: 'A short label, for reading only, saying what state something is in',
 		examples: ['verified', 'draft', 'failed'],
 	},
 	{
 		name: 'sf-counter',
 		kind: 'element',
+		holdsBlocks: false,
 		description: 'A short label, for reading only, holding a count',
 		examples: ['3 unread', '+2 more'],
 	},
 	{
 		name: 'sf-badge',
 		kind: 'element',
+		holdsBlocks: false,
 		description:
 			"A mark with nothing in it, saying there's something to look at; a count is a counter",
 		examples: ['a new message', 'an update waiting'],
@@ -216,22 +244,26 @@ export const VOCABULARY: readonly VocabularyClass[] = [
 	{
 		name: 'sf-avatar',
 		kind: 'element',
+		holdsBlocks: false,
 		description: 'Stands for a person or thing by their initials, photo or icon',
 	},
 	{
 		name: 'sf-field',
 		kind: 'element',
+		holdsBlocks: false,
 		description: 'A control a person types in or picks from a list in',
 		examples: ['a text box', 'a drop-down list', 'a text area'],
 	},
 	{
 		name: 'sf-scrim',
 		kind: 'element',
+		holdsBlocks: false,
 		description: "Covers the page behind a modal, which can't be used while the modal is open",
 	},
 	{
 		name: 'sf-content-frame',
 		kind: 'element',
+		holdsBlocks: false,
 		description:
 			'A frame round something a person works in that takes focus inside itself; the frame stands for it, focus included',
 		examples: ['a code editor', 'an embedded page'],

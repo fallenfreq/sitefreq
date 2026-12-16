@@ -104,11 +104,28 @@ Its own rule for a class goes inside the class's `@layer` block, as the
 }
 ```
 
-A theme's rules set looks, never layout (layout.md, "Theme contract"). Its selectors may name `sl-`
-classes, to style a [pinned](../../glossary.md#pinned) element or a
-[scroll area](../../glossary.md#scroll-area), and it places its own `::before` and `::after`
-decorations, but it never lays out, places or aligns elements. A box's own padding and border are
-its looks.
+A theme's rules set looks, never layout (layout.md, "Theme contract"). The line between them is
+the page's flow: a theme never moves boxes around the page or arranges the
+[blocks](../../glossary.md#block) an author put in a box, but how a box's own content sits inside
+it is a look. So where a theme may set a property depends on the box its rule styles:
+
+- **On any rule:** looks, such as colours, backgrounds, borders, a box's own padding, corners,
+  shadows, type, and how lines of text sit in a box (`text-align`). Aligning text moves no box; an
+  author's alignment classes move boxes.
+- **Also on a box that holds no blocks:** what arranges and sizes its own content (`display`,
+  alignment, width and height), such as centring an avatar's initials or sizing a [badge](../../glossary.md#badge). Whether a
+  box can hold blocks comes from what the editor allows. An
+  [element marker](../../glossary.md#element-marker)'s meaning says it (a badge is "a mark with
+  nothing in it"). An element holds what the editor lets it hold: a paragraph or heading holds
+  text, and a list item holds blocks. An element that only components use holds what HTML allows:
+  a button holds only text.
+- **Only on its own `::before` and `::after`:** what places a box (`position` and its sides,
+  `margin`, `z-index`). A decoration belongs to the theme and isn't an author's block.
+
+A theme never sets behaviour either, such as what a touch does or whether text can be selected.
+
+Its selectors may name `sl-` classes, to style a [pinned](../../glossary.md#pinned) element or a
+[scroll area](../../glossary.md#scroll-area).
 
 A theme can style HTML's elements too, and is meant to: where an element already says both what it
 is and what to style (`<button>`, `<table>`, `<input>`), the theme's rule names the element

@@ -10,6 +10,8 @@
 		"module": "NodeNext",
 		"erasableSyntaxOnly": true,
 		"allowImportingTsExtensions": true,
+		// The browsers' property data is read as JSON (themeProperties.ts).
+		"resolveJsonModule": true,
 		"noEmit": true
 	},
 	"include": ["**/*.ts"]

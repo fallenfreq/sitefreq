@@ -221,29 +221,108 @@ nothing more.
   the default at each read, `inherit` for a decoration reading its box's part, and unsets
   passed-down parts where each theme starts.
 
-**Properties** (third review, F1; agreed 2026-12-15). A table lists the CSS properties a theme may
-set, each with its value type, whether it passes down, and where it's allowed (any shape, or only
-decorations: the spec lets a theme place only its own `::before`/`::after`). The editor offers a
-class only these, and refuses a value of the wrong type. The list is made from the browsers' own
-property data (@webref/css or mdn-data), not typed by hand. Why: the closed list covered the
-rule's shape but not what it sets, so the editor couldn't say what a card can change or refuse
-`color: 12px`; WordPress's theme settings and Webflow's style panel are fixed property lists.
+**Properties** (third review, F1; agreed 2026-12-15; source and filter agreed 2026-12-16). A
+table lists the CSS properties a theme may set, each with its value grammar, whether it passes
+down, and where it's allowed (any shape, or only decorations: the spec lets a theme place only its
+own `::before`/`::after`). The editor offers a class only these, and refuses a value its property
+doesn't take. The list is the browsers' own property data (MDN's `mdn-data`, which css-tree
+carries), not typed by hand, filtered by what the spec fixes (below): each property's verdict, a
+look or layout behaviour, goes to the owner as a measured table before code. Why: the closed list
+covered the rule's shape but not what it sets, so the editor couldn't say what a card can change
+or refuse `color: 12px`; WordPress's theme settings and Webflow's style panel are fixed property
+lists.
 
-**Values.** Typed by their property. The W3C design tokens format's types (2025.10), its
-description holding the note, including its composite types for `box-shadow` (a list of
-shadows), `border`, `transition` and gradients. Ours where it's too narrow for CSS: `em`, `lh` and
-`%`, the current colour (CSS's `currentColor`), unset, transforms, blur, a decoration's text, each property's
-keywords, a maths builder (a number with a unit, a token, a part; plus, minus, times, `min`;
-nested to any depth, under a safety limit (agreed 2026-12-16, below)), and CSS's own colour operations for any theme, not our recipes: mix two colours by a
-percentage in a named colour space (`color-mix`), change a colour's lightness, strength or hue
-(relative colour), and set its alpha. Colours are whole colours, stored as the W3C format's colour
-object (colour space, components, alpha) and written out as CSS; a rule adds its alpha step to one.
-An alpha is written as a mix with `transparent` (`color-mix(in srgb, colour 30%, transparent)`, the
-same colour at 0.3 in Chrome; Safari 16.2 and later), never as relative colour: Safari before 18
-can't take `currentColor` in relative colour (WebKit, "Safari 18.0"; caniuse: 16.4–17.6 partial),
-and today's 14 rules that do it (quiet text, the hover and press tint, the drag handle) likely
-fail there. Agreed 2026-12-16, at no cost as the format is new; today's theme isn't fixed
-separately.
+Measured on 2026-12-16 (mdn-data 2.37.2, the browsers' support data 8.1.13; supported browsers
+Safari 17.4, Chrome 118 and Firefox 146, the first with `@scope`): of 672 properties, 224 are out
+by rule (112 browser-prefixed, 83 shorthands, 29 non-standard or obsolete), 223 are looks on any
+rule (62 of them not in every supported browser, so warned about), 40 only on a theme's own
+`::before`/`::after` (placing and sizing: `position`, the sides, width and height, `margin`,
+`z-index`, `pointer-events`, `content`), 129 layout behaviour and 56 behaviour or content
+(animations, which name keyframes a theme can't hold; counters, quotes, `user-select`,
+`touch-action`, an icon's shapes' geometry). The cases the spec left open, agreed one by one:
+
+1. **Offsets of small drawn boxes** (agreed 2026-12-16; its sizes changed by item 3): an overlay
+   badge's and counter's place over a corner (negative margins) and a swatch's room for its ring
+   (margin) are fixed CSS: they place a box among others, which is the page's flow. Nothing
+   changes on screen. The sizes first agreed here (the badge mark, the switch's thumb and track,
+   the counter's minimum width) stay theme rules under item 3.
+2. **Text alignment** (agreed 2026-12-16): `text-align`, `text-align-last` and `text-justify` are
+   looks on any rule, so a theme can centre every heading (owner). They set how lines sit inside
+   a box, never where a box goes, as WordPress's theme settings and Webflow's typography panel
+   treat them; the alignment classes (`sl-align-x-*`) move boxes, not lines, and an author's own
+   alignment on a block still wins. The root theme's centred counter and left-aligned table
+   headers stay theme rules. `vertical-align` stays layout: on a cell it is the up-and-down
+   alignment classes' meaning, elsewhere it moves a box on its line. The root theme's
+   middle-aligned cells are dropped, not moved: cells are middle-aligned by the browsers' own
+   defaults (the HTML standard's rendering rules; Chrome and WebKit, 2026-12-16), so the rule
+   changes nothing (owner: no change that needs code and makes no difference).
+3. **The line is the page's flow** (agreed 2026-12-16; owner: centring initials "is again a look
+   and is not messing with page flow which is more the point"). A theme never moves boxes around
+   the page or arranges the blocks an author put in a box; how a box's own content sits inside it
+   is a look. The same CSS can be either (`display: flex; align-items: center` centres an
+   avatar's initials, or puts a card's blocks in a row), so the line is drawn by the box, not the
+   property: **whether the rule's box can hold blocks**. Each marker class says it in the
+   vocabulary (new vocabulary data, owner-approved; every element marker but `sf`, as their
+   meanings already say: a badge is "a mark with nothing in it", an avatar "initials, photo or
+   icon", a chip, tag, status and counter "a short label"). An element's answer is read from the
+   editor's node types, not typed (owner, 2026-12-16): each says what it may hold and which
+   element it is (tried with TipTap's schema the same day: paragraph `p` and heading `h1`–`h6`
+   hold no blocks; `blockquote`, `ul`, `li`, `table`, `tr`, `td` and `th` do), so it follows the
+   editor, which is stricter than HTML. An element no node type makes, found only in component
+   files (`button`, `input`), follows HTML's content model (a button holds only text and inline
+   elements). Done for markers (2026-12-16): each element marker's vocabulary entry has a
+   required `holdsBlocks` (`sf`: `asItsElement`). Elements, built with the install check (T-180),
+   the only reader on the server (agreed 2026-12-16): a command makes the list (element → holds
+   blocks) from the editor's node types into the shared package, as `pnpm docs:lists` makes the
+   docs' lists, and a client test fails when it's out of date; component-only elements get HTML's
+   answer. The editor's page check already asks each node type the same question. A rule whose classes or element say its box holds no blocks may set what arranges and sizes its
+   own content (display, alignment, width and height): looks there. Elsewhere those stay layout,
+   and the validator's rules that read CSS read the same fact, so they stop flagging such a box
+   (today `no-content-sized-box` flags the avatar's centring, tried 2026-12-16, as it takes any
+   box for one that can hold blocks). So the root theme's avatar centring, the link-button's one
+   box (on its own marker once T-083 gives it one), and the badge mark's, thumb's, switch's and
+   counter's sizes stay theme rules.
+
+**Values** (agreed 2026-12-16, replacing the value types agreed in P3 and the operations agreed
+on 2026-12-15). Themes are made by others too, so a theme can say anything CSS can about a look,
+within what the spec fixes, and no list is typed by hand (owner). The earlier lists (units past
+`px` and `rem`, operations, a straight gradient's shape) were the root theme's needs typed by
+hand.
+
+- **CSS's own value, written as a tree, not text.** Inside a property a theme may set, any value
+  its grammar allows: its keywords, every CSS unit but container query units, any colour space,
+  and any function (gradients of every kind, transforms, filters, `color-mix`, relative colour,
+  maths with `calc`, `min`, `max` and `clamp`). The grammar, keywords, units and functions come
+  from the browsers' data, and css-tree checks a value against its property's grammar, so the
+  platform writes none of those rules (tried 2026-12-16: it took a round gradient, a rotation, a
+  timing curve, a mix in `display-p3`, relative colour from `currentcolor` and `calc`, and refused
+  `color: 12px`). It can't check a value holding a custom property, so a value reading a token or
+  part is checked with a stand-in of that token's or part's type (to prove with T-179's schema).
+- **Ours, only where CSS can't be rows:** reading a token or a part, "first that's set" and unset.
+  A colour is a whole colour, the W3C design tokens format's colour object (colour space,
+  components, alpha); a number with a unit its dimension object, with any CSS unit. Tokens keep
+  the W3C format's types (2025.10), its composites included (a shadow token), its description
+  holding the note.
+- **How the root theme fades a colour** is the root theme's CSS, now that the format is CSS's own:
+  relative colour, as the fourth review's owner item 2 agreed (T-189 for what Safari 17 changes).
+- **Not in the spec, settled the same day:** images from an address (`url()`) are left out until
+  themes can carry their own files, as a theme loading an image from another site lets that site
+  see every visitor; a value the oldest supported browser (Safari 17.4) can't draw is warned
+  about, not refused, from the browsers' support data, as browser-support linters do (many such
+  values fall back gracefully, such as nicer line wrapping).
+
+**What the spec fixes**, so it isn't generic:
+
+| Fixed                                                                                                                                        | Where                                                            |
+| -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| What a rule styles: the closed list of shapes, and only `::before`, `::after` and `::placeholder`                                            | docs/design-system/themes/README.md; "What a rule styles", above |
+| Looks only, never layout behaviour                                                                                                           | layout.md, "Theme contract"                                      |
+| Longhands only, never a shorthand                                                                                                            | "The tables", fourth review, owner item 4                        |
+| No container query units, no making a box a container, no hidden overflow on a box that holds blocks, nothing sizing blocks by their content | validator-rules.md, the rules that read CSS                      |
+| Only the spec's tokens, in the type the spec gives each; a theme gives them values, never adds one                                           | docs/design-system/themes/README.md, "What a theme may write"    |
+| Layout channels set only by class rules, and read inside a larger value only with an "or else"                                               | spacing.md, "Layout channels"; "The spec's parts", above         |
+| Tokens and parts read only through the format's read forms, never a raw custom property                                                      | this section                                                     |
+
 This replaces the spec's bare "r g b" tokens (colour.md, docs/design-system/themes/README.md) and changes every reader:
 the generator, the fixed CSS, the client's colour tools and the validator's colour rule.
 References a value makes to tokens and parts are stored as rows, so the database can refuse a
@@ -551,7 +630,10 @@ seen happen.
 | `made_property_shapes` (new)                         | a shape a property made from parts is written on                                                                                     | `setting_id` (a whole-theme property setting), `rule_id`. A child theme's shape may join its parent's                                                                                                                                                                                                                                                                                                                                 | key (`setting_id`, `rule_id`); both cascade                                                                                                                                                                                                                                                                                                                             |
 | `value_pieces` (new)                                 | a piece of a setting's value                                                                                                         | `setting_id`; `parent_id` (the piece it's under, or none for the value itself); `position` (its place in a list or an operation) or `role` (its name in a composite), never both (a `CHECK`); `kind`; then the columns its kind uses, below                                                                                                                                                                                           | `setting_id` → `theme_settings`, cascade; (`setting_id`, `parent_id`) → `value_pieces` (`setting_id`, `id`), cascade, so a piece can't sit under another setting's; `part_id` → `parts` and `token_name` → `design_tokens`, refused in use. Unique: (`setting_id`, `id`), for the pair key; one top piece per setting; (`parent_id`, `position`); (`parent_id`, `role`) |
 
-**A piece's kinds** (the columns each uses):
+**A piece's kinds** (the columns each uses). Changed by "Values" (2026-12-16): a value is CSS's
+own, so the operations and composites below give way to CSS's own functions and maths, with any
+CSS unit but container query units; the kinds are redone with T-179's schema, as its JSON forms
+are, and this list is history until then.
 
 - **Number**: `number`, `unit` (none, or one of the units the design allows: `px`, `rem`, `em`, `lh`,
   `%`, `deg`, `ms`…). A yes-or-no part's value is a number, 1 or 0, so the padding's "times T"

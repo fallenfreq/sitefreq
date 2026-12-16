@@ -314,6 +314,9 @@ importers:
       '@types/hast':
         specifier: ^3.0.5
         version: 3.0.5
+      mdn-data:
+        specifier: 2.37.2
+        version: 2.37.2
       unist-util-visit:
         specifier: ^5.2.0
         version: 5.2.0

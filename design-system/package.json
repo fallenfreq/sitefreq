@@ -10,6 +10,7 @@
 		"./headings": "./headings.ts",
 		"./layouts": "./layouts.ts",
 		"./textLooks": "./textLooks.ts",
+		"./themeProperties": "./themeProperties.ts",
 		"./tokens": "./tokens.ts",
 		"./vocabulary": "./vocabulary.ts",
 		"./validator": "./validator/core.ts",
@@ -24,6 +25,7 @@
 	"dependencies": {
 		"@eslint/css-tree": "^4.1.2",
 		"@types/hast": "^3.0.5",
+		"mdn-data": "2.37.2",
 		"unist-util-visit": "^5.2.0",
 		"unist-util-visit-parents": "^6.1.0"
 	},
