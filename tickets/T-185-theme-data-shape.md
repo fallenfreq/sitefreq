@@ -7,7 +7,23 @@ state: started
 priority:
 created: 2026-12-15
 completed:
-related: [T-001, T-002, T-007, T-083, T-116, T-124, T-160, T-179, T-180, T-186, T-187, T-188, T-189]
+related:
+    [
+        T-001,
+        T-002,
+        T-007,
+        T-083,
+        T-116,
+        T-124,
+        T-160,
+        T-179,
+        T-180,
+        T-186,
+        T-187,
+        T-188,
+        T-189,
+        T-190,
+    ]
 ---
 
 ## Who it's for and the problem
@@ -369,8 +385,9 @@ background or transparent)`).
 - **Padding**: with T for Shows text (a formula part: holds text × (1 − only an icon), 1 or 0):
   block = block padding − T × (½lh − ½em); inline start = start padding, else inline padding + T ×
   side room; inline end = inline padding + T × side room + arrow room; side room = min(0.25em, inline padding). Made per
-  longhand: block, inline start and inline end are three made properties, and each shape joins
-  the ones it uses (lists and nested boxes only inline start). Written on the controls, chips,
+  longhand: block start, block end (the same formula, as `padding-block` is a shorthand and rules
+  set only longhands: T-179's first review), inline start and inline end are four made
+  properties, and each shape joins the ones it uses (lists and nested boxes only inline start). Written on the controls, chips,
   tags, status, padded counters, depths, `pre.sf`, cells, lists, nested boxes and the swatch, so
   nothing is repeated per depth (the plan's open depth padding). `sf-flush` sets the channel to 0; its
   padding rule goes.
@@ -621,8 +638,8 @@ themes build on a theme (`parent_theme_id`).
   D1 takes at most 100 values a statement, so how many pieces go in one insert is part of the
   measurement.
 - **The move.** The new tables replace `theme_tokens`, `class_rules` and `class_rule_classes`.
-  Themes come only from the seed today (no theme editor), so the seed is rewritten (T-179) rather
-  than rows moved; re-checked on live before the migration, as no stored pages may need it.
+  Themes come only from the seed today (no theme editor), so the themes are rewritten as files (T-179)
+  and loaded into the new tables (T-190) rather than rows moved; re-checked on live before the migration, as no stored pages may need it.
 
 **For the owner (fourth review)**, all seven agreed on 2026-12-16; the facts
 were re-checked by a fifth review (~/cfp-stack-parked/t185-review/review-5-fixes-2026-12-16.md):

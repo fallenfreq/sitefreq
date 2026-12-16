@@ -16,10 +16,8 @@ the site apart from the platform, is T-151 to T-158, T-165 and T-166: the rename
 first, then the design system's package (T-151), and a site's own server side (T-166) after
 Somefreq's package (T-157). All are done and reviewed, as is T-175 (a reference of what a site
 can import). Stage 2, safe setup and themes, is T-177 to T-183, in that order (T-177 and T-178 done),
-with T-185 (the theme data shape) before T-179; its plan's text is in T-159. T-185's design is
-written up in its "The design" section, reviewed, and the root theme's rules mapped onto it
-("Mapping the root theme", every owner item settled). Next: a fresh review of the mapping and the
-design changes it brought, by a separate agent, then the SQL tables made from the agreed shapes.
+with T-185 (the theme data shape, agreed) before T-179, and T-190 (the new tables) between T-179
+and T-180; its plan's text is in T-159. Next: T-179's file format, for the owner to sign off.
 Each later stage is one placeholder ticket holding its part of the plan (T-160 to T-164),
 cut into tickets when it starts.
 
