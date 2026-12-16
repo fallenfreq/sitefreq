@@ -24,7 +24,9 @@ rules for classes where it needs them. It's turned on by its
 	@scope (.theme-editorial) to (.theme-base) {
 		.sf-depth-1 {
 			box-shadow: none;
-			border-left: var(--sf-stroke-3) solid rgb(var(--sf-primary_ink));
+			border-left-width: var(--sf-stroke-3);
+			border-left-style: solid;
+			border-left-color: rgb(var(--sf-primary_ink));
 		}
 	}
 }
@@ -87,9 +89,12 @@ Its own rule for a class goes inside the class's `@layer` block, as the
 	/* a root theme's rule: its values from tokens, for the whole page and inside its class */
 	@scope (:root, .theme-base) {
 		.sf-depth-1 {
-			background: rgb(var(--sf-surface-0));
+			background-color: rgb(var(--sf-surface-0));
 			box-shadow: var(--sf-shadow-md) rgb(var(--sf-shadow) / var(--sf-shadow-opacity));
-			border-radius: var(--sf-radius-2);
+			border-top-left-radius: var(--sf-radius-2);
+			border-top-right-radius: var(--sf-radius-2);
+			border-bottom-right-radius: var(--sf-radius-2);
+			border-bottom-left-radius: var(--sf-radius-2);
 		}
 	}
 
@@ -98,7 +103,9 @@ Its own rule for a class goes inside the class's `@layer` block, as the
 	@scope (.theme-editorial) to (.theme-base) {
 		.sf-depth-1 {
 			box-shadow: none;
-			border-left: var(--sf-stroke-3) solid rgb(var(--sf-primary_ink));
+			border-left-width: var(--sf-stroke-3);
+			border-left-style: solid;
+			border-left-color: rgb(var(--sf-primary_ink));
 		}
 	}
 }
@@ -123,6 +130,11 @@ it is a look. So where a theme may set a property depends on the box its rule st
   `margin`, `z-index`). A decoration belongs to the theme and isn't an author's block.
 
 A theme never sets behaviour either, such as what a touch does or whether text can be selected.
+
+A theme is written in standard CSS, with no browser-prefixed or non-standard property, and sets
+longhands only (`border-left-color`, not `border-left`). Several rules meet on one element, from
+its classes and from themes that stack, and a shorthand resets every longhand it covers: a
+variant's `background` would wipe the `background-image` a depth's rule set.
 
 Its selectors may name `sl-` classes, to style a [pinned](../../glossary.md#pinned) element or a
 [scroll area](../../glossary.md#scroll-area).
@@ -253,9 +265,14 @@ A small theme that follows steps 1 to 5:
 	@scope (.theme-editorial) to (.theme-base) {
 		.sf-depth-1 {
 			box-shadow: none;
-			border-left: var(--sf-stroke-3) solid rgb(var(--sf-primary_ink));
-			background: rgb(var(--sf-primary) / var(--sf-alpha-1));
-			padding: var(--sf-padding);
+			border-left-width: var(--sf-stroke-3);
+			border-left-style: solid;
+			border-left-color: rgb(var(--sf-primary_ink));
+			background-color: rgb(var(--sf-primary) / var(--sf-alpha-1));
+			padding-top: var(--sf-padding);
+			padding-right: var(--sf-padding);
+			padding-bottom: var(--sf-padding);
+			padding-left: var(--sf-padding);
 		}
 	}
 }

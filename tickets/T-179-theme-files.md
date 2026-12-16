@@ -7,7 +7,7 @@ state: unstarted
 priority:
 created: 2026-12-15
 completed:
-related: [T-116, T-159, T-160, T-177, T-180, T-182, T-185, T-190]
+related: [T-083, T-116, T-159, T-160, T-177, T-180, T-182, T-185, T-190]
 ---
 
 The files take T-185's theme data shape, not today's. The format below and the plan's are to be
@@ -99,13 +99,30 @@ is typed by hand. What stands from the signed-off forms:
 | Reads a part       | `{ "part": "fill-alpha" }`, `{ "parentPart": "…" }`, `{ "specPart": "--sf-divider" }`: whose part it is by the key, never by its spelling                                           |
 | First that's set   | `{ "firstSet": [ … ] }`, two or more                                                                                                                                                |
 
-Redone with the schema, for the owner's sign-off: keywords (any the property's grammar takes,
-`currentcolor` among them, so it has no form of its own), CSS's functions by name (gradients,
-transforms, filters, `color-mix`, relative colour, `min`, `max`, `clamp`…), maths, and lists and
-sequences. CSSTree's own value tree is where to start, as the validator took the standard HTML
-tree (hast) rather than its own. The signed-off operations (`plus`, `mix`, `alpha`,
-`scaleLightness`…) and the gradient's own shape go: they were the root theme's needs typed by
-hand. A composite stays only where a spec token's W3C type is one (the shadow).
+**The rest, agreed with the schema (2026-12-16).** CSS's own value tree as css-tree reads it:
+one piece, or a run of pieces in order, with CSS's separators (`,`, `/`, `+`, `-`, `*`) as pieces
+of the run, never nesting by meaning, which would work out CSS's grammar again. Each piece is
+one of css-tree's, in the format's forms, not its own nodes (their numbers are text and their
+colours hex). A keyword is a plain string in lower case; a function is `{ "function": "calc",
+"args": [ … ] }`; brackets in maths are `{ "group": [ … ] }`. A colour made only of numbers is
+always the colour object: a colour's name and a colour function of numbers are refused anywhere
+in the file, while `transparent`, `currentcolor` and system colours stay keywords. A font's name
+is text. Keywords are suggestions, not a closed list: some properties take names of their own
+(`disc` in `list-style-type` is a counter style's name, not a keyword); whether a word fits is
+the install's grammar check, and the theme editor offers each property its own words.
+
+A part's `type` is written in CSS's value definition syntax, the notation the specs write every
+property's grammar in (`<color>`, `<length>`, `<shadow>#`; a yes-or-no part `<integer [0,1]>`),
+naming only types and properties CSS has: no type of ours, and the editor picks a part's input
+from it. It guarantees with the install's checks that a part's every value fits its type and
+every place reading it takes any value of that type, so a wrong-typed value can't drop a
+property to its default.
+
+**Whose rules.** The spec's: where a theme may set each property, no container query units,
+standard CSS and longhands only (a shorthand resets what another rule on the element set). The
+format's, as Sitefreq stores a theme: one spelling, no `url()` or `var()`, the colour object and
+lower-case keywords; so its lists of units, functions and keywords live with the schema in the
+API, made from css-tree's data and narrowed by the spec's, not in the design system.
 
 **One form throughout.** Every object refuses keys it doesn't know; a file with a key twice is
 refused (JSON readers keep the last silently); class lists and `makes` hold each name once; a flag
@@ -117,7 +134,7 @@ in the stylesheet's order (T-185's tables, under Order), numbers as JavaScript w
 No hash in the file, which would be a second copy to keep in step.
 
 **Checked where.** The schema checks the file's shape and the names it can list (classes,
-elements, tokens, spec parts, properties, units, functions); the install checks the rest (T-180):
+elements, tokens, spec parts, properties, units, functions, part types); the install checks the rest (T-180):
 references that resolve, each value against its property's grammar (css-tree; a token or part read
 checked with a stand-in of its type), types that match, the same shape twice, and the limits
 T-185's tables leave to the app. A value the oldest supported browser can't draw is warned about,

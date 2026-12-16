@@ -179,12 +179,12 @@ combinations that need a different look: there's no need to write a rule for eve
 @layer sf-state {
 	/* the class alone: for every element wearing it */
 	.sf-on-hover:hover {
-		background: rgb(var(--sf-fg_primary) / var(--sf-alpha-1));
+		background-color: rgb(var(--sf-fg_primary) / var(--sf-alpha-1));
 	}
 
 	/* compound selector: only where featured needs a different look */
 	.sf-variant-featured.sf-on-hover:hover {
-		background: rgb(var(--sf-primary) / var(--sf-alpha-1));
+		background-color: rgb(var(--sf-primary) / var(--sf-alpha-1));
 	}
 }
 ```

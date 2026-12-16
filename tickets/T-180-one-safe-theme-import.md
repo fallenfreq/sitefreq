@@ -33,6 +33,10 @@ themes, a site's own and later downloads:
   against Cloudflare's limits before building on it.
 - It takes a database, so it can run from the site's server or from a command; who starts it for
   a site owner is stage 6 (T-163).
-- Where a rule may set a property depends on whether its box holds blocks (T-185, "Values", item
-  3): markers say it in the vocabulary; elements need the list made from the editor's node types,
+- Where a rule may set a property depends on whether its box holds blocks (T-185's Values,
+  item 3): markers say it in the vocabulary; elements need the list made from the editor's node types,
   built here as T-185 says.
+- A value that fits none of the theme file schema's forms (T-179) gives zod's bare "Invalid
+  input". The message names the form meant, told by the key only it has (`unit`, `colorSpace`,
+  `function`, `token`, `part`…), and gives that form's reason alone: "cqw isn't a unit a theme
+  may use", as better-ajv-errors does for JSON Schema (owner, 2026-12-16).

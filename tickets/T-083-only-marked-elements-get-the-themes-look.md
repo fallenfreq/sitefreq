@@ -7,7 +7,7 @@ state: unstarted
 priority:
 created: 2026-12-05
 completed:
-related: [T-185]
+related: [T-179, T-185]
 ---
 
 **Only marked elements get the theme's look**, as `sf` means: outside the reset, rules need a
@@ -27,3 +27,7 @@ in a `<button>`: interactive elements don't nest), and the root theme gives it `
 whole look, the loud fill included (T-185). Today's link-buttons: the home page's call to
 action, the nav bar, menu rows. Then element-markers.md's opening ("themes style them with element
 selectors") and cascade-layers.md's `sf-element` row follow.
+
+The list goes in the design system, as the spec's. The theme file schema (T-179) then reads it
+plus `div` and `span` for the elements a rule may name, instead of the API's safety list, which
+has no `div` (owner, 2026-12-16).

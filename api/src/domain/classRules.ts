@@ -32,7 +32,7 @@ const RULE_PSEUDO_RE = /^[: >+~][^{};]*$/
 // lists, media, layout landmarks. Excluded on purpose: <div> and <body> (too
 // broad — could override system chrome), <script>/<style>/<iframe> (security),
 // <html>/<head>/<meta> (structural, non-content).
-const HTML_ELEMENTS = new Set([
+export const HTML_ELEMENTS = new Set([
 	// Interactive
 	'a',
 	'button',

@@ -1,8 +1,11 @@
 // The CSS properties a theme may set, and on what (docs/design-system/themes/README.md, "What a
-// theme may write"). Every property in the browsers' data (MDN's, which the validator's CSS reader
-// carries too) is either out by rule or in exactly one family below; the design system's tests
-// hold both ways, so a property new to CSS waits to be sorted rather than slipping in or out.
+// theme may write"), and the parts every theme shares. Every property in the browsers' data (MDN's,
+// which the validator's CSS reader carries too) is either out by rule or in exactly one family
+// below; the design system's tests hold both ways, so a property new to CSS waits to be sorted
+// rather than slipping in or out.
 import cssProperties from 'mdn-data/css/properties.json' with { type: 'json' }
+import { CHANNELS } from './layouts.ts'
+import { PAIR_PROPERTIES } from './tokens.ts'
 
 export type CssPropertyName = keyof typeof cssProperties
 
@@ -585,8 +588,8 @@ export const PROPERTY_FAMILIES = {
 	},
 } as const satisfies Record<string, PropertyFamily>
 
-// Out by rule, read from the data: a browser-prefixed or non-standard spelling (each property has
-// one written form), and a shorthand (a theme sets longhands, each one meaning's value).
+// Out by rule, read from the data: a browser-prefixed or non-standard property, as a theme is
+// written in standard CSS; and a shorthand, as it resets longhands other rules on the element set.
 export function outByRule(name: CssPropertyName): boolean {
 	const data = cssProperties[name]
 	return (
@@ -616,3 +619,16 @@ export const THEME_PROPERTIES: readonly ThemeProperty[] = Object.values(PROPERTY
 				})),
 	)
 	.sort((a, b) => a.name.localeCompare(b.name))
+
+// ─── The spec's parts ────────────────────────────────────────────────────
+// The parts every theme shares by fixed names, read and set without declaring them: the layout
+// channels, the colour pairs' properties, the three the app reads (docs/design-system/themes/README.md,
+// "Parts the app reads"), and the divider line, which the fixed CSS between children and rows reads.
+export const SPEC_PARTS: readonly `--${string}`[] = [
+	...CHANNELS,
+	...PAIR_PROPERTIES,
+	'--sfx-line-width',
+	'--sfx-line-gap',
+	'--sfx-ring-alpha',
+	'--sf-divider',
+]
