@@ -7,7 +7,7 @@ state: started
 priority:
 created: 2026-12-15
 completed:
-related: [T-083, T-116, T-159, T-160, T-177, T-180, T-182, T-185, T-190]
+related: [T-081, T-083, T-116, T-159, T-160, T-177, T-180, T-182, T-185, T-190]
 ---
 
 The files take T-185's theme data shape, not today's. The format below and the plan's are to be
@@ -46,6 +46,19 @@ handed to a site.
 - Root and Dark are written from T-185's mapping, checked by the schema. Loading them, replacing
   the seed's theme data, and the check that their stylesheet is today's except for T-185's new
   behaviours are T-190's.
+  Written 2026-12-16 (`api/themes/root.json`, `dark.json`), both passing the schema and the
+  published JSON Schema: Root 204 rules (today 295 selectors), Dark 5 (today 32) and its tint
+  base as one theme-wide value. Reading of the mapping agreed with the owner first: shorthands
+  as their longhands (physical sides as the shorthand sets them, logical where today's rule names
+  a logical side); washes keep reading the alpha steps (`calc(step × 100%)`; T-081 turns Root's
+  plain numbers into steps later); "at its alpha" as "the faded colour, else the colour"; each box
+  keeps today's padding amounts; the arrows' opacity a plain setting on each arrow; the depth's
+  text padding was the depth box itself being text, so paragraphs, list items, quotes and text
+  blocks only say "holds text"; a link drawn as a button wears `sf-button` (owner, 2026-12-16;
+  `sf-on-focus-within` added too); today's code comments that give a reason are notes. The
+  fourth review's "fields surface-0 in both themes" was a miscount: Dark's fields are its page,
+  as today. Which links wear `sf-button` (menu rows too, or they get the text link's underline)
+  is T-083's page work.
 - A theme's ID means one exact release of it: once released (from the first release others can
   install, T-160), a change ships as a new file with a new ID and the same class (T-177); until
   then Root and Dark change under their IDs as today. The check that refuses a changed released
@@ -139,7 +152,9 @@ is written only when true; an empty map, list or note is left out.
 
 **The form the app writes** (its export, and what git diffs and T-160's "changed release" check
 compare): keys in the schema's order, map entries by name, class lists and `makes` sorted, rules
-in the stylesheet's order (T-185's tables, under Order), numbers as JavaScript writes them, two-space indents.
+in the stylesheet's order (T-185's tables, under Order), numbers as JavaScript writes them, one tab per level, which is
+what the repo's formatter writes for these files (tried on Root and Dark, 2026-12-16), so a
+committed file and the export match.
 No hash in the file, which would be a second copy to keep in step.
 
 **Checked where.** The schema checks the file's shape and the names it can list (classes,

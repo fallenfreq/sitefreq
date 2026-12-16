@@ -100,32 +100,34 @@ element can wear several `sf-is-*` classes at once.
 ## State classes
 
 The [state classes](../../glossary.md#state-class) say how a person can use an element, or is
-using it. Four of them name a state the browser already tracks: `sf-on-hover` (`:hover`),
-`sf-on-focus` (`:focus-visible`), `sf-on-active` (`:active`) and `sf-on-disabled` (`:disabled`).
+using it. Five of them name a state the browser already tracks: `sf-on-hover` (`:hover`),
+`sf-on-focus` (`:focus-visible`), `sf-on-focus-within` (`:focus-within`), `sf-on-active`
+(`:active`) and `sf-on-disabled` (`:disabled`).
 An element wears these all the time, and the browser says when the state applies: a button with
 `sf-on-hover` shows its hover look only while the pointer is over it. Code or the author adds the
 others while they're true.
 
-<!-- begin class list: sf-on-hover sf-on-focus sf-on-active sf-on-disabled sf-on-selected sf-on-targeted sf-on-current sf-on-ancestor sf-on-dragging -->
+<!-- begin class list: sf-on-hover sf-on-focus sf-on-focus-within sf-on-active sf-on-disabled sf-on-selected sf-on-targeted sf-on-current sf-on-ancestor sf-on-dragging -->
 
 ```text
-sf-on-hover      The pointer is over it
-sf-on-focus      It has focus and the person needs to see where, usually from the keyboard
-sf-on-active     It's being pressed
-sf-on-disabled   The browser has disabled it
-                 e.g. a button with the disabled attribute
-sf-on-selected   The option a setting is set to, out of several; not things gathered to act on
-                 (that's targeted)
-                 e.g. a colour swatch, a font size, the open tab
-sf-on-targeted   Picked out as a whole for the next action to apply to; not a cursor or highlighted
-                 text inside it
-                 e.g. ticked rows, chosen files, the editor's selected blocks
-sf-on-current    The one that's on right now
-                 e.g. a pressed toggle, a switch turned on, the page you're on in a menu, the
-                 highlighted option Enter would pick
-sf-on-ancestor   On the way to the current one, but not it
-                 e.g. a menu item's parent, an earlier breadcrumb
-sf-on-dragging   It's being dragged
+sf-on-hover          The pointer is over it
+sf-on-focus          It has focus and the person needs to see where, usually from the keyboard
+sf-on-focus-within   Something inside it has focus, from a click or the keyboard
+sf-on-active         It's being pressed
+sf-on-disabled       The browser has disabled it
+                     e.g. a button with the disabled attribute
+sf-on-selected       The option a setting is set to, out of several; not things gathered to act on
+                     (that's targeted)
+                     e.g. a colour swatch, a font size, the open tab
+sf-on-targeted       Picked out as a whole for the next action to apply to; not a cursor or
+                     highlighted text inside it
+                     e.g. ticked rows, chosen files, the editor's selected blocks
+sf-on-current        The one that's on right now
+                     e.g. a pressed toggle, a switch turned on, the page you're on in a menu, the
+                     highlighted option Enter would pick
+sf-on-ancestor       On the way to the current one, but not it
+                     e.g. a menu item's parent, an earlier breadcrumb
+sf-on-dragging       It's being dragged
 ```
 
 <!-- end class list -->

@@ -15,7 +15,7 @@ a marker, for themes to style them by. A new marker joins only if it passes the 
 
 Each marker and what it names:
 
-<!-- begin class list: sf sf-chip sf-tag sf-status sf-counter sf-badge sf-menu-item sf-icon sf-single-line sf-text-block sf-switch sf-thumb sf-toast sf-drag-handle sf-swatch sf-avatar sf-field sf-scrim sf-content-frame -->
+<!-- begin class list: sf sf-chip sf-tag sf-status sf-counter sf-badge sf-menu-item sf-button sf-icon sf-single-line sf-text-block sf-switch sf-thumb sf-toast sf-drag-handle sf-swatch sf-avatar sf-field sf-scrim sf-content-frame -->
 
 ```text
 sf                 Gives an HTML element the theme's look for that element
@@ -33,6 +33,8 @@ sf-badge           A mark with nothing in it, saying there's something to look a
                    e.g. a new message, an update waiting
 sf-menu-item       A row in a menu
                    e.g. a command, a link, a group's heading, a setting, a suggested option
+sf-button          A link drawn as a button
+                   e.g. a call to action, a link in the nav bar
 sf-icon            Its content is one icon or picture, with no text
                    e.g. a close button's cross
 sf-single-line     Its content is one line of text

@@ -1,0 +1,269 @@
+{
+	"$schema": "./theme.schema.json",
+	"format": 1,
+	"id": "01000000-0000-7000-8000-000000000001",
+	"name": "Dark",
+	"class": "theme-dark",
+	"version": "1.0.0",
+	"parent": "01000000-0000-7000-8000-000000000000",
+	"note": "Root's dark version. Dark shows height by lighter surfaces, a step a depth up from the page, where light makes all that's raised white. A modal takes a menu's surface, not a step lighter: the scrim sets it apart, as do its shadow and edge, so the danger ink and red text keep their contrast on it. Its quiet text keeps light's 70%: 5.88:1 on its lightest surface, a menu or a modal.",
+	"tokens": {
+		"--sf-border_alpha": {
+			"value": 0.12,
+			"note": "12% reads well on dark."
+		},
+		"--sf-danger_ink": {
+			"value": {
+				"colorSpace": "srgb",
+				"components": [
+					0.9372549019607843,
+					0.26666666666666666,
+					0.26666666666666666
+				],
+				"alpha": 1
+			}
+		},
+		"--sf-fg_inverted": {
+			"value": {
+				"colorSpace": "srgb",
+				"components": [
+					0.043137254901960784,
+					0.07058823529411765,
+					0.10196078431372549
+				],
+				"alpha": 1
+			}
+		},
+		"--sf-fg_primary": {
+			"value": {
+				"colorSpace": "srgb",
+				"components": [
+					0.9450980392156862,
+					0.9450980392156862,
+					0.9450980392156862
+				],
+				"alpha": 1
+			}
+		},
+		"--sf-info_ink": {
+			"value": {
+				"colorSpace": "srgb",
+				"components": [
+					0.23137254901960785,
+					0.5098039215686274,
+					0.9647058823529412
+				],
+				"alpha": 1
+			}
+		},
+		"--sf-primary_ink": {
+			"value": {
+				"token": "--sf-primary"
+			},
+			"note": "The fills reach 3:1 on the dark page, so most inks are their fills here."
+		},
+		"--sf-shadow-opacity": {
+			"value": 0.4,
+			"note": "Shadows barely show on dark at the light theme's strength."
+		},
+		"--sf-success_ink": {
+			"value": {
+				"token": "--sf-success"
+			}
+		},
+		"--sf-surface-0": {
+			"value": {
+				"colorSpace": "srgb",
+				"components": [
+					0.0196078431372549,
+					0.0392156862745098,
+					0.06274509803921569
+				],
+				"alpha": 1
+			}
+		},
+		"--sf-surface-1": {
+			"value": {
+				"colorSpace": "srgb",
+				"components": [
+					0.10196078431372549,
+					0.12549019607843137,
+					0.1568627450980392
+				],
+				"alpha": 1
+			}
+		},
+		"--sf-surface-2": {
+			"value": {
+				"colorSpace": "srgb",
+				"components": [
+					0.1568627450980392,
+					0.19215686274509805,
+					0.22745098039215686
+				],
+				"alpha": 1
+			}
+		},
+		"--sf-surface-3": {
+			"value": {
+				"colorSpace": "srgb",
+				"components": [
+					0.19607843137254902,
+					0.23137254901960785,
+					0.2784313725490196
+				],
+				"alpha": 1
+			}
+		},
+		"--sf-surface-4": {
+			"value": {
+				"colorSpace": "srgb",
+				"components": [
+					0.23921568627450981,
+					0.2784313725490196,
+					0.3254901960784314
+				],
+				"alpha": 1
+			}
+		},
+		"--sf-surface-5": {
+			"value": {
+				"colorSpace": "srgb",
+				"components": [
+					0.36470588235294116,
+					0.4196078431372549,
+					0.47843137254901963
+				],
+				"alpha": 1
+			}
+		},
+		"--sf-surface-6": {
+			"value": {
+				"colorSpace": "srgb",
+				"components": [
+					0.4627450980392157,
+					0.5215686274509804,
+					0.5803921568627451
+				],
+				"alpha": 1
+			}
+		},
+		"--sf-surface-7": {
+			"value": {
+				"colorSpace": "srgb",
+				"components": [
+					0.5803921568627451,
+					0.6392156862745098,
+					0.6941176470588235
+				],
+				"alpha": 1
+			}
+		},
+		"--sf-surface-8": {
+			"value": {
+				"colorSpace": "srgb",
+				"components": [
+					0.7176470588235294,
+					0.7647058823529411,
+					0.807843137254902
+				],
+				"alpha": 1
+			}
+		},
+		"--sf-surface-9": {
+			"value": {
+				"colorSpace": "srgb",
+				"components": [
+					0.8549019607843137,
+					0.8862745098039215,
+					0.9176470588235294
+				],
+				"alpha": 1
+			}
+		},
+		"--sf-surface_page": {
+			"value": {
+				"token": "--sf-surface-1"
+			},
+			"note": "0 is near-black; the page is 1, as a black page is harsh, and each depth a step lighter, as dark shows height by lighter surfaces. 1 to 4 are dark enough for the danger ink to reach 3:1 on a menu (3): 3.01:1."
+		},
+		"--sf-warning_ink": {
+			"value": {
+				"token": "--sf-warning"
+			}
+		}
+	},
+	"parentParts": {
+		"tint-base-color": {
+			"value": {
+				"token": "--sf-surface_page"
+			},
+			"note": "Tints are made from the page, so a tint sits just below what's raised and the colour's text on it keeps 4.5:1 (mixed into near-black, a tint was a dark hole in a panel)."
+		}
+	},
+	"rules": [
+		{
+			"classes": [
+				"sf-depth-1"
+			],
+			"parentParts": {
+				"surface-color": {
+					"value": {
+						"token": "--sf-surface-2"
+					}
+				}
+			}
+		},
+		{
+			"classes": [
+				"sf-depth-2"
+			],
+			"parentParts": {
+				"surface-color": {
+					"value": {
+						"token": "--sf-surface-3"
+					}
+				}
+			}
+		},
+		{
+			"classes": [
+				"sf-depth-3"
+			],
+			"parentParts": {
+				"surface-color": {
+					"value": {
+						"token": "--sf-surface-3"
+					}
+				}
+			}
+		},
+		{
+			"classes": [
+				"sf-field"
+			],
+			"parentParts": {
+				"base-background-color": {
+					"value": {
+						"token": "--sf-surface_page"
+					}
+				}
+			},
+			"note": "Fields are the page's colour: the edge shows where one is."
+		},
+		{
+			"classes": [
+				"sf-variant-danger"
+			],
+			"parentParts": {
+				"text-mix": {
+					"value": {
+						"value": 40,
+						"unit": "%"
+					}
+				}
+			},
+			"note": "Red's text takes less red: half red was 4.07:1 on a menu. The other colours' text reaches 4.5:1 there at half (info, the lowest, 4.58:1)."
+		}
+	]
+}

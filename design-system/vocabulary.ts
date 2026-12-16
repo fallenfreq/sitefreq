@@ -158,6 +158,15 @@ export const VOCABULARY: readonly VocabularyClass[] = [
 		examples: ['a command', 'a link', "a group's heading", 'a setting', 'a suggested option'],
 	},
 	{
+		name: 'sf-button',
+		kind: 'element',
+		holdsBlocks: false,
+		// It beats `sf`, which the link wears too.
+		cascadeOrder: MODIFIER_ORDER,
+		description: 'A link drawn as a button',
+		examples: ['a call to action', 'a link in the nav bar'],
+	},
+	{
 		name: 'sf-switch',
 		kind: 'element',
 		holdsBlocks: false,
@@ -326,6 +335,12 @@ export const VOCABULARY: readonly VocabularyClass[] = [
 		kind: 'state',
 		pseudo: ':focus-visible',
 		description: 'It has focus and the person needs to see where, usually from the keyboard',
+	},
+	{
+		name: 'sf-on-focus-within',
+		kind: 'state',
+		pseudo: ':focus-within',
+		description: 'Something inside it has focus, from a click or the keyboard',
 	},
 	{
 		name: 'sf-on-active',
