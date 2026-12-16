@@ -1,8 +1,9 @@
 // The tickets (tickets/README.md): each file's fields and body, read from its front matter, and
 // what's wrong with them. `pnpm tickets` lists them; the tests and `pnpm tickets` refuse a broken
-// one. The front matter is the few YAML forms the README allows, read here by hand.
+// one. The front matter is YAML, read by the YAML library in whatever form the formatter writes it.
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { parse } from 'yaml'
 
 export const FOLDER = 'tickets/'
 export const FIELDS = [
@@ -40,22 +41,6 @@ const isDate = (text) =>
 	/^\d{4}-\d\d-\d\d$/.test(text)
 	&& new Date(text + 'T00:00:00Z').toISOString().slice(0, 10) === text
 
-// A YAML value as one line holds it: quoted with '' (a ' doubled inside) or "" (a JSON-style
-// string), or plain unless YAML would read a plain one otherwise.
-function scalar(text) {
-	if (/^'(?:[^']|'')*'$/.test(text)) return { value: text.slice(1, -1).replaceAll("''", "'") }
-	if (/^"(?:[^"\\]|\\.)*"$/.test(text)) {
-		try {
-			return { value: JSON.parse(text) }
-		} catch {
-			return { problem: `${text} isn't a string YAML reads` }
-		}
-	}
-	if (/^[-?:,[\]{}#&*!|>'"%@`]/.test(text) || /: | #|:$/.test(text))
-		return { problem: `${text} needs quotes in YAML` }
-	return { value: text }
-}
-
 // One ticket's fields and body, or what's wrong with its front matter.
 function readTicket({ file, text }) {
 	const problems = []
@@ -63,24 +48,28 @@ function readTicket({ file, text }) {
 	if (!named) problems.push("not a ticket's file name, T-<three digits>-<short-name>.md")
 	const block = /^---\n([\s\S]*?)\n---\n/.exec(text)
 	if (!block) return { problems: [...problems, 'no front matter between --- lines'] }
+	let read
+	try {
+		read = parse(block[1])
+	} catch (error) {
+		return {
+			problems: [...problems, `front matter isn't YAML: ${error.message.split('\n')[0]}`],
+		}
+	}
+	if (typeof read !== 'object' || read === null || Array.isArray(read))
+		return { problems: [...problems, 'front matter: not a list of fields'] }
 	const fields = {}
-	for (const line of block[1].split('\n')) {
-		const field = /^(\w+):(?: (.*))?$/.exec(line)
-		if (!field?.[1] || !FIELDS.includes(field[1])) {
-			problems.push(`front matter line "${line}"`)
-			continue
+	for (const [field, value] of Object.entries(read)) {
+		if (!FIELDS.includes(field)) problems.push(`front matter field "${field}"`)
+		else if (field === 'related') {
+			if (!Array.isArray(value) || !value.every((id) => typeof id === 'string'))
+				problems.push('related: a list of IDs, as [T-001, T-002] or []')
+			fields.related = Array.isArray(value) ? value.map(String) : []
+		} else if (value === null) fields[field] = ''
+		else {
+			if (typeof value !== 'string') problems.push(`${field}: ${value} isn't text`)
+			fields[field] = String(value)
 		}
-		if (field[1] in fields) problems.push(`${field[1]}: given twice`)
-		const raw = field[2]?.trim() ?? ''
-		if (field[1] === 'related') {
-			const list = /^\[(.*)\]$/.exec(raw)
-			if (list?.[1] === undefined) problems.push('related: a list, as [T-001, T-002] or []')
-			fields.related = list?.[1].trim() ? list[1].split(',').map((id) => id.trim()) : []
-			continue
-		}
-		const { value, problem } = raw ? scalar(raw) : { value: '' }
-		if (problem) problems.push(`${field[1]}: ${problem}`)
-		fields[field[1]] = value ?? raw
 	}
 	for (const name of FIELDS) if (!(name in fields)) problems.push(`${name}: missing`)
 	const { id = '', name = '', epic = '', type, state, priority = '' } = fields
