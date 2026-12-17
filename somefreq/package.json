@@ -20,6 +20,8 @@
 		"migrate:push:live": "sitefreq-migrations && wrangler d1 migrations apply DB --remote",
 		"seed:local": "sitefreq-seed local",
 		"seed:live": "sitefreq-seed live",
+		"themes:check:local": "sitefreq-check-themes local",
+		"themes:check:live": "sitefreq-check-themes live",
 		"seed:site:local": "wrangler d1 execute DB --local --file seed.sql",
 		"seed:site:live": "wrangler d1 execute DB --remote --file seed.sql",
 		"logging": "wrangler tail"

@@ -1,7 +1,14 @@
-import { DrizzleQueryError, getColumnTable, getTableName, is, max } from 'drizzle-orm'
+import {
+	DrizzleQueryError,
+	getColumnTable,
+	getTableColumns,
+	getTableName,
+	is,
+	max,
+} from 'drizzle-orm'
 import type { BatchItem } from 'drizzle-orm/batch'
 import type { DrizzleD1Database } from 'drizzle-orm/d1'
-import type { SQLiteColumn, SQLiteTable } from 'drizzle-orm/sqlite-core'
+import type { SQLiteColumn, SQLiteInsertValue, SQLiteTable } from 'drizzle-orm/sqlite-core'
 
 // The database as `drizzle(env.DB)` gives it, with no tables registered: each query names its
 // table (docs/database.md, "How we use it"). In a module of its own, so sign-in can use it
@@ -14,6 +21,17 @@ export type Db = DrizzleD1Database
 export async function writeTogether(db: Db, writes: BatchItem<'sqlite'>[]): Promise<void> {
 	const [first, ...rest] = writes
 	if (first) await db.batch([first, ...rest])
+}
+
+// D1 binds at most 100 values to one statement, so a list of rows goes in as several inserts,
+// each to go in a batch. A row counts as every column, the most it can bind.
+const MAX_BOUND_VALUES = 100
+export function insertsOf<T extends SQLiteTable>(db: Db, table: T, rows: SQLiteInsertValue<T>[]) {
+	const perInsert = Math.floor(MAX_BOUND_VALUES / Object.keys(getTableColumns(table)).length)
+	const inserts = []
+	for (let start = 0; start < rows.length; start += perInsert)
+		inserts.push(db.insert(table).values(rows.slice(start, start + perInsert)))
+	return inserts
 }
 
 // For a write in a batch that needs the id an earlier insert in it made: the newest row's. The

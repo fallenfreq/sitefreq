@@ -41,6 +41,8 @@
 		"logging:site": "pnpm --filter somefreq logging",
 		"seed:local": "pnpm --filter somefreq seed:local",
 		"seed:live": "pnpm --filter somefreq seed:live",
+		"themes:check:local": "pnpm --filter somefreq themes:check:local",
+		"themes:check:live": "pnpm --filter somefreq themes:check:live",
 		"seed:site:local": "pnpm --filter somefreq seed:site:local",
 		"seed:site:live": "pnpm --filter somefreq seed:site:live"
 	},

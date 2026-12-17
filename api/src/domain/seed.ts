@@ -1,4 +1,6 @@
 import { VOCABULARY } from '@sitefreq/design-system/vocabulary'
+import darkFile from '../../themes/dark.json' with { type: 'json' }
+import rootFile from '../../themes/root.json' with { type: 'json' }
 import type { Db } from '../db.js'
 import { classVocabulary, enabledThemes, themes } from '../schemas/theme.js'
 import {
@@ -9,16 +11,19 @@ import {
 } from './classRules.js'
 import { COLLAPSE_THRESHOLDS } from './collapseThresholdDefaults.js'
 import { setCollapseThreshold } from './collapseThresholds.js'
+import { seedDesignLists, wipeDesignLists } from './designLists.js'
 import { DARK_TOKEN_OVERRIDES, ROOT_TOKENS, type TokenValues } from './rootThemeTokens.js'
-import { SEED_ROOT_ID, SEED_VERSION } from './seedVersion.js'
+import { themeFile } from './themeFile.js'
+import { loadThemeFile } from './themeLoad.js'
 import { createTheme, setEnabledThemes } from './themes.js'
 import { setToken } from './themeTokens.js'
 
 // ─── Fixture identities ──────────────────────────────────────────────────
-// Themes use stable UUIDs so the seed is reproducible across environments.
+// Themes use stable UUIDs so the seed is reproducible across environments. Root's and Dark's are
+// their files'.
 
-const ROOT_ID = SEED_ROOT_ID
-const DARK_ID = '01000000-0000-7000-8000-000000000001'
+const ROOT_ID = rootFile.id
+const DARK_ID = darkFile.id
 const PINK_ID = '01000000-0000-7000-8000-000000000002'
 
 // ─── Token data ──────────────────────────────────────────────────────────
@@ -2442,26 +2447,26 @@ function applyRule(db: Db, themeId: string, r: RuleSpec) {
 async function wipeDesignSystem(db: Db): Promise<void> {
 	// The enabled list first: it keeps an enabled theme from being deleted.
 	await db.delete(enabledThemes)
-	// Themes cascade: theme_tokens, class_rules → class_rule_classes
+	// Themes cascade: theme_tokens, class_rules → class_rule_classes, and the new tables' rows
+	// (parts, theme_rules, theme_settings and what hangs off them).
 	await db.delete(themes)
-	// Vocabulary stands alone after rules are gone (no junction rows reference it)
+	// The lists the themes' rows named, and the vocabulary, now nothing points at them.
+	await wipeDesignLists(db)
 	await db.delete(classVocabulary)
 }
 
 export async function seed(db: Db) {
 	await wipeDesignSystem(db)
 
-	await createTheme(db, {
-		id: ROOT_ID,
-		name: 'Root',
-		activationClass: 'theme-root',
-		version: SEED_VERSION,
-	})
-	await createTheme(db, {
-		id: DARK_ID,
-		name: 'Dark',
-		activationClass: 'theme-dark',
-	})
+	// The lists first: a theme's rows point at them.
+	for (const v of VOCABULARY) {
+		await addVocabularyEntry(db, v)
+	}
+	await seedDesignLists(db)
+
+	// The platform's themes from their files, a parent before its child, into T-185's tables.
+	// Today's data below goes in under the same two themes until the stylesheet reads the files'.
+	for (const file of [rootFile, darkFile]) await loadThemeFile(db, themeFile.parse(file))
 	await createTheme(db, {
 		id: PINK_ID,
 		name: 'Pink',
@@ -2481,10 +2486,6 @@ export async function seed(db: Db) {
 	for (const [name, value] of Object.entries(PINK_TOKEN_OVERRIDES)) {
 		await setToken(db, { themeId: PINK_ID, name, value })
 		tokensSet++
-	}
-
-	for (const v of VOCABULARY) {
-		await addVocabularyEntry(db, v)
 	}
 
 	let rulesCreated = 0

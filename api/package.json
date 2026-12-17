@@ -18,7 +18,8 @@
 	},
 	"bin": {
 		"sitefreq-migrations": "./scripts/gatherMigrations.mjs",
-		"sitefreq-seed": "./scripts/seed.mjs"
+		"sitefreq-seed": "./scripts/seed.mjs",
+		"sitefreq-check-themes": "./scripts/checkThemes.mjs"
 	},
 	"files": [
 		"dist",

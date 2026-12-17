@@ -161,8 +161,14 @@ test('the migration enables every installed theme in the order the stylesheet us
 			.bind(id, name, isRoot, activationClass)
 			.run()
 	await d1.exec(readFileSync(migrations[at].file, 'utf8'))
+	// Read in SQL: the app's code follows the newest tables, which later migrations make.
+	const { results } = await d1
+		.prepare(
+			'SELECT name FROM enabled_themes JOIN themes ON themes.id = theme_id ORDER BY position',
+		)
+		.all()
 	assert.deepEqual(
-		(await listEnabledThemes(drizzle(d1))).map((t) => t.name),
+		results.map((row) => row.name),
 		['Root', 'Dark', 'Pink'],
 	)
 })

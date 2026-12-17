@@ -7,7 +7,7 @@ state: started
 priority:
 created: 2026-12-15
 completed:
-related: [T-081, T-083, T-116, T-159, T-160, T-177, T-180, T-182, T-185, T-190]
+related: [T-081, T-083, T-116, T-159, T-160, T-177, T-180, T-182, T-185, T-190, T-192]
 ---
 
 The files take T-185's theme data shape, not today's. The format below and the plan's are to be
@@ -24,8 +24,8 @@ handed to a site.
 ## What it should do
 
 - One JSON file per theme in the platform's `themes/` folder: Root and Dark, keeping their IDs.
-  Pink becomes Somefreq's own theme file (owner, 2026-12-15: it's Somefreq's Easter egg, and it
-  tests a site's own themes from the start). The format is T-159's "Bundled theme file" (id,
+  Pink isn't written as a file: it was a few one-off token changes, and a proper pastel theme
+  replaces it as Somefreq's own theme file (owner, 2026-12-16, T-192). The format is T-159's "Bundled theme file" (id,
   name, class, version, tokens, rules; no root flag, order or database ids), checked by a schema.
   Rules may be listed in any order: the stylesheet's order doesn't come from it (T-185's fourth review, owner item 5).
 - The format ("The format", below) is checked by a JSON Schema. The owner signs it off before

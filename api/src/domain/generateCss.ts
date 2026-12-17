@@ -43,9 +43,8 @@ import {
 } from './css/slLayout.js'
 import { SL_OBJECT } from './css/slObject.js'
 import { ValidationError } from './errors.js'
-import { SEED_ROOT_ID, SEED_VERSION } from './seedVersion.js'
 import { listAllTokens, listEnabledTokens } from './themeTokens.js'
-import { getTheme, listEnabledThemes } from './themes.js'
+import { listEnabledThemes } from './themes.js'
 import { type ClassKind, KIND_SORT_ORDER, KIND_TO_LAYER, type Layer } from './types.js'
 
 // ─── Public API ──────────────────────────────────────────────────────────
@@ -56,19 +55,13 @@ import { type ClassKind, KIND_SORT_ORDER, KIND_TO_LAYER, type Layer } from './ty
 // Only enabled themes are written, in the list's order, each inside its class; the first, the
 // main theme, also for the whole page.
 export async function emitStylesheet(db: Db): Promise<string> {
-	const [themesList, seedRoot, allTokens, enabledTokens, allRules, collapseThresholds] =
-		await Promise.all([
-			listEnabledThemes(db),
-			getTheme(db, SEED_ROOT_ID),
-			listAllTokens(db),
-			listEnabledTokens(db),
-			listAllRules(db),
-			listCollapseThresholds(db),
-		])
-	if (seedRoot && seedRoot.version !== SEED_VERSION)
-		console.warn(
-			`[sf-system] DB seed version ${seedRoot.version} !== code version ${SEED_VERSION} — run pnpm seed:local (seed:live for live)`,
-		)
+	const [themesList, allTokens, enabledTokens, allRules, collapseThresholds] = await Promise.all([
+		listEnabledThemes(db),
+		listAllTokens(db),
+		listEnabledTokens(db),
+		listAllRules(db),
+		listCollapseThresholds(db),
+	])
 	const starts = whereThemesStart(themesList)
 	if (enabledTokens.length === 0) throw new ValidationError('No enabled theme has tokens')
 

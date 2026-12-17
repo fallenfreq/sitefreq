@@ -15,7 +15,8 @@ export type CssPropertyName = keyof typeof cssProperties
 //   on the theme's own ::before and ::after;
 // - decorations: places a box, so only on the theme's own ::before and ::after;
 // - never.
-export const PROPERTY_PLACES = ['anyRule', 'ownContent', 'decorations', 'never'] as const
+export const THEME_PROPERTY_PLACES = ['anyRule', 'ownContent', 'decorations'] as const
+export const PROPERTY_PLACES = [...THEME_PROPERTY_PLACES, 'never'] as const
 export type PropertyPlace = (typeof PROPERTY_PLACES)[number]
 
 export interface PropertyFamily {
@@ -602,7 +603,7 @@ export function outByRule(name: CssPropertyName): boolean {
 
 export interface ThemeProperty {
 	name: CssPropertyName
-	place: Exclude<PropertyPlace, 'never'>
+	place: (typeof THEME_PROPERTY_PLACES)[number]
 	// Whether a box's value reaches the boxes inside it (CSS's inherited).
 	passesDown: boolean
 }

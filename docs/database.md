@@ -18,7 +18,8 @@ How the API talks to D1. The code that follows it is the example for anything ne
   `sessions.subject` does; there's no users table of our own.
 - **Row types come from the tables**: `typeof table.$inferSelect` / `$inferInsert`, never
   written by hand.
-- **No `sql` templates.** `sql<T>` asserts a type nothing checks. Use the builder's operators
+- **No `sql` templates in queries.** `sql<T>` asserts a type nothing checks. A table's `CHECK`
+  may use one, as it returns nothing to the app (`theme_settings`). Use the builder's operators
   and do the rest in code (for example, group joined rows in TypeScript rather than with
   `GROUP_CONCAT`). SQLite's `LIKE` already ignores case for ASCII, so there's no `lower()` or
   `ilike` (which SQLite doesn't have); a `%` or `_` in the text searched for matches any
@@ -115,7 +116,8 @@ How the API talks to D1. The code that follows it is the example for anything ne
    until the push that stops reading it is live; one that the new code relies on goes first.
 4. **Apply it:** `pnpm migrate:push:live`, from the root.
 5. **Check:** the rows it touched, counted against before; the foreign-key check; and, when it
-   touched the design's tables, the stylesheet (`/styles/sf-system`), byte for byte as before.
+   touched the design's tables, the stylesheet (`/styles/sf-system`), byte for byte as before, and
+   the check of what the theme tables store (`pnpm themes:check:live`) clean.
 
 ## Decisions
 

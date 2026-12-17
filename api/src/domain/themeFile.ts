@@ -198,6 +198,12 @@ const shadow = z.strictObject({
 })
 const tokenValue = z.union([value, shadow, z.array(shadow).min(2)])
 
+// A setting's value, for what reads a stored one back (storedValue.ts): a part's is
+// `themeValue.nullable()`, as a rule may clear a part.
+export { tokenValue as themeTokenValue, value as themeValue }
+export type ThemeValue = z.infer<typeof value>
+export type ThemeTokenValue = z.infer<typeof tokenValue>
+
 // ─── Settings ────────────────────────────────────────────────────────────
 
 // The value's description is here, not on its shared definition (see "A value", above).
