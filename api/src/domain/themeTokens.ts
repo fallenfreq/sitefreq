@@ -1,32 +1,39 @@
-import { findToken } from '@sitefreq/design-system/tokens'
+import { type TokenKind, findToken } from '@sitefreq/design-system/tokens'
 import { and, eq } from 'drizzle-orm'
 import type { Db } from '../db.js'
-import { type ThemeToken, enabledThemes, themeTokens } from '../schemas/theme.js'
+import { type ThemeToken, themeTokens } from '../schemas/theme.js'
+import { tokenDeclarations } from './css/themeTokensCss.js'
 import { NotFoundError, ValidationError } from './errors.js'
-import { getThemeOrThrow, touchTheme } from './themes.js'
+import type { ThemeFile } from './themeFile.js'
+import { readThemeFiles } from './themeRead.js'
+import { getThemeOrThrow, listEnabledThemes, touchTheme } from './themes.js'
 
 // ─── Read ────────────────────────────────────────────────────────────────
 
-export async function listTokens(db: Db, themeId: string): Promise<ThemeToken[]> {
-	return db.select().from(themeTokens).where(eq(themeTokens.themeId, themeId))
-}
-
-export async function listAllTokens(db: Db): Promise<ThemeToken[]> {
-	return db.select().from(themeTokens).orderBy(themeTokens.themeId, themeTokens.name)
-}
-
-// The tokens the enabled themes set, one a name: the first theme in the list that sets it gives
-// its value. Classes and the editor's options come from these, so a token only a later theme
-// sets has them too; where no theme around an element sets it, its classes give the default.
-export async function listEnabledTokens(db: Db): Promise<ThemeToken[]> {
-	const rows = await db
-		.select({ token: themeTokens })
-		.from(enabledThemes)
-		.innerJoin(themeTokens, eq(themeTokens.themeId, enabledThemes.themeId))
-		.orderBy(enabledThemes.position, themeTokens.name)
-	const byName = new Map<string, ThemeToken>()
-	for (const { token } of rows) if (!byName.has(token.name)) byName.set(token.name, token)
+// The tokens the enabled themes set, one a name, each with its value as the stylesheet writes it
+// and its kind the spec's: the first theme in the list that sets it gives its value. Classes and
+// the editor's options come from these, so a token only a later theme sets has them too; where no
+// theme around an element sets it, its classes give the default. The type is left unnamed: the
+// client's types are made from the API's answers, and a name here isn't one it can reach.
+export function enabledTokensOf(enabledThemes: readonly ThemeFile[]) {
+	const byName = new Map<string, { name: string; value: string; kind: TokenKind }>()
+	for (const file of enabledThemes)
+		for (const [name, value] of tokenDeclarations(file)) {
+			// A shadow token's roles are no tokens of their own.
+			const token = findToken(name)
+			if (token && !byName.has(name)) byName.set(name, { name, value, kind: token.kind })
+		}
 	return [...byName.values()]
+}
+
+export async function listEnabledTokens(db: Db) {
+	const enabled = await listEnabledThemes(db)
+	return enabledTokensOf(
+		await readThemeFiles(
+			db,
+			enabled.map(({ id }) => id),
+		),
+	)
 }
 
 export async function getToken(db: Db, themeId: string, name: string): Promise<ThemeToken | null> {

@@ -18,8 +18,9 @@ Somefreq's package (T-157). All are done and reviewed, as is T-175 (a reference 
 can import). Stage 2, safe setup and themes, is T-177 to T-183, in that order (T-177 and T-178 done),
 with T-185 (the theme data shape, agreed) before T-179, and T-190 (the new tables) between T-179
 and T-180; its plan's text is in T-159. T-179's format and Root and Dark as files are done; T-190
-is under way: its generator's plan is agreed and reviewed, and T-083 (the markup the new root
-theme draws) is done, so the generator's code is next, in its plan's order.
+is under way: its generator's plan is agreed and reviewed, T-083 (the markup the new root theme
+draws) is done, and the generator's code is part done in its plan's order (T-190's Progress): shapes
+next.
 Each later stage is one placeholder ticket holding its part of the plan (T-160 to T-164),
 cut into tickets when it starts.
 

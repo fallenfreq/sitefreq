@@ -1,19 +1,15 @@
 // From api/: pnpm test, which builds dist/ first: the domain is read from it.
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { emitStylesheet, themeSignature } from '../dist/domain/generateCss.js'
 import { seed } from '../dist/domain/seed.js'
-import { listEnabledTokens, setToken, unsetToken } from '../dist/domain/themeTokens.js'
-import {
-	createTheme,
-	deleteTheme,
-	listEnabledThemes,
-	setEnabledThemes,
-} from '../dist/domain/themes.js'
-import { themes } from '../dist/schemas/theme.js'
+import { loadThemeFile } from '../dist/domain/themeLoad.js'
+import { listEnabledTokens } from '../dist/domain/themeTokens.js'
+import { deleteTheme, listEnabledThemes, setEnabledThemes } from '../dist/domain/themes.js'
+import { themeSettings, themes } from '../dist/schemas/theme.js'
 import { createMemoryD1 } from '../scripts/d1Memory.mjs'
 import { platformMigrations } from '../scripts/migrations.mjs'
 
@@ -28,8 +24,19 @@ const enabledIds = async (db) => (await listEnabledThemes(db)).map((t) => t.id)
 
 // A theme with one token, so the stylesheet writes a block for it.
 async function addTheme(db, name, activationClass) {
-	const theme = await createTheme(db, { name, activationClass })
-	await setToken(db, { themeId: theme.id, name: '--sf-primary', value: '1 2 3' })
+	const theme = {
+		format: 1,
+		id: crypto.randomUUID(),
+		name,
+		class: activationClass,
+		version: '1.0.0',
+		tokens: {
+			'--sf-primary': {
+				value: { colorSpace: 'srgb', components: [0.1, 0.2, 0.3], alpha: 1 },
+			},
+		},
+	}
+	await loadThemeFile(db, theme)
 	return theme
 }
 
@@ -53,14 +60,14 @@ test('the stylesheet follows the list: the first for the whole page, the rest in
 	const { db, root, dark, pink } = await seeded()
 	const sea = await addTheme(db, 'Sea', 'theme-sea')
 
-	await setEnabledThemes(db, [root.id, sea.id, pink.id, dark.id])
+	// Pink sets no tokens in the tables the stylesheet reads, so it has no first scope to find.
+	await setEnabledThemes(db, [root.id, sea.id, dark.id])
 	const css = await emitStylesheet(db)
 	// Each theme's first scope is its tokens.
 	const at = (theme) => css.search(new RegExp(`@scope \\(${theme}\\)`))
 	assert.ok(at(':root, \\.theme-root') >= 0)
 	assert.ok(at(':root, \\.theme-root') < at('\\.theme-sea'))
-	assert.ok(at('\\.theme-sea') < at('\\.theme-pink'))
-	assert.ok(at('\\.theme-pink') < at('\\.theme-dark'))
+	assert.ok(at('\\.theme-sea') < at('\\.theme-dark'))
 
 	await setEnabledThemes(db, [root.id, pink.id])
 	const fewer = await emitStylesheet(db)
@@ -83,10 +90,20 @@ test('the main theme applies to the whole page and inside its class; any theme c
 
 test('a token only a later theme sets makes classes and editor options, once', async () => {
 	const { db, root, dark } = await seeded()
-	await unsetToken(db, root.id, '--sf-spacing-xl')
+	// Written in the tables, as nothing edits a theme's tokens there yet.
+	await db
+		.delete(themeSettings)
+		.where(
+			and(eq(themeSettings.themeId, root.id), eq(themeSettings.tokenName, '--sf-spacing-xl')),
+		)
 	assert.doesNotMatch(await emitStylesheet(db), /\.sf-gap-xl /)
 
-	await setToken(db, { themeId: dark.id, name: '--sf-spacing-xl', value: '3rem' })
+	await db.insert(themeSettings).values({
+		id: crypto.randomUUID(),
+		themeId: dark.id,
+		tokenName: '--sf-spacing-xl',
+		value: JSON.stringify({ value: 3, unit: 'rem' }),
+	})
 	const css = await emitStylesheet(db)
 	assert.equal(css.match(/\.sf-gap-xl \{/g)?.length, 1)
 	// The main theme unsets it, so the main theme's class starts afresh.
@@ -96,8 +113,9 @@ test('a token only a later theme sets makes classes and editor options, once', a
 	assert.equal(tokens.find((t) => t.name === '--sf-spacing-xl')?.value, '3rem')
 	// One a name: the first theme in the list that sets it gives the value.
 	assert.equal(new Set(tokens.map((t) => t.name)).size, tokens.length)
-	const primary = tokens.find((t) => t.name === '--sf-primary')
-	assert.equal(primary?.themeId, root.id)
+	// Root, first, and Dark both set the page's surface: Root's is given.
+	const surface = tokens.find((t) => t.name === '--sf-surface_page')
+	assert.equal(surface?.value, 'var(--sf-surface-2)')
 })
 
 test('a reorder changes the stylesheet cache key', async () => {

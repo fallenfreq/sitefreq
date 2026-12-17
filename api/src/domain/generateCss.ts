@@ -12,10 +12,17 @@ import type { Db } from '../db.js'
 import { collapseThresholds } from '../schemas/layout.js'
 import {
 	type Theme,
-	type ThemeToken,
 	classRules,
 	classVocabulary,
 	enabledThemes,
+	madePropertyShapes,
+	parts,
+	settingPartReads,
+	settingSpecPartReads,
+	settingTokenReads,
+	themeRuleClasses,
+	themeRules,
+	themeSettings,
 	themeTokens,
 	themes,
 } from '../schemas/theme.js'
@@ -42,9 +49,12 @@ import {
 	widthBands,
 } from './css/slLayout.js'
 import { SL_OBJECT } from './css/slObject.js'
+import { tokenDeclarations, tokenRoleName } from './css/themeTokensCss.js'
 import { ValidationError } from './errors.js'
-import { listAllTokens, listEnabledTokens } from './themeTokens.js'
+import type { ThemeFile } from './themeFile.js'
+import { readThemeFiles } from './themeRead.js'
 import { listEnabledThemes } from './themes.js'
+import { enabledTokensOf } from './themeTokens.js'
 import { type ClassKind, KIND_SORT_ORDER, KIND_TO_LAYER, type Layer } from './types.js'
 
 // ─── Public API ──────────────────────────────────────────────────────────
@@ -55,17 +65,19 @@ import { type ClassKind, KIND_SORT_ORDER, KIND_TO_LAYER, type Layer } from './ty
 // Only enabled themes are written, in the list's order, each inside its class; the first, the
 // main theme, also for the whole page.
 export async function emitStylesheet(db: Db): Promise<string> {
-	const [themesList, allTokens, enabledTokens, allRules, collapseThresholds] = await Promise.all([
+	const [themesList, allRules, collapseThresholds] = await Promise.all([
 		listEnabledThemes(db),
-		listAllTokens(db),
-		listEnabledTokens(db),
 		listAllRules(db),
 		listCollapseThresholds(db),
 	])
 	const starts = whereThemesStart(themesList)
+	const themeFiles = await readThemeFiles(
+		db,
+		themesList.map(({ id }) => id),
+	)
+	const enabledTokens = enabledTokensOf(themeFiles)
 	if (enabledTokens.length === 0) throw new ValidationError('No enabled theme has tokens')
 
-	const tokensByTheme = groupTokensByTheme(allTokens)
 	const buckets = classifyTokens(enabledTokens)
 	const rulesByLayer = groupRulesByLayer(allRules)
 	const bands = widthBands(collapseThresholds)
@@ -75,7 +87,7 @@ export async function emitStylesheet(db: Db): Promise<string> {
 		HEADER,
 		RESET,
 		elementDefaults(starts.baseLookOn),
-		emitTokenBlocks(starts, tokensByTheme, enabledTokens),
+		emitTokenBlocks(starts, themeFiles),
 		rich('sf-element'),
 		rich('sf-bundle'),
 		rich('sf-variant'),
@@ -124,42 +136,58 @@ async function contentHash(text: string): Promise<string> {
 	return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
+// Tables whose rows the signature counts, as an add or remove there changes the CSS.
+const COUNTED_TABLES = [
+	themeTokens,
+	classRules,
+	parts,
+	themeRules,
+	themeRuleClasses,
+	themeSettings,
+	madePropertyShapes,
+	settingPartReads,
+	settingTokenReads,
+	settingSpecPartReads,
+]
+
 // Signature for the in-isolate cache: it changes whenever the generated CSS can. Each table
 // gives its row count (an add or remove); themes, vocabulary and collapse thresholds also give
-// their latest `updated_at` (an edit; token and rule changes bump their theme's through
+// their latest `updated_at` (an edit; a change to a theme's rows bumps its theme's through
 // `touchTheme`). The enabled themes give their ids in order, as a reorder changes no count.
 export async function themeSignature(db: Db): Promise<string> {
-	const [enabled, themeAgg, tokenAgg, vocabAgg, ruleAgg, collapseThresholdAgg] =
-		await Promise.all([
-			db
-				.select({ themeId: enabledThemes.themeId })
-				.from(enabledThemes)
-				.orderBy(enabledThemes.position),
-			db
-				.select({ max: max(themes.updatedAt), count: count() })
-				.from(themes)
-				.get(),
-			db.select({ count: count() }).from(themeTokens).get(),
-			db
-				.select({ max: max(classVocabulary.updatedAt), count: count() })
-				.from(classVocabulary)
-				.get(),
-			db.select({ count: count() }).from(classRules).get(),
-			db
-				.select({ max: max(collapseThresholds.updatedAt), count: count() })
-				.from(collapseThresholds)
-				.get(),
-		])
+	const [enabled, themeAgg, vocabAgg, collapseThresholdAgg, counts] = await Promise.all([
+		db
+			.select({ themeId: enabledThemes.themeId })
+			.from(enabledThemes)
+			.orderBy(enabledThemes.position),
+		db
+			.select({ max: max(themes.updatedAt), count: count() })
+			.from(themes)
+			.get(),
+		db
+			.select({ max: max(classVocabulary.updatedAt), count: count() })
+			.from(classVocabulary)
+			.get(),
+		db
+			.select({ max: max(collapseThresholds.updatedAt), count: count() })
+			.from(collapseThresholds)
+			.get(),
+		Promise.all(COUNTED_TABLES.map((table) => db.select({ count: count() }).from(table).get())),
+	])
 	// Drizzle types `.get()` as `T | undefined`, but aggregate queries
 	// always return exactly one row. Narrow with a throw.
-	if (!themeAgg || !tokenAgg || !vocabAgg || !ruleAgg || !collapseThresholdAgg)
+	if (!themeAgg || !vocabAgg || !collapseThresholdAgg)
 		throw new Error('themeSignature: aggregate query returned no row')
+	const rowCounts = counts.map((row) => {
+		if (!row) throw new Error('themeSignature: aggregate query returned no row')
+		return row.count
+	})
 
 	const maxMs = themeAgg.max === null ? 0 : themeAgg.max.getTime()
 	const vocabMs = vocabAgg.max === null ? 0 : vocabAgg.max.getTime()
 	const collapseMs = collapseThresholdAgg.max === null ? 0 : collapseThresholdAgg.max.getTime()
 	const order = enabled.map((row) => row.themeId).join(',')
-	return `${order}.${maxMs}.${themeAgg.count}.${tokenAgg.count}.${vocabMs}.${vocabAgg.count}.${ruleAgg.count}.${collapseMs}.${collapseThresholdAgg.count}`
+	return `${order}.${maxMs}.${themeAgg.count}.${vocabMs}.${vocabAgg.count}.${collapseMs}.${collapseThresholdAgg.count}.${rowCounts.join('.')}`
 }
 
 // ─── Header ─────────────────────────────────────────────────────────────
@@ -221,37 +249,30 @@ const THEMED_ELEMENT_TOO = ':where(:scope, *)'
 
 // ─── Tokens ─────────────────────────────────────────────────────────────
 
-function groupTokensByTheme(tokens: ThemeToken[]): Map<string, ThemeToken[]> {
-	const out = new Map<string, ThemeToken[]>()
-	for (const tk of tokens) {
-		const list = out.get(tk.themeId)
-		if (list) list.push(tk)
-		else out.set(tk.themeId, [tk])
-	}
-	return out
-}
-
 // Each theme's tokens go on its own root and every theme root inside its scope, so a token set
 // from another (`--sf-primary: var(--sf-primary-4)`) is worked out again wherever a theme
 // changes what it reads. The main theme unsets those only other themes set, so its class starts
 // afresh. Nothing unlayered sets a theme token, so `:where` costs nothing.
 function emitTokenBlocks(
 	{ scoped, tokensOn }: ThemeStarts,
-	tokensByTheme: Map<string, ThemeToken[]>,
-	enabledTokens: readonly ThemeToken[],
+	themeFiles: readonly ThemeFile[],
 ): string {
+	const declarations = themeFiles.map(tokenDeclarations)
 	const blocks: string[] = []
-	for (const [i, { theme, scope }] of scoped.entries()) {
-		const own = (tokensByTheme.get(theme.id) ?? []).map((tk): [string, string] => [
-			tk.name,
-			tk.value,
-		])
+	for (const [i, { scope }] of scoped.entries()) {
+		const own = declarations[i] ?? []
 		const setHere = new Set(own.map(([name]) => name))
+		const setElsewhere = new Set(
+			declarations
+				.slice(1)
+				.flat()
+				.map(([name]) => name),
+		)
 		const unset =
 			i === 0
-				? enabledTokens
-						.filter((tk) => !setHere.has(tk.name))
-						.map((tk): [string, string] => [tk.name, 'initial'])
+				? [...setElsewhere]
+						.filter((name) => !setHere.has(name))
+						.map((name): [string, string] => [name, 'initial'])
 				: []
 		const lines = [...own, ...unset]
 		if (lines.length === 0) continue
@@ -299,7 +320,7 @@ function familyOf(suffix: string): string {
 	return m?.[1] ?? suffix
 }
 
-function classifyTokens(tokens: ThemeToken[]): Buckets {
+function classifyTokens(tokens: readonly { name: string }[]): Buckets {
 	const b: Buckets = {
 		palette: [],
 		semantic: [],
@@ -557,10 +578,14 @@ function emitUtilityLayer(b: Buckets): string {
 		const shadow = CLASS_FAMILIES.shadow.classes.shadow.prefix
 		const shadowColour = CLASS_FAMILIES.colour.classes.shadow.pairProperty
 		let s = section(
-			`Shadow — shape × theme colour at theme opacity; inline ${shadowColour} overrides`,
+			`Shadow — the token's shape, in ${shadowColour} where set, else the token's own colour`,
 		)
-		for (const e of b.shadow)
-			s += `\t.${shadow}${e.suffix} { box-shadow: var(${e.name}) var(${shadowColour}, rgb(var(--sf-shadow) / var(--sf-shadow-opacity))); }\n`
+		// Drawn from the token's roles, so the shadow colour class can recolour it. A token that is
+		// a list of shadows has none, so its size class draws nothing.
+		for (const e of b.shadow) {
+			const role = (name: string) => `var(${tokenRoleName(e.name, name)})`
+			s += `\t.${shadow}${e.suffix} { box-shadow: var(${tokenRoleName(e.name, 'inset')},) ${role('offsetX')} ${role('offsetY')} ${role('blur')} ${role('spread')} var(${shadowColour}, ${role('color')}); }\n`
+		}
 		sections.push(s)
 	}
 

@@ -51,7 +51,7 @@ into a paragraph) or 'inline*'.
 ##### contentAs?
 
 ```ts
-contentAs?: "div" | "span" | "p";
+contentAs?: "p" | "div" | "span";
 ```
 
 The element its content sits in. Without it, a `div`.

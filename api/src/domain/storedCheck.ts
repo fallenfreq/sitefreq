@@ -7,6 +7,7 @@
 //     all show, with no rule stated twice;
 //   - a shape's key is made again from its columns and classes.
 // The database's own keys hold the rest (a read row's setting, a class row's rule).
+import { eq } from 'drizzle-orm'
 import type { Db } from '../db.js'
 import {
 	parts,
@@ -18,32 +19,18 @@ import {
 	themeSettings,
 } from '../schemas/theme.js'
 import { shapeKey } from './shapeKey.js'
-import { type StoredValue, fromStoredValue, toStoredValue } from './storedValue.js'
-import { themeTokenValue, themeValue } from './themeFile.js'
-
-type Setting = typeof themeSettings.$inferSelect
-
-function groupBy<Row, Key>(rows: readonly Row[], keyOf: (row: Row) => Key): Map<Key, Row[]> {
-	const groups = new Map<Key, Row[]>()
-	for (const row of rows) {
-		const group = groups.get(keyOf(row))
-		if (group) group.push(row)
-		else groups.set(keyOf(row), [row])
-	}
-	return groups
-}
-
-// What a setting's value is checked against: its target's schema, as the theme file holds it.
-const schemaFor = (setting: Setting) =>
-	setting.tokenName !== null
-		? themeTokenValue
-		: setting.partId !== null
-			? themeValue.nullable()
-			: themeValue
+import {
+	type StoredValue,
+	type ValueReads,
+	fromStoredValue,
+	readsOfSettings,
+	schemaOfSetting,
+	toStoredValue,
+} from './storedValue.js'
 
 const byNumber = (a: { number: number }, b: { number: number }) => a.number - b.number
 
-// The value and its reads, as comparable text.
+// The value and its read rows, as comparable text.
 const asText = (stored: StoredValue) =>
 	JSON.stringify({
 		value: stored.value,
@@ -52,65 +39,48 @@ const asText = (stored: StoredValue) =>
 		specPartReads: [...stored.specPartReads].sort(byNumber),
 	})
 
+// A setting's value with the read rows it has.
+const storedWith = (value: string, reads: ValueReads): StoredValue => ({
+	value,
+	partReads: [...reads.parts].map(([number, { id }]) => ({ number, partId: id })),
+	tokenReads: [...reads.tokens].map(([number, tokenName]) => ({ number, tokenName })),
+	specPartReads: [...reads.specParts].map(([number, specPart]) => ({ number, specPart })),
+})
+
 // What's wrong, each fault naming its setting or rule; none: all is well.
 export async function storedThemeFaults(db: Db): Promise<string[]> {
-	const [settings, partReads, tokenReads, specPartReads, partsRead, rules, ruleClasses] =
-		await db.batch([
-			db.select().from(themeSettings),
-			db.select().from(settingPartReads),
-			db.select().from(settingTokenReads),
-			db.select().from(settingSpecPartReads),
-			db.select({ id: parts.id, themeId: parts.themeId, name: parts.name }).from(parts),
-			db.select().from(themeRules),
-			db.select().from(themeRuleClasses),
-		])
+	const [settings, partReads, tokenReads, specPartReads, rules, ruleClasses] = await db.batch([
+		db.select().from(themeSettings),
+		db
+			.select({
+				settingId: settingPartReads.settingId,
+				number: settingPartReads.number,
+				partId: settingPartReads.partId,
+				partName: parts.name,
+				partThemeId: parts.themeId,
+			})
+			.from(settingPartReads)
+			.innerJoin(parts, eq(parts.id, settingPartReads.partId)),
+		db.select().from(settingTokenReads),
+		db.select().from(settingSpecPartReads),
+		db.select().from(themeRules),
+		db.select().from(themeRuleClasses),
+	])
 	const faults: string[] = []
 
 	// ─── Values and their reads ──────────────────────────────────────────
-	const partById = new Map(partsRead.map((part) => [part.id, part]))
-	const partReadsOf = groupBy(partReads, ({ settingId }) => settingId)
-	const tokenReadsOf = groupBy(tokenReads, ({ settingId }) => settingId)
-	const specPartReadsOf = groupBy(specPartReads, ({ settingId }) => settingId)
+	const readsOf = readsOfSettings({ partReads, tokenReads, specPartReads })
 	for (const setting of settings) {
-		const stored: StoredValue = {
-			value: setting.value,
-			partReads: (partReadsOf.get(setting.id) ?? []).map(({ number, partId }) => ({
-				number,
-				partId,
-			})),
-			tokenReads: (tokenReadsOf.get(setting.id) ?? []).map(({ number, tokenName }) => ({
-				number,
-				tokenName,
-			})),
-			specPartReads: (specPartReadsOf.get(setting.id) ?? []).map(({ number, specPart }) => ({
-				number,
-				specPart,
-			})),
-		}
-		// Whose each part read is: the setting's theme's own, or its parent's.
-		const partReadNames = stored.partReads.flatMap(({ number, partId }) => {
-			const part = partById.get(partId)
-			if (part === undefined) return []
-			const whose: 'own' | 'parent' = part.themeId === setting.themeId ? 'own' : 'parent'
-			return [{ number, partId, name: part.name, whose }]
-		})
+		const reads = readsOf(setting)
+		const stored = storedWith(setting.value, reads)
 		try {
-			const value = fromStoredValue(schemaFor(setting), stored.value, {
-				parts: new Map(
-					partReadNames.map(({ number, name, whose }) => [number, { name, whose }]),
-				),
-				tokens: new Map(
-					stored.tokenReads.map(({ number, tokenName }) => [number, tokenName]),
-				),
-				specParts: new Map(
-					stored.specPartReads.map(({ number, specPart }) => [number, specPart]),
-				),
-			})
+			const value = fromStoredValue(schemaOfSetting(setting), setting.value, reads)
 			const again = toStoredValue(
 				value,
 				(whose, name) =>
-					partReadNames.find((read) => read.whose === whose && read.name === name)
-						?.partId,
+					[...reads.parts.values()].find(
+						(part) => part.whose === whose && part.name === name,
+					)?.id,
 			)
 			if (asText(again) !== asText(stored))
 				faults.push(
@@ -123,7 +93,7 @@ export async function storedThemeFaults(db: Db): Promise<string[]> {
 	}
 
 	// ─── Shapes ──────────────────────────────────────────────────────────
-	const classesOf = groupBy(ruleClasses, ({ ruleId }) => ruleId)
+	const classesOf = Map.groupBy(ruleClasses, ({ ruleId }) => ruleId)
 	for (const rule of rules) {
 		const classes = classesOf.get(rule.id) ?? []
 		const made = shapeKey({

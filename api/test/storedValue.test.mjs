@@ -2,39 +2,10 @@
 // back as the same value, for every value Root and Dark set; and the numbering gives a value one
 // stored form.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { fromStoredValue, toStoredValue } from '../dist/domain/storedValue.js'
-import { themeFile, themeTokenValue, themeValue } from '../dist/domain/themeFile.js'
-
-const THEMES = new URL('../themes/', import.meta.url)
-const read = (name) => themeFile.parse(JSON.parse(readFileSync(new URL(name, THEMES), 'utf8')))
-const root = read('root.json')
-const dark = read('dark.json')
-
-// Each value a theme file sets, with the schema it reads back through.
-function* settingValues(file) {
-	const partValue = themeValue.nullable()
-	for (const [name, { value }] of Object.entries(file.tokens ?? {}))
-		yield { at: `token ${name}`, value, schema: themeTokenValue }
-	for (const [name, part] of Object.entries(file.parts ?? {}))
-		for (const kind of ['default', 'formula'])
-			if (part[kind] !== undefined)
-				yield { at: `part ${name}'s ${kind}`, value: part[kind], schema: themeValue }
-	for (const [name, { value }] of Object.entries(file.parentParts ?? {}))
-		yield { at: `parent part ${name}`, value, schema: themeValue }
-	for (const [name, { value }] of Object.entries(file.madeProperties ?? {}))
-		yield { at: `made ${name}`, value, schema: themeValue }
-	for (const [index, rule] of (file.rules ?? []).entries())
-		for (const [kind, schema] of [
-			['parts', partValue],
-			['parentParts', partValue],
-			['specParts', partValue],
-			['properties', themeValue],
-		])
-			for (const [name, { value }] of Object.entries(rule[kind] ?? {}))
-				yield { at: `rule ${index}'s ${kind} ${name}`, value, schema }
-}
+import { themeValue } from '../dist/domain/themeFile.js'
+import { dark, root, settingValues } from './themeFiles.mjs'
 
 // Part ids made from whose part it is and its name, as the database's would be.
 const partsOf = (file, parent) => {

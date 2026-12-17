@@ -364,12 +364,12 @@ const ROOT_RULES: RuleSpec[] = [
 	{
 		classNames: ['sf-depth-1'],
 		cssProperty: 'box-shadow',
-		value: 'var(--sf-shadow-md) var(--sf-shadow-color, rgb(var(--sf-shadow) / var(--sf-shadow-opacity)))',
+		value: 'var(--sf-shadow-md-offsetX) var(--sf-shadow-md-offsetY) var(--sf-shadow-md-blur) var(--sf-shadow-md-spread) var(--sf-shadow-color, var(--sf-shadow-md-color))',
 	},
 	{
 		classNames: ['sf-depth-1'],
 		cssProperty: '--sfx-depth-shadow',
-		value: 'var(--sf-shadow-md) var(--sf-shadow-color, rgb(var(--sf-shadow) / var(--sf-shadow-opacity)))',
+		value: 'var(--sf-shadow-md-offsetX) var(--sf-shadow-md-offsetY) var(--sf-shadow-md-blur) var(--sf-shadow-md-spread) var(--sf-shadow-color, var(--sf-shadow-md-color))',
 	},
 	{ classNames: ['sf-depth-1'], cssProperty: 'border-radius', value: 'var(--sf-radius-2)' },
 	// Surface classes both set --sf-padding (card-scale default) AND consume it. sf-size-*
@@ -406,12 +406,12 @@ const ROOT_RULES: RuleSpec[] = [
 	{
 		classNames: ['sf-depth-2'],
 		cssProperty: 'box-shadow',
-		value: 'var(--sf-shadow-lg) var(--sf-shadow-color, rgb(var(--sf-shadow) / var(--sf-shadow-opacity)))',
+		value: 'var(--sf-shadow-lg-offsetX) var(--sf-shadow-lg-offsetY) var(--sf-shadow-lg-blur) var(--sf-shadow-lg-spread) var(--sf-shadow-color, var(--sf-shadow-lg-color))',
 	},
 	{
 		classNames: ['sf-depth-2'],
 		cssProperty: '--sfx-depth-shadow',
-		value: 'var(--sf-shadow-lg) var(--sf-shadow-color, rgb(var(--sf-shadow) / var(--sf-shadow-opacity)))',
+		value: 'var(--sf-shadow-lg-offsetX) var(--sf-shadow-lg-offsetY) var(--sf-shadow-lg-blur) var(--sf-shadow-lg-spread) var(--sf-shadow-color, var(--sf-shadow-lg-color))',
 	},
 	{ classNames: ['sf-depth-2'], cssProperty: 'border-radius', value: 'var(--sf-radius-2)' },
 	{
@@ -441,12 +441,12 @@ const ROOT_RULES: RuleSpec[] = [
 	{
 		classNames: ['sf-depth-3'],
 		cssProperty: 'box-shadow',
-		value: 'var(--sf-shadow-xl) var(--sf-shadow-color, rgb(var(--sf-shadow) / var(--sf-shadow-opacity)))',
+		value: 'var(--sf-shadow-xl-offsetX) var(--sf-shadow-xl-offsetY) var(--sf-shadow-xl-blur) var(--sf-shadow-xl-spread) var(--sf-shadow-color, var(--sf-shadow-xl-color))',
 	},
 	{
 		classNames: ['sf-depth-3'],
 		cssProperty: '--sfx-depth-shadow',
-		value: 'var(--sf-shadow-xl) var(--sf-shadow-color, rgb(var(--sf-shadow) / var(--sf-shadow-opacity)))',
+		value: 'var(--sf-shadow-xl-offsetX) var(--sf-shadow-xl-offsetY) var(--sf-shadow-xl-blur) var(--sf-shadow-xl-spread) var(--sf-shadow-color, var(--sf-shadow-xl-color))',
 	},
 	// Matches sf-depth-1/2 — chip-scale radius belongs to sf-chip, not depth.
 	{ classNames: ['sf-depth-3'], cssProperty: 'border-radius', value: 'var(--sf-radius-2)' },
@@ -483,7 +483,7 @@ const ROOT_RULES: RuleSpec[] = [
 	{
 		classNames: ['sf-depth-1', 'sf-loudness-3'],
 		cssProperty: 'box-shadow',
-		value: 'var(--sf-shadow-lg) var(--sf-shadow-color, rgb(var(--sf-shadow) / var(--sf-shadow-opacity)))',
+		value: 'var(--sf-shadow-lg-offsetX) var(--sf-shadow-lg-offsetY) var(--sf-shadow-lg-blur) var(--sf-shadow-lg-spread) var(--sf-shadow-color, var(--sf-shadow-lg-color))',
 	},
 	{
 		classNames: ['sf-depth-1', 'sf-loudness-3'],

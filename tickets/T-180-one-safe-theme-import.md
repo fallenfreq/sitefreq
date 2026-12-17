@@ -7,7 +7,7 @@ state: unstarted
 priority:
 created: 2026-12-15
 completed:
-related: [T-159, T-163, T-177, T-179, T-181, T-185, T-190]
+related: [T-159, T-163, T-177, T-179, T-181, T-185, T-190, T-196]
 ---
 
 ## Who it's for and the problem
@@ -50,3 +50,6 @@ themes, a site's own and later downloads:
   input". The message names the form meant, told by the key only it has (`unit`, `colorSpace`,
   `function`, `token`, `part`…), and gives that form's reason alone: "cqw isn't a unit a theme
   may use", as better-ajv-errors does for JSON Schema (owner, 2026-12-16).
+- A shadow size token (`--sf-shadow-sm` to `xl`) set to several shadows is refused, with a message
+  saying a rule's `box-shadow` can stack them: the size classes draw one shadow from the token's
+  parts, so a stacked one would draw nothing (T-190). Stacked size tokens are T-196's idea.

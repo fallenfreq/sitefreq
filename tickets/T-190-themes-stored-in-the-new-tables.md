@@ -44,10 +44,14 @@ Done: the seed loads Root and Dark from their files into the new tables beside t
 stays until the generator reads the new tables); the lists the tables point at; the one value writer
 and reader; the shape key; the stored check. Today's stylesheet is saved for the comparison outside
 the repo (~/cfp-stack-parked/t190-baseline/). The seed has no version of its own any more: each
-theme's is its file's (owner). Next: the generator's plan (below), agreed by the owner, then
-reviewed before code. Agreed for it: colour tokens stay bare "r g b" here, whole colours a ticket of
-their own after; the look is proved by comparing every element's computed style on the test pages,
-old stylesheet against new, against T-185's new behaviours.
+theme's is its file's (owner).
+
+The generator, in its plan's order: the value writer, reading the tables whole and the cache's
+signature, tokens and the client's token list (shadow tokens whole and by role; the size classes
+draw the roles; the test theme's tokens are a theme file), and parts (written and tested, not yet in
+the stylesheet: the registrations, the two reset rules and theme-wide values go in with shapes, as
+the decoration rule would change today's decorations under the old rules). Next: shapes, layers and
+made properties, replacing the old rules; then the fixed CSS, the comparison, the docs, a review.
 
 ## The generator's plan (drafted 2026-12-17, for the owner, then a review)
 

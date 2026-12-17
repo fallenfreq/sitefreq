@@ -10,18 +10,21 @@ import type { TokenName } from '@sitefreq/design-system/tokens'
 
 export const TEST_THEME_CLASS = 'theme-test'
 
+const rem = (value: number) => ({ value: { value, unit: 'rem' } })
+
+// Its tokens, as a theme file holds them; the file's own schema checks them as it's loaded.
 export const TEST_THEME_TOKENS = {
-	'--sf-spacing-2xs': '0.5rem',
-	'--sf-spacing-xs': '1rem',
-	'--sf-spacing-sm': '1.5rem',
-	'--sf-spacing-md': '2rem',
-	'--sf-spacing-lg': '3rem',
-	'--sf-spacing-xl': '5rem',
-	'--sf-spacing_page': '4rem',
-	'--sf-width_page': '50rem',
-	'--sf-font-1': 'Georgia, serif',
-	'--sf-leading-relaxed': '2',
-} satisfies Partial<Record<TokenName, string>>
+	'--sf-spacing-2xs': rem(0.5),
+	'--sf-spacing-xs': rem(1),
+	'--sf-spacing-sm': rem(1.5),
+	'--sf-spacing-md': rem(2),
+	'--sf-spacing-lg': rem(3),
+	'--sf-spacing-xl': rem(5),
+	'--sf-spacing_page': rem(4),
+	'--sf-width_page': rem(50),
+	'--sf-font-1': { value: [{ text: 'Georgia' }, ',', 'serif'] },
+	'--sf-leading-relaxed': { value: 2 },
+} satisfies Partial<Record<TokenName, { value: unknown }>>
 
 export const TEST_THEME_RULES = [
 	{ classNames: ['sf-divide-y'], pseudo: ' > * + *', cssProperty: 'border-top', value: 'none' },

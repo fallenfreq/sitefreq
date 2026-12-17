@@ -32,6 +32,10 @@ How the API talks to D1. The code that follows it is the example for anything ne
   write reads it in the batch: pairs are inserted from a select (a marker and the tags named, so
   a tag inserted earlier in the batch is paired too), and `newestId` gives the row the batch just
   inserted.
+- **A join naming two columns of one name gives one of them its own** with `.as()`
+  (`parts.themeId.as('part_theme_id')`), as SQL's `AS` does. D1's batch gives each row by column
+  name, so otherwise one of them is lost and Drizzle reads the row's columns out of place; a select
+  run alone happens to escape it. The in-memory D1 the tests use does the same.
 - **A write sends only what changed**: the fields changed, or one row added or taken off, never
   a whole set rebuilt from what a screen loaded. A read that failed, or is out of date, would
   otherwise take away what it didn't show (a page's collections were sent whole, and a list that

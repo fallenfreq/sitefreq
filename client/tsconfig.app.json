@@ -13,6 +13,8 @@
 	// the api's own check covers it.
 	"exclude": ["src/**/__tests__/*", "../api/src/server/**"],
 	"compilerOptions": {
+		// The browser floor, Safari 17.4 (README.md), has every ES2024 built-in (`Map.groupBy`).
+		"lib": ["ES2024", "DOM", "DOM.Iterable"],
 		"allowJs": true,
 		"composite": true,
 		"tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo"

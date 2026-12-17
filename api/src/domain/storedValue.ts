@@ -17,7 +17,7 @@ import {
 	settingTokenReads,
 	themeSettings,
 } from '../schemas/theme.js'
-import type { ThemeTokenValue, ThemeValue } from './themeFile.js'
+import { type ThemeTokenValue, type ThemeValue, themeTokenValue, themeValue } from './themeFile.js'
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json }
 
@@ -165,10 +165,57 @@ export function settingInserts(
 
 // What each number in one setting's value reads, from its read rows.
 export interface ValueReads {
-	parts: ReadonlyMap<number, { name: string; whose: 'own' | 'parent' }>
+	parts: ReadonlyMap<number, { id: string; name: string; whose: 'own' | 'parent' }>
 	tokens: ReadonlyMap<number, string>
 	specParts: ReadonlyMap<number, string>
 }
+
+// Read rows as the read tables hold them, for any number of settings; each part read with the
+// part it reads.
+export interface SettingReadRows {
+	partReads: readonly {
+		settingId: string
+		number: number
+		partId: string
+		partName: string
+		partThemeId: string
+	}[]
+	tokenReads: readonly { settingId: string; number: number; tokenName: string }[]
+	specPartReads: readonly { settingId: string; number: number; specPart: string }[]
+}
+
+// What each setting's numbers read. A part read is the setting's theme's own part, or its
+// parent's.
+export function readsOfSettings(
+	rows: SettingReadRows,
+): (setting: { id: string; themeId: string }) => ValueReads {
+	const partReads = Map.groupBy(rows.partReads, ({ settingId }) => settingId)
+	const tokenReads = Map.groupBy(rows.tokenReads, ({ settingId }) => settingId)
+	const specPartReads = Map.groupBy(rows.specPartReads, ({ settingId }) => settingId)
+	return ({ id, themeId }) => ({
+		parts: new Map(
+			(partReads.get(id) ?? []).map(({ number, partId, partName, partThemeId }) => [
+				number,
+				{ id: partId, name: partName, whose: partThemeId === themeId ? 'own' : 'parent' },
+			]),
+		),
+		tokens: new Map(
+			(tokenReads.get(id) ?? []).map(({ number, tokenName }) => [number, tokenName]),
+		),
+		specParts: new Map(
+			(specPartReads.get(id) ?? []).map(({ number, specPart }) => [number, specPart]),
+		),
+	})
+}
+
+// What a setting's value is checked against, by its target: a token's value, a part's (which a
+// rule may clear), or a property's or spec part's.
+export const schemaOfSetting = (setting: { tokenName: string | null; partId: string | null }) =>
+	setting.tokenName !== null
+		? themeTokenValue
+		: setting.partId !== null
+			? themeValue.nullable()
+			: themeValue
 
 // The value in the file's form, checked by the file's schema for what the setting gives a value:
 // `themeValue`, `themeValue.nullable()` for a part, or `themeTokenValue`.

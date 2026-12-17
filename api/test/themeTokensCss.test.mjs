@@ -1,0 +1,90 @@
+// From api/: pnpm test, which builds dist/ first. A theme's tokens as the stylesheet writes them:
+// colour tokens bare, shadow tokens whole and by role, token reads by kind; and the token list the
+// editor's pickers read, the first enabled theme's value winning.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { cssOfTokenRead, tokenDeclarations } from '../dist/domain/css/themeTokensCss.js'
+import { enabledTokensOf } from '../dist/domain/themeTokens.js'
+import { dark, root } from './themeFiles.mjs'
+
+const theme = (tokens) => ({ format: 1, id: root.id, name: 'Test', version: '1', tokens })
+const declared = (tokens) => Object.fromEntries(tokenDeclarations(theme(tokens)))
+const srgb = (components, alpha = 1) => ({ colorSpace: 'srgb', components, alpha })
+
+test('a colour token is bare "r g b", or another colour token', () => {
+	assert.deepEqual(
+		declared({
+			'--sf-primary-4': { value: srgb([1, 0.6, 0]) },
+			'--sf-primary': { value: { token: '--sf-primary-4' } },
+		}),
+		{ '--sf-primary': 'var(--sf-primary-4)', '--sf-primary-4': '255 153 0' },
+	)
+})
+
+test('a colour token holding anything else is refused until whole colours', () => {
+	for (const value of [
+		srgb([0, 0, 0], 0.5),
+		{ colorSpace: 'oklch', components: [0.7, 0.1, 250], alpha: 1 },
+		{ token: '--sf-text-xl' },
+		'transparent',
+	])
+		assert.throws(
+			() => declared({ '--sf-primary': { value } }),
+			/--sf-primary is a colour token/,
+		)
+})
+
+test('a read of a colour token is a colour, of a role its own name, of others the token', () => {
+	assert.equal(cssOfTokenRead({ token: '--sf-primary' }), 'rgb(var(--sf-primary))')
+	assert.equal(cssOfTokenRead({ token: '--sf-text-xl' }), 'var(--sf-text-xl)')
+	assert.equal(
+		cssOfTokenRead({ token: '--sf-shadow-md', role: 'color' }),
+		'var(--sf-shadow-md-color)',
+	)
+})
+
+test('a shadow token is written whole and by role, inset only where it is', () => {
+	const px = (value) => ({ value, unit: 'px' })
+	const shadow = {
+		color: srgb([0, 0, 0], 0.1),
+		offsetX: 0,
+		offsetY: px(2),
+		blur: px(8),
+		spread: 0,
+	}
+	assert.deepEqual(declared({ '--sf-shadow-md': { value: shadow } }), {
+		'--sf-shadow-md': '0 2px 8px 0 rgb(0 0 0 / 0.1)',
+		'--sf-shadow-md-offsetX': '0',
+		'--sf-shadow-md-offsetY': '2px',
+		'--sf-shadow-md-blur': '8px',
+		'--sf-shadow-md-spread': '0',
+		'--sf-shadow-md-color': 'rgb(0 0 0 / 0.1)',
+	})
+	assert.equal(
+		declared({ '--sf-shadow-md': { value: { ...shadow, inset: true } } })[
+			'--sf-shadow-md-inset'
+		],
+		'inset',
+	)
+})
+
+test('a token reads only tokens', () => {
+	assert.throws(
+		() => declared({ '--sf-text-xl': { value: { part: 'fill' } } }),
+		/--sf-text-xl reads something other than a token/,
+	)
+})
+
+test('the token list: one a name, the first enabled theme giving its value, roles left out', () => {
+	const tokens = enabledTokensOf([dark, root])
+	const byName = new Map(tokens.map((token) => [token.name, token]))
+	assert.equal(byName.size, tokens.length)
+	assert.ok(!byName.has('--sf-shadow-md-color'))
+	assert.equal(byName.get('--sf-shadow-md')?.kind, 'shadow-shape')
+	for (const [name, { value }] of Object.entries(dark.tokens))
+		assert.ok(byName.has(name) && value !== undefined, name)
+	const darkSurface = tokenDeclarations(dark).find(([name]) => name === '--sf-surface-0')
+	assert.ok(darkSurface, 'Dark sets --sf-surface-0')
+	assert.equal(byName.get('--sf-surface-0')?.value, darkSurface[1])
+	assert.equal(byName.get('--sf-surface-0')?.kind, 'color-triplet')
+})

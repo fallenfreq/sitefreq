@@ -31,20 +31,23 @@ export default async function globalSetup(): Promise<void> {
 		const load = (file: string) => vite.ssrLoadModule(`/@fs${join(apiDir, file)}`)
 		const { seed } = await load('src/domain/seed.ts')
 		const { emitStylesheet } = await load('src/domain/generateCss.ts')
-		const { createTheme, listEnabledThemes, setEnabledThemes } =
-			await load('src/domain/themes.ts')
-		const { setToken } = await load('src/domain/themeTokens.ts')
+		const { listEnabledThemes, setEnabledThemes } = await load('src/domain/themes.ts')
+		const { themeFile } = await load('src/domain/themeFile.ts')
+		const { loadThemeFile } = await load('src/domain/themeLoad.ts')
 		const { createClassRuleTrusted } = await load('src/domain/classRules.ts')
 
 		const db = await memoryDatabase()
 		await seed(db)
 
-		const theme = await createTheme(db, {
+		const theme = themeFile.parse({
+			format: 1,
+			id: crypto.randomUUID(),
 			name: 'Test',
-			activationClass: TEST_THEME_CLASS,
+			class: TEST_THEME_CLASS,
+			version: '1.0.0',
+			tokens: TEST_THEME_TOKENS,
 		})
-		for (const [name, value] of Object.entries(TEST_THEME_TOKENS))
-			await setToken(db, { themeId: theme.id, name, value })
+		await loadThemeFile(db, theme)
 		for (const rule of TEST_THEME_RULES)
 			await createClassRuleTrusted(db, {
 				themeId: theme.id,
