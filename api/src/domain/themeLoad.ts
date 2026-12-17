@@ -26,7 +26,10 @@ import {
 } from './storedValue.js'
 import type { ThemeFile } from './themeFile.js'
 
-interface NewSetting { setting: NewThemeSetting; stored: StoredValue }
+interface NewSetting {
+	setting: NewThemeSetting
+	stored: StoredValue
+}
 type Target = Pick<NewThemeSetting, 'tokenName' | 'specPart' | 'partId' | 'property'>
 
 // A map's entries. A partial map's type allows an absent value, which a parsed file never holds.

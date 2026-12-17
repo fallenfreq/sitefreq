@@ -1,11 +1,15 @@
-// The one check of what the theme tables store (T-185's "Limits and checks the app holds"): every
-// number in a setting's value has its read row, every read row is read, numbers run from 1 in the
-// order each first appears; and each shape's key is made again from its columns and classes and
-// matches. The database can't hold these, as they look inside a value or across a set of rows.
-// Pure over the rows, so the same check runs on the tests' database and on live's
-// (scripts/checkThemes.mjs).
+// The one check of what the theme tables store (T-185's "Limits and checks the app holds"). Each
+// part of it makes the stored thing again with the one function that writes it and compares:
+//   - a setting's value is read back into the theme file's form (each number's name from its read
+//     row, the result checked by the file's own schema) and written again by the one writer; it
+//     must come out as stored, read rows included. So a number with no read row, a read row the
+//     value doesn't read, numbers out of their one order and a value the file's schema refuses
+//     all show, with no rule stated twice;
+//   - a shape's key is made again from its columns and classes.
+// The database's own keys hold the rest (a read row's setting, a class row's rule).
 import type { Db } from '../db.js'
 import {
+	parts,
 	settingPartReads,
 	settingSpecPartReads,
 	settingTokenReads,
@@ -14,30 +18,10 @@ import {
 	themeSettings,
 } from '../schemas/theme.js'
 import { shapeKey } from './shapeKey.js'
-import { numbersInStoredValue } from './storedValue.js'
+import { type StoredValue, fromStoredValue, toStoredValue } from './storedValue.js'
+import { themeTokenValue, themeValue } from './themeFile.js'
 
-// A read row as the check needs it; the three read tables share these columns.
-type ReadRow = Pick<typeof settingPartReads.$inferSelect, 'settingId' | 'number'>
-
-export interface StoredThemeRows {
-	settings: readonly Pick<typeof themeSettings.$inferSelect, 'id' | 'value'>[]
-	partReads: readonly ReadRow[]
-	tokenReads: readonly ReadRow[]
-	specPartReads: readonly ReadRow[]
-	rules: readonly Pick<
-		typeof themeRules.$inferSelect,
-		'id' | 'element' | 'decoration' | 'keyboardFocus' | 'relation' | 'shapeKey'
-	>[]
-	ruleClasses: readonly (typeof themeRuleClasses.$inferSelect)[]
-}
-
-type ValueNumbers = ReturnType<typeof numbersInStoredValue>
-
-interface ReadKind {
-	name: string
-	rows: readonly ReadRow[]
-	numbersIn: (numbers: ValueNumbers) => readonly number[]
-}
+type Setting = typeof themeSettings.$inferSelect
 
 function groupBy<Row, Key>(rows: readonly Row[], keyOf: (row: Row) => Key): Map<Key, Row[]> {
 	const groups = new Map<Key, Row[]>()
@@ -49,71 +33,99 @@ function groupBy<Row, Key>(rows: readonly Row[], keyOf: (row: Row) => Key): Map<
 	return groups
 }
 
+// What a setting's value is checked against: its target's schema, as the theme file holds it.
+const schemaFor = (setting: Setting) =>
+	setting.tokenName !== null
+		? themeTokenValue
+		: setting.partId !== null
+			? themeValue.nullable()
+			: themeValue
+
+const byNumber = (a: { number: number }, b: { number: number }) => a.number - b.number
+
+// The value and its reads, as comparable text.
+const asText = (stored: StoredValue) =>
+	JSON.stringify({
+		value: stored.value,
+		partReads: [...stored.partReads].sort(byNumber),
+		tokenReads: [...stored.tokenReads].sort(byNumber),
+		specPartReads: [...stored.specPartReads].sort(byNumber),
+	})
+
 // What's wrong, each fault naming its setting or rule; none: all is well.
-export function storedThemeFaults(rows: StoredThemeRows): string[] {
+export async function storedThemeFaults(db: Db): Promise<string[]> {
+	const [settings, partReads, tokenReads, specPartReads, partsRead, rules, ruleClasses] =
+		await db.batch([
+			db.select().from(themeSettings),
+			db.select().from(settingPartReads),
+			db.select().from(settingTokenReads),
+			db.select().from(settingSpecPartReads),
+			db.select({ id: parts.id, themeId: parts.themeId, name: parts.name }).from(parts),
+			db.select().from(themeRules),
+			db.select().from(themeRuleClasses),
+		])
 	const faults: string[] = []
-	const readKinds: ReadKind[] = [
-		{ name: 'part', rows: rows.partReads, numbersIn: ({ parts }) => parts },
-		{ name: 'token', rows: rows.tokenReads, numbersIn: ({ tokens }) => tokens },
-		{ name: 'spec part', rows: rows.specPartReads, numbersIn: ({ specParts }) => specParts },
-	]
 
 	// ─── Values and their reads ──────────────────────────────────────────
-	const settingIds = new Set(rows.settings.map(({ id }) => id))
-	for (const { name, rows: readRows } of readKinds)
-		for (const { settingId, number } of readRows)
-			if (!settingIds.has(settingId))
-				faults.push(
-					`The ${name} read row ${number} is for setting ${settingId}, which isn't there.`,
-				)
-
-	const readsBySetting = readKinds.map(({ rows: readRows }) =>
-		groupBy(readRows, ({ settingId }) => settingId),
-	)
-	for (const { id, value } of rows.settings) {
-		let numbers: ValueNumbers
+	const partById = new Map(partsRead.map((part) => [part.id, part]))
+	const partReadsOf = groupBy(partReads, ({ settingId }) => settingId)
+	const tokenReadsOf = groupBy(tokenReads, ({ settingId }) => settingId)
+	const specPartReadsOf = groupBy(specPartReads, ({ settingId }) => settingId)
+	for (const setting of settings) {
+		const stored: StoredValue = {
+			value: setting.value,
+			partReads: (partReadsOf.get(setting.id) ?? []).map(({ number, partId }) => ({
+				number,
+				partId,
+			})),
+			tokenReads: (tokenReadsOf.get(setting.id) ?? []).map(({ number, tokenName }) => ({
+				number,
+				tokenName,
+			})),
+			specPartReads: (specPartReadsOf.get(setting.id) ?? []).map(({ number, specPart }) => ({
+				number,
+				specPart,
+			})),
+		}
+		// Whose each part read is: the setting's theme's own, or its parent's.
+		const partReadNames = stored.partReads.flatMap(({ number, partId }) => {
+			const part = partById.get(partId)
+			if (part === undefined) return []
+			const whose: 'own' | 'parent' = part.themeId === setting.themeId ? 'own' : 'parent'
+			return [{ number, partId, name: part.name, whose }]
+		})
 		try {
-			numbers = numbersInStoredValue(value)
+			const value = fromStoredValue(schemaFor(setting), stored.value, {
+				parts: new Map(
+					partReadNames.map(({ number, name, whose }) => [number, { name, whose }]),
+				),
+				tokens: new Map(
+					stored.tokenReads.map(({ number, tokenName }) => [number, tokenName]),
+				),
+				specParts: new Map(
+					stored.specPartReads.map(({ number, specPart }) => [number, specPart]),
+				),
+			})
+			const again = toStoredValue(
+				value,
+				(whose, name) =>
+					partReadNames.find((read) => read.whose === whose && read.name === name)
+						?.partId,
+			)
+			if (asText(again) !== asText(stored))
+				faults.push(
+					`Setting ${setting.id}: stored as ${asText(stored)}, but written again it is ${asText(again)}.`,
+				)
 		} catch (error) {
 			const why = error instanceof Error ? error.message : String(error)
-			faults.push(`Setting ${id}: its value can't be read (${why}).`)
-			continue
-		}
-		for (const [index, { name, numbersIn }] of readKinds.entries()) {
-			// A repeat reuses its number, so the numbers in the order each first appears.
-			const inValue = [...new Set(numbersIn(numbers))]
-			const inOrder = inValue.map((_, place) => place + 1)
-			if (inValue.some((number, place) => number !== inOrder[place]))
-				faults.push(
-					`Setting ${id}: its ${name} numbers, in the order each first appears, are ${inValue.join(', ')}, not ${inOrder.join(', ')}.`,
-				)
-			const rowNumbers = new Set(
-				(readsBySetting[index]?.get(id) ?? []).map(({ number }) => number),
-			)
-			for (const number of inValue)
-				if (!rowNumbers.has(number))
-					faults.push(
-						`Setting ${id}: its value reads ${name} ${number}, which has no read row.`,
-					)
-			for (const number of rowNumbers)
-				if (!inValue.includes(number))
-					faults.push(
-						`Setting ${id}: its ${name} read row ${number} isn't read by its value.`,
-					)
+			faults.push(`Setting ${setting.id}: its value can't be read back (${why}).`)
 		}
 	}
 
 	// ─── Shapes ──────────────────────────────────────────────────────────
-	const ruleIds = new Set(rows.rules.map(({ id }) => id))
-	for (const { ruleId, wornBy, className } of rows.ruleClasses)
-		if (!ruleIds.has(ruleId))
-			faults.push(
-				`The ${wornBy} class ${className} is for rule ${ruleId}, which isn't there.`,
-			)
-
-	const classesByRule = groupBy(rows.ruleClasses, ({ ruleId }) => ruleId)
-	for (const rule of rows.rules) {
-		const classes = classesByRule.get(rule.id) ?? []
+	const classesOf = groupBy(ruleClasses, ({ ruleId }) => ruleId)
+	for (const rule of rules) {
+		const classes = classesOf.get(rule.id) ?? []
 		const made = shapeKey({
 			element: rule.element,
 			decoration: rule.decoration,
@@ -132,35 +144,4 @@ export function storedThemeFaults(rows: StoredThemeRows): string[] {
 			)
 	}
 	return faults
-}
-
-// The check on a database's rows: only the columns it needs, in one batch.
-export async function storedThemeFaultsIn(db: Db): Promise<string[]> {
-	const [settings, partReads, tokenReads, specPartReads, rules, ruleClasses] = await db.batch([
-		db.select({ id: themeSettings.id, value: themeSettings.value }).from(themeSettings),
-		db
-			.select({ settingId: settingPartReads.settingId, number: settingPartReads.number })
-			.from(settingPartReads),
-		db
-			.select({ settingId: settingTokenReads.settingId, number: settingTokenReads.number })
-			.from(settingTokenReads),
-		db
-			.select({
-				settingId: settingSpecPartReads.settingId,
-				number: settingSpecPartReads.number,
-			})
-			.from(settingSpecPartReads),
-		db
-			.select({
-				id: themeRules.id,
-				element: themeRules.element,
-				decoration: themeRules.decoration,
-				keyboardFocus: themeRules.keyboardFocus,
-				relation: themeRules.relation,
-				shapeKey: themeRules.shapeKey,
-			})
-			.from(themeRules),
-		db.select().from(themeRuleClasses),
-	])
-	return storedThemeFaults({ settings, partReads, tokenReads, specPartReads, rules, ruleClasses })
 }

@@ -163,38 +163,6 @@ export function settingInserts(
 
 // ─── Reading back ────────────────────────────────────────────────────────
 
-// The numbers a stored value reads, by kind, in the order they appear, repeats included: for the
-// check of what the tables store (storedCheck.ts). Fails with a message on a read that isn't a
-// number.
-export function numbersInStoredValue(stored: string): {
-	parts: number[]
-	tokens: number[]
-	specParts: number[]
-} {
-	const parts: number[] = []
-	const tokens: number[] = []
-	const specParts: number[] = []
-	const parsed: unknown = JSON.parse(stored)
-	swapReads(parsed, ({ key, of }): Json => {
-		if (typeof of !== 'number') throw new Error(`its ${key} read holds ${of}, not a number`)
-		switch (key) {
-			case 'part':
-				parts.push(of)
-				break
-			case 'token':
-				tokens.push(of)
-				break
-			case 'specPart':
-				specParts.push(of)
-				break
-			case 'parentPart':
-				throw new Error('it holds a parent part read, which is stored as a part')
-		}
-		return null
-	})
-	return { parts, tokens, specParts }
-}
-
 // What each number in one setting's value reads, from its read rows.
 export interface ValueReads {
 	parts: ReadonlyMap<number, { name: string; whose: 'own' | 'parent' }>

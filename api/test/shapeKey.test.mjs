@@ -1,13 +1,9 @@
 // From api/: pnpm test, which builds dist/ first. A shape's key is the same however its classes
-// are listed, and differs between shapes: every rule in Root and Dark has its own.
+// are listed, and differs between shapes. That no theme holds a shape twice is the database's
+// unique key, met whenever the seed loads Root and Dark.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { shapeKey, shapeOfRule } from '../dist/domain/shapeKey.js'
-import { themeFile } from '../dist/domain/themeFile.js'
-
-const THEMES = new URL('../themes/', import.meta.url)
-const read = (name) => themeFile.parse(JSON.parse(readFileSync(new URL(name, THEMES), 'utf8')))
 
 const keyOf = (rule) => shapeKey(shapeOfRule(rule))
 
@@ -47,9 +43,3 @@ test('the same classes under another relation, or worn by the other element, are
 	]
 	assert.equal(new Set(keys).size, keys.length)
 })
-
-for (const name of ['root.json', 'dark.json'])
-	test(`every rule in ${name} has its own shape`, () => {
-		const keys = (read(name).rules ?? []).map(keyOf)
-		assert.equal(new Set(keys).size, keys.length)
-	})

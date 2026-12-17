@@ -1,11 +1,12 @@
 // From api/: pnpm test, which builds dist/ first. The check of what the theme tables store finds
 // nothing wrong with the seeded Root and Dark, and reports each fault made by hand in SQL, naming
-// its setting or rule.
+// its setting or rule. A value's faults show as a value that can't be read back, or one that
+// comes out otherwise when written again.
 import { drizzle } from 'drizzle-orm/d1'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { seed } from '../dist/domain/seed.js'
-import { storedThemeFaultsIn } from '../dist/domain/storedCheck.js'
+import { storedThemeFaults } from '../dist/domain/storedCheck.js'
 import { createMemoryD1 } from '../scripts/d1Memory.mjs'
 
 async function seeded() {
@@ -24,8 +25,7 @@ async function seeded() {
 				.prepare(sql)
 				.bind(...values)
 				.run(),
-		exec: (sql) => d1.exec(sql),
-		faults: () => storedThemeFaultsIn(drizzle(d1)),
+		faults: () => storedThemeFaults(drizzle(d1)),
 	}
 }
 
@@ -60,7 +60,7 @@ test('a number in a value with no read row', async () => {
 		number,
 	)
 	assert.deepEqual(await db.faults(), [
-		`Setting ${settingId}: its value reads part ${number}, which has no read row.`,
+		`Setting ${settingId}: its value can't be read back (The stored value reads part ${number}, which has no read row).`,
 	])
 })
 
@@ -76,10 +76,17 @@ test('a read row its value never reads', async () => {
 		settingId,
 		name,
 	)
-	assert.deepEqual(await db.faults(), [
-		`Setting ${settingId}: its token read row 1 isn't read by its value.`,
-	])
+	assertWrittenOtherwise(await db.faults(), settingId)
 })
+
+// One fault: the setting's value written again isn't as stored.
+function assertWrittenOtherwise(faults, settingId) {
+	assert.equal(faults.length, 1, faults.join('\n'))
+	assert.match(
+		faults[0],
+		new RegExp(`^Setting ${settingId}: stored as .*, but written again it is `),
+	)
+}
 
 // One setting given a value of part reads and read rows of its own, each row a different part.
 async function partReadsOnly(db, value, rowNumbers) {
@@ -108,38 +115,36 @@ test('numbers run from 1 in the order each first appears, a repeat keeping its n
 	assert.deepEqual(await db.faults(), [])
 })
 
-for (const [what, value, rowNumbers, inValue, inOrder] of [
-	['numbers that start at 2', { part: 2 }, [2], '2', '1'],
-	['numbers that skip one', [{ part: 1 }, { part: 3 }], [1, 3], '1, 3', '1, 2'],
-	['numbers out of the order they appear in', [{ part: 2 }, { part: 1 }], [1, 2], '2, 1', '1, 2'],
+for (const [what, value, rowNumbers] of [
+	['numbers that start at 2', { part: 2 }, [2]],
+	['numbers that skip one', [{ part: 1 }, { part: 3 }], [1, 3]],
+	['numbers out of the order they appear in', [{ part: 2 }, { part: 1 }], [1, 2]],
 ])
 	test(what, async () => {
 		const db = await seeded()
 		const settingId = await partReadsOnly(db, value, rowNumbers)
-		assert.deepEqual(await db.faults(), [
-			`Setting ${settingId}: its part numbers, in the order each first appears, are ${inValue}, not ${inOrder}.`,
-		])
+		assertWrittenOtherwise(await db.faults(), settingId)
 	})
 
 test('a value with a name where its number should be', async () => {
 	const db = await seeded()
 	const settingId = await partReadsOnly(db, { part: 'fill' }, [])
 	assert.deepEqual(await db.faults(), [
-		`Setting ${settingId}: its value can't be read (its part read holds fill, not a number).`,
+		`Setting ${settingId}: its value can't be read back (A stored part read holds a number: got fill).`,
 	])
 })
 
-test('a read row for a setting that is not there', async () => {
+test("a value the theme file's schema refuses", async () => {
 	const db = await seeded()
-	const [{ id }] = await db.rows('SELECT id FROM parts LIMIT 1')
-	await db.exec('PRAGMA foreign_keys = OFF')
-	await db.run(
-		"INSERT INTO setting_part_reads (setting_id, number, part_id) VALUES ('gone', 1, ?)",
-		id,
+	const settingId = await partReadsOnly(db, { nonsense: 1 }, [])
+	const faults = await db.faults()
+	assert.equal(faults.length, 1, faults.join('\n'))
+	assert.match(
+		faults[0],
+		new RegExp(
+			`^Setting ${settingId}: its value can't be read back \\(A stored value isn't a theme file's value`,
+		),
 	)
-	assert.deepEqual(await db.faults(), [
-		"The part read row 1 is for setting gone, which isn't there.",
-	])
 })
 
 test("a shape key that isn't its columns' and classes'", async () => {

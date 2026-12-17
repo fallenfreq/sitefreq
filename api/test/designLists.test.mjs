@@ -1,5 +1,7 @@
 // From api/: pnpm test, which builds dist/ first: the domain is read from it.
-// Each list the seed writes against its source in code: the same entries, both ways.
+// Each list the seed writes against its source in code: the same entries, both ways. The lists are
+// made from those sources, so what this proves is the writing: that every row survives the inserts
+// split to D1's limit on bound values (insertsOf, which settings go through too) and the wipe.
 import { SPEC_PARTS, THEME_PROPERTIES } from '@sitefreq/design-system/themeProperties'
 import { TOKENS_IN_FULL } from '@sitefreq/design-system/tokens'
 import { VOCABULARY } from '@sitefreq/design-system/vocabulary'
