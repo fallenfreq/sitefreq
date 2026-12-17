@@ -1,5 +1,5 @@
 import { expect, test } from '../fixtures'
-import { steadyRequests } from '../helpers'
+import { finishFades, inRgb, steadyRequests } from '../helpers'
 
 // How the root theme draws a surface in a context: floating, a card or an ordinary button is
 // solid, with one edge (a button's own border isn't drawn twice); contained, it has no background
@@ -70,16 +70,18 @@ for (const mode of MODES)
 			expect
 				.soft(floating.shadowLine, `${surface.name}, floating, no second edge`)
 				.toBe(false)
-			expect.soft(contained.background, `${surface.name}, contained`).toBe('rgba(0, 0, 0, 0)')
 			expect
-				.soft(contained.border, `${surface.name}'s border, contained`)
+				.soft(inRgb(contained.background), `${surface.name}, contained`)
+				.toBe('rgba(0, 0, 0, 0)')
+			expect
+				.soft(inRgb(contained.border), `${surface.name}'s border, contained`)
 				.toBe('rgba(0, 0, 0, 0)')
 			expect.soft(alpha(pinned.background), `${surface.name}, pinned, solid`).toBe(1)
 		})
 	})
 
-// Under the pointer, a floating box keeps its surface, with the hover's tint over it, as the tint
-// alone let what it floats over show through; one contained in another (the drag handle in the
+// Under the pointer, a floating box keeps its surface, tinted by the hover, as the tint alone let
+// what it floats over show through; one contained in another (the drag handle in the
 // toolbar's slot) has no surface, at rest or under the pointer
 // (docs/design-system/themes/root-theme/README.md, "Floating boxes").
 for (const mode of MODES)
@@ -101,29 +103,35 @@ for (const mode of MODES)
 				const style = getComputedStyle(box)
 				return {
 					surface: style.backgroundColor,
+					image: style.backgroundImage,
 					edge: style.borderTopColor,
-					tinted:
-						style.backgroundImage !== 'none'
-						|| style.backgroundColor !== 'rgba(0, 0, 0, 0)',
 				}
 			})
+		const hover = async (id: string) => {
+			await page.locator(`#${id}`).hover()
+			await finishFades(page)
+		}
 
 		const floatingAtRest = await look('floating')
-		await page.locator('#floating').hover()
+		await hover('floating')
 		const floatingOver = await look('floating')
 		expect.soft(alpha(floatingAtRest.surface), 'floating, at rest, solid').toBe(1)
+		expect.soft(alpha(floatingOver.surface), 'floating, under the pointer, solid').toBe(1)
 		expect
-			.soft(floatingOver.surface, 'floating, under the pointer, its surface')
-			.toBe(floatingAtRest.surface)
-		expect.soft(floatingOver.tinted, 'floating, under the pointer, tinted').toBe(true)
+			.soft(
+				floatingOver.image !== 'none'
+					|| inRgb(floatingOver.surface) !== inRgb(floatingAtRest.surface),
+				'floating, under the pointer, tinted',
+			)
+			.toBe(true)
 
 		const containedAtRest = await look('contained')
-		await page.locator('#contained').hover()
+		await hover('contained')
 		const containedOver = await look('contained')
 		expect
-			.soft(containedAtRest.surface, 'contained, at rest, no surface')
+			.soft(inRgb(containedAtRest.surface), 'contained, at rest, no surface')
 			.toBe('rgba(0, 0, 0, 0)')
-		expect.soft(containedAtRest.edge, 'contained, no edge').toBe('rgba(0, 0, 0, 0)')
+		expect.soft(inRgb(containedAtRest.edge), 'contained, no edge').toBe('rgba(0, 0, 0, 0)')
 		expect
 			.soft(alpha(containedOver.surface), 'contained, under the pointer, only the tint')
 			.toBeLessThan(0.2)

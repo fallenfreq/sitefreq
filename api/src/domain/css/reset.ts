@@ -5,32 +5,13 @@
 import { CHANNELS } from '@sitefreq/design-system/layouts'
 import { CLASS_FAMILIES } from '@sitefreq/design-system/tokens'
 
-// The parts of the line round an element, each set by the class it means
-// (docs/design-system/themes/root-theme/parts.md, "Line parts"). Rules only, so they live here
-// rather than with the layout channels.
-const LINE_PARTS = [
-	'--sfx-line-width',
-	'--sfx-line-color',
-	'--sfx-line-alpha',
-	'--sfx-line-style',
-	'--sfx-line-gap',
-]
-
-// A box's own fill, set by the class that gives it one
-// (docs/design-system/themes/root-theme/parts.md, "Fill parts").
-const FILL_PARTS = ['--sfx-fill-color', '--sfx-fill-border-color']
-
-// A box's text: its colour, set by a colour or a fill, and its alpha, set by quiet and hover
-// (docs/design-system/themes/root-theme/parts.md, "Text parts"). Its step (--sfx-text-step) isn't
-// registered, so it's inherited: a coloured word inside a box under the pointer steps with it.
-const TEXT_PARTS = ['--sfx-text-color', '--sfx-text-alpha']
-
-// A colour's tint colour and ink, set by the colour and read by current and selected
-// (docs/design-system/themes/root-theme/parts.md, "Fill parts").
-const COLOUR_PARTS = ['--sfx-tint-color', '--sfx-ink-color']
+// The spec's parts a theme sets on a box for that box alone, so nothing inside takes them on.
+// Registered as not passing down; a box's decorations take them (generateCss.ts, emitThemeReset).
+// The line's width and gap (docs/design-system/themes/README.md, "Parts the app reads").
+const LINE_PARTS = ['--sfx-line-width', '--sfx-line-gap']
 
 // The focus ring's alpha, set by a look that shows focus another way
-// (docs/design-system/themes/root-theme/parts.md, "Keyboard focus").
+// (docs/design-system/themes/README.md, "Parts the app reads").
 const RING_PARTS = ['--sfx-ring-alpha']
 
 // A shadow's colour and its alpha, set by the shadow colour and alpha classes
@@ -38,6 +19,13 @@ const RING_PARTS = ['--sfx-ring-alpha']
 const SHADOW_PARTS = [
 	CLASS_FAMILIES.colour.classes.shadow.pairProperty,
 	CLASS_FAMILIES.seeThrough.classes.shadow.pairProperty,
+]
+
+export const SPEC_PARTS_KEPT_BY_THEIR_BOX = [
+	...CHANNELS,
+	...LINE_PARTS,
+	...RING_PARTS,
+	...SHADOW_PARTS,
 ]
 
 // Typeless and with no starting value, so a reader's own default still applies when it's unset.
@@ -56,17 +44,8 @@ export const RESET = `/* Spacing classes (sf-gap-*, sf-padding-*, sf-size-*, a s
    its own default, or none where an unset value already means "no spacing". */
 ${notInherited(CHANNELS)}
 
-/* The line's parts likewise: a targeted or selected box doesn't change the lines inside it. */
+/* The line's width and gap likewise: a targeted or selected box doesn't change the lines inside it. */
 ${notInherited(LINE_PARTS)}
-
-/* A fill likewise: a box inside a loud one doesn't take its fill. */
-${notInherited(FILL_PARTS)}
-
-/* Text likewise: a box inside a red or a quiet one doesn't take its text. */
-${notInherited(TEXT_PARTS)}
-
-/* A colour's parts likewise: a box on inside a red one is on in the brand's colour. */
-${notInherited(COLOUR_PARTS)}
 
 /* The ring likewise: a box shown without it doesn't take it off what's inside. */
 ${notInherited(RING_PARTS)}
@@ -163,6 +142,10 @@ ${notInherited(SHADOW_PARTS)}
 		font-family: var(--sf-font-mono, ui-monospace, monospace);
 		font-size: 1em;
 	}
+	/* Code in a code block is in the block's font, which a theme may set. */
+	pre.sf code {
+		font-family: inherit;
+	}
 	small {
 		font-size: 80%;
 	}
@@ -179,10 +162,13 @@ ${notInherited(SHADOW_PARTS)}
 	sup {
 		top: -0.5em;
 	}
+	/* Each cell is a box of its own, so a pinned cell's shadow and background draw whole; the line
+	   under a row is the cells' own (sfFixed.ts). */
 	table {
 		text-indent: 0;
 		border-color: inherit;
-		border-collapse: collapse;
+		border-collapse: separate;
+		border-spacing: 0;
 	}
 
 	/* Form controls take the text around them; buttons start without the browser's chrome. */

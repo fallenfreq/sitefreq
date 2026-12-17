@@ -273,6 +273,34 @@ export const css = (target: Locator, property: string, pseudo?: string): Promise
 	)
 
 /**
+ * A computed value with each sRGB colour in it written as `rgb(r, g, b)`, or `rgba(r, g, b, a)`
+ * when it's see-through, its channels in whole numbers: the same colour reads the same whichever
+ * form the browser gives it (a theme's relative colour, `rgb(from …)`, computes to
+ * `color(srgb …)`).
+ */
+export const inRgb = (value: string): string =>
+	value
+		.replace(
+			/color\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)(?: \/ ([\d.e-]+))?\)/g,
+			(_whole: string, r: string, g: string, b: string, alpha: string | undefined) =>
+				rgbText(
+					[r, g, b].map((channel) => Number(channel) * 255),
+					alpha,
+				),
+		)
+		.replace(
+			/rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?\)/g,
+			(_whole: string, r: string, g: string, b: string, alpha: string | undefined) =>
+				rgbText([r, g, b].map(Number), alpha),
+		)
+
+const rgbText = (channels: number[], alpha: string | undefined) => {
+	const [r, g, b] = channels.map(Math.round)
+	const a = alpha === undefined ? 1 : Number(Number(alpha).toFixed(3))
+	return a === 1 ? `rgb(${r}, ${g}, ${b})` : `rgba(${r}, ${g}, ${b}, ${a})`
+}
+
+/**
  * The container an element's collapse queries: the nearest one around it, named as the
  * test page names it ('page' or '#id'), with the width the query sees (its content box).
  */

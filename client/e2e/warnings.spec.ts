@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import type { TiptapEditorHTMLElement } from '@tiptap/vue-3'
 import { expect, test } from './fixtures'
-import { nodePosition, openTests, selectBlock, settle } from './helpers'
+import { inRgb, nodePosition, openTests, selectBlock, settle } from './helpers'
 
 // Warnings on the blocks (pageWarnings.ts), on the test page's "Warnings" cases. Each block a rule
 // names is marked; its Attributes panel lists why; the breadcrumbs and the top bar's count find it,
@@ -164,18 +164,28 @@ test('a targeted line keeps what else is true of the block', async ({ page }) =>
 					+ '<blockquote id="quote"><p id="inside" class="sl-stack sl-inset">Inside</p></blockquote>',
 			)
 	})
-	const lineOf = (id: string) =>
-		page.locator(`#${id}`).evaluate((el) => {
+	const lineOf = async (id: string) => {
+		const seen = await page.locator(`#${id}`).evaluate((el) => {
 			const own = getComputedStyle(el)
-			const rgb = (name: string) => own.getPropertyValue(name).trim().split(/\s+/).join(', ')
+			const token = (name: string) => own.getPropertyValue(name).trim()
 			return {
 				style: own.outlineStyle,
-				thick: own.outlineWidth === own.getPropertyValue('--sf-stroke-3').trim(),
-				solidDanger: own.outlineColor === `rgb(${rgb('--sf-danger_ink')})`,
-				halfDanger: own.outlineColor.startsWith(`rgba(${rgb('--sf-danger_ink')},`),
-				halfBrand: own.outlineColor.startsWith(`rgba(${rgb('--sf-primary_ink')},`),
+				thick: own.outlineWidth === token('--sf-stroke-3'),
+				color: own.outlineColor,
+				danger: token('--sf-danger_ink'),
+				brand: token('--sf-primary_ink'),
 			}
 		})
+		const color = inRgb(seen.color)
+		const channels = (token: string) => token.split(/\s+/).join(', ')
+		return {
+			style: seen.style,
+			thick: seen.thick,
+			solidDanger: color === `rgb(${channels(seen.danger)})`,
+			halfDanger: color.startsWith(`rgba(${channels(seen.danger)},`),
+			halfBrand: color.startsWith(`rgba(${channels(seen.brand)},`),
+		}
+	}
 
 	await selectBlock(page, 'quote')
 	expect(await lineOf('quote')).toMatchObject({ style: 'solid', thick: true, halfBrand: true })

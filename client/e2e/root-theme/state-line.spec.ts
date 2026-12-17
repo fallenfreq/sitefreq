@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '../fixtures'
-import { settle, steadyRequests } from '../helpers'
+import { inRgb, settle, steadyRequests } from '../helpers'
 
 // Where the root theme's line sits, and how selected looks
 // (docs/design-system/themes/root-theme/parts.md, "Line parts", "Fill parts"): the line lies over
@@ -137,7 +137,7 @@ test('a selected swatch shows a dot, not a line; under the pointer a swatch has 
 	const picked = page.locator('#picked')
 	const other = page.locator('#other')
 	const words = await page.evaluate(() => getComputedStyle(document.body).color)
-	const faint = words.replace(/^rgb\((.*)\)$/, 'rgba($1, 0.25)')
+	const faint = inRgb(words).replace(/^rgb\((.*)\)$/, 'rgba($1, 0.25)')
 
 	await page.mouse.move(0, 0)
 	expect((await lineOf(picked)).style).toBe('none')
@@ -145,9 +145,9 @@ test('a selected swatch shows a dot, not a line; under the pointer a swatch has 
 	expect(await hasDot(other)).toBe(false)
 
 	await other.hover()
-	expect((await lineOf(other)).color).toBe(faint)
+	expect(inRgb((await lineOf(other)).color)).toBe(faint)
 	await picked.hover()
-	expect((await lineOf(picked)).color).toBe(faint)
+	expect(inRgb((await lineOf(picked)).color)).toBe(faint)
 	expect(await hasDot(picked)).toBe(true)
 })
 

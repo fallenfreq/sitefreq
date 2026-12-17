@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
-import { openTests } from './helpers'
+import { inRgb, openTests } from './helpers'
 
 // Keyboard focus (docs/design-system/themes/root-theme/parts.md, "Keyboard focus"): a ring in the
 // text colour. An element with a line keeps it where it is, and the ring reaches just past it, so
@@ -32,31 +32,42 @@ const tabTo = async (page: Page, browserName: string, id: string) => {
 }
 
 /** How focus shows on an element, with the theme's values it should use. */
-const focusLook = (page: Page, id: string) =>
-	page.locator(`#${id}`).evaluate((el) => {
+const focusLook = async (page: Page, id: string) => {
+	const seen = await page.locator(`#${id}`).evaluate((el) => {
 		const own = getComputedStyle(el)
 		const token = (name: string) => own.getPropertyValue(name).trim()
-		const rgb = (value: string) => `rgb(${value.split(/\s+/).join(', ')})`
-		const text = rgb(token('--sf-fg_primary'))
-		const surface = rgb(token('--sfx-surface-color') || token('--sf-surface_page'))
-		const px = (name: string) => parseFloat(token(name))
-		// How far the line reaches past the edge, from where it sits and its width.
-		const reach = parseFloat(own.outlineOffset) + parseFloat(own.outlineWidth)
 		return {
-			// Under the line, the surface it sits on; past it, the ring in the text colour, as wide as
-			// the line.
-			ringOutside:
-				own.boxShadow
-				=== `${surface} 0px 0px 0px ${reach}px, ${text} 0px 0px 0px ${reach + px('--sf-stroke-2')}px`,
-			outlineInText: own.outlineStyle === 'solid' && own.outlineColor === text,
-			// No ring: the outline, or the shadow's last ring, see-through.
-			noRing:
-				/, 0\)$/.test(own.outlineColor)
-				|| /, 0\) 0px 0px 0px [\d.]+px$/.test(own.boxShadow),
-			offset: own.outlineOffset,
-			outline: own.outlineStyle,
+			text: token('--sf-fg_primary'),
+			// The row sits on the page.
+			surface: token('--sf-surface_page'),
+			ringWidth: parseFloat(token('--sf-stroke-2')),
+			boxShadow: own.boxShadow,
+			outlineColor: own.outlineColor,
+			outlineStyle: own.outlineStyle,
+			outlineOffset: own.outlineOffset,
+			outlineWidth: own.outlineWidth,
 		}
 	})
+	const rgb = (channels: string) => `rgb(${channels.split(/\s+/).join(', ')})`
+	const text = rgb(seen.text)
+	const surface = rgb(seen.surface)
+	const boxShadow = inRgb(seen.boxShadow)
+	const outlineColor = inRgb(seen.outlineColor)
+	// How far the line reaches past the edge, from where it sits and its width.
+	const reach = parseFloat(seen.outlineOffset) + parseFloat(seen.outlineWidth)
+	return {
+		// Under the line, the surface it sits on; past it, the ring in the text colour, as wide as
+		// the line.
+		ringOutside:
+			boxShadow
+			=== `${surface} 0px 0px 0px ${reach}px, ${text} 0px 0px 0px ${reach + seen.ringWidth}px`,
+		outlineInText: seen.outlineStyle === 'solid' && outlineColor === text,
+		// No ring: the outline, or the shadow's last ring, see-through.
+		noRing: /, 0\)$/.test(outlineColor) || /, 0\) 0px 0px 0px [\d.]+px$/.test(boxShadow),
+		offset: seen.outlineOffset,
+		outline: seen.outlineStyle,
+	}
+}
 
 // In dark too, where the page isn't the range's end, so a rule taking shade 0 for the page shows.
 for (const mode of ['light', 'dark'])

@@ -34,28 +34,26 @@ export default async function globalSetup(): Promise<void> {
 		const { listEnabledThemes, setEnabledThemes } = await load('src/domain/themes.ts')
 		const { themeFile } = await load('src/domain/themeFile.ts')
 		const { loadThemeFile } = await load('src/domain/themeLoad.ts')
-		const { createClassRuleTrusted } = await load('src/domain/classRules.ts')
 
 		const db = await memoryDatabase()
 		await seed(db)
 
+		const enabled: { id: string; activationClass: string | null }[] =
+			await listEnabledThemes(db)
+		const root = enabled.find(({ activationClass }) => activationClass === 'theme-root')
+		if (!root) throw new Error('The seed enables no root theme')
 		const theme = themeFile.parse({
 			format: 1,
 			id: crypto.randomUUID(),
 			name: 'Test',
 			class: TEST_THEME_CLASS,
 			version: '1.0.0',
+			parent: root.id,
 			tokens: TEST_THEME_TOKENS,
+			rules: TEST_THEME_RULES,
 		})
 		await loadThemeFile(db, theme)
-		for (const rule of TEST_THEME_RULES)
-			await createClassRuleTrusted(db, {
-				themeId: theme.id,
-				...rule,
-				classNames: [...rule.classNames],
-			})
 		// Last, after the seed's.
-		const enabled: { id: string }[] = await listEnabledThemes(db)
 		await setEnabledThemes(db, [...enabled.map((t) => t.id), theme.id])
 
 		mkdirSync(outDir, { recursive: true })

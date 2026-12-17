@@ -7,12 +7,13 @@ import {
 	type TokenProperty,
 	findToken,
 } from '@sitefreq/design-system/tokens'
+import { CLASS_KINDS, type ClassKind } from '@sitefreq/design-system/vocabulary'
 import { count, max } from 'drizzle-orm'
 import type { Db } from '../db.js'
 import { collapseThresholds } from '../schemas/layout.js'
 import {
 	type Theme,
-	classRules,
+	classPseudoClasses,
 	classVocabulary,
 	enabledThemes,
 	madePropertyShapes,
@@ -23,17 +24,16 @@ import {
 	themeRuleClasses,
 	themeRules,
 	themeSettings,
-	themeTokens,
 	themes,
 } from '../schemas/theme.js'
-import { type ClassRuleWithClasses, listAllRules } from './classRules.js'
 import { type CollapseThreshold, listCollapseThresholds } from './collapseThresholds.js'
 import { blockSpacing } from './css/blockSpacing.js'
 import { elementDefaults } from './css/elementDefaults.js'
 import { EMBEDS } from './css/embeds.js'
 import { HIGH_CONTRAST } from './css/highContrast.js'
 import { NODE_VIEWS } from './css/nodeViews.js'
-import { RESET } from './css/reset.js'
+import { RESET, SPEC_PARTS_KEPT_BY_THEIR_BOX } from './css/reset.js'
+import { BETWEEN_CHILDREN, SF_FIXED } from './css/sfFixed.js'
 import { BLEEDS_FROM_DOCUMENT, SL_COMBINED } from './css/slCombined.js'
 import {
 	COLLAPSE_CLASS_SELECTOR,
@@ -49,13 +49,15 @@ import {
 	widthBands,
 } from './css/slLayout.js'
 import { SL_OBJECT } from './css/slObject.js'
+import { ThemePartsCss } from './css/themePartsCss.js'
+import { type ClassFacts, type ShapeCss, themeShapes } from './css/themeShapesCss.js'
 import { tokenDeclarations, tokenRoleName } from './css/themeTokensCss.js'
 import { ValidationError } from './errors.js'
 import type { ThemeFile } from './themeFile.js'
 import { readThemeFiles } from './themeRead.js'
 import { listEnabledThemes } from './themes.js'
 import { enabledTokensOf } from './themeTokens.js'
-import { type ClassKind, KIND_SORT_ORDER, KIND_TO_LAYER, type Layer } from './types.js'
+import { KIND_TO_LAYER, type Layer } from './types.js'
 
 // ─── Public API ──────────────────────────────────────────────────────────
 // `emitStylesheet` is the pure builder. `getStylesheet` wraps it with an
@@ -65,9 +67,9 @@ import { type ClassKind, KIND_SORT_ORDER, KIND_TO_LAYER, type Layer } from './ty
 // Only enabled themes are written, in the list's order, each inside its class; the first, the
 // main theme, also for the whole page.
 export async function emitStylesheet(db: Db): Promise<string> {
-	const [themesList, allRules, collapseThresholds] = await Promise.all([
+	const [themesList, classes, collapseThresholds] = await Promise.all([
 		listEnabledThemes(db),
-		listAllRules(db),
+		readClassFacts(db),
 		listCollapseThresholds(db),
 	])
 	const starts = whereThemesStart(themesList)
@@ -79,16 +81,34 @@ export async function emitStylesheet(db: Db): Promise<string> {
 	if (enabledTokens.length === 0) throw new ValidationError('No enabled theme has tokens')
 
 	const buckets = classifyTokens(enabledTokens)
-	const rulesByLayer = groupRulesByLayer(allRules)
+	const partsCss = new ThemePartsCss(themeFiles)
+	const filesById = new Map(themeFiles.map((file) => [file.id, file]))
+	const shapes = themeFiles.map((file) => themeShapes(file, filesById, partsCss, classes))
+	// The lines between children go with the main theme's rules, whose scope is the whole page.
+	const betweenChildren = BETWEEN_CHILDREN.map(
+		({ className, selector, declarations }): ShapeCss => {
+			const facts = classes.get(className)
+			if (!facts) throw new Error(`The class ${className} isn't in the list`)
+			return { selector, layer: KIND_TO_LAYER[facts.kind], order: facts.order, declarations }
+		},
+	)
+	const rulesByLayer = groupShapesByLayer(
+		themesList,
+		shapes.map((own, i) => (i === 0 ? [...own, ...betweenChildren] : own)),
+	)
 	const bands = widthBands(collapseThresholds)
 	const rich = (layer: Layer) => emitRichLayer(layer, starts.scoped, rulesByLayer, bands)
 
 	const sections = [
 		HEADER,
 		RESET,
+		// After every value is written, as writing names the steps it registers.
+		partsCss.registrations(),
+		emitThemeReset(starts, partsCss, shapes, bands),
 		elementDefaults(starts.baseLookOn),
-		emitTokenBlocks(starts, themeFiles),
+		emitTokenBlocks(starts, themeFiles, partsCss),
 		rich('sf-element'),
+		SF_FIXED,
 		rich('sf-bundle'),
 		rich('sf-variant'),
 		rich('sf-context'),
@@ -138,8 +158,7 @@ async function contentHash(text: string): Promise<string> {
 
 // Tables whose rows the signature counts, as an add or remove there changes the CSS.
 const COUNTED_TABLES = [
-	themeTokens,
-	classRules,
+	classPseudoClasses,
 	parts,
 	themeRules,
 	themeRuleClasses,
@@ -251,13 +270,18 @@ const THEMED_ELEMENT_TOO = ':where(:scope, *)'
 
 // Each theme's tokens go on its own root and every theme root inside its scope, so a token set
 // from another (`--sf-primary: var(--sf-primary-4)`) is worked out again wherever a theme
-// changes what it reads. The main theme unsets those only other themes set, so its class starts
-// afresh. Nothing unlayered sets a theme token, so `:where` costs nothing.
+// changes what it reads. Its theme-wide values for its parent's parts go with them, as they read
+// only tokens. The main theme unsets those only other themes set, so its class starts afresh.
+// Nothing unlayered sets a theme token, so `:where` costs nothing.
 function emitTokenBlocks(
 	{ scoped, tokensOn }: ThemeStarts,
 	themeFiles: readonly ThemeFile[],
+	partsCss: ThemePartsCss,
 ): string {
-	const declarations = themeFiles.map(tokenDeclarations)
+	const declarations = themeFiles.map((file) => [
+		...tokenDeclarations(file),
+		...partsCss.themeWideDeclarations(file),
+	])
 	const blocks: string[] = []
 	for (const [i, { scope }] of scoped.entries()) {
 		const own = declarations[i] ?? []
@@ -351,93 +375,101 @@ function classifyTokens(tokens: readonly { name: string }[]): Buckets {
 	return b
 }
 
-// ─── Rule grouping (for rich-class emission) ─────────────────────────────
+// ─── Theme rules, grouped for the layers ────────────────────────────────
 
-interface CssProp {
-	property: string
-	value: string
-}
 interface SelectorBlock {
-	// Highest cascade_order among the selector's classes — sorts the block within its layer.
+	// Sorts the block within its layer.
 	order: number
-	props: CssProp[]
+	declarations: [string, string][]
 }
 type LayerRules = Map<string, Map<string, SelectorBlock>>
 // themeId → selector → block
 
-function groupRulesByLayer(rules: ClassRuleWithClasses[]): Map<Layer, LayerRules> {
+// Each class a rule may name, with its kind, order number and pseudo-classes: the list the rules'
+// classes point at.
+async function readClassFacts(db: Db): Promise<Map<string, ClassFacts>> {
+	const [classes, pseudoClasses] = await db.batch([
+		db
+			.select({
+				name: classVocabulary.name,
+				kind: classVocabulary.kind,
+				order: classVocabulary.cascadeOrder,
+			})
+			.from(classVocabulary),
+		db.select().from(classPseudoClasses),
+	])
+	const pseudoOf = Map.groupBy(pseudoClasses, ({ className }) => className)
+	return new Map(
+		classes.map(({ name, kind, order }) => {
+			if (!isClassKind(kind))
+				throw new Error(`The class ${name} has a kind the list doesn't know: ${kind}`)
+			const pseudo = (pseudoOf.get(name) ?? []).map((row) => row.pseudo)
+			return [name, { kind, order, pseudoClasses: pseudo }]
+		}),
+	)
+}
+
+const isClassKind = (kind: string): kind is ClassKind => CLASS_KINDS.some((known) => known === kind)
+
+function groupShapesByLayer(
+	themesList: readonly Theme[],
+	shapes: readonly (readonly ShapeCss[])[],
+): Map<Layer, LayerRules> {
 	const out = new Map<Layer, LayerRules>()
-	for (const rule of rules) {
-		const sorted = [...rule.classes].sort(compareClasses)
-		const selector = buildSelector(sorted, rule.pseudo ?? null, rule.elementSelector ?? null)
-		const layer = ruleLayerFor(sorted, rule.elementSelector ?? null)
-
-		let layerMap = out.get(layer)
-		if (!layerMap) {
-			layerMap = new Map()
-			out.set(layer, layerMap)
+	for (const [i, theme] of themesList.entries())
+		for (const { selector, layer, order, declarations } of shapes[i] ?? []) {
+			let layerMap = out.get(layer)
+			if (!layerMap) {
+				layerMap = new Map()
+				out.set(layer, layerMap)
+			}
+			let themeMap = layerMap.get(theme.id)
+			if (!themeMap) {
+				themeMap = new Map()
+				layerMap.set(theme.id, themeMap)
+			}
+			// A theme holds each shape once (its shape key), so one selector is one rule.
+			if (themeMap.has(selector))
+				throw new ValidationError(`${theme.name} has two rules for ${selector}`)
+			themeMap.set(selector, { order, declarations })
 		}
-
-		let themeMap = layerMap.get(rule.themeId)
-		if (!themeMap) {
-			themeMap = new Map()
-			layerMap.set(rule.themeId, themeMap)
-		}
-
-		let block = themeMap.get(selector)
-		if (!block) {
-			block = { order: Math.max(0, ...sorted.map((c) => c.cascadeOrder)), props: [] }
-			themeMap.set(selector, block)
-		}
-
-		block.props.push({ property: rule.cssProperty, value: rule.value })
-	}
 	return out
 }
 
-function compareClasses(
-	a: { name: string; kind: string },
-	b: { name: string; kind: string },
-): number {
-	const ka = KIND_SORT_ORDER[a.kind as ClassKind]
-	const kb = KIND_SORT_ORDER[b.kind as ClassKind]
-	if (ka !== kb) return ka - kb
-	return a.name.localeCompare(b.name)
-}
-
-function buildSelector(
-	sortedClasses: readonly { name: string; kind: string; pseudo: string | null }[],
-	rulePseudo: string | null = null,
-	elementSelector: string | null = null,
+// ─── Where theme rules start from ───────────────────────────────────────
+// In `reset`, so any rule sets them over it. Passed-down parts start afresh where each theme
+// starts, so a card's surface doesn't pass into a theme inside it. A decoration takes its box's
+// parts that don't pass down, the spec's included. A box a decoration is placed against is
+// `position: relative`: in its theme's scope, so only where that theme applies, and under any
+// other positioning (a pinned element's `sticky`, a component's own).
+function emitThemeReset(
+	{ scoped }: ThemeStarts,
+	partsCss: ThemePartsCss,
+	shapes: readonly (readonly ShapeCss[])[],
+	bands: readonly WidthBand[],
 ): string {
-	let base = elementSelector ?? ''
-	let pseudos = ''
-	for (const c of sortedClasses) {
-		base += `.${c.name}`
-		if (c.kind === 'state' && c.pseudo) pseudos += c.pseudo
-	}
-	// Vocabulary pseudo-classes (:hover etc.) come before rule pseudo-elements (::after etc.)
-	return base + pseudos + (rulePseudo ?? '')
-}
-
-// Highest kind's layer. Classes are sorted element → layout (KIND_SORT_ORDER), so the last
-// one's kind is the highest.
-// Element selectors (no classes) go in sf-element — the base style layer, ordered
-// before sf-bundle so any bundle/variant/state layered on top wins predictably.
-// Markers, classes that do what an element selector does (sf-chip etc.), live here too via
-// KIND_TO_LAYER, keeping structural/identity rules in one layer.
-function ruleLayerFor(
-	sortedClasses: readonly { kind: string }[],
-	elementSelector: string | null = null,
-): Layer {
-	const last = sortedClasses[sortedClasses.length - 1]
-	if (!last) {
-		if (elementSelector) return 'sf-element'
-		throw new Error(
-			'rule with zero classes and no element selector — domain invariant violated',
+	const declare = (names: readonly string[], value: string) =>
+		names.map((name) => `\t\t${name}: ${value};\n`).join('')
+	let body = ''
+	const passedDown = partsCss.passedDown()
+	if (passedDown.length > 0) {
+		const themeClasses = scoped.flatMap(({ theme }) =>
+			theme.activationClass === null ? [] : [`.${theme.activationClass}`],
 		)
+		body += `\t${themeClasses.join(', ')} {\n${declare(passedDown, 'initial')}\t}\n`
 	}
-	return KIND_TO_LAYER[last.kind as ClassKind]
+	const keptByTheirBox = [...partsCss.keptByTheirBox(), ...SPEC_PARTS_KEPT_BY_THEIR_BOX]
+	body += `\t::before, ::after, ::placeholder {\n${declare(keptByTheirBox, 'inherit')}\t}\n`
+	for (const [i, { scope }] of scoped.entries()) {
+		const boxes = new Set(
+			(shapes[i] ?? []).flatMap(({ placesDecorationIn: box }) =>
+				box === undefined ? [] : [forNodeViews(box, shownAlways(bands)) ?? box],
+			),
+		)
+		if (boxes.size > 0)
+			body += `\t@scope ${scope} {\n\t\t${[...boxes].join(',\n\t\t')} {\n\t\t\tposition: relative;\n\t\t}\n\t}\n`
+	}
+	return `@layer reset {\n${body}}\n`
 }
 
 // ─── Rich-class emission ─────────────────────────────────────────────────
@@ -481,9 +513,9 @@ function emitThemeBlocks(
 	const sorted = [...rules.entries()].sort(
 		([a, ba], [b, bb]) => ba.order - bb.order || a.localeCompare(b),
 	)
-	for (const [sel, { props }] of sorted) {
+	for (const [sel, { declarations }] of sorted) {
 		const rule = (selector: string, at: string) =>
-			`${at}${selector} {\n${props.map((p) => `${at}\t${p.property}: ${p.value};\n`).join('')}${at}}\n`
+			`${at}${selector} {\n${declarations.map(([name, value]) => `${at}\t${name}: ${value};\n`).join('')}${at}}\n`
 		const written = forNodeViews(sel, shownAlways(bands))
 		out += rule(written ?? sel, indent)
 		// A rule that picks a block "after another" is written again for each band between two

@@ -38,6 +38,8 @@ const MODIFIER_ORDER = 10
 // A link drawn as a button: above `sf`, which the link wears too, and below the markers that refine
 // it (`sf-chip`, `sf-menu-item`), which a link may wear beside it.
 const LINK_BUTTON_ORDER = 5
+// A box both wrong and needing a look shows that it's wrong.
+const ERROR_ORDER = 1
 
 export const VOCABULARY: readonly VocabularyClass[] = [
 	// Bundles
@@ -172,6 +174,7 @@ export const VOCABULARY: readonly VocabularyClass[] = [
 		name: 'sf-switch',
 		kind: 'element',
 		holdsBlocks: false,
+		cascadeOrder: MODIFIER_ORDER,
 		description: 'A control that turns one thing on or off',
 		examples: ['dark mode'],
 	},
@@ -485,6 +488,7 @@ export const VOCABULARY: readonly VocabularyClass[] = [
 	{
 		name: 'sf-is-error',
 		kind: 'context',
+		cascadeOrder: ERROR_ORDER,
 		description: 'Something in it is wrong and needs fixing',
 		examples: ['a field with an invalid entry', 'a block with a problem'],
 	},

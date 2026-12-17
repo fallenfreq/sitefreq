@@ -50,8 +50,16 @@ The generator, in its plan's order: the value writer, reading the tables whole a
 signature, tokens and the client's token list (shadow tokens whole and by role; the size classes
 draw the roles; the test theme's tokens are a theme file), and parts (written and tested, not yet in
 the stylesheet: the registrations, the two reset rules and theme-wide values go in with shapes, as
-the decoration rule would change today's decorations under the old rules). Next: shapes, layers and
-made properties, replacing the old rules; then the fixed CSS, the comparison, the docs, a review.
+the decoration rule would change today's decorations under the old rules), and shapes, layers and
+made properties: the stylesheet now writes the themes' rules from the new tables and no longer reads
+the old rules, with the parts' registrations, the two reset rules, the boxes decorations are placed
+against and theme-wide values; and the fixed CSS, with the agreed order numbers (`sf-switch` takes
+`sf-chip`'s, `sf-is-error` 1 over `sf-is-warning`) and only the spec's parts registered in the
+reset. The screen tests pass: the test theme is a theme file built on Root (its rules were still
+the old table's); Root's contained rules clear the resting wash too, as the old rule did (2.129.0);
+the tests compare colours by value (`inRgb`), as relative colours compute to `color(srgb …)`, and
+the hover check waits for the fade, as the wash is now in `background-color`. Next: the
+comparison, the docs, a review.
 
 ## The generator's plan (drafted 2026-12-17, for the owner, then a review)
 

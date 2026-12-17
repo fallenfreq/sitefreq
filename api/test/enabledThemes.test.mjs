@@ -107,7 +107,7 @@ test('a token only a later theme sets makes classes and editor options, once', a
 	const css = await emitStylesheet(db)
 	assert.equal(css.match(/\.sf-gap-xl \{/g)?.length, 1)
 	// The main theme unsets it, so the main theme's class starts afresh.
-	const main = css.slice(css.indexOf('@scope (:root, .theme-root)'))
+	const main = css.slice(css.indexOf('@scope (:root, .theme-root) {\n\t:where(:scope'))
 	assert.match(main.slice(0, main.indexOf('\n}')), /--sf-spacing-xl: initial;/)
 	const tokens = await listEnabledTokens(db)
 	assert.equal(tokens.find((t) => t.name === '--sf-spacing-xl')?.value, '3rem')

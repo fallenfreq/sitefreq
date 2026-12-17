@@ -76,6 +76,11 @@ export class ThemePartsCss {
 		return parent
 	}
 
+	// The custom property of a part a setting of `file` sets.
+	partName(file: ThemeFile, { whose, name }: Extract<ValueTarget, { kind: 'part' }>): string {
+		return this.#find(file, whose, name).cssName
+	}
+
 	// A setting's value: `file` is the setting's theme. A part cleared (`null`) is `initial`.
 	writeValue(file: ThemeFile, target: ValueTarget, value: ThemeValue | null): WrittenValue {
 		const declarations = new Map<string, string>()

@@ -1,8 +1,8 @@
 import type { TokenName } from '@sitefreq/design-system/tokens'
 
 // A theme that looks deliberately unlike the root theme: twice the spacing, a wide page margin,
-// a narrower page, another font and taller lines, divide lines drawn as a shadow instead of a
-// border, and fill colours of its own. globalSetup.ts adds it to the tests' throwaway database
+// a narrower page, another font and taller lines, thicker dashed lines between children, and fill
+// colours of its own. globalSetup.ts adds it to the tests' throwaway database
 // only; it is never seeded.
 // Every layout check runs under it as well as the root theme, because a theme changes the
 // numbers layouts read, never how they behave (docs/design-system/essentials/layout.md, "Theme
@@ -26,21 +26,29 @@ export const TEST_THEME_TOKENS = {
 	'--sf-leading-relaxed': { value: 2 },
 } satisfies Partial<Record<TokenName, { value: unknown }>>
 
+const srgb = (red: number, green: number, blue: number) => ({
+	colorSpace: 'srgb',
+	components: [red / 255, green / 255, blue / 255],
+	alpha: 1,
+})
+
+// Its rules, as a theme file holds them, built on the root theme (globalSetup.ts gives it the root
+// theme as its parent).
 export const TEST_THEME_RULES = [
-	{ classNames: ['sf-divide-y'], pseudo: ' > * + *', cssProperty: 'border-top', value: 'none' },
+	// The line between children, thicker and dashed.
 	{
-		classNames: ['sf-divide-y'],
-		pseudo: ' > * + *',
-		cssProperty: 'box-shadow',
-		value: '0 -3px 0 rgb(var(--sf-border_color))',
+		classes: ['sf-divide-y'],
+		specParts: {
+			'--sf-divider': {
+				value: [{ value: 3, unit: 'px' }, 'dashed', { token: '--sf-border_color' }],
+			},
+		},
 	},
-	// Fills of its own, set as the fill part on the root theme's selectors
-	// (docs/design-system/themes/root-theme/parts.md, "Fill parts"): a context keeps a theme's fill as
-	// it keeps the root's.
-	{ classNames: ['sf-avatar'], cssProperty: '--sfx-fill-color', value: 'rgb(128 0 128)' },
+	// Fills of its own, set as the root theme's fill part on the root theme's shapes: a context
+	// keeps a theme's fill as it keeps the root's.
+	{ classes: ['sf-avatar'], parentParts: { 'fill-color': { value: srgb(128, 0, 128) } } },
 	{
-		classNames: ['sf-loudness-3', 'sf-variant-primary'],
-		cssProperty: '--sfx-fill-color',
-		value: 'rgb(200 100 0)',
+		classes: ['sf-loudness-3', 'sf-variant-primary'],
+		parentParts: { 'fill-color': { value: srgb(200, 100, 0) } },
 	},
-] as const
+]

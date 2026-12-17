@@ -8,6 +8,7 @@ import {
 	css,
 	fakeReplies,
 	fontLoaded,
+	inRgb,
 	moveTo,
 	openTests,
 	Refusal,
@@ -1027,8 +1028,8 @@ test('the name box takes a tint of its text under the pointer and a stronger one
 		expect(background.alpha, `${why}: the theme's step ${step}`).toBeCloseTo(alpha, 1)
 	}
 	const transparent = 'rgba(0, 0, 0, 0)'
-	expect(await css(name, 'background-color'), 'at rest').toBe(transparent)
-	expect(await css(name, 'border-color'), 'at rest').toBe(transparent)
+	expect(inRgb(await css(name, 'background-color')), 'at rest').toBe(transparent)
+	expect(inRgb(await css(name, 'border-color')), 'at rest').toBe(transparent)
 
 	await name.hover()
 	await done()
@@ -1039,12 +1040,12 @@ test('the name box takes a tint of its text under the pointer and a stronger one
 		if (why === 'typed in') await page.mouse.move(600, 400)
 		await done()
 		await tintOfWords(why, 2)
-		expect(await css(name, 'border-color'), `${why}: no edge`).toBe(transparent)
-		expect(await css(name, 'outline-color'), `${why}: no ring`).toMatch(/, 0\)$/)
+		expect(inRgb(await css(name, 'border-color')), `${why}: no edge`).toBe(transparent)
+		expect(inRgb(await css(name, 'outline-color')), `${why}: no ring`).toMatch(/, 0\)$/)
 	}
 	await name.press('Escape')
 	await done()
-	expect(await css(name, 'background-color'), 'left').toBe(transparent)
+	expect(inRgb(await css(name, 'background-color')), 'left').toBe(transparent)
 })
 
 // A field shows focus with its cursor, not the ring: a browser shows focus on a field clicked as
