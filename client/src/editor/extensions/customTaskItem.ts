@@ -4,7 +4,7 @@ import { mergeAttributes } from '@tiptap/vue-3'
 
 export const CustomTaskItem = TaskItem.extend<TaskItemOptions>({
 	// Checkbox beside the item's content: fixed side + flexible side, the box at the top.
-	ownLook: () => ({ class: 'sl-split sl-align-y-start sf-gap-md' }),
+	ownLook: () => ({ class: 'sf sl-split sl-align-y-start sf-gap-md' }),
 
 	// The item's text is in the item itself (its own markup), or in the div after a tick box
 	// (TipTap's, pasted). Replaces TipTap's rule, which from 3.30 takes the first div anywhere,
@@ -40,6 +40,10 @@ export const CustomTaskItem = TaskItem.extend<TaskItemOptions>({
 		return (props) => {
 			const view = create!(props)
 			const dom = view.dom as HTMLElement
+			// The tick box and its label, which the view draws from the item's setting, wear the
+			// theme's look (input.sf, label.sf), as the item does.
+			for (const drawn of dom.querySelectorAll(':scope > label, :scope > label > input'))
+				drawn.classList.add('sf')
 			let shown = props.node
 			const onlyTicked = (node: PMNode) =>
 				node.type === shown.type

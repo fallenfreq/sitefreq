@@ -3697,7 +3697,8 @@ const looks = (page: Page, id: string) =>
 
 // A built-in block's look is drawn, as a component's template draws its own (ownLook.ts): it was
 // written into the block's HTML, so a copy saved it as the block's own, and the code view showed it
-// on the copy only. A heading's was saved on every heading.
+// on the copy only. A heading's was saved on every heading. Every block and mark wears the theme's
+// look for its element (`sf`), drawn the same way.
 test("a block's own look is drawn, never saved, copied or written in the code view", async ({
 	page,
 }) => {
@@ -3705,46 +3706,93 @@ test("a block's own look is drawn, never saved, copied or written in the code vi
 		page,
 		'<blockquote id="look-quote"><p>Quote</p></blockquote>'
 			+ '<pre id="look-code"><code>let look = 1</code></pre>'
-			+ '<ul id="look-bullets"><li><p>Bullet</p></li></ul>'
+			+ '<ul id="look-bullets"><li id="look-item"><p>Bullet</p></li></ul>'
 			+ '<ol id="look-numbers"><li><p>Number</p></li></ol>'
 			+ '<ul data-type="taskList" id="look-todo"><li data-type="taskItem" id="look-todo-item" data-checked="false"><p>To do</p></li></ul>'
-			+ '<table id="look-table"><tr><td id="look-cell"><p>A</p></td><td><p>B</p></td></tr></table>'
-			+ '<table id="look-table-own" style="width: 300px"><tr><td><p>Own</p></td></tr></table>'
+			+ '<table id="look-table"><tr id="look-row"><td id="look-cell"><p>A</p></td><td><p>B</p></td></tr></table>'
+			+ '<table id="look-table-own" style="width: 300px"><tr><th id="look-head"><p>Own</p></th></tr></table>'
 			+ '<table id="look-table-wide"><tr><td colwidth="100"><p>W</p></td><td colwidth="150"><p>X</p></td></tr></table>'
 			+ '<h2 id="look-h2">Level</h2>'
-			+ '<h2 id="look-h2-own" class="sf-heading-1">Own prominence</h2>',
+			+ '<h2 id="look-h2-own" class="sf-heading-1">Own prominence</h2>'
+			+ '<p id="look-para">Para</p>'
+			+ '<hr id="look-rule">'
+			+ '<img id="look-picture" src="/placeholders/bauhaus-400x300.svg" alt="A picture" width="40" height="30">'
+			+ '<p id="look-marks"><strong>B</strong> <em>I</em> <s>S</s> <u>U</u> <code>C</code> <a href="/a">L</a></p>',
 	)
 	await settle(page)
-	const blocks = {
-		'look-quote': ['look-quote', 'class "sf sf-depth-1"'],
-		'look-code': ['look-code', 'class "sf hljs"'],
-		'look-bullets': ['look-bullets', 'class "sf"'],
-		'look-numbers': ['look-numbers', 'class "sf"'],
-		'look-todo': ['look-todo-item', 'class "sl-split sl-align-y-start sf-gap-md"'],
-		'look-table': ['look-table', 'style "min-width: 50px;"'],
-		'look-table-own': ['look-table-own', 'its own style only'],
-		'look-table-wide': ['look-table-wide', 'style "width: 250px;"'],
-		'look-h2': ['look-h2', 'class "sf-heading-2"'],
-		'look-h2-own': ['look-h2-own', 'its own class only'],
-	} as const
-	for (const id of Object.keys(blocks)) await pasteCopy(page, id)
+	// Each block copied, then the blocks in it looked at, with the look each is drawn with.
+	const blocks = [
+		['look-quote', 'look-quote', 'class "sf sf-depth-1"'],
+		['look-code', 'look-code', 'class "sf hljs"'],
+		['look-bullets', 'look-bullets', 'class "sf"'],
+		['look-bullets', 'look-item', 'class "sf"'],
+		['look-numbers', 'look-numbers', 'class "sf"'],
+		['look-todo', 'look-todo', 'class "sf"'],
+		['look-todo', 'look-todo-item', 'class "sf sl-split sl-align-y-start sf-gap-md"'],
+		['look-table', 'look-table', 'style "min-width: 50px;"'],
+		['look-table', 'look-row', 'class "sf"'],
+		['look-table', 'look-cell', 'class "sf"'],
+		['look-table-own', 'look-table-own', 'its own style'],
+		['look-table-own', 'look-head', 'class "sf"'],
+		['look-table-wide', 'look-table-wide', 'style "width: 250px;"'],
+		['look-h2', 'look-h2', 'class "sf sf-heading-2"'],
+		['look-h2-own', 'look-h2-own', 'its own class'],
+		['look-para', 'look-para', 'class "sf"'],
+		['look-rule', 'look-rule', 'class "sf"'],
+		['look-picture', 'look-picture', 'class "sf"'],
+	] as const
+	for (const id of new Set(blocks.map(([copied]) => copied))) await pasteCopy(page, id)
+	await pasteCopy(page, 'look-marks')
 	const drawnAs = {
 		'class "sf sf-depth-1"': 'saved "" "", drawn "sf sf-depth-1" ""',
 		'class "sf hljs"': 'saved "" "", drawn "sf hljs" ""',
 		'class "sf"': 'saved "" "", drawn "sf" ""',
-		'class "sl-split sl-align-y-start sf-gap-md"':
-			'saved "" "", drawn "sl-split sl-align-y-start sf-gap-md" ""',
-		'style "min-width: 50px;"': 'saved "" "", drawn "" "min-width: 50px;"',
-		'its own style only': 'saved "" "width: 300px;", drawn "" "width: 300px;"',
-		'style "width: 250px;"': 'saved "" "", drawn "" "width: 250px;"',
-		'class "sf-heading-2"': 'saved "" "", drawn "sf-heading-2" ""',
-		'its own class only': 'saved "sf-heading-1" "", drawn "sf-heading-1" ""',
+		'class "sf sl-split sl-align-y-start sf-gap-md"':
+			'saved "" "", drawn "sf sl-split sl-align-y-start sf-gap-md" ""',
+		'style "min-width: 50px;"': 'saved "" "", drawn "sf" "min-width: 50px;"',
+		'its own style': 'saved "" "width: 300px;", drawn "sf" "width: 300px;"',
+		'style "width: 250px;"': 'saved "" "", drawn "sf" "width: 250px;"',
+		'class "sf sf-heading-2"': 'saved "" "", drawn "sf sf-heading-2" ""',
+		'its own class': 'saved "sf-heading-1" "", drawn "sf-heading-1 sf" ""',
 	}
-	for (const [copied, [id, look]] of Object.entries(blocks))
-		expect.soft(await looks(page, id), `${copied}, and its copy: ${look}`).toEqual([
-			drawnAs[look],
-			drawnAs[look],
-		])
+	// The block and its copy, the last two of their kind and text (a rule or picture has none).
+	for (const [copied, id, look] of blocks)
+		expect
+			.soft((await looks(page, id)).slice(-2), `${id} in ${copied}, and its copy: ${look}`)
+			.toEqual([drawnAs[look], drawnAs[look]])
+	// What a block draws inside itself: the table's rows' box, the to-do item's tick box and label;
+	// at least those of the blocks and copies above, and any other on the page alike.
+	const drawnInside = async (selector: string, atLeast: number) => {
+		const found = await page
+			.locator(`.tiptap ${selector}`)
+			.evaluateAll((all) => all.map((el) => el.className))
+		return { found, wanted: Array(Math.max(found.length, atLeast)).fill('sf') }
+	}
+	for (const [selector, what, atLeast] of [
+		['table > tbody', "a table's rows' box", 6],
+		['li > label:has(> input[type="checkbox"])', "a tick box's label", 2],
+		['li > label > input[type="checkbox"]', 'a tick box', 2],
+	] as const) {
+		const { found, wanted } = await drawnInside(selector, atLeast)
+		expect.soft(found, what).toEqual(wanted)
+	}
+	// Each mark, in the paragraph and its copy.
+	const marks = await page
+		.locator('.tiptap p')
+		.evaluateAll((all) =>
+			all
+				.filter((p) => p.textContent === 'B I S U C L')
+				.flatMap((p) =>
+					[...p.children].map((mark) => `${mark.localName}.${mark.className}`),
+				),
+		)
+	expect
+		.soft(marks, 'the marks')
+		.toEqual(
+			['strong', 'em', 's', 'u', 'code', 'a', 'strong', 'em', 's', 'u', 'code', 'a'].map(
+				(name) => `${name}.sf`,
+			),
+		)
 
 	// The look follows the block as it changes.
 	await cursorAt(page, 'look-h2', 0)
@@ -3754,10 +3802,10 @@ test("a block's own look is drawn, never saved, copied or written in the code vi
 	await settle(page)
 	expect
 		.soft((await looks(page, 'look-h2'))[0], 'made H3')
-		.toBe('saved "" "", drawn "sf-heading-3" ""')
+		.toBe('saved "" "", drawn "sf sf-heading-3" ""')
 	expect
 		.soft((await looks(page, 'look-table'))[0], 'a column added')
-		.toBe('saved "" "", drawn "" "min-width: 75px;"')
+		.toBe('saved "" "", drawn "sf" "min-width: 75px;"')
 
 	await switchView(page, true)
 	const code = await shownCode(page)
@@ -3824,6 +3872,15 @@ test("code the page can't keep keeps the code view open, saying what", async ({ 
 		['<p>Kept</p><!-- a note -->', "The page can't keep comments: <!-- a note -->."],
 		// Inline code is written with a class of its own.
 		['<p><code class="mine">c</code></p>', "The page can't keep the class mine on <code>."],
+		// `sf` on formatting, which keeps no classes, as on inline code, which was written with it.
+		[
+			'<p><strong class="sf">B</strong></p>',
+			"The page can't keep the class sf on <strong>: a page's HTML never needs sf, as every element that takes the theme's look wears it already.",
+		],
+		[
+			'<p><code class="sf">c</code></p>',
+			"The page can't keep the class sf on <code>: a page's HTML never needs sf, as every element that takes the theme's look wears it already.",
+		],
 		// A text style on other formatting says where it goes
 		// (docs/design-system/essentials/page-format.md, "A text style on other formatting").
 		[
@@ -4102,6 +4159,11 @@ test('the code view writes each block as the page does, and reads it back the sa
 }) => {
 	// What's on the page, as the page reads it, and the code view's code for it.
 	const rows: [onThePage: string, code: string][] = [
+		// A call to action: a link drawn as a button keeps its classes.
+		[
+			'<p><a href="/a" class="sf-button sf-loudness-3">Go</a></p>',
+			'<p><a class="sf-button sf-loudness-3" href="/a">Go</a></p>',
+		],
 		[
 			'<p><span style="color: red;">Red</span> and <span class="sf-font-2 sf-text-lg">big</span></p>',
 			'<p><span style="color: red;">Red</span> and <span class="sf-font-2 sf-text-lg">big</span></p>',
@@ -4532,8 +4594,9 @@ test('a picker taller than its limit fades where there is more', async ({ page }
 	// What scrolls: the popover's scroll area, where the theme draws its fade.
 	const area = menu.locator(':scope > .sl-scroll-y')
 	await expect(menu.getByRole('button').first()).toBeVisible()
+	// The overflow is measured once the panel is drawn, a moment after it opens.
+	await expect.poll(() => css(area, 'mask-image'), 'a fade where there is more').not.toBe('none')
 	const atTop = await css(area, 'mask-image')
-	expect(atTop, 'a fade where there is more').not.toBe('none')
 	const last = menu.getByRole('button').last()
 	await last.scrollIntoViewIfNeeded()
 	const [shown, row] = await Promise.all([box(area), box(last)])

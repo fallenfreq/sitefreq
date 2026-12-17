@@ -5,10 +5,11 @@ for: [theme, component, content, maintainers]
 
 # Element markers
 
-An [element marker](../../glossary.md#element-marker) is a class that does what an
-[element selector](../../glossary.md#element-selector) does, for a kind of thing HTML has no
-element for. HTML has elements for some kinds of thing, such as `<button>`, `<nav>`, `<table>` and
-`<mark>`, and [themes](../../glossary.md#theme) style them with element selectors. Kinds of thing
+An [element marker](../../glossary.md#element-marker) is a class that does what an element does,
+for a kind of thing HTML has no element for. HTML has elements for some kinds of thing, such as
+`<button>`, `<nav>`, `<table>` and `<mark>`, and [themes](../../glossary.md#theme) style them where
+they wear `sf`, with an [element selector](../../glossary.md#element-selector) and `sf`
+(`button.sf`). Kinds of thing
 UIs often have that HTML lacks (a chip, a tag, a [counter](../../glossary.md#counter)) need a class,
 a marker, for themes to style them by. A new marker joins only if it passes the admission test
 (changing-the-vocabulary.md, "Admission test").
@@ -61,17 +62,32 @@ sf-content-frame   A frame round something a person works in that takes focus in
 
 <!-- end class list -->
 
+`sf` gives these elements the theme's look:
+
+<!-- begin name list: ELEMENTS_WITH_A_THEME_LOOK -->
+
+`a`, `button`, `fieldset`, `form`, `input`, `label`, `legend`, `output`, `progress`, `select`,
+`textarea`, `article`, `aside`, `footer`, `header`, `main`, `nav`, `section`, `details`, `dialog`,
+`summary`, `caption`, `table`, `tbody`, `td`, `tfoot`, `th`, `thead`, `tr`, `dd`, `dl`, `dt`, `li`,
+`menu`, `ol`, `ul`, `audio`, `canvas`, `figcaption`, `figure`, `img`, `picture`, `video`,
+`blockquote`, `code`, `h1`, `h2`, `h3`, `h4`, `h5`, `h6`, `hr`, `kbd`, `p`, `pre`, `abbr`, `b`,
+`cite`, `del`, `dfn`, `em`, `i`, `ins`, `mark`, `q`, `s`, `small`, `strong`, `sub`, `sup`, `time`,
+`u`
+
+<!-- end name list -->
+
 ## How each is worn
 
 - A chip, a tag, a status and a [counter](../../glossary.md#counter) are separate markers, so a
   theme can draw them alike or tell them apart. Each is worn with `sf-single-line`. A chip goes on
-  any element: on a `<span>` when it can't be pressed, or with `sf` on a `<button>` or `<a>`.
+  any element: on a `<span>` when it can't be pressed, with `sf` on a `<button>`, or with
+  `sf sf-button` on an `<a>`.
 - A [badge](../../glossary.md#badge) over a box is placed as any
   [placed box](../../glossary.md#placed-box) is (placing-over.md, "A badge or counter on a box"). A
   count there is a counter, not a badge, so counts are styled in one place. A badge keeps the
   theme's size: a row or stack short of room doesn't squash it, as it has no content to hold it
   open.
-- A menu row goes with `sf` on a `<button>`, `<a>` or `<summary>` (a
+- A menu row goes with `sf` on a `<button>` or `<summary>`, or with `sf sf-button` on an `<a>` (a
   [compound selector](../../glossary.md#compound-selector) such as `button.sf-menu-item` refines the
   row). It goes without `sf` on a `<label>` or an `<li role="option">`, where the marker's own rules
   are the [base style](../../glossary.md#base-style). How a row sits (it fills its line) is
@@ -98,7 +114,9 @@ A marker adds to what its element is, and never replaces it. `<button class="sf 
 both: `button.sf` gives the button's [base style](../../glossary.md#base-style), and the
 [compound selector](../../glossary.md#compound-selector) `button.sf-chip` refines what's a chip's
 own. A [theme](../../glossary.md#theme) without that compound selector still makes a working button,
-as the element's rule is always the base style.
+as the element's rule is always the base style. A link that is a chip or menu row wears
+`sf sf-button` beside its marker (`<a class="sf sf-button sf-menu-item">`): `sf-button` gives it the
+button's base style, which the marker refines.
 
 An element the [vocabulary](../../glossary.md#vocabulary) gives no base style (a `<span>`) wears a
 marker without the `sf` class, as there's no base style for `sf` to give it: `<span class="sf-tag">`
@@ -107,8 +125,8 @@ is styled by the marker's own rules, which are its base style.
 ## For theme and component authors
 
 **Cascade layers.** Markers are in the [cascade layer](../../glossary.md#cascade-layer) that holds
-rules with only an [element selector](../../glossary.md#element-selector) (`sf-element`, below
-`sf-bundle`), so they act as HTML elements do: they give a
+the elements' looks (`sf-element`, below `sf-bundle`, with `button.sf`), so they act as HTML
+elements do: they give a
 [base style](../../glossary.md#base-style) that [bundles](../../glossary.md#bundle),
 [variants](../../glossary.md#variant) and [state classes](../../glossary.md#state-class) override
 predictably, without depending on which rule is written last to settle a tie.

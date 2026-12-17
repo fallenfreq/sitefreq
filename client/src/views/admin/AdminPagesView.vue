@@ -18,11 +18,11 @@
 			:empty="!filteredPages.length"
 		>
 			<template #header>
-				<th>Name</th>
-				<th>Slug</th>
-				<th>Tags</th>
-				<th>Published</th>
-				<th class="sl-pin-right sf-boundary-left" />
+				<th class="sf">Name</th>
+				<th class="sf">Slug</th>
+				<th class="sf">Tags</th>
+				<th class="sf">Published</th>
+				<th class="sf sl-pin-right sf-boundary-left" />
 			</template>
 			<template #empty>No pages found.</template>
 			<AdminListItem

@@ -6,6 +6,7 @@
 	"exports": {
 		"./corners": "./corners.ts",
 		"./docs": "./docs.ts",
+		"./elements": "./elements.ts",
 		"./glossary": "./glossary.ts",
 		"./headings": "./headings.ts",
 		"./layouts": "./layouts.ts",

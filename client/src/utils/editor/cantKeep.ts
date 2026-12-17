@@ -359,7 +359,12 @@ export const cantKeep = (
 							lostOf(
 								el,
 								`the class ${cls} on ${label(el)}`,
-								lookAdvice(el, !!readLook(cls)),
+								// `sf` is drawn on every element of a page that takes the theme's
+								// look (docs/design-system/essentials/page-format.md, "Blocks"), never
+								// written.
+								cls === 'sf'
+									? ": a page's HTML never needs sf, as every element that takes the theme's look wears it already"
+									: lookAdvice(el, !!readLook(cls)),
 								name,
 							),
 						)

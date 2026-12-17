@@ -239,6 +239,6 @@ test("a name list runs an array's names in code marks, wrapped, with nothing aft
 	assert.deepEqual(checkPage('a page', made, spec), [])
 	assert.equal(await format(made, { ...CONFIG, parser: 'markdown' }), made)
 	assert.deepEqual(checkPage('a page', names('NONE'), spec), [
-		"a page: a name list names NONE, which design-system/layouts.ts hasn't",
+		"a page: a name list names NONE, which design-system/layouts.ts or design-system/elements.ts hasn't",
 	])
 })

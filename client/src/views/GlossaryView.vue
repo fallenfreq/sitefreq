@@ -21,14 +21,14 @@
 								<template v-if="term.more?.length">
 									More:
 									<template v-for="(item, index) in term.more" :key="index"
-										><a :href="hrefOf(item)">{{ labelOf(item) }}</a
+										><a class="sf" :href="hrefOf(item)">{{ labelOf(item) }}</a
 										>{{ index < term.more.length - 1 ? '; ' : '. ' }}</template
 									>
 								</template>
 								<template v-if="term.see?.length">
 									See also:
 									<template v-for="(name, index) in term.see" :key="name"
-										><a :href="`#${anchor(name)}`">{{ name }}</a
+										><a class="sf" :href="`#${anchor(name)}`">{{ name }}</a
 										>{{ index < term.see.length - 1 ? ', ' : '.' }}</template
 									>
 								</template>

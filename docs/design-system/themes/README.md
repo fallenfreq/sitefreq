@@ -42,8 +42,8 @@ Where a theme is stored, and how its CSS is made, are up to the app.
 A [theme](../../glossary.md#theme) is turned on by its
 [theme class](../../glossary.md#theme-class): the element wearing it, and everything inside, take
 the theme. On `<html>` it themes the whole site, the app's own screens and the editor included, as
-they wear the `sf-` classes and HTML elements a page does: a theme's rule for `h2` reaches an `h2`
-there too. To give one section another theme, put the class on that section, and the theme
+they wear the `sf-` classes and HTML elements a page does: a theme's rule for `h2.sf` reaches an
+`h2.sf` there too. To give one section another theme, put the class on that section, and the theme
 reaches only that section:
 
 ```html
@@ -140,13 +140,14 @@ Its selectors may name `sl-` classes, to style a [pinned](../../glossary.md#pinn
 [scroll area](../../glossary.md#scroll-area).
 
 A theme can style HTML's elements too, and is meant to: where an element already says both what it
-is and what to style (`<button>`, `<table>`, `<input>`), the theme's rule names the element
-itself, with an [element selector](../../glossary.md#element-selector). An element and classes make
+is and what to style (`<button>`, `<table>`, `<input>`), the theme's rule names the element wearing
+`sf`, with an [element selector](../../glossary.md#element-selector) and `sf` (`button.sf`). An
+element without `sf` keeps the reset's look. An element and classes make
 a [compound selector](../../glossary.md#compound-selector) just as classes do together:
 `button.sf-variant-danger` is a button whose intent is danger, in the same way as
-`.sf-depth-1.sf-variant-featured`. A rule with only an element selector goes in the `sf-element`
-[cascade layer](../../glossary.md#cascade-layer), below `sf-bundle`, so any class on the element
-wins over it. A rule that names classes too goes in the layer of its highest class
+`.sf-depth-1.sf-variant-featured`. A rule for an element wearing `sf` (`table.sf`) goes in the
+`sf-element` [cascade layer](../../glossary.md#cascade-layer), below `sf-bundle`, so any other class
+on the element wins over it. A rule that names classes too goes in the layer of its highest class
 (cascade-layers.md, "A rule naming several classes").
 
 ## Rules are written for the page's HTML

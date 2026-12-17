@@ -1,11 +1,18 @@
-import type { Node as PMNode } from '@tiptap/pm/model'
+import { DOMSerializer, type Mark as PMMark, type Node as PMNode } from '@tiptap/pm/model'
 import { Plugin } from '@tiptap/pm/state'
-import { Decoration, DecorationSet, type DecorationAttrs } from '@tiptap/pm/view'
+import {
+	Decoration,
+	DecorationSet,
+	type DecorationAttrs,
+	type MarkViewConstructor,
+} from '@tiptap/pm/view'
 import {
 	Extension,
 	getExtensionField,
+	Mark,
 	Node,
 	type Extensions,
+	type MarkConfig,
 	type NodeConfig,
 	type ParentConfig,
 } from '@tiptap/vue-3'
@@ -27,6 +34,19 @@ declare module '@tiptap/core' {
 				parent: ParentConfig<NodeConfig<Options, Storage>>['ownLook']
 			},
 			node: PMNode,
+		) => DecorationAttrs | null
+	}
+
+	interface MarkConfig<Options, Storage> {
+		/** The classes the mark wears on the page, drawn only, as a block's `ownLook`. */
+		ownLook?: (
+			this: {
+				name: string
+				options: Options
+				storage: Storage
+				parent: ParentConfig<MarkConfig<Options, Storage>>['ownLook']
+			},
+			mark: PMMark,
 		) => DecorationAttrs | null
 	}
 }
@@ -72,12 +92,52 @@ export const blockWears = (
 		own(node) ?? componentClassesAt(pos) ?? []
 }
 
-// Draws each block's `ownLook`, again whenever the page changes.
+// Each kind of mark's `ownLook`, by its name.
+const markLooksOf = (extensions: Extensions) => {
+	const looks = new Map<string, (mark: PMMark) => DecorationAttrs | null>()
+	for (const extension of extensions) {
+		if (!(extension instanceof Mark)) continue
+		const { name, options, storage } = extension
+		const look = getExtensionField<MarkConfig<unknown, unknown>['ownLook']>(
+			extension,
+			'ownLook',
+			{ name, options, storage },
+		)
+		if (look) looks.set(name, look)
+	}
+	return looks
+}
+
+// A mark drawn as the page writes it (its `toDOM`) wearing its own look, as a block's decoration
+// adds it: classes added, a style appended, anything else set.
+const drawnWith =
+	(look: (mark: PMMark) => DecorationAttrs | null): MarkViewConstructor =>
+	(mark, _view, inline) => {
+		const toDOM = mark.type.spec.toDOM
+		if (!toDOM) throw new Error(`The ${mark.type.name} mark has no markup of its own`)
+		const { dom, contentDOM } = DOMSerializer.renderSpec(document, toDOM(mark, inline))
+		if (!(dom instanceof HTMLElement))
+			throw new Error(`The ${mark.type.name} mark isn't an element`)
+		for (const [name, value] of Object.entries(look(mark) ?? {})) {
+			if (value === undefined) continue
+			if (name === 'class') dom.classList.add(...value.split(/\s+/).filter(Boolean))
+			else if (name === 'style') dom.style.cssText += `;${value}`
+			else dom.setAttribute(name, value)
+		}
+		return { dom, contentDOM: contentDOM ?? null }
+	}
+
+// Draws each block's `ownLook`, again whenever the page changes, and each mark's, through a mark
+// view (TipTap's way to draw a mark with markup of its own).
 export const OwnLook = Extension.create({
 	name: 'ownLook',
 
 	addProseMirrorPlugins() {
-		const looks = looksOf(this.editor.extensionManager.extensions)
+		const { extensions } = this.editor.extensionManager
+		const looks = looksOf(extensions)
+		const markViews = Object.fromEntries(
+			[...markLooksOf(extensions)].map(([name, look]) => [name, drawnWith(look)]),
+		)
 		const draw = (doc: PMNode) => {
 			const decorations: Decoration[] = []
 			doc.descendants((node, pos) => {
@@ -96,6 +156,7 @@ export const OwnLook = Extension.create({
 					decorations(state) {
 						return this.getState(state)
 					},
+					markViews,
 				},
 			}),
 		]

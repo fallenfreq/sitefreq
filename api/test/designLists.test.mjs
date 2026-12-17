@@ -2,13 +2,13 @@
 // Each list the seed writes against its source in code: the same entries, both ways. The lists are
 // made from those sources, so what this proves is the writing: that every row survives the inserts
 // split to D1's limit on bound values (insertsOf, which settings go through too) and the wipe.
+import { ELEMENTS_WITH_A_THEME_LOOK, GENERIC_BOXES } from '@sitefreq/design-system/elements'
 import { SPEC_PARTS, THEME_PROPERTIES } from '@sitefreq/design-system/themeProperties'
 import { TOKENS_IN_FULL } from '@sitefreq/design-system/tokens'
 import { VOCABULARY } from '@sitefreq/design-system/vocabulary'
 import { drizzle } from 'drizzle-orm/d1'
 import assert from 'node:assert/strict'
 import { before, test } from 'node:test'
-import { HTML_ELEMENTS } from '../dist/domain/classRules.js'
 import { seed } from '../dist/domain/seed.js'
 import {
 	classPseudoClasses,
@@ -31,14 +31,14 @@ before(async () => {
 const byName = (a, b) => a.name.localeCompare(b.name)
 const sortedNames = (names) => [...names].sort((a, b) => a.localeCompare(b))
 
-test('theme_elements: the API safety list, each needing an sf- class but div and span', async () => {
+test("theme_elements: the design system's elements needing an sf- class, and the generic boxes not", async () => {
 	const rows = (await db.select().from(themeElements)).sort(byName)
 	assert.deepEqual(
 		rows,
-		sortedNames(HTML_ELEMENTS).map((name) => ({
-			name,
-			mustWearSf: name !== 'div' && name !== 'span',
-		})),
+		[
+			...ELEMENTS_WITH_A_THEME_LOOK.map((name) => ({ name, mustWearSf: true })),
+			...GENERIC_BOXES.map((name) => ({ name, mustWearSf: false })),
+		].sort(byName),
 	)
 })
 

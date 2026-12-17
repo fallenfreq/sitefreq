@@ -2,9 +2,9 @@
 // root theme's values, the breakpoints' widths, the Reference's indexes from those lists, and the
 // glossary's entries and the site reference, again from their data (design-system/vocabulary.ts,
 // design-system/tokens.ts, design-system/validator/rules/, design-system/layouts.ts,
-// api/src/domain/rootThemeTokens.ts, api/src/domain/collapseThresholdDefaults.ts,
-// design-system/glossary.ts, client/src/index.ts), which test/themeDocs.mjs, test/glossary.mjs and
-// test/siteReference.mjs say how.
+// design-system/elements.ts, api/src/domain/rootThemeTokens.ts,
+// api/src/domain/collapseThresholdDefaults.ts, design-system/glossary.ts, client/src/index.ts),
+// which test/themeDocs.mjs, test/glossary.mjs and test/siteReference.mjs say how.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { GLOSSARY_PAGE, glossaryProblems, loadGlossary, makeGlossary } from '../test/glossary.mjs'
 import {

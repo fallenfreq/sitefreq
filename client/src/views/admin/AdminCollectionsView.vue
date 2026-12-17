@@ -4,16 +4,16 @@
 			<SfIconButton icon="plus" tooltip="New tag" @click="onNewTag" />
 		</template>
 		<p class="sf-text-sm sf-loudness-1">
-			Published tags are browseable as collections at <code>/c/:slug</code>. Unpublished tags
-			work as internal labels only.
+			Published tags are browseable as collections at <code class="sf">/c/:slug</code>.
+			Unpublished tags work as internal labels only.
 		</p>
 		<AdminList :loading="isPending" :load-failed="isLoadingError" :empty="!tags?.length">
 			<template #header>
-				<th>Name</th>
-				<th>Slug</th>
-				<th>Pages</th>
-				<th>Published</th>
-				<th class="sl-pin-right sf-boundary-left" />
+				<th class="sf">Name</th>
+				<th class="sf">Slug</th>
+				<th class="sf">Pages</th>
+				<th class="sf">Published</th>
+				<th class="sf sl-pin-right sf-boundary-left" />
 			</template>
 			<template #empty>No tags yet.</template>
 			<AdminListItem

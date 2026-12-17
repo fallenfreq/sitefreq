@@ -19,7 +19,7 @@
 				class="style-editor-frame"
 				:class="{ 'style-editor-frame--fs': fullscreen, 'sf-depth-2': fullscreen }"
 			>
-				<div ref="editorEl" class="style-attr-editor sf-content-frame" />
+				<div ref="editorEl" class="style-attr-editor sf-content-frame sf-on-focus-within" />
 				<!-- Out of the Tab order so Tab goes from field to field. -->
 				<SfButton
 					v-if="!fullscreen"
@@ -226,7 +226,7 @@ onUnmounted(() => {
 	}
 
 	/* Layout + CM overflow clipping + focus-color transition — chrome (border,
-	   radius, :focus-within primary border) comes from sf-content-frame. */
+	   radius) comes from sf-content-frame, its edge while typing in it from sf-on-focus-within. */
 	.style-attr-editor {
 		flex: 1;
 		min-width: 0;

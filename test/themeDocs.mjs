@@ -102,9 +102,9 @@ export function fromCheckout(root, specifier) {
 
 // The spec's data from the checkout a page is in, so a page in a worktree is checked against its
 // own: the classes and their meanings (design-system/vocabulary.ts), the tokens and the pair
-// properties their classes set (design-system/tokens.ts), the validator's rules, and the layouts'
-// lists of names, each array of strings design-system/layouts.ts exports. The rules need the
-// checkout's packages.
+// properties their classes set (design-system/tokens.ts), the validator's rules, and the lists of
+// names, each array of strings design-system/layouts.ts or design-system/elements.ts exports. The
+// rules need the checkout's packages.
 export async function loadSpec(root) {
 	const load = (specifier) => fromCheckout(root, specifier)
 	const [
@@ -113,6 +113,7 @@ export async function loadSpec(root) {
 		{ ROOT_TOKENS, DARK_TOKEN_OVERRIDES },
 		{ COLLAPSE_THRESHOLDS },
 		layouts,
+		elements,
 		{ RULES: rules },
 	] = await Promise.all([
 		load('@sitefreq/design-system/vocabulary'),
@@ -120,11 +121,12 @@ export async function loadSpec(root) {
 		load('@sitefreq/api/rootThemeTokens'),
 		load('@sitefreq/api/collapseThresholdDefaults'),
 		load('@sitefreq/design-system/layouts'),
+		load('@sitefreq/design-system/elements'),
 		load('@sitefreq/design-system/validator/rules').catch((cause) => {
 			throw new Error(`${RULES} can't load: run pnpm install in this checkout`, { cause })
 		}),
 	])
-	const lists = Object.entries(layouts)
+	const lists = Object.entries({ ...layouts, ...elements })
 		.filter(
 			([, items]) => Array.isArray(items) && items.every((item) => typeof item === 'string'),
 		)
@@ -145,15 +147,15 @@ export async function loadSpec(root) {
 // A page's lists are made from the data by `pnpm docs:lists`. A list sits between
 // `<!-- begin class list: <names> -->` and `<!-- end class list -->`, or the same for a token or
 // rule list; the names say which and in what order. A range is named as `--sf-text-*`. A name list
-// (`<!-- begin name list: COLLAPSE_HOSTS -->`) names an array design-system/layouts.ts exports instead,
-// and runs its names on in a paragraph of their own.
+// (`<!-- begin name list: COLLAPSE_HOSTS -->`) names an array design-system/layouts.ts or
+// design-system/elements.ts exports instead, and runs its names on in a paragraph of their own.
 const RULES = 'design-system/validator/rules/'
-const LAYOUTS = 'design-system/layouts.ts'
+const NAME_LISTS = 'design-system/layouts.ts or design-system/elements.ts'
 const LISTS = {
 	class: { of: (spec) => spec.classes, file: 'design-system/vocabulary.ts', make: list },
 	token: { of: (spec) => spec.tokens, file: 'design-system/tokens.ts', make: list },
 	rule: { of: (spec) => spec.rules, file: RULES, make: bullets },
-	name: { of: (spec) => spec.lists, file: LAYOUTS, make: inline },
+	name: { of: (spec) => spec.lists, file: NAME_LISTS, make: inline },
 }
 const LIST =
 	/<!-- begin (class|token|rule|name) list: ([^>]*?) -->\n([\s\S]*?)<!-- end \1 list -->/g

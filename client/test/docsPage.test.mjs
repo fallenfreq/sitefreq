@@ -27,14 +27,14 @@ test("a citation links its doc and each section it names, as it's written", () =
 	assert.equal(
 		draw(`Arrangements (layout.md, "Layout primitives", "One
 arrangement per box").`),
-		'<p>Arrangements (<a href="/docs/design-system/essentials/layout">layout.md</a>, '
-			+ '"<a href="/docs/design-system/essentials/layout#layout-primitives">Layout primitives</a>", '
-			+ '"<a href="/docs/design-system/essentials/layout#one-arrangement-per-box">One arrangement per box</a>").</p>\n',
+		'<p>Arrangements (<a class="sf" href="/docs/design-system/essentials/layout">layout.md</a>, '
+			+ '"<a class="sf" href="/docs/design-system/essentials/layout#layout-primitives">Layout primitives</a>", '
+			+ '"<a class="sf" href="/docs/design-system/essentials/layout#one-arrangement-per-box">One arrangement per box</a>").</p>\n',
 	)
 	assert.equal(
 		draw('See `docs/design-system/themes/README.md`, "High contrast".'),
-		'<p>See <a href="/docs/design-system/themes"><code class="sf">docs/design-system/themes/README.md</code></a>, '
-			+ '"<a href="/docs/design-system/themes#high-contrast">High contrast</a>".</p>\n',
+		'<p>See <a class="sf" href="/docs/design-system/themes"><code class="sf">docs/design-system/themes/README.md</code></a>, '
+			+ '"<a class="sf" href="/docs/design-system/themes#high-contrast">High contrast</a>".</p>\n',
 	)
 })
 
@@ -43,13 +43,13 @@ test('the Introduction is the entry page, and the glossary its own', () => {
 		draw('(docs/design-system/README.md, "Three actors")'),
 		/href="\/docs#three-actors"/,
 	)
-	assert.match(draw('`docs/glossary.md`'), /<a href="\/glossary"><code/)
+	assert.match(draw('`docs/glossary.md`'), /<a class="sf" href="\/glossary"><code/)
 })
 
 test("a section named by the doc's title is the doc, whose title heads the page", () => {
 	assert.match(
 		draw('(layout.md, "Layout")'),
-		/"<a href="\/docs\/design-system\/essentials\/layout">Layout</,
+		/"<a class="sf" href="\/docs\/design-system\/essentials\/layout">Layout</,
 	)
 })
 
@@ -70,6 +70,20 @@ test("a doc this reader can't open, or that isn't in docs/, stays plain text", (
 
 test('code blocks are left as they are', () => {
 	assert.doesNotMatch(draw('```css\n/* layout.md, "Layout primitives" */\n```'), /<a/)
+})
+
+// A code block's code is the block's own look (pre.sf code), so it doesn't wear sf.
+test("inline code, a link and a table wear the theme's look; a code block's code doesn't", () => {
+	assert.equal(draw('`a`'), '<p><code class="sf">a</code></p>\n')
+	assert.equal(draw('[a](#b)'), '<p><a class="sf" href="#b">a</a></p>\n')
+	assert.match(draw('```\nx\n```'), /<pre><code>x/)
+	assert.equal(
+		draw('| a | b |\n| :- | - |\n| `c` | d |'),
+		'<table class="sf">\n<thead class="sf">\n<tr class="sf">\n<th class="sf" align="left">a</th>\n'
+			+ '<th class="sf">b</th>\n</tr>\n</thead>\n<tbody class="sf"><tr class="sf">\n'
+			+ '<td class="sf" align="left"><code class="sf">c</code></td>\n<td class="sf">d</td>\n'
+			+ '</tr>\n</tbody></table>\n',
+	)
 })
 
 test('a heading and a bold lead carry their section id, the closing parenthetical left out', () => {

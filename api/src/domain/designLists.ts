@@ -1,3 +1,4 @@
+import { ELEMENTS_WITH_A_THEME_LOOK, GENERIC_BOXES } from '@sitefreq/design-system/elements'
 import { SPEC_PARTS, THEME_PROPERTIES } from '@sitefreq/design-system/themeProperties'
 import { TOKENS_IN_FULL } from '@sitefreq/design-system/tokens'
 import { VOCABULARY } from '@sitefreq/design-system/vocabulary'
@@ -9,25 +10,17 @@ import {
 	specParts,
 	themeElements,
 } from '../schemas/theme.js'
-import { HTML_ELEMENTS } from './classRules.js'
 
 // The lists a theme's rows name (T-185's "The tables"), each made from its source in code. The
 // class vocabulary itself is written by the seed, before these.
 
-// The elements a rule may name alone, with no sf- class (T-185).
-const ELEMENTS_WITHOUT_SF = new Set(['div', 'span'])
-
 // Writes the five lists, as one batch. The vocabulary must be written first.
 export async function seedDesignLists(db: Db): Promise<void> {
 	await writeTogether(db, [
-		...insertsOf(
-			db,
-			themeElements,
-			[...HTML_ELEMENTS].map((name) => ({
-				name,
-				mustWearSf: !ELEMENTS_WITHOUT_SF.has(name),
-			})),
-		),
+		...insertsOf(db, themeElements, [
+			...ELEMENTS_WITH_A_THEME_LOOK.map((name) => ({ name, mustWearSf: true })),
+			...GENERIC_BOXES.map((name) => ({ name, mustWearSf: false })),
+		]),
 		...insertsOf(
 			db,
 			cssProperties,

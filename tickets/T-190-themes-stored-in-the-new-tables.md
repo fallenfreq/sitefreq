@@ -130,7 +130,7 @@ and its arguments; brackets for a group. Reads and "first that's set" are below.
   child: `:has(> …)`; within: `:has(…)`), then the decoration (`::before`). Written through
   `forBlocks` as today.
 - **Layer**: the layer of the highest class over both elements' classes, `sl-` classes not counting;
-  a shape with none left goes in `sf-element` (T-185, "Cascade layers"). **Order** within a layer:
+  a shape with none left goes in `sf-element` (T-185's "Cascade layers"). **Order** within a layer:
   the highest order number over the same classes, then the written selector, as today.
 - **What a shape's block holds**: its plain settings (properties, spec parts, parts), each made
   property it joins with that property's formula, and the formula parts and steps those values need.

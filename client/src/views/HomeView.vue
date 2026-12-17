@@ -7,7 +7,7 @@
 			<p class="sf-loudness-1">Nothing here yet.</p>
 			<RouterLink
 				v-if="isAdmin"
-				class="sf sf-loudness-2 sf-on-hover sf-size-xs"
+				class="sf sf-button sf-loudness-2 sf-on-hover sf-size-xs"
 				:to="{ name: 'editor' }"
 			>
 				Create a page named “Home”

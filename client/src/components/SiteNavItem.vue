@@ -26,7 +26,7 @@
 		<RouterLink
 			v-if="item.to"
 			:to="item.to"
-			:class="barClassOf(item)"
+			:class="[barClassOf(item), 'sf-button']"
 			exact-active-class="sf-on-current"
 			:aria-label="item.iconOnly ? item.title : undefined"
 		>

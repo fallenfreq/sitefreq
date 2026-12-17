@@ -113,8 +113,8 @@ export const classPseudoClasses = sqliteTable('class_pseudo_classes', {
 // Seeded from code, so the database refuses a row naming something not on the list, and an
 // entry in use can't be deleted.
 
-// An element a rule may name. `must_wear_sf`: a rule naming it needs an sf- class too (T-083's
-// list); `div` and `span` don't.
+// An element a rule may name. `must_wear_sf`: a rule naming it needs an sf- class too (the design
+// system's ELEMENTS_WITH_A_THEME_LOOK); its GENERIC_BOXES, `div` and `span`, don't.
 export const themeElements = sqliteTable('theme_elements', {
 	name: text('name', { length: 64 }).primaryKey(),
 	mustWearSf: integer('must_wear_sf', { mode: 'boolean' }).notNull(),
@@ -409,7 +409,7 @@ export const classRules = sqliteTable(
 		// element type as the leading part. Element selectors (no classes) are written to
 		// sf-element — a base style layer below sf-bundle, so any bundle/variant/state layered on
 		// top wins predictably. Compound selectors take the layer of their highest-kind class.
-		// Validated against HTML_ELEMENTS allowlist in code.
+		// Validated against the design system's elements in code.
 		elementSelector: text('element_selector', { length: 64 }),
 		createdAt: integer('created_at', { mode: 'timestamp' })
 			.notNull()

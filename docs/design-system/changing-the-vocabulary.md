@@ -71,10 +71,9 @@ The known exceptions:
   [scroll area](../glossary.md#scroll-area)'s `sf-is-overflow-*` (scroll-areas.md, "Theme
   authors").
 - An HTML element the page's HTML puts inside another, with no class of its own to say where it
-  is: a table's cells, by their row (`tr:last-child td`) or by the
-  [depth](../glossary.md#depth) the table sits on (`.sf-depth-1 th`); code in a code block
-  (`pre.sf code`); and a link in running text (an `a` inside a `p`, an `li`, a heading and the
-  like).
+  is: a table's cells, by their row (`tr:last-child td.sf`) or by the
+  [depth](../glossary.md#depth) the table sits on (`.sf-depth-1 th.sf`); and code in a code block
+  (`pre.sf code`).
 
 ## Admission test
 

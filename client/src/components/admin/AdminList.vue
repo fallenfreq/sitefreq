@@ -43,12 +43,12 @@
 				}"
 			>
 				<table class="admin-table sf">
-					<thead>
-						<tr>
+					<thead class="sf">
+						<tr class="sf">
 							<slot name="header" />
 						</tr>
 					</thead>
-					<tbody>
+					<tbody class="sf">
 						<slot />
 					</tbody>
 				</table>

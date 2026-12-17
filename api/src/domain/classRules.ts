@@ -1,3 +1,4 @@
+import { ELEMENTS_WITH_A_THEME_LOOK, GENERIC_BOXES } from '@sitefreq/design-system/elements'
 import { and, eq, inArray } from 'drizzle-orm'
 import { type Db, newestId } from '../db.js'
 import {
@@ -20,101 +21,12 @@ const VOCAB_PSEUDO_RE = /^::?[a-z][a-z-]*$/
 // Blocks { } ; to prevent CSS injection.
 const RULE_PSEUDO_RE = /^[: >+~][^{};]*$/
 
-// Safe list of HTML elements a theme is allowed to style. Enforced by the
-// untrusted path (`createClassRule`) that user-authored theme content flows
-// through — a theme submitted via the theme store can't target arbitrary tags
-// like <body>, <iframe>, <script>. Trusted seed authoring (`createClassRuleTrusted`)
-// skips this check because vocabulary designers add legitimately-needed selectors
-// as the design system grows.
-//
-// Curated to include tags a theme meaningfully styles: interactive controls,
-// form primitives, text semantics (headings, paragraphs, inline markup), tables,
-// lists, media, layout landmarks. Excluded on purpose: <div> and <body> (too
-// broad — could override system chrome), <script>/<style>/<iframe> (security),
-// <html>/<head>/<meta> (structural, non-content).
-export const HTML_ELEMENTS = new Set([
-	// Interactive
-	'a',
-	'button',
-	// Form
-	'fieldset',
-	'form',
-	'input',
-	'label',
-	'legend',
-	'output',
-	'progress',
-	'select',
-	'textarea',
-	// Layout landmarks
-	'aside',
-	'footer',
-	'header',
-	'main',
-	'nav',
-	'section',
-	'article',
-	// Disclosure / modal
-	'details',
-	'dialog',
-	'summary',
-	// Tables
-	'caption',
-	'table',
-	'tbody',
-	'td',
-	'tfoot',
-	'th',
-	'thead',
-	'tr',
-	// Lists
-	'dd',
-	'dl',
-	'dt',
-	'li',
-	'menu',
-	'ol',
-	'ul',
-	// Media
-	'audio',
-	'canvas',
-	'figure',
-	'figcaption',
-	'img',
-	'picture',
-	'video',
-	// Text semantics — block
-	'blockquote',
-	'code',
-	'h1',
-	'h2',
-	'h3',
-	'h4',
-	'h5',
-	'h6',
-	'hr',
-	'kbd',
-	'p',
-	'pre',
-	// Text semantics — inline
-	'abbr',
-	'b',
-	'cite',
-	'del',
-	'dfn',
-	'em',
-	'i',
-	'ins',
-	'mark',
-	'q',
-	's',
-	'small',
-	'span',
-	'strong',
-	'sub',
-	'sup',
-	'time',
-	'u',
+// The elements a theme may style, the design system's: the untrusted path (`createClassRule`) that
+// user-authored theme content flows through can't target <body>, <iframe> or <script>. Trusted
+// seed authoring (`createClassRuleTrusted`) skips this check.
+const THEME_ELEMENTS: ReadonlySet<string> = new Set([
+	...ELEMENTS_WITH_A_THEME_LOOK,
+	...GENERIC_BOXES,
 ])
 
 function assertValidClassName(name: string): void {
@@ -152,13 +64,13 @@ function assertValidElementSelector(element: string): void {
 	const notMatch = element.match(/^:not\(([a-z]+)\)$/)
 	if (notMatch) {
 		const inner = notMatch[1]!
-		if (!HTML_ELEMENTS.has(inner))
+		if (!THEME_ELEMENTS.has(inner))
 			throw new ValidationError(
 				`Element inside :not() must be a known HTML element — got "${inner}"`,
 			)
 		return
 	}
-	if (!HTML_ELEMENTS.has(element))
+	if (!THEME_ELEMENTS.has(element))
 		throw new ValidationError(
 			`Element selector must be a known HTML element or :not(<element>) — got "${element}"`,
 		)
@@ -348,8 +260,8 @@ async function assertNoDuplicateRule(
 // Public entry points split by trust of the caller:
 //
 // - `createClassRule` — untrusted input (theme store, future admin UI). Enforces
-//   the full validation surface including HTML_ELEMENTS (the safe list of tags
-//   themes are allowed to style). This is the path a user-submitted theme rule
+//   the full validation surface including THEME_ELEMENTS (the tags themes are
+//   allowed to style). This is the path a user-submitted theme rule
 //   flows through.
 // - `createClassRuleTrusted` — trusted authoring (seed). Skips the element
 //   allowlist because the vocabulary designers add legitimately-needed element

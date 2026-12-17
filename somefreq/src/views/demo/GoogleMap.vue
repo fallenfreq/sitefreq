@@ -340,7 +340,7 @@ const openTitleEditPrompt = async (markerContent: MapMarkerItem) => {
 
 			<div class="sl-cluster sf-gap-xs">
 				<a
-					class="sf sf-loudness-3 sf-variant-primary sf-on-hover"
+					class="sf sf-button sf-loudness-3 sf-variant-primary sf-on-hover"
 					:href="directionsUrl(sheetContent.content.lat, sheetContent.content.lng)"
 					target="_blank"
 					rel="noopener"

@@ -129,18 +129,25 @@ document's [blocks](../../glossary.md#block) sit is [fixed CSS](../../glossary.m
 with the [theme](../../glossary.md#theme).
 
 **Elements** get the [theme](../../glossary.md#theme)'s look by wearing `sf`, which the editor puts
-on them: `blockquote.sf`, `pre.sf`, `code.sf`, `ul.sf`, `ol.sf`. The theme draws them; the reset
-leaves the rest bare. A quote wears `sf-depth-1` beside its `sf`, one level above the page, as a
-card is. A heading is `<h1>`, `<h2>` or `<h3>`, and wears its level's `sf-heading-*` unless it has
-one of its own. The editor has no `<h4>` to `<h6>`: the [code view](../../glossary.md#code-view)
-refuses one, and a paste keeps only its text.
+on every element it makes that `sf` gives a look to (element-markers.md, "Element markers"): each
+block's own element, such as `p.sf`, `ol.sf` or `th.sf`, and each mark's, such as `strong.sf` or
+`a.sf`. Of the elements a block writes inside itself, a table's `tbody`
+wears `sf`, and a code block's `code` doesn't, as it's part of the code block's look
+(`pre.sf code`); a to-do item's tick box and its label wear `sf`. A quote wears `sf-depth-1` beside
+its `sf`, one level above the page, as a card is. A heading is `<h1>`, `<h2>` or `<h3>`, and wears
+its level's `sf-heading-*` beside its `sf` unless it has one of its own. The editor has no `<h4>`
+to `<h6>`: the [code view](../../glossary.md#code-view) refuses one, and a paste keeps only its
+text.
 
-A [block](../../glossary.md#block)'s own look, such as a quote's `sf sf-depth-1` or a heading's
-level class, is drawn, as a component's template draws its own, and is never one of the block's
-settings: it isn't saved, copied or shown in the code view. Nor is what a block draws from its
-settings, such as a to-do item's tick box or a table's column list, so a page's HTML holds each
-setting once. Inline code is written with its `sf`, as code has no settings for a paste to save it
-in.
+A [block](../../glossary.md#block)'s or mark's own look, such as a quote's `sf sf-depth-1`, a
+heading's level class or a link's `sf`, is drawn, as a component's template draws its own, and is
+never one of its settings: it isn't saved, copied or shown in the code view. Nor is what a block
+draws from its settings, such as a to-do item's tick box or a table's column list, so a page's HTML
+holds each setting once.
+
+**A call to action** on a page is a link wearing `sf-button`, with its size or
+[loudness](../../glossary.md#loudness) classes (`<a class="sf-button sf-loudness-3">`), written in
+the [code view](../../glossary.md#code-view). Its `sf` is drawn, as every link's is.
 
 **Space between blocks** belongs to [flow containers](../../glossary.md#flow-container): the page
 itself, a [component block](../../glossary.md#component-block)'s inner box, a `<div>` block, a

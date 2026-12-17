@@ -5,7 +5,7 @@
 	<template v-else>
 		<RouterLink
 			v-if="isAdmin"
-			class="preview-edit sf sf-depth-2 sf-is-overlay sf-size-xs sf-on-hover"
+			class="preview-edit sf sf-button sf-depth-2 sf-is-overlay sf-size-xs sf-on-hover"
 			:to="{ name: 'editor-page', params: { slug: route.params['slug'] } }"
 		>
 			Edit

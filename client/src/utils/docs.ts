@@ -168,9 +168,32 @@ export function renderDoc(file: string, body: string, reader: Reader) {
 			link({ href, tokens }) {
 				const text = this.parser.parseInline(tokens)
 				const to = hrefOf(href, file, reader)
-				return to === undefined ? text : `<a href="${to}">${text}</a>`
+				return to === undefined ? text : `<a class="sf" href="${to}">${text}</a>`
+			},
+			// Inline code, a table and its parts wear the theme's look; a code block's code is
+			// part of the block's own look, so Marked's stays as it is.
+			codespan(token) {
+				return Renderer.prototype.codespan
+					.call(this, token)
+					.replace(/^<code>/, '<code class="sf">')
+			},
+			table(token) {
+				return Renderer.prototype.table
+					.call(this, token)
+					.replace(/^<table>\n<thead>/, '<table class="sf">\n<thead class="sf">')
+					.replace(/<\/thead>\n<tbody>/, '</thead>\n<tbody class="sf">')
+			},
+			tablerow(row) {
+				return Renderer.prototype.tablerow
+					.call(this, row)
+					.replace(/^<tr>/, '<tr class="sf">')
+			},
+			tablecell(cell) {
+				return Renderer.prototype.tablecell
+					.call(this, cell)
+					.replace(/^<(th|td)/, '<$1 class="sf"')
 			},
 		},
 	})
-	return marked.parse(body, { async: false }).replace(/<code>/g, '<code class="sf">')
+	return marked.parse(body, { async: false })
 }

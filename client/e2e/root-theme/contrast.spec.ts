@@ -160,7 +160,7 @@ const CASES: {
 	},
 	{
 		name: 'a link in a paragraph',
-		html: '<p>Read <a href="#">more</a></p>',
+		html: '<p>Read <a class="sf" href="#">more</a></p>',
 		part: 'link',
 		least: 4.5,
 	},
@@ -193,7 +193,7 @@ const CASES: {
 	},
 	{
 		name: 'a link on a featured tint',
-		html: '<div class="sf-loudness-2 sf-variant-featured"><p>Read <a href="#">more</a></p></div>',
+		html: '<div class="sf-loudness-2 sf-variant-featured"><p>Read <a class="sf" href="#">more</a></p></div>',
 		part: 'link',
 		least: 4.5,
 	},
@@ -214,7 +214,7 @@ const CASES: {
 	// Under the pointer a loud thing is dark, so its text is light, fill or none.
 	{
 		name: 'words on a loud link under the pointer',
-		html: '<a class="sf sf-loudness-3 sf-on-hover sf-on-active">Go</a>',
+		html: '<a class="sf sf-button sf-loudness-3 sf-on-hover sf-on-active">Go</a>',
 		part: 'words',
 		least: 4.5,
 		pointer: 'over',
@@ -223,7 +223,7 @@ const CASES: {
 	// give light text there (1:1).
 	{
 		name: 'words on a loud link that is on, under the pointer',
-		html: '<a class="sf sf-loudness-3 sf-on-hover sf-on-current">Go</a>',
+		html: '<a class="sf sf-button sf-loudness-3 sf-on-hover sf-on-current">Go</a>',
 		part: 'words',
 		least: 4.5,
 		pointer: 'over',
@@ -288,7 +288,7 @@ const CASES: {
 	}),
 	{
 		name: 'words on a loud link being pressed',
-		html: '<a class="sf sf-loudness-3 sf-on-hover sf-on-active">Go</a>',
+		html: '<a class="sf sf-button sf-loudness-3 sf-on-hover sf-on-active">Go</a>',
 		part: 'words',
 		least: 4.5,
 		pointer: 'pressing',

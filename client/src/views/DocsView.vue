@@ -6,17 +6,18 @@
 			<div v-if="doc" class="sl-stack sf-gap-md" @click="follow" v-html="doc.html" />
 			<p v-else-if="failed">
 				This doc couldn't be loaded just now. Try again later.
-				<RouterLink to="/docs">All docs</RouterLink>
+				<RouterLink to="/docs" class="sf">All docs</RouterLink>
 			</p>
 			<p v-else>
-				There's no doc at this address. <RouterLink to="/docs">All docs</RouterLink>
+				There's no doc at this address.
+				<RouterLink to="/docs" class="sf">All docs</RouterLink>
 			</p>
 			<nav v-if="isEntry" aria-label="The docs" class="sl-stack sf-gap-md">
 				<section v-for="group in contents" :key="group.heading" class="sl-stack sf-gap-xs">
 					<h2 :id="sectionId(group.heading)" class="sf-heading-2">{{ group.heading }}</h2>
 					<ul v-if="group.entries.length" class="sl-stack sf-gap-2xs">
 						<li v-for="entry in group.entries" :key="entry.to">
-							<RouterLink :to="entry.to">{{ entry.title }}</RouterLink>
+							<RouterLink :to="entry.to" class="sf">{{ entry.title }}</RouterLink>
 						</li>
 					</ul>
 					<section
@@ -29,7 +30,7 @@
 						</h3>
 						<ul class="sl-stack sf-gap-2xs">
 							<li v-for="entry in part.entries" :key="entry.to">
-								<RouterLink :to="entry.to">{{ entry.title }}</RouterLink>
+								<RouterLink :to="entry.to" class="sf">{{ entry.title }}</RouterLink>
 							</li>
 						</ul>
 					</section>

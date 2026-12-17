@@ -10,10 +10,18 @@ import Span from '#/editor/extensions/spanExtension'
 import { TextStyleMark } from '#/editor/extensions/textStyleMark'
 import { HEADING_CLASS } from '@sitefreq/design-system/headings'
 import { Blockquote } from '@tiptap/extension-blockquote'
+import { Bold } from '@tiptap/extension-bold'
+import { Code } from '@tiptap/extension-code'
 import Heading, { type Level } from '@tiptap/extension-heading'
+import { HorizontalRule } from '@tiptap/extension-horizontal-rule'
 import Image from '@tiptap/extension-image'
-import { BulletList, OrderedList, TaskList } from '@tiptap/extension-list'
+import { Italic } from '@tiptap/extension-italic'
+import { Link } from '@tiptap/extension-link'
+import { BulletList, ListItem, OrderedList, TaskList } from '@tiptap/extension-list'
+import { Paragraph } from '@tiptap/extension-paragraph'
+import { Strike } from '@tiptap/extension-strike'
 import { createColGroup, Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
+import { Underline } from '@tiptap/extension-underline'
 import { DOMSerializer, type Node as PMNode } from '@tiptap/pm/model'
 import type { NodeView } from '@tiptap/pm/view'
 import StarterKit from '@tiptap/starter-kit'
@@ -26,6 +34,10 @@ interface ContentExtensionOptions {
 	components: readonly ComponentData[]
 	tableNodeSelection?: boolean
 }
+
+// The theme's look for its element (p.sf, strong.sf): every block and mark whose element has one
+// wears it (not boxes, text styles, components or videos), drawn, never saved (docs/design-system/essentials/page-format.md, "Blocks").
+const themeLook = { ownLook: () => ({ class: 'sf' }) }
 
 export const SfHeading = Heading.extend({
 	addOptions() {
@@ -43,8 +55,8 @@ export const SfHeading = Heading.extend({
 	// from its level (docs/design-system/essentials/text.md, "Headings").
 	ownLook(node) {
 		const own = String(node.attrs['class'] ?? '').split(/\s+/)
-		if (own.some((name) => HEADING_CLASS.test(name))) return null
-		return { class: `sf-heading-${node.attrs['level']}` }
+		if (own.some((name) => HEADING_CLASS.test(name))) return { class: 'sf' }
+		return { class: `sf sf-heading-${node.attrs['level']}` }
 	},
 }).configure({ levels: [1, 2, 3] })
 
@@ -65,6 +77,8 @@ class DrawnTable implements NodeView {
 		if (!contentDOM) throw new Error('The table is no longer written holding its rows')
 		this.dom = dom
 		this.contentDOM = contentDOM
+		// The rows' box wears the theme's look too (tbody.sf), drawn as the table's is.
+		contentDOM.classList.add('sf')
 		this.node = node
 		this.cellMinWidth = cellMinWidth
 		this.drawColumns()
@@ -96,22 +110,36 @@ export function getContentExtensions({
 	return [
 		StarterKit.configure({
 			blockquote: false,
+			bold: false,
 			bulletList: false,
+			code: false,
 			codeBlock: false,
 			heading: false,
+			horizontalRule: false,
+			italic: false,
+			link: false,
+			listItem: false,
 			orderedList: false,
-			link: { openOnClick: 'whenNotEditable' },
-			// Inline code opts into the theme's code look (code.sf). Written with it, as code has no
-			// settings for a paste to save it in.
-			code: { HTMLAttributes: { class: 'sf' } },
+			paragraph: false,
+			strike: false,
+			underline: false,
 		}),
+		Paragraph.extend(themeLook),
+		HorizontalRule.extend(themeLook),
 		// A quote sits on a card surface; the theme draws the quote stripe (blockquote.sf).
 		Blockquote.extend({ ownLook: () => ({ class: 'sf sf-depth-1' }) }),
-		// Lists opt into the theme's markers and indent (ul.sf, ol.sf).
-		BulletList.extend({ ownLook: () => ({ class: 'sf' }) }),
-		OrderedList.extend({ ownLook: () => ({ class: 'sf' }) }),
+		BulletList.extend(themeLook),
+		OrderedList.extend(themeLook),
+		ListItem.extend(themeLook),
+		TaskList.extend(themeLook),
 		SfHeading,
-		Image,
+		Image.extend(themeLook),
+		Bold.extend(themeLook),
+		Italic.extend(themeLook),
+		Strike.extend(themeLook),
+		Underline.extend(themeLook),
+		Code.extend(themeLook),
+		Link.extend(themeLook).configure({ openOnClick: 'whenNotEditable' }),
 		// A pasted table's tbody and colgroup (TipTap writes both) are claimed: TipTap's content check
 		// refuses unclaimed elements. Column widths come from the cells. A head or foot written in the
 		// code view holds rows like any other.
@@ -135,28 +163,29 @@ export function getContentExtensions({
 				return ['table', { ...spec[1], style: HTMLAttributes['style'] }, ['tbody', 0]]
 			},
 			ownLook(node) {
-				if (node.attrs['style']) return null
+				if (node.attrs['style']) return { class: 'sf' }
 				const { tableWidth, tableMinWidth } = createColGroup(
 					node,
 					this.options.cellMinWidth,
 				)
-				if (tableWidth) return { style: `width: ${tableWidth}` }
-				return tableMinWidth ? { style: `min-width: ${tableMinWidth}` } : null
+				if (tableWidth) return { class: 'sf', style: `width: ${tableWidth}` }
+				return tableMinWidth
+					? { class: 'sf', style: `min-width: ${tableMinWidth}` }
+					: { class: 'sf' }
 			},
 		}).configure({
 			allowTableNodeSelection: tableNodeSelection,
 			View: DrawnTable,
 		}),
-		TableCell,
-		TableHeader,
-		TableRow,
+		TableCell.extend(themeLook),
+		TableHeader.extend(themeLook),
+		TableRow.extend(themeLook),
 		Span,
 		TextStyleMark,
 		Div,
 		ComponentBlocks.configure({ components }),
 		AllowAttributesExtension.configure({ componentTypes: components.map(({ uuid }) => uuid) }),
 		OwnLook,
-		TaskList.configure(),
 		CustomTaskItem.configure({ nested: true }),
 		CodeBlockExtension,
 		YoutubeExtension,

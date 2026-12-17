@@ -26,8 +26,8 @@ reason:
   draws, typed on the block or brought by a paste (a list's `sf`, a quote's `sf-depth-1`):
   "A list's `sf` is drawn by the editor: it isn't needed." Kept, not refused, as it changes
   nothing. Not a heading's `sf-heading-*`, its own prominence (page-format.md, "Blocks"). It
-  pairs with the suggestions for `sf` missing or on the wrong element (T-083, "Only marked
-  elements get the theme's look").
+  pairs with `prefer-theme-look` (T-006). A link's written `sf` is one too, which it sees only
+  once the page reader gives the rules a mark's classes: today it reads a mark only for its style.
 - `no-layout-on-sl-classes` (a theme's rules): a rule that sets layout on an `sl-` class.
   Themes set looks only (layout.md). Nothing holds them to it today: every theme's rules
   are scoped (`@scope`), and a scoped rule beats an unscoped one of equal specificity, so a

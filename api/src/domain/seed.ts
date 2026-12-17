@@ -193,7 +193,7 @@ const wordPadding = (selector: RuleSelector, unset: string): RuleSpec[] => {
 /** The controls that hold text, and what each one's padding is with no --sf-padding set. */
 const WORD_CONTROLS: readonly [RuleSelector, string][] = [
 	[{ elementSelector: 'button', classNames: ['sf'] }, NONE_UNSET],
-	[{ elementSelector: 'a', classNames: ['sf'] }, NONE_UNSET],
+	[{ elementSelector: 'a', classNames: ['sf-button'] }, NONE_UNSET],
 	[{ elementSelector: 'summary', classNames: ['sf'] }, NONE_UNSET],
 	[{ classNames: ['sf-menu-item'] }, NONE_UNSET],
 	[{ classNames: ['sf-field'] }, NONE_UNSET],
@@ -1730,71 +1730,82 @@ const ROOT_RULES: RuleSpec[] = [
 	},
 
 	// ─── Anchor element ───────────────────────────────────────────────────────
-	// a.sf mirrors button.sf's chrome contract — <a class="sf"> and <button class="sf">
-	// render identically when composed with the same size, loudness and state classes. For
-	// anchors acting as interactive button-like elements (navigation actions in menus,
-	// link-buttons in toolbars). Anchor default display is `inline`, which doesn't
-	// respect vertical padding predictably — `inline-block` gives padded-box behaviour
-	// while preserving inline flow.
-	// Links inside running text read as links. Only there: a link wrapping a card, an
-	// icon or a logo isn't a text link, and needs no opt-out. :where keeps this as weak
-	// as a bare `a` rule, so a.sf and every class beat it.
+	// a.sf is the theme's text-link look: it reads as a link wherever it sits.
 	...(
 		[
-			[
-				'color',
-				BRAND_WORDS,
-			],
+			['color', BRAND_WORDS],
 			['text-decoration', 'underline'],
 		] as const
 	).map(([cssProperty, value]): RuleSpec => ({
 		elementSelector: 'a',
-		pseudo: ':where(p *, li *, dd *, td *, th *, blockquote *, figcaption *, address *, h1 *, h2 *, h3 *, h4 *, h5 *, h6 *)',
+		classNames: ['sf'],
 		cssProperty,
 		value,
 	})),
-	// A link-button reads as a button wherever it sits, including inside text; loudness
-	// and variant classes set its colour.
-	{ elementSelector: 'a', classNames: ['sf'], cssProperty: 'color', value: 'inherit' },
-	{ elementSelector: 'a', classNames: ['sf'], cssProperty: 'text-decoration', value: 'none' },
-	{ elementSelector: 'a', classNames: ['sf'], cssProperty: 'display', value: 'inline-block' },
+	// a.sf-button is a link drawn as a button, with button.sf's look when it wears the same size,
+	// loudness and state classes; it reads as a button wherever it sits, inside text too, and
+	// loudness and variant classes set its colour. It wears sf too, which sf-button's cascade order
+	// beats. inline-block, as an inline box ignores its vertical padding.
+	{ elementSelector: 'a', classNames: ['sf-button'], cssProperty: 'color', value: 'inherit' },
 	{
 		elementSelector: 'a',
-		classNames: ['sf'],
+		classNames: ['sf-button'],
+		cssProperty: 'text-decoration',
+		value: 'none',
+	},
+	{
+		elementSelector: 'a',
+		classNames: ['sf-button'],
+		cssProperty: 'display',
+		value: 'inline-block',
+	},
+	{
+		elementSelector: 'a',
+		classNames: ['sf-button'],
 		cssProperty: 'border-radius',
 		value: 'var(--sf-radius-2)',
 	},
 	{
 		elementSelector: 'a',
-		classNames: ['sf'],
+		classNames: ['sf-button'],
 		cssProperty: '--sf-padding',
 		value: 'var(--sf-spacing-xs)',
 	},
 	{
 		elementSelector: 'a',
-		classNames: ['sf'],
+		classNames: ['sf-button'],
 		cssProperty: 'padding',
 		value: 'var(--sf-padding)',
 	},
-	{ elementSelector: 'a', classNames: ['sf'], cssProperty: 'font-family', value: 'inherit' },
-	{ elementSelector: 'a', classNames: ['sf'], cssProperty: 'font-size', value: 'inherit' },
-	{ elementSelector: 'a', classNames: ['sf'], cssProperty: 'font-weight', value: 'inherit' },
 	{
 		elementSelector: 'a',
-		classNames: ['sf'],
+		classNames: ['sf-button'],
+		cssProperty: 'font-family',
+		value: 'inherit',
+	},
+	{ elementSelector: 'a', classNames: ['sf-button'], cssProperty: 'font-size', value: 'inherit' },
+	{
+		elementSelector: 'a',
+		classNames: ['sf-button'],
+		cssProperty: 'font-weight',
+		value: 'inherit',
+	},
+	{
+		elementSelector: 'a',
+		classNames: ['sf-button'],
 		cssProperty: 'border',
 		value: '1px solid rgb(var(--sf-fg_primary) / var(--sf-alpha-3))',
 	},
 	{
 		elementSelector: 'a',
-		classNames: ['sf', 'sf-is-overlay'],
+		classNames: ['sf-button', 'sf-is-overlay'],
 		cssProperty: 'border-radius',
 		value: 'var(--sf-radius-3)',
 	},
 
 	// ─── Summary element ──────────────────────────────────────────────────────
 	// The heading of a <details> is pressed like a button, so summary.sf gets the same
-	// chrome as button.sf / a.sf. Its disclosure marker is left to the component.
+	// chrome as button.sf / a.sf-button. Its disclosure marker is left to the component.
 	...(
 		[
 			['border-radius', 'var(--sf-radius-2)'],
@@ -1893,10 +1904,15 @@ const ROOT_RULES: RuleSpec[] = [
 
 	// Loudness-2 on buttons and link-buttons: a light tint of the text colour, so the
 	// control shows on any surface (page, card, sheet) without knowing which one.
-	...(['button', 'a'] as const).flatMap((el): RuleSpec[] => [
+	...(
+		[
+			['button', 'sf'],
+			['a', 'sf-button'],
+		] as const
+	).flatMap(([el, base]): RuleSpec[] => [
 		{
 			elementSelector: el,
-			classNames: ['sf', 'sf-loudness-2'],
+			classNames: [base, 'sf-loudness-2'],
 			cssProperty: 'background',
 			value: underFill('rgb(from currentColor r g b / var(--sf-alpha-1))'),
 		},
@@ -2017,7 +2033,7 @@ const ROOT_RULES: RuleSpec[] = [
 	...loudEdge({ classNames: ['sf-chip', 'sf-loudness-3'] }, 'var(--sf-alpha-3)'),
 	// A chip you press or follow is still a chip: it keeps the chip's own corners and edge over the
 	// button / link base style, which outranks rules for a marker alone. The compound selectors tie
-	// with button.sf / a.sf; sf-chip's cascade order settles it (a marker refines its element).
+	// with button.sf / a.sf-button; sf-chip's cascade order settles it (a marker refines its element).
 	...(['button', 'a'] as const).flatMap((el): RuleSpec[] => [
 		{
 			elementSelector: el,

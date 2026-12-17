@@ -205,11 +205,18 @@ test("a stored page's blocks are drawn with their own look", async ({ page }) =>
 					{ type: 'listItem', content: [{ type: 'paragraph', content: text('Item') }] },
 				],
 			},
+			{
+				type: 'paragraph',
+				content: [{ type: 'text', text: 'Bold', marks: [{ type: 'bold' }] }],
+			},
 		]),
 	})
 	await page.goto('/')
-	await expect(page.locator('.page-content h1')).toHaveClass('sf-heading-1')
+	await expect(page.locator('.page-content h1')).toHaveClass('sf sf-heading-1')
 	await expect(page.locator('.page-content ul')).toHaveClass('sf')
+	await expect(page.locator('.page-content li')).toHaveClass('sf')
+	await expect(page.locator('.page-content strong')).toHaveClass('sf')
+	await expect(page.locator('.page-content p:has(strong)')).toHaveClass('sf')
 })
 
 test("a page in a collection's sheet sits on the sheet's line, and bleeds to its edges", async ({

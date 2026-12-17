@@ -68,16 +68,15 @@ do.
 (`--sf-fg_primary`), chroma doubled
 (`oklch(from color-mix(in oklab, <fill> 50%, <text>) l calc(c * 2) h)`), which reaches 4.5:1 on
 the page in light and dark; dark's red is mixed at 40%, to reach 4.5:1 on a menu. The brand's text
-(links in running text, `sf-variant-primary` and `-featured`, `sf-on-current`, `sf-on-selected`,
+(text links, `sf-variant-primary` and `-featured`, `sf-on-current`, `sf-on-selected`,
 `sf-on-ancestor`) follows the same rule, from `--sf-primary`; plain lilac on white is 2.04:1. A
 menu's parent item (`sf-on-ancestor`) shares the [current](../../../glossary.md#current) item's
 text colour without its tinted box, so plain, parent and current items still differ; the brand
 faded to 70% would be 1.53:1 on the light header.
 
-**Links in running text** (a link inside a paragraph, a list item, a heading, a table cell, a
-quote or a caption, among others) are the brand's text, underlined, from a rule with only an
-[element selector](../../../glossary.md#element-selector), `a`, in `sf-element`. It sets `color`
-itself, with no text [part](../../../glossary.md#part), and any class on the link that sets a colour
+**Text links** (`a.sf`: every link the editor makes in a page, and a text link on the app's
+screens) are the brand's text, underlined, from `a.sf`'s rule in `sf-element`. A link drawn as a
+button (`a.sf-button`) has `button.sf`'s look instead. The text link's rule sets `color` itself, with no text [part](../../../glossary.md#part), and any class on the link that sets a colour
 beats it. A [theme](../../../glossary.md#theme) that changes `--sf-primary` moves the links' colour
 with it; to give links a colour of their own, such as the brand's fill unmixed, it writes its own
 rule on the same selector ("Values" says where to read it), scoped to the theme, setting `color`.

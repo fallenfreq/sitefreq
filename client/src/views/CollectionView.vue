@@ -14,13 +14,13 @@
 		<template v-if="isAdmin" #actions>
 			<div class="sl-cluster sf-gap-xs">
 				<RouterLink
-					class="sf sf-loudness-2 sf-on-hover sf-size-xs"
+					class="sf sf-button sf-loudness-2 sf-on-hover sf-size-xs"
 					:to="{ name: 'editor', query: autoTagQuery }"
 				>
 					New page
 				</RouterLink>
 				<RouterLink
-					class="sf sf-loudness-2 sf-on-hover sf-size-xs"
+					class="sf sf-button sf-loudness-2 sf-on-hover sf-size-xs"
 					:to="{ name: 'admin-pages' }"
 				>
 					Manage

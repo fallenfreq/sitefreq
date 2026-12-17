@@ -23,8 +23,8 @@ See also: [Counter](#counter).
 
 ### Base style
 
-The look a theme gives an element on its own, before any class: a button's, a field's. Classes on
-the element build on it.
+The look a theme gives an element wearing `sf`, before any other class: a button's, a field's.
+Classes on the element build on it.
 
 More: [design-system/components/element-markers.md, "Element
 markers"](design-system/components/element-markers.md).

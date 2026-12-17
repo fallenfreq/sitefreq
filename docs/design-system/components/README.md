@@ -78,8 +78,8 @@ rules keep the system's layout working around and inside it.
   (cascade-layers.md).
 - **Your CSS loses to the [theme](../../glossary.md#theme)'s rules.** `ui` is below every layer a
   theme writes in, so where a theme's rule for a class or element your element wears sets a
-  property, it beats yours, whatever your selector. A rule for an element alone, such as `table`,
-  reaches your element with no class at all. On `<ul class="sf">` the theme draws its list
+  property, it beats yours, whatever your selector. An element without `sf` gets none of the
+  theme's look for that element. On `<ul class="sf">` the theme draws its list
   markers, whatever `list-style` you set; a list you draw yourself leaves `sf` off, as a `<ul>`
   without it has none (page-format.md, "Blocks"). To win over the theme's
   [bundles](../../glossary.md#bundle) and [variants](../../glossary.md#variant), set the property

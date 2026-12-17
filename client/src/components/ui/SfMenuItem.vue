@@ -51,12 +51,17 @@ const {
 } = defineProps<CommandRow | LinkRow | SettingRow | GroupHeadingRow>()
 
 // Pressed down shows on every row but a disabled one. SfButton gives a command row its own
-// sf and hover; a label has no base style, so it wears no sf.
+// sf and hover; a link row is drawn as a button (sf-button), so it has the same base look; a
+// label has no base style, so it wears no sf.
 const root = computed((): { is: Component | string; attrs: Record<string, unknown> } => {
 	if (to !== undefined)
 		return {
 			is: RouterLink,
-			attrs: { to, exactActiveClass: 'sf-on-current', class: 'sf sf-on-hover sf-on-active' },
+			attrs: {
+				to,
+				exactActiveClass: 'sf-on-current',
+				class: 'sf sf-button sf-on-hover sf-on-active',
+			},
 		}
 	if (as === 'label') return { is: 'label', attrs: { class: 'sf-on-hover sf-on-active' } }
 	if (as === 'summary') return { is: 'summary', attrs: { class: 'sf sf-on-hover sf-on-active' } }

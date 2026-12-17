@@ -35,6 +35,9 @@ export type VocabularyClass = ElementMarker | OtherClass
 
 // A modifier must win ties against the classes it modifies, whatever their names.
 const MODIFIER_ORDER = 10
+// A link drawn as a button: above `sf`, which the link wears too, and below the markers that refine
+// it (`sf-chip`, `sf-menu-item`), which a link may wear beside it.
+const LINK_BUTTON_ORDER = 5
 
 export const VOCABULARY: readonly VocabularyClass[] = [
 	// Bundles
@@ -161,8 +164,7 @@ export const VOCABULARY: readonly VocabularyClass[] = [
 		name: 'sf-button',
 		kind: 'element',
 		holdsBlocks: false,
-		// It beats `sf`, which the link wears too.
-		cascadeOrder: MODIFIER_ORDER,
+		cascadeOrder: LINK_BUTTON_ORDER,
 		description: 'A link drawn as a button',
 		examples: ['a call to action', 'a link in the nav bar'],
 	},
