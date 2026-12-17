@@ -503,6 +503,11 @@ the design's two, so the limit was dropped (owner item 1, below).
    colour today). Owner, 2026-12-16.
 9. Size classes reach code blocks and table cells, whose padding reads the padding channel first
    (so flush and depths reach them as today). Owner, 2026-12-16.
+10. A box wearing another theme inside a card reads its own theme's surface, not the card's: each
+    theme starts its passed-down parts afresh (Parts). Today the card's surface passes in, so a
+    dark box in a light card draws its pinned edges, overlays, focus ring gaps and a selected
+    swatch's dot in the card's white. Only on pages that nest themes. Owner, 2026-12-17 (T-190's
+    plan review, 16).
 
 **For the owner, one per message:**
 
@@ -655,7 +660,9 @@ the owner (sixth to eighth reviews)".
   table: two levels of themes; the safety limit of 8 levels and 300 pieces per value (every
   word, number, separator and function a piece; owner item 1); a formula that reads itself; a
   worked-out part set by a rule; a token set on a shape; a whole-theme setting on a spec part or
-  on a parent's formula part (above); a part read or set that isn't the theme's own, its parent's
+  on a parent's formula part (above); a theme-wide value reading anything but tokens, as it is
+  written where its theme starts, so a part it read would be that element's, not the reading box's
+  (owner, 2026-12-17); a part read or set that isn't the theme's own, its parent's
   or the spec's; a made property's setting that isn't for the whole theme, or a shape
   joining it that isn't of its theme or a child's; a child making a property its parent makes;
   a side's logical and physical names both set, one plainly and one made (T-180); every formula
