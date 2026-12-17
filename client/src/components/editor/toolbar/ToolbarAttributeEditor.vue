@@ -17,7 +17,7 @@
 				<p
 					v-for="(warning, i) in warnings"
 					:key="i"
-					class="sf-depth-1 sf-loudness-2 sf-text-xs sf-size-xs"
+					class="sf sf-depth-1 sf-loudness-2 sf-text-xs sf-size-xs"
 					:class="`sf-variant-${warningVariantOf([warning])}`"
 				>
 					<span class="material-symbols-rounded sf-icon">{{

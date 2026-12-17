@@ -58,8 +58,16 @@ against and theme-wide values; and the fixed CSS, with the agreed order numbers 
 reset. The screen tests pass: the test theme is a theme file built on Root (its rules were still
 the old table's); Root's contained rules clear the resting wash too, as the old rule did (2.129.0);
 the tests compare colours by value (`inRgb`), as relative colours compute to `color(srgb …)`, and
-the hover check waits for the fade, as the wash is now in `background-color`. Next: the
-comparison, the docs, a review.
+the hover check waits for the fade, as the wash is now in `background-color`.
+
+The comparison (Chrome; script in ~/cfp-stack-parked/t190-baseline/compare/): the pages the screen
+tests visit, three widths, light and dark, at rest and with states forced. What remains is written
+differently but draws the same (the scroll fades, the edges' transition lists; checked as pixels),
+and new behaviour 5 (a select's arrow room, +0.25em); pinned areas scrolled are the same pixels.
+Two found and fixed with the owner: a quiet current button's coloured text was faded, so Root's
+text alpha now fades only the plain text (a colour's or a state's text always shows at full;
+2.130.0), and the "full" alphas that made unneeded are gone; and the editor's warning paragraphs
+wear `sf` (T-083's rule; they had lost the text's trim and side room). Next: the docs, a review.
 
 ## The generator's plan (drafted 2026-12-17, for the owner, then a review)
 

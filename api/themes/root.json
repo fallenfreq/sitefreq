@@ -4,7 +4,7 @@
 	"id": "01000000-0000-7000-8000-000000000000",
 	"name": "Root",
 	"class": "theme-root",
-	"version": "2.129.0",
+	"version": "2.130.0",
 	"note": "Sitefreq's own main theme: a soft lilac brand on a light grey page, with what's raised off it white and lifted by its shadow.",
 	"tokens": {
 		"--sf-alpha-1": {
@@ -1217,7 +1217,7 @@
 		"text-alpha": {
 			"label": "Text alpha",
 			"type": "<number [0,1]>",
-			"note": "How strongly text shows: quiet text at 70%, strong enough to read on every surface, and full under the pointer. A colour's text isn't faded: quiet says less by dropping the edge and fill, as other systems' muted text is neutral (faded, light's brand text fell to 2.90:1 and dark's red icon on a menu to 1.82:1). Unset draws the text as it is."
+			"note": "How strongly the plain text shows: quiet text at 70%, strong enough to read on every surface, and full under the pointer. A colour's or a state's text isn't faded (the text colour shows it at full): quiet says less by dropping the edge and fill, as other systems' muted text is neutral (faded, light's brand text fell to 2.90:1 and dark's red icon on a menu to 1.82:1). Unset draws the text as it is."
 		},
 		"text-color": {
 			"label": "Text colour",
@@ -1387,21 +1387,17 @@
 			"value": {
 				"firstSet": [
 					{
+						"part": "shown-text-color"
+					},
+					{
+						"part": "text-color"
+					},
+					{
 						"function": "rgb",
 						"args": [
 							"from",
 							{
-								"firstSet": [
-									{
-										"part": "shown-text-color"
-									},
-									{
-										"part": "text-color"
-									},
-									{
-										"part": "base-text-color"
-									}
-								]
+								"part": "base-text-color"
 							},
 							"r",
 							"g",
@@ -1413,21 +1409,11 @@
 						]
 					},
 					{
-						"firstSet": [
-							{
-								"part": "shown-text-color"
-							},
-							{
-								"part": "text-color"
-							},
-							{
-								"part": "base-text-color"
-							}
-						]
+						"part": "base-text-color"
 					}
 				]
 			},
-			"note": "What a state shows, else what a colour or a fill says, else what the box resets to; at the text alpha."
+			"note": "What a state shows, else what a colour or a fill says, both always at full strength; else what the box resets to, at the text alpha."
 		},
 		"mask-image": {
 			"value": [
@@ -5927,9 +5913,6 @@
 						"token": "--sf-primary_ink"
 					}
 				},
-				"text-alpha": {
-					"value": 1
-				},
 				"text-color": {
 					"value": {
 						"part": "colored-text-color"
@@ -5994,9 +5977,6 @@
 					"value": {
 						"token": "--sf-primary_ink"
 					}
-				},
-				"text-alpha": {
-					"value": 1
 				},
 				"text-color": {
 					"value": {
@@ -6062,9 +6042,6 @@
 					"value": {
 						"token": "--sf-danger_ink"
 					}
-				},
-				"text-alpha": {
-					"value": 1
 				},
 				"text-color": {
 					"value": {
@@ -6131,9 +6108,6 @@
 						"token": "--sf-warning_ink"
 					}
 				},
-				"text-alpha": {
-					"value": 1
-				},
 				"text-color": {
 					"value": {
 						"part": "colored-text-color"
@@ -6199,9 +6173,6 @@
 						"token": "--sf-success_ink"
 					}
 				},
-				"text-alpha": {
-					"value": 1
-				},
 				"text-color": {
 					"value": {
 						"part": "colored-text-color"
@@ -6266,9 +6237,6 @@
 					"value": {
 						"token": "--sf-info_ink"
 					}
-				},
-				"text-alpha": {
-					"value": 1
 				},
 				"text-color": {
 					"value": {
@@ -9122,9 +9090,6 @@
 					"value": {
 						"token": "--sf-primary_ink"
 					}
-				},
-				"text-alpha": {
-					"value": 1
 				},
 				"wash-amount": {
 					"value": {
