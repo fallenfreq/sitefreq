@@ -48,3 +48,12 @@ any more: each theme's is its file's (owner). Next: a written plan for the gener
 before code (owner). Agreed for it: colour tokens stay bare "r g b" here, whole colours a ticket
 of their own after; the look is proved by comparing every element's computed style on the test
 pages, old stylesheet against new, against T-185's new behaviours.
+
+The generator's plan (next) covers how T-185's design becomes CSS, none of which is settled
+yet: each part's custom property (registered, its default written at each read, `inherit` on a
+decoration, passed-down parts unset where a theme starts); formula parts declared on each shape
+that reads them; "first that's set"; made properties written on their shapes; theme-wide values;
+`position` for a box whose decoration is placed against it; whole shadow tokens and their roles;
+layers and the fixed rule order; values written as CSS from the file's form (read back through
+the one reader). Pink goes with today's data once the stylesheet reads the files (step 8, an
+agent), with the second migration after that push.
