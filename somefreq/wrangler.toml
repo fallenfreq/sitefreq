@@ -26,6 +26,10 @@ binding = "ASSETS"
 [dev]
 port = 8788
 
+# Workers Logs: each request's CPU time ($workers.cpuTimeMs), which the free plan caps at 10 ms.
+[observability]
+enabled = true
+
 [[d1_databases]]
 binding = "DB" # The platform's server reads the database as env.DB
 database_name = "somefreq"

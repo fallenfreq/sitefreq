@@ -14,7 +14,10 @@ run from `somefreq/` as `pnpm exec wrangler …`.
   the rest, which shows the page at that address or says there's none.
 - **From `somefreq/wrangler.toml`:** the D1 binding, the variables and the runtime
   (compatibility date and flags). Secrets are kept in Cloudflare ("Settings").
-- **Logs:** `pnpm logging:site` follows the Worker's (`wrangler tail`).
+- **Logs:** `pnpm logging:site` follows the Worker's (`wrangler tail`). Workers Logs keeps them in
+  the dashboard (Workers → somefreq → Observability), each request with its CPU time
+  (`$workers.cpuTimeMs`). The account is on the free plan: 10 ms of CPU a request; waiting on D1
+  doesn't count.
 - **Built by Cloudflare** (Workers Builds) from GitHub's `fallenfreq/sitefreq` on every push to
   `main`: root directory `/somefreq`, build command `pnpm -w run build`, deploy command
   `pnpm exec wrangler deploy` (the repo's own wrangler). Node comes from `somefreq/.node-version`,
