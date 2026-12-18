@@ -13,7 +13,7 @@ import {
 	uniqueIndex,
 } from 'drizzle-orm/sqlite-core'
 
-// How a theme is stored: T-185's "The tables". Every row inside a theme has a UUIDv7 id chosen in
+// How a theme is stored: T-185's "The tables". Every row inside a theme has an id: a UUID chosen in
 // code, as installing a theme is one batch. A blank column means only "there isn't one", except
 // in `theme_settings` (its comment). Keys that refuse a delete in use are SQLite's default, no
 // action, so deleting a theme can cascade through rows that read each other.
@@ -140,7 +140,7 @@ export const specParts = sqliteTable('spec_parts', {
 })
 
 // ─── A theme's parts ─────────────────────────────────────────────────────
-// `name` in CSS spelling (`fill-alpha`, written `--sfp-<theme class>-fill-alpha`); `label` the
+// `name` in CSS spelling (`fill-alpha`, written `--sfp-<theme class>_fill-alpha`); `label` the
 // editor's; `value_type` in CSS's value definition syntax; `worked_out`: a formula part, which no
 // rule sets. Its default or formula is a whole-theme setting; the reason for it is `note` here.
 

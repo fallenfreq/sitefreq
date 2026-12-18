@@ -111,12 +111,12 @@ test("a shape joins a made property with its formula, its own theme's or its par
 		makes: ['background-color'],
 	})
 	assert.deepEqual(own.declarations, [
-		['--sfp-theme-base-fill', 'red'],
-		['background-color', 'var(--sfp-theme-base-fill, white)'],
+		['--sfp-theme-base_fill', 'red'],
+		['background-color', 'var(--sfp-theme-base_fill, white)'],
 	])
 	const childs = shapeOf({ classes: ['sf-depth-1'], makes: ['background-color'] }, child)
 	assert.deepEqual(childs.declarations, [
-		['background-color', 'var(--sfp-theme-base-fill, white)'],
+		['background-color', 'var(--sfp-theme-base_fill, white)'],
 	])
 	assert.throws(() => shapeOf({ classes: ['sf-depth-1'], makes: ['color'] }), /makes color/)
 })

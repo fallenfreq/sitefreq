@@ -8,7 +8,7 @@ import {
 	PSEUDO_ELEMENTS_WITH_A_THEME_LOOK,
 } from '@sitefreq/design-system/elements'
 import { SPEC_PARTS, THEME_PROPERTIES } from '@sitefreq/design-system/themeProperties'
-import { TOKENS_IN_FULL } from '@sitefreq/design-system/tokens'
+import { findToken, TOKENS_IN_FULL, type TokenKind } from '@sitefreq/design-system/tokens'
 import { VOCABULARY } from '@sitefreq/design-system/vocabulary'
 import { z } from 'zod'
 import {
@@ -130,16 +130,31 @@ const keyword = z
 	.refine((word) => !NAMED_COLOURS.includes(word), NUMBERS_ONLY)
 	.meta({ not: { enum: [...NAMED_COLOURS] } })
 const separator = z.enum([',', '/', '+', '-', '*'])
-const readsToken = z.strictObject({
-	token: z
-		.enum(TOKENS_IN_FULL.map(({ name }) => name))
-		.meta({ description: "Reads one of the spec's tokens" }),
-	role: z
-		.string()
-		.regex(/^[a-z][a-zA-Z]*$/)
-		.optional()
-		.meta({ description: 'One part of a composite token, by its W3C name: `color`' }),
-})
+const readsToken = z
+	.strictObject({
+		token: z
+			.enum(TOKENS_IN_FULL.map(({ name }) => name))
+			.meta({ description: "Reads one of the spec's tokens" }),
+		role: z
+			.string()
+			.regex(/^[a-z][a-zA-Z]*$/)
+			.optional()
+			.meta({ description: 'One part of a composite token, by its W3C name: `color`' }),
+	})
+	// Said in the published schema by `rolesJsonSchema`, as the shapes are defined after it.
+	.superRefine(({ token, role }, context) => {
+		if (role === undefined) return
+		const pieces = piecesOfToken(token)
+		if (!pieces.includes(role))
+			context.addIssue({
+				code: 'custom',
+				path: ['role'],
+				message:
+					pieces.length === 0
+						? `${token} has no pieces to read`
+						: `${token}'s pieces are ${pieces.join(', ')}`,
+			})
+	})
 const readsPart = z.strictObject({
 	part: z.string().regex(NAME).meta({ description: "Reads one of this theme's parts" }),
 })
@@ -202,9 +217,37 @@ const shadow = z.strictObject({
 })
 const tokenValue = z.union([value, shadow, z.array(shadow).min(2)])
 
-// A setting's value, for what reads a stored one back (storedValue.ts): a part's is
-// `themeValue.nullable()`, as a rule may clear a part.
-export { tokenValue as themeTokenValue, value as themeValue }
+// A composite value's shape, by the kind of token that holds it: its pieces are the shape's keys,
+// which a token read's role names and the stylesheet writes one by one. A new composite shape
+// needs only its line here.
+const COMPOSITE_SHAPES = { shadow } satisfies Partial<Record<TokenKind, z.ZodObject>>
+type CompositeKind = keyof typeof COMPOSITE_SHAPES
+const isCompositeKind = (kind: TokenKind): kind is CompositeKind => kind in COMPOSITE_SHAPES
+
+// The shape of a token's value when it is composite.
+export function compositeShapeOf(token: string) {
+	const kind = findToken(token)?.kind
+	return kind === undefined || !isCompositeKind(kind) ? undefined : COMPOSITE_SHAPES[kind]
+}
+const piecesOfToken = (token: string): string[] => compositeShapeOf(token)?.keyof().options ?? []
+
+// The role check in JSON Schema's words: no role, or one of the pieces of its token's shape.
+const rolesJsonSchema = (): z.core.JSONSchema.JSONSchema => ({
+	anyOf: [
+		{ not: { required: ['role'] } },
+		...Object.values(COMPOSITE_SHAPES).map((shape) => ({
+			properties: {
+				token: {
+					enum: TOKENS_IN_FULL.map(({ name }) => name).filter(
+						(name) => compositeShapeOf(name) === shape,
+					),
+				},
+				role: { enum: shape.keyof().options },
+			},
+		})),
+	],
+})
+
 export type ThemeValue = z.infer<typeof value>
 export type ThemeTokenValue = z.infer<typeof tokenValue>
 
@@ -220,8 +263,14 @@ const setting = <V extends z.ZodType>(of: V) =>
 		note: note.optional(),
 	})
 const valueSetting = setting(value)
-// A rule may clear a part: `null` unsets it there.
-const partSetting = setting(value.nullable())
+// A rule may clear a part or a spec part: `null` unsets it there.
+const clearableValue = value.nullable()
+const partSetting = setting(clearableValue)
+
+// Each setting's value as the file holds it, for what reads a stored one back (storedValue.ts):
+// a token's; a rule's part or spec part, which may be cleared; and the rest (a property, and a
+// part's default, formula or theme-wide value).
+export { clearableValue as themeClearableValue, tokenValue as themeTokenValue, value as themeValue }
 
 const propertyName = z.enum(THEME_PROPERTIES.map(({ name }): string => name))
 const className = z.enum(VOCABULARY.map(({ name }) => name))
@@ -390,4 +439,9 @@ export type ThemeFile = z.infer<typeof themeFile>
 // The published JSON Schema made from it: what a code editor checks a theme file against and
 // explains on hover.
 export const themeFileJsonSchema = (): z.core.JSONSchema.JSONSchema =>
-	z.toJSONSchema(themeFile, { io: 'input' })
+	z.toJSONSchema(themeFile, {
+		io: 'input',
+		override: ({ zodSchema, jsonSchema }) => {
+			if (zodSchema === readsToken) Object.assign(jsonSchema, rolesJsonSchema())
+		},
+	})

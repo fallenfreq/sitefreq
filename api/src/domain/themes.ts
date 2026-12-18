@@ -118,7 +118,8 @@ const MAX_ENABLED_THEMES = 50
 // Replaces the whole enabled list, in one batch: the first theme is the main one. Positions come
 // from the order sent. Each theme must be installed, and listed once; two enabled themes can't
 // share a class, as the class decides where a theme applies. The main theme needs one too: it
-// applies to the whole page and inside its class.
+// applies to the whole page and inside its class. A child theme needs its parent enabled, as it
+// reads the parent's parts.
 export async function setEnabledThemes(db: Db, themeIds: readonly string[]): Promise<void> {
 	if (themeIds.length === 0) throw new ValidationError('At least one theme must be enabled')
 	if (themeIds.length > MAX_ENABLED_THEMES)
@@ -128,17 +129,29 @@ export async function setEnabledThemes(db: Db, themeIds: readonly string[]): Pro
 
 	const installed = new Map(
 		(
-			await db.select({ id: themes.id, activationClass: themes.activationClass }).from(themes)
-		).map((t) => [t.id, t.activationClass]),
+			await db
+				.select({
+					id: themes.id,
+					name: themes.name,
+					activationClass: themes.activationClass,
+					parentThemeId: themes.parentThemeId,
+				})
+				.from(themes)
+		).map((t) => [t.id, t]),
 	)
 	const classes = new Set<string>()
 	for (const id of themeIds) {
-		const activationClass = installed.get(id)
-		if (activationClass === undefined) throw new NotFoundError(`Theme ${id} not found`)
+		const theme = installed.get(id)
+		if (theme === undefined) throw new NotFoundError(`Theme ${id} not found`)
+		const { activationClass, parentThemeId } = theme
 		if (activationClass === null) throw new ValidationError(`Theme ${id} has no class`)
 		if (classes.has(activationClass))
 			throw new ConflictError(`Two enabled themes have the class "${activationClass}"`)
 		classes.add(activationClass)
+		if (parentThemeId !== null && !themeIds.includes(parentThemeId)) {
+			const parent = installed.get(parentThemeId)?.name ?? parentThemeId
+			throw new ValidationError(`${theme.name} needs its parent, ${parent}, enabled`)
+		}
 	}
 
 	await db.batch([

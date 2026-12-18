@@ -1,5 +1,5 @@
 // From api/: pnpm test, which builds dist/ first. A theme's tokens as the stylesheet writes them:
-// colour tokens bare, shadow tokens whole and by role, token reads by kind; and the token list the
+// colour tokens bare, shadow tokens whole and by piece, token reads by kind; and the token list the
 // editor's pickers read, the first enabled theme's value winning.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
@@ -43,7 +43,7 @@ test('a read of a colour token is a colour, of a role its own name, of others th
 	)
 })
 
-test('a shadow token is written whole and by role, inset only where it is', () => {
+test('a shadow token is written whole and by piece, every piece each time', () => {
 	const px = (value) => ({ value, unit: 'px' })
 	const shadow = {
 		color: srgb([0, 0, 0], 0.1),
@@ -52,6 +52,7 @@ test('a shadow token is written whole and by role, inset only where it is', () =
 		blur: px(8),
 		spread: 0,
 	}
+	// Not inset: its inset is cleared, so an outer theme's inset doesn't pass down.
 	assert.deepEqual(declared({ '--sf-shadow-md': { value: shadow } }), {
 		'--sf-shadow-md': '0 2px 8px 0 rgb(0 0 0 / 0.1)',
 		'--sf-shadow-md-offsetX': '0',
@@ -59,6 +60,7 @@ test('a shadow token is written whole and by role, inset only where it is', () =
 		'--sf-shadow-md-blur': '8px',
 		'--sf-shadow-md-spread': '0',
 		'--sf-shadow-md-color': 'rgb(0 0 0 / 0.1)',
+		'--sf-shadow-md-inset': 'initial',
 	})
 	assert.equal(
 		declared({ '--sf-shadow-md': { value: { ...shadow, inset: true } } })[
@@ -66,6 +68,10 @@ test('a shadow token is written whole and by role, inset only where it is', () =
 		],
 		'inset',
 	)
+	// A list has no pieces of its own: each is cleared.
+	const listed = declared({ '--sf-shadow-md': { value: [shadow, { ...shadow, inset: true }] } })
+	for (const piece of ['offsetX', 'offsetY', 'blur', 'spread', 'color', 'inset'])
+		assert.equal(listed[`--sf-shadow-md-${piece}`], 'initial')
 })
 
 test('a token reads only tokens', () => {

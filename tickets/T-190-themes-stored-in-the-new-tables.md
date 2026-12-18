@@ -7,7 +7,7 @@ state: started
 priority:
 created: 2026-12-16
 completed:
-related: [T-083, T-179, T-180, T-185, T-197, T-198, T-199, T-200]
+related: [T-083, T-179, T-180, T-185, T-196, T-197, T-198, T-199, T-200]
 ---
 
 After T-179: it loads the theme files T-179 writes.
@@ -91,7 +91,53 @@ value as the stylesheet writes it (whole shadows; Inter and Georgia quoted). The
 unchanged but for `.theme-pink` leaving four selector lists. The old tables and columns stay in
 the schema until the second migration.
 
-Next: an implementation review of T-190, then the push, then the second migration (the drops).
+Implementation review (2026-12-18; ~/cfp-stack-parked/t190-review/review-2-implementation-2026-12-18.md):
+findings one by one with the owner.
+
+1. **Agreed** (2026-12-18): the live order. The new code reads only the new tables, which are
+   empty on live until it's seeded, and seeding first deletes the old rows the running code reads,
+   so either way the stylesheet fails for a moment. Kept short, with no code for it: the first
+   migration (if not applied), the push, `seed:live` as soon as the deploy is live, then
+   `themes:check:live` and a fetch of the stylesheet. The edge cache serves the last stylesheet for
+   up to 60s meanwhile.
+2. **Agreed** (2026-12-18): a rule clearing a spec part (`--sf-divider: null`) loads but can't be
+   read back, so the stylesheet fails: the reader keeps its own copy of what each setting may hold.
+   Fix: the reader takes each setting's schema from the file format's own (`themeFile.ts`), and a
+   test loads a theme with every kind of setting, cleared ones included, and reads it back equal.
+3. **Agreed** (2026-12-18): two themes' part names can meet (`theme-root` + `fill-alpha` and
+   `theme-root-fill` + `alpha` both `--sfp-theme-root-fill-alpha`), the second silently replacing
+   the first. Fix: the class and the part's name joined by `_`, which neither may hold
+   (`--sfp-theme-root_fill-alpha`), so names are unique by construction; docs/themes.md's naming
+   paragraph follows.
+4. **Agreed** (2026-12-18): a shadow token writes only the pieces it has, so the theme around a box
+   fills the gaps: a non-inset shadow inside an inset one draws inset, and a stacked one draws the
+   outer theme's. Fix: the inset piece always written (cleared when not inset). A stacked size
+   token is already T-180's refusal (stacking: T-196), so the comment saying it "draws nothing"
+   says that instead.
+5. **Agreed** (2026-12-18): a child theme could be enabled without its parent, and the stylesheet
+   then fails; the plan meant this refused and it was missed. Fix: `setEnabledThemes` refuses a
+   theme whose parent isn't in the list, beside its other checks.
+6. **Agreed** (2026-12-18): a token read's role was any word on any token, written as a custom
+   property nothing declares. A composite value's pieces are its shape's keys, defined once in the
+   file format (the W3C shadow), so the format allows a role only when the shape of that token's
+   value has it, and the stylesheet writes each piece from the same shape: its own list goes (it
+   lacked `inset`, item 4). A new composite shape needs nothing else. A role of a stacked token
+   can't arise, as T-180 refuses one.
+7. **Agreed** (2026-12-18): two parts whose defaults read each other overflowed the stack, as the
+   "reads itself" guard covered formulas only. Fix: the one guard covers every part written, by
+   formula or default, with the same message.
+8. **Agreed** (2026-12-18): two untrue comments. The tables' says UUIDv7 (ids are random UUIDs,
+   v7 dropped in T-185). The fixed CSS's says a theme's rules on the same elements win, but the
+   checkbox size rule outranks a theme's `input.sf` in the same layer. Tried `:where()` to make it
+   true; a review (Chrome and WebKit) found it lets a theme sizing fields through `input.sf` stretch
+   checkboxes, which T-185 keeps fixed. So the selectors stay and the comment says they outrank a
+   theme's plain element rule; "a theme never sets margin" becomes "by the spec only on its own
+   decorations", which T-180 checks (the loader doesn't yet).
+
+The review's fixes are in (items 2–8; the stylesheet changes only in the part names' `_` and each
+shadow token's `inset` piece written).
+
+Next: the live order above (owner's go-ahead), then the second migration (the drops).
 
 ## The generator's plan (drafted 2026-12-17, for the owner, then a review)
 

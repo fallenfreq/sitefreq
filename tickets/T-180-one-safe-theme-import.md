@@ -50,6 +50,9 @@ themes, a site's own and later downloads:
   input". The message names the form meant, told by the key only it has (`unit`, `colorSpace`,
   `function`, `token`, `part`…), and gives that form's reason alone: "cqw isn't a unit a theme
   may use", as better-ajv-errors does for JSON Schema (owner, 2026-12-16).
+- A property set outside its place is refused (T-185's Properties): the placing ones, margins
+  included, only on a theme's own `::before`/`::after`. The loader accepts them anywhere today
+  (T-190's review, item 8).
 - A shadow size token (`--sf-shadow-sm` to `xl`) set to several shadows is refused, with a message
   saying a rule's `box-shadow` can stack them: the size classes draw one shadow from the token's
   parts, so a stacked one would draw nothing (T-190). Stacked size tokens are T-196's idea.

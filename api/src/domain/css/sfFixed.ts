@@ -2,8 +2,10 @@
 // behaviour and placing, not looks (T-185's "Leaves the theme for fixed CSS"). A theme draws the
 // lines these place by setting the divider (`--sf-divider`).
 
-// In the lowest of the theme layers, so a theme's rules on the same elements win. A box's place
-// among others (its margin) is the page's flow, so a theme never sets it.
+// In the lowest of the theme layers, so a theme's rules in a higher layer win. In this layer these
+// selectors outrank a theme's plain element rule, so a theme sizing its fields through `input.sf`
+// doesn't resize checkboxes. A box's place among others (its margin) is the page's flow: by the
+// spec a theme sets margins only on its own decorations (checked at install, T-180).
 export const SF_FIXED = `@layer sf-element {
 	/* A line under every row of a table but its last, the header row's included. */
 	:where(table.sf) :where(tr:not(:last-child), :is(thead, tbody, tfoot):not(:last-child) > tr) > :where(td, th) {

@@ -17,7 +17,13 @@ import {
 	settingTokenReads,
 	themeSettings,
 } from '../schemas/theme.js'
-import { type ThemeTokenValue, type ThemeValue, themeTokenValue, themeValue } from './themeFile.js'
+import {
+	type ThemeTokenValue,
+	type ThemeValue,
+	themeClearableValue,
+	themeTokenValue,
+	themeValue,
+} from './themeFile.js'
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json }
 
@@ -208,17 +214,21 @@ export function readsOfSettings(
 	})
 }
 
-// What a setting's value is checked against, by its target: a token's value, a part's (which a
-// rule may clear), or a property's or spec part's.
-export const schemaOfSetting = (setting: { tokenName: string | null; partId: string | null }) =>
+// What a setting's value is checked against: the file's own schema for that target and scope.
+export const schemaOfSetting = (setting: {
+	ruleId: string | null
+	tokenName: string | null
+	partId: string | null
+	specPart: string | null
+}) =>
 	setting.tokenName !== null
 		? themeTokenValue
-		: setting.partId !== null
-			? themeValue.nullable()
+		: setting.ruleId !== null && (setting.partId !== null || setting.specPart !== null)
+			? themeClearableValue
 			: themeValue
 
-// The value in the file's form, checked by the file's schema for what the setting gives a value:
-// `themeValue`, `themeValue.nullable()` for a part, or `themeTokenValue`.
+// The value in the file's form, checked by the file's schema for what the setting gives a value
+// (`schemaOfSetting`).
 export function fromStoredValue<Schema extends z.ZodType>(
 	schema: Schema,
 	stored: string,

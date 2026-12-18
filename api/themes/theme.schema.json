@@ -3138,7 +3138,38 @@
 					"required": [
 						"token"
 					],
-					"additionalProperties": false
+					"additionalProperties": false,
+					"anyOf": [
+						{
+							"not": {
+								"required": [
+									"role"
+								]
+							}
+						},
+						{
+							"properties": {
+								"token": {
+									"enum": [
+										"--sf-shadow-sm",
+										"--sf-shadow-md",
+										"--sf-shadow-lg",
+										"--sf-shadow-xl"
+									]
+								},
+								"role": {
+									"enum": [
+										"color",
+										"offsetX",
+										"offsetY",
+										"blur",
+										"spread",
+										"inset"
+									]
+								}
+							}
+						}
+					]
 				},
 				{
 					"type": "object",

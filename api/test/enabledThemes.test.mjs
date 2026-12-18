@@ -151,6 +151,16 @@ test('the list refuses empty, repeated, unknown and shared-class lists, and chan
 	assert.deepEqual(await enabledIds(db), [root.id, darkAgain.id])
 })
 
+test('a child theme is refused without its parent, and nothing changes', async () => {
+	const { db, root, dark } = await seeded()
+	const before = await enabledIds(db)
+	await assert.rejects(setEnabledThemes(db, [dark.id]), /Dark needs its parent, Root, enabled/)
+	assert.deepEqual(await enabledIds(db), before)
+	// Anywhere in the list will do.
+	await setEnabledThemes(db, [dark.id, root.id])
+	assert.deepEqual(await enabledIds(db), [dark.id, root.id])
+})
+
 test('an enabled theme cannot be deleted; once off, it can', async () => {
 	const { db, root, dark } = await seeded()
 	await assert.rejects(deleteTheme(db, dark.id), /enabled theme can't be deleted/)

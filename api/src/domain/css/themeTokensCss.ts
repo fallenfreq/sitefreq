@@ -1,24 +1,18 @@
 // A theme's tokens as CSS (T-190), and how any value reads one. Colour tokens stay bare "r g b"
 // until whole colours (T-190's agreed limit): a colour token holds `R G B` or another colour token,
-// and a read of one where a colour goes is `rgb(var(--sf-…))`. A shadow token is written whole,
-// colour included, and each of its roles as the token's name then the role
-// (`--sf-shadow-md-color`), which a read naming a role reads (T-185, owner item 4).
+// and a read of one where a colour goes is `rgb(var(--sf-…))`. A composite token (a shadow) is
+// written whole, colour included, and each piece of its shape as the token's name then the piece
+// (`--sf-shadow-md-color`), which a read naming that role reads (T-185, owner item 4).
 import { findToken } from '@sitefreq/design-system/tokens'
 import { ValidationError } from '../errors.js'
-import type { ThemeFile, ThemeTokenValue, ThemeValue } from '../themeFile.js'
+import { compositeShapeOf, type ThemeFile, type ThemeTokenValue } from '../themeFile.js'
 import {
-	type ReadWriters,
-	type TokenRead,
 	cssOfSrgbChannels,
 	cssOfThemeValue,
 	cssOfTokenValue,
+	type ReadWriters,
+	type TokenRead,
 } from './themeValueCss.js'
-
-type Shadow = Exclude<ThemeTokenValue, ThemeValue | readonly unknown[]>
-const SHADOW_ROLES = ['offsetX', 'offsetY', 'blur', 'spread', 'color'] as const
-
-const isShadow = (value: ThemeTokenValue): value is Shadow =>
-	typeof value === 'object' && !Array.isArray(value) && 'offsetX' in value
 
 export const isColourToken = (name: string) => findToken(name)?.kind === 'color-triplet'
 
@@ -77,8 +71,33 @@ function cssOfColourToken(name: string, value: ThemeTokenValue): string {
 
 const byCodeUnit = ([a]: [string, string], [b]: [string, string]) => (a < b ? -1 : a > b ? 1 : 0)
 
-// The custom properties a theme's tokens write, sorted by name: each token, and each role of a
-// shadow token.
+// A composite token's pieces, each as its own custom property. Every piece is written each time,
+// one the value hasn't (or all, for a value that isn't one composite) cleared, so none passes down
+// from an outer theme's token. A flag (a shadow's `inset`) is written as its key.
+function pieceDeclarations(
+	name: string,
+	value: ThemeTokenValue,
+	writers: ReadWriters,
+): [string, string][] {
+	const shape = compositeShapeOf(name)
+	if (!shape) return []
+	const composite = shape.safeParse(value)
+	const given = new Map(composite.success ? Object.entries(composite.data) : [])
+	return shape.keyof().options.map((piece) => {
+		const pieceValue = given.get(piece)
+		return [
+			tokenRoleName(name, piece),
+			pieceValue === undefined
+				? 'initial'
+				: pieceValue === true
+					? piece
+					: cssOfThemeValue(pieceValue, writers),
+		]
+	})
+}
+
+// The custom properties a theme's tokens write, sorted by name: each token, and each piece of a
+// composite token.
 export function tokenDeclarations(file: ThemeFile): [string, string][] {
 	const declarations: [string, string][] = []
 	for (const [name, setting] of Object.entries(file.tokens ?? {})) {
@@ -90,14 +109,7 @@ export function tokenDeclarations(file: ThemeFile): [string, string][] {
 			continue
 		}
 		declarations.push([name, cssOfTokenValue(value, writers)])
-		if (isShadow(value)) {
-			for (const role of SHADOW_ROLES)
-				declarations.push([
-					tokenRoleName(name, role),
-					cssOfThemeValue(value[role], writers),
-				])
-			if (value.inset) declarations.push([tokenRoleName(name, 'inset'), 'inset'])
-		}
+		declarations.push(...pieceDeclarations(name, value, writers))
 	}
 	return declarations.toSorted(byCodeUnit)
 }

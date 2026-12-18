@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { fromStoredValue, toStoredValue } from '../dist/domain/storedValue.js'
-import { themeValue } from '../dist/domain/themeFile.js'
+import { themeClearableValue, themeValue } from '../dist/domain/themeFile.js'
 import { dark, root, settingValues } from './themeFiles.mjs'
 
 // Part ids made from whose part it is and its name, as the database's would be.
@@ -77,7 +77,7 @@ test('numbers count within each kind, in the order each is first read, once each
 test('an unset value is stored as null, reading nothing', () => {
 	const stored = toStoredValue(null, findPart)
 	assert.deepEqual(stored, { value: 'null', partReads: [], tokenReads: [], specPartReads: [] })
-	assert.equal(fromStoredValue(themeValue.nullable(), stored.value, readsOf(stored, ids)), null)
+	assert.equal(fromStoredValue(themeClearableValue, stored.value, readsOf(stored, ids)), null)
 })
 
 test('a part the theme has not is refused', () => {

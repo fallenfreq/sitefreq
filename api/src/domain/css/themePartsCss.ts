@@ -1,14 +1,15 @@
 // The enabled themes' parts as CSS (T-185's Parts; T-190's plan, Parts). A part is a custom
-// property named by its theme's class: `--sfp-theme-root-fill-alpha`. A read falls back to the
-// declaring theme's default, written in full at each read, so a default reading other parts uses
-// the reading element's; a theme-wide value is read before it. A formula part, and each step of a
+// property named by its theme's class and its own name, joined by an underscore, which neither
+// can hold, so two themes' parts never share a name: `--sfp-theme-root_fill-alpha`. A read falls
+// back to the declaring theme's default, written in full at each read, so a default reading other
+// parts uses the reading element's; a theme-wide value is read before it. A formula part, and each step of a
 // "first that's set" that isn't a plain read, is declared on the shape whose value needs it, so it
 // is worked out on that element and is unset when anything it reads is.
 //
-// A name the stylesheet makes holds a double hyphen after the class or the part's name, which no
-// part's name can hold: `--sfp-theme-root-tint-base-color--theme-wide`, a step
-// `--sfp-theme-root--background-color-1` (a property's or spec part's), `--sfp-theme-root-fill-color--1`
-// (a part's) or `--sfp-theme-root-fill-color--default-1` (in a part's default).
+// A name the stylesheet makes holds a double hyphen after the class or the part's name, which
+// neither can hold: `--sfp-theme-root_tint-base-color--theme-wide`, a step
+// `--sfp-theme-root--background-color-1` (a property's or spec part's), `--sfp-theme-root_fill-color--1`
+// (a part's) or `--sfp-theme-root_fill-color--default-1` (in a part's default).
 import { ValidationError } from '../errors.js'
 import type { ThemeFile, ThemeValue } from '../themeFile.js'
 import { cssOfTokenRead, propertyOfTokenRead, readsColourTriplet } from './themeTokensCss.js'
@@ -104,8 +105,8 @@ export class ThemePartsCss {
 		return (n) => `--sfp-${classOf(file)}--${what}-${n}`
 	}
 
-	// `reading` holds the formula parts being written, so one that reads itself is refused rather
-	// than written for ever.
+	// `reading` holds the parts whose formula or default is being written, so one that reads
+	// itself, directly or through others, is refused rather than written for ever.
 	#write(
 		file: ThemeFile,
 		value: ThemeValue,
@@ -177,9 +178,9 @@ export class ThemePartsCss {
 		if (whose === undefined || name === undefined) throw new Error('Only a read is read')
 		const known = this.#find(file, whose, name)
 		const { cssName, part } = known
+		if (reading.includes(cssName))
+			throw new ValidationError(`${known.file.name}'s part ${name} reads itself`)
 		if (part.formula !== undefined) {
-			if (reading.includes(cssName))
-				throw new ValidationError(`${known.file.name}'s part ${name} reads itself`)
 			if (!declarations.has(cssName)) {
 				const formula = this.#write(
 					known.file,
@@ -200,7 +201,7 @@ export class ThemePartsCss {
 						part.default,
 						stepNamer((n) => `${cssName}--default-${n}`),
 						declarations,
-						reading,
+						[...reading, cssName],
 					)
 		const fallback = this.#themeWide.has(cssName)
 			? withElse(`${cssName}${THEME_WIDE}`, ownDefault)
@@ -268,7 +269,7 @@ const classOf = (file: ThemeFile): string => {
 	return file.class
 }
 
-export const partCssName = (file: ThemeFile, name: string) => `--sfp-${classOf(file)}-${name}`
+export const partCssName = (file: ThemeFile, name: string) => `--sfp-${classOf(file)}_${name}`
 
 // Steps numbered from 1 in the order they're asked for.
 function stepNamer(name: (n: number) => string): () => string {

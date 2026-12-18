@@ -91,38 +91,38 @@ const write = (value, target = { kind: 'property', name: 'padding-top' }, file =
 
 test("a read falls back to the part's default, written in full where it's read", () => {
 	assert.deepEqual(write({ part: 'edge' }), {
-		css: 'var(--sfp-theme-base-edge, 1px)',
+		css: 'var(--sfp-theme-base_edge, 1px)',
 		declarations: [],
 	})
 	assert.equal(
 		write({ part: 'room' }).css,
-		'var(--sfp-theme-base-room, var(--sfp-theme-base-size, 4px))',
+		'var(--sfp-theme-base_room, var(--sfp-theme-base_size, 4px))',
 	)
-	assert.equal(write({ part: 'size' }).css, 'var(--sfp-theme-base-size)')
+	assert.equal(write({ part: 'size' }).css, 'var(--sfp-theme-base_size)')
 })
 
 test('a theme-wide value is read before the default, and written where its theme starts', () => {
 	assert.equal(
 		write({ part: 'tint' }, { kind: 'property', name: 'color' }).css,
-		'var(--sfp-theme-base-tint, var(--sfp-theme-base-tint--theme-wide, white))',
+		'var(--sfp-theme-base_tint, var(--sfp-theme-base_tint--theme-wide, white))',
 	)
 	assert.equal(
 		write({ parentPart: 'tint' }, { kind: 'property', name: 'color' }, child).css,
-		'var(--sfp-theme-base-tint, var(--sfp-theme-base-tint--theme-wide, white))',
+		'var(--sfp-theme-base_tint, var(--sfp-theme-base_tint--theme-wide, white))',
 	)
 	assert.deepEqual(parts.themeWideDeclarations(child), [
-		['--sfp-theme-base-tint--theme-wide', 'rgb(var(--sf-surface-1))'],
+		['--sfp-theme-base_tint--theme-wide', 'rgb(var(--sf-surface-1))'],
 	])
 	assert.deepEqual(parts.themeWideDeclarations(base), [])
 })
 
 test('a formula is declared on the shape that reads it, with what it reads', () => {
 	assert.deepEqual(write({ part: 'double' }), {
-		css: 'var(--sfp-theme-base-double)',
+		css: 'var(--sfp-theme-base_double)',
 		declarations: [
 			[
-				'--sfp-theme-base-double',
-				'calc(var(--sfp-theme-base-room, var(--sfp-theme-base-size, 4px)) * 2)',
+				'--sfp-theme-base_double',
+				'calc(var(--sfp-theme-base_room, var(--sfp-theme-base_size, 4px)) * 2)',
 			],
 		],
 	})
@@ -136,21 +136,35 @@ test('a formula is declared on the shape that reads it, with what it reads', () 
 		() => loop.writeValue(base, { kind: 'property', name: 'width' }, { part: 'self' }),
 		/part self reads itself/,
 	)
+	// Through defaults as well as formulas.
+	const defaults = new ThemePartsCss([
+		{
+			...base,
+			parts: {
+				near: { label: 'Near', type: '<length>', default: { part: 'far' } },
+				far: { label: 'Far', type: '<length>', default: { part: 'near' } },
+			},
+		},
+	])
+	assert.throws(
+		() => defaults.writeValue(base, { kind: 'property', name: 'width' }, { part: 'near' }),
+		/^ValidationError: Base's part near reads itself$/,
+	)
 })
 
 test('"first that\'s set" falls back through reads; anything else is a step, numbered in order', () => {
 	const choice = { function: 'calc', args: [{ part: 'size' }, '*', 2] }
 	assert.deepEqual(write({ firstSet: [choice, { part: 'size' }, choice, px(0)] }), {
-		css: 'var(--sfp-theme-base--padding-top-1, var(--sfp-theme-base-size, var(--sfp-theme-base--padding-top-2, 0px)))',
+		css: 'var(--sfp-theme-base--padding-top-1, var(--sfp-theme-base_size, var(--sfp-theme-base--padding-top-2, 0px)))',
 		declarations: [
-			['--sfp-theme-base--padding-top-1', 'calc(var(--sfp-theme-base-size) * 2)'],
-			['--sfp-theme-base--padding-top-2', 'calc(var(--sfp-theme-base-size) * 2)'],
+			['--sfp-theme-base--padding-top-1', 'calc(var(--sfp-theme-base_size) * 2)'],
+			['--sfp-theme-base--padding-top-2', 'calc(var(--sfp-theme-base_size) * 2)'],
 		],
 	})
 	// A part's step follows the part's name; a spec part's, the class's.
 	assert.equal(
 		write({ firstSet: [choice, px(0)] }, { kind: 'part', whose: 'own', name: 'size' }).css,
-		'var(--sfp-theme-base-size--1, 0px)',
+		'var(--sfp-theme-base_size--1, 0px)',
 	)
 	assert.equal(
 		write({ firstSet: [choice, px(0)] }, { kind: 'specPart', name: '--sf-padding' }).css,
@@ -160,7 +174,7 @@ test('"first that\'s set" falls back through reads; anything else is a step, num
 	assert.equal(
 		write({ firstSet: [{ token: '--sf-primary' }, { firstSet: [{ part: 'size' }, 'red'] }] })
 			.css,
-		'var(--sfp-theme-base--padding-top-1, var(--sfp-theme-base-size, red))',
+		'var(--sfp-theme-base--padding-top-1, var(--sfp-theme-base_size, red))',
 	)
 })
 
@@ -183,15 +197,15 @@ test("a step in a part's default is named for the default", () => {
 	assert.deepEqual(
 		withStep.writeValue(base, { kind: 'property', name: 'gap' }, { part: 'gap' }),
 		{
-			css: 'var(--sfp-theme-base-gap, var(--sfp-theme-base-gap--default-1, 2px))',
+			css: 'var(--sfp-theme-base_gap, var(--sfp-theme-base_gap--default-1, 2px))',
 			declarations: [
-				['--sfp-theme-base-gap--default-1', 'calc(var(--sfp-theme-base-size) / 2)'],
+				['--sfp-theme-base_gap--default-1', 'calc(var(--sfp-theme-base_size) / 2)'],
 			],
 		},
 	)
 	assert.match(
 		withStep.registrations(),
-		/@property --sfp-theme-base-gap--default-1 \{\n\tsyntax: '\*';\n\tinherits: false;\n\}/,
+		/@property --sfp-theme-base_gap--default-1 \{\n\tsyntax: '\*';\n\tinherits: false;\n\}/,
 	)
 })
 
@@ -210,10 +224,28 @@ test('a cleared part is initial; a part not there, or a parent not enabled, is r
 	)
 })
 
+test("two themes' parts never share a name, whatever their classes and names", () => {
+	const theme = (id, name, themeClass, part) => ({
+		format: 1,
+		id,
+		name,
+		class: themeClass,
+		version: '1',
+		parts: { [part]: { label: part, type: '<number>' } },
+	})
+	const first = theme('00000000-0000-4000-8000-000000000003', 'First', 'theme-a', 'b-c')
+	const second = theme('00000000-0000-4000-8000-000000000004', 'Second', 'theme-a-b', 'c')
+	const both = new ThemePartsCss([first, second])
+	const target = { kind: 'property', name: 'opacity' }
+	assert.equal(both.writeValue(first, target, { part: 'b-c' }).css, 'var(--sfp-theme-a_b-c)')
+	assert.equal(both.writeValue(second, target, { part: 'c' }).css, 'var(--sfp-theme-a-b_c)')
+	assert.equal(both.keptByTheirBox().length, 2)
+})
+
 test('every part is registered once, passing down as it says', () => {
 	const css = parts.registrations()
-	assert.match(css, /@property --sfp-theme-base-tint \{\n\tsyntax: '\*';\n\tinherits: true;\n\}/)
-	assert.match(css, /@property --sfp-theme-base-edge \{\n\tsyntax: '\*';\n\tinherits: false;\n\}/)
-	assert.deepEqual(parts.passedDown(), ['--sfp-theme-base-tint'])
+	assert.match(css, /@property --sfp-theme-base_tint \{\n\tsyntax: '\*';\n\tinherits: true;\n\}/)
+	assert.match(css, /@property --sfp-theme-base_edge \{\n\tsyntax: '\*';\n\tinherits: false;\n\}/)
+	assert.deepEqual(parts.passedDown(), ['--sfp-theme-base_tint'])
 	assert.equal(parts.keptByTheirBox().length, 4)
 })

@@ -612,8 +612,8 @@ function emitUtilityLayer(b: Buckets): string {
 		let s = section(
 			`Shadow — the token's shape, in ${shadowColour} where set, else the token's own colour`,
 		)
-		// Drawn from the token's roles, so the shadow colour class can recolour it. A token that is
-		// a list of shadows has none, so its size class draws nothing.
+		// Drawn from the token's pieces, so the shadow colour class can recolour it. A size token
+		// that is a list of shadows is refused when its theme is installed (T-180).
 		for (const e of b.shadow) {
 			const role = (name: string) => `var(${tokenRoleName(e.name, name)})`
 			s += `\t.${shadow}${e.suffix} { box-shadow: var(${tokenRoleName(e.name, 'inset')},) ${role('offsetX')} ${role('offsetY')} ${role('blur')} ${role('spread')} var(${shadowColour}, ${role('color')}); }\n`

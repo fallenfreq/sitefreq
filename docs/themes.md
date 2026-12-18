@@ -38,9 +38,11 @@ Every rule in these shapes is rewritten for the page's HTML (docs/design-system/
 ## A theme's parts in the stylesheet
 
 A theme file names its parts plainly (`fill-color`). The stylesheet writes each one as a [custom
-property](glossary.md#custom-property) named after the theme's class, `--sfp-<theme class>-<name>`:
-our [root theme](glossary.md#root-theme)'s `fill-color` is `--sfp-theme-root-fill-color`.
+property](glossary.md#custom-property) named after the theme's class, `--sfp-<theme class>_<name>`:
+our [root theme](glossary.md#root-theme)'s `fill-color` is `--sfp-theme-root_fill-color`.
 
 Why: each theme names its parts freely, and themes stack, so two themes may both have a
 `fill-color`. The class keeps each theme's parts apart, and a theme built on another still sets its
-parent's parts by their plain names.
+parent's parts by their plain names. The underscore is there because neither a class nor a part's
+name can hold one: with a hyphen, `theme-root` and `fill-alpha` would meet `theme-root-fill` and
+`alpha`.

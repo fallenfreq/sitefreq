@@ -21,7 +21,7 @@ Write the rest of that page, for theme authors, in plain words, with examples:
 - a rule: its shape, and what it sets (properties, the theme's own parts, its parent's parts, the
   spec's parts) and makes;
 - parts: what one is, its type, a default or a formula, passing down, theme-wide values;
-- how the stylesheet names what a theme file makes (`--sfp-<theme class>-<part>`), and why a theme's
+- how the stylesheet names what a theme file makes (`--sfp-<theme class>_<part>`), and why a theme's
   CSS never reads another theme's parts;
 - what the install refuses (T-180), with its messages.
 

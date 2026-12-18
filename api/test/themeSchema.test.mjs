@@ -66,6 +66,12 @@ const faults = {
 	"a colour's name": (file) => {
 		file.rules[0].properties.color.value = 'red'
 	},
+	'a role of a token with no pieces': (file) => {
+		file.rules[0].properties.color.value = { token: '--sf-spacing-md', role: 'color' }
+	},
+	"a role that isn't one of its token's pieces": (file) => {
+		file.rules[0].properties.color.value = { token: '--sf-shadow-md', role: 'notARole' }
+	},
 }
 for (const [fault, make] of Object.entries(faults))
 	test(`both refuse ${fault}`, () => {
@@ -73,6 +79,24 @@ for (const [fault, make] of Object.entries(faults))
 		make(file)
 		assert.deepEqual(verdicts(file), { schema: false, published: false })
 	})
+
+test("a token read's role is one of its token's pieces, as its shape has them", () => {
+	const withRead = (read) => {
+		const file = sample()
+		file.rules[0].properties.color.value = read
+		return themeFile.safeParse(file)
+	}
+	for (const role of ['color', 'offsetX', 'offsetY', 'blur', 'spread', 'inset'])
+		assert.ok(withRead({ token: '--sf-shadow-md', role }).success, role)
+	assert.match(
+		withRead({ token: '--sf-shadow-md', role: 'notARole' }).error.message,
+		/--sf-shadow-md's pieces are color, offsetX, offsetY, blur, spread, inset/,
+	)
+	assert.match(
+		withRead({ token: '--sf-spacing-md', role: 'color' }).error.message,
+		/--sf-spacing-md has no pieces to read/,
+	)
+})
 
 for (const name of readdirSync(THEMES).filter((name) => name.endsWith('.json'))) {
 	if (name === PUBLISHED) continue
