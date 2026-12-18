@@ -26,9 +26,10 @@ server instance after the edge cache expires.
   under 10 ms.
 - A new release changes the fixed CSS, so the stored stylesheet carries the version of the code
   that built it, and a release rebuilds it.
-- The build, and T-180's checks before it, run where the free plan allows them. A test decides
-  where: does a Cloudflare queue's consumer get more than 10 ms of CPU on the free plan? The docs
-  suggest 30 s, but never say so for free plans. If it does, an install from the UI queues the
-  job and the page waits for it. If not, the owner's browser checks and builds, and the server
-  keeps only the cheap checks (only the owner can install).
+- The build, and T-180's checks before it, run where the free plan allows them. Not in a queue:
+  tested on the free plan (2026-12-18, a throwaway Worker, the same fixed work run as a request
+  and as a queued job), both were cut off at about 2 s of CPU (`exceededCpu`), and a third queued
+  job in a row was cut at 50 ms. The leniency is a budget that repeated over-runs use up, not a
+  higher limit. Left: the owner's browser checks and builds, and the server keeps only the cheap
+  checks (only the owner can install), or the site needs Workers Paid (30 s). The owner decides.
 - Run as a command (the seed, T-180's first form), all of it happens on the owner's machine.
