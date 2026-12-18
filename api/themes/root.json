@@ -4,7 +4,7 @@
 	"id": "01000000-0000-7000-8000-000000000000",
 	"name": "Root",
 	"class": "theme-root",
-	"version": "2.130.1",
+	"version": "2.131.0",
 	"note": "Sitefreq's own main theme: a soft lilac brand on a light grey page, with what's raised off it white and lifted by its shadow.",
 	"tokens": {
 		"--sf-alpha-1": {
@@ -10704,10 +10704,10 @@
 		{
 			"classes": [
 				"sf-field",
-				"sf-loudness-1",
-				"sf-on-focus"
+				"sf-loudness-1"
 			],
 			"element": "input",
+			"keyboardFocus": true,
 			"parts": {
 				"text-alpha": {
 					"value": 1
@@ -10730,10 +10730,10 @@
 		{
 			"classes": [
 				"sf-field",
-				"sf-loudness-1",
-				"sf-on-focus"
+				"sf-loudness-1"
 			],
 			"element": "textarea",
+			"keyboardFocus": true,
 			"parts": {
 				"text-alpha": {
 					"value": 1
@@ -10866,9 +10866,9 @@
 		{
 			"classes": [
 				"sf-field",
-				"sf-is-contained",
-				"sf-on-focus"
+				"sf-is-contained"
 			],
+			"keyboardFocus": true,
 			"parts": {
 				"wash-amount": {
 					"value": {

@@ -31,7 +31,7 @@
 					:id="inputId"
 					v-model="userInput"
 					type="text"
-					class="sf sf-field sf-on-focus"
+					class="sf sf-field"
 					:autocapitalize="request.transform ? 'none' : undefined"
 					:autocorrect="request.transform ? 'off' : undefined"
 					autofocus

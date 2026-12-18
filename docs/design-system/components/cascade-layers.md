@@ -26,7 +26,7 @@ all.
 | `sf-context`    | `sf-is-*`, `sf-flush`: [context classes](../../glossary.md#context-class), set by code or written by the author (overflowing, [stuck](../../glossary.md#stuck), touching the screen's edge, and so on)                                                           |
 | `sf-semantic`   | A class made for each [semantic token](../../glossary.md#semantic-token), setting one property to it (`sf-fg_primary`)                                                                                                                                           |
 | `sf-utility`    | Classes that set one property to a [scale step](../../glossary.md#scale-step) (`sf-text-xl`), and the editor's colour and [alpha](../../glossary.md#alpha) classes, which work in pairs                                                                          |
-| `sf-state`      | `sf-on-*`: [state classes](../../glossary.md#state-class), above `sf-utility` so hover and focus win over its classes                                                                                                                                            |
+| `sf-state`      | `sf-on-*`: [state classes](../../glossary.md#state-class), and rules for keyboard focus, above `sf-utility` so hover and focus win over its classes                                                                                                              |
 | `sl-layout`     | `sl-*`: layout, above the [theme](../../glossary.md#theme)'s `sf-` layers, so it wins where it sets a property                                                                                                                                                   |
 | `high-contrast` | The app's fixed rules for [high contrast](../../glossary.md#high-contrast), for every theme (docs/design-system/themes/README.md, "High contrast"). Highest                                                                                                      |
 
@@ -58,8 +58,8 @@ one property at a time, by specificity.
 ## A rule naming several classes
 
 A rule that names several classes, or an element and classes, goes in the
-[cascade layer](../../glossary.md#cascade-layer) of its highest class, the one latest in the order,
-as any rule does: `.sf-depth-1.sf-variant-featured` goes in `sf-variant`, and a
+[cascade layer](../../glossary.md#cascade-layer) of its highest class, the one latest in the order:
+`.sf-depth-1.sf-variant-featured` goes in `sf-variant`, and a
 [compound selector](../../glossary.md#compound-selector) of an
 [element marker](../../glossary.md#element-marker) and a [depth](../../glossary.md#depth)
 (`.sf-drag-handle.sf-depth-1`) in `sf-bundle`. An element in the selector doesn't count:
@@ -74,6 +74,11 @@ Layout classes (`sl-`) never count, as they aren't the theme's
 ([fixed CSS](../../glossary.md#fixed-css)). A rule naming only layout classes goes in `sf-element`,
 the lowest layer a theme writes in, so any class's look beats it. An example is the arrows a theme
 draws on a scroll frame (`.sl-scroll-frame:has(> .sl-scroll-x)::before`).
+
+A rule that applies only while the element has keyboard focus is the exception to all of these: it
+goes in `sf-state`, whatever its classes, as keyboard focus is a state with no class
+(context-and-states.md, "Which states an element shows"). `.sf-is-error:focus-visible` goes in
+`sf-state`.
 
 When two rules in one layer still clash, the order number decides ("Ties within a layer"). A rule
 naming several classes uses the highest of theirs.

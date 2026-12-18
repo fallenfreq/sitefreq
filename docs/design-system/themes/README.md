@@ -160,7 +160,9 @@ decorations or a field's hint text (`.sf-field::placeholder`):
 
 A rule shows a state only through a [state class](../../glossary.md#state-class), which brings the
 browser's state with it (`.sf-on-hover:hover`). It never names a browser state itself, except
-keyboard focus (context-and-states.md, "Which states an element shows").
+keyboard focus (`:focus-visible`), which has no class (context-and-states.md, "Which states an
+element shows"); such a rule goes in `sf-state` (cascade-layers.md, "A rule naming several
+classes").
 
 A theme's rule never styles an element wearing no vocabulary class (`h2`).
 
@@ -175,8 +177,8 @@ a [compound selector](../../glossary.md#compound-selector) just as classes do to
 `button.sf-variant-danger` is a button whose intent is danger, in the same way as
 `.sf-depth-1.sf-variant-featured`. A rule for an element wearing `sf` (`table.sf`) goes in the
 `sf-element` [cascade layer](../../glossary.md#cascade-layer), below `sf-bundle`, so any other class
-on the element wins over it. A rule that names classes too goes in the layer of its highest class
-(cascade-layers.md, "A rule naming several classes").
+on the element wins over it. A rule that names classes too goes in the layer of its highest class,
+and one for keyboard focus in `sf-state` (cascade-layers.md, "A rule naming several classes").
 
 The elements a rule may name:
 

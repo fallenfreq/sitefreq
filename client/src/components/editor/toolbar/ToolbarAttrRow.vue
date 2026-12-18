@@ -14,7 +14,7 @@
 			<select
 				v-else-if="specOptions"
 				:id="controlId"
-				class="attr-input sf sf-field sf-size-2xs sf-on-focus"
+				class="attr-input sf sf-field sf-size-2xs"
 				:value="String(specOptions.indexOf(value))"
 				@change="
 					emit(
@@ -42,7 +42,7 @@
 				:id="controlId"
 				ref="inputEl"
 				type="number"
-				class="attr-input sf sf-field sf-size-2xs sf-on-focus"
+				class="attr-input sf sf-field sf-size-2xs"
 				:value="value as number"
 				@change="
 					emit('update', attrKey, ($event.target as HTMLInputElement).valueAsNumber || 0)
@@ -54,7 +54,7 @@
 				:id="controlId"
 				ref="inputEl"
 				type="text"
-				class="attr-input sf sf-field sf-size-2xs sf-on-focus"
+				class="attr-input sf sf-field sf-size-2xs"
 				:value="value as string"
 				@input="onTextInput(($event.target as HTMLInputElement).value)"
 				@blur="onTextBlur(($event.target as HTMLInputElement).value)"

@@ -336,12 +336,6 @@ export const VOCABULARY: readonly VocabularyClass[] = [
 		description: 'The pointer is over it',
 	},
 	{
-		name: 'sf-on-focus',
-		kind: 'state',
-		pseudo: ':focus-visible',
-		description: 'It has focus and the person needs to see where, usually from the keyboard',
-	},
-	{
 		name: 'sf-on-focus-within',
 		kind: 'state',
 		pseudo: ':focus-within',

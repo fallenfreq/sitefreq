@@ -1135,14 +1135,15 @@ const ROOT_RULES: RuleSpec[] = [
 	// A contained field with a focus look, typed in: a tint of its text's colour, as hover's but
 	// stronger, so it shows on any surface, the page's own included; no edge, as contained has none,
 	// and no ring (docs/design-system/themes/root-theme/parts.md, "A contained field shows focus as a
-	// field"). A state rule, so hover doesn't take its place while typing.
+	// field").
 	...(
 		[
 			['background', underFill('rgb(from currentColor r g b / var(--sf-alpha-2))')],
 			['--sfx-ring-alpha', '0'],
 		] as const
 	).map(([cssProperty, value]): RuleSpec => ({
-		classNames: ['sf-field', 'sf-is-contained', 'sf-on-focus'],
+		classNames: ['sf-field', 'sf-is-contained'],
+		pseudo: ':focus-visible',
 		cssProperty,
 		value,
 	})),

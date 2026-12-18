@@ -6,7 +6,7 @@
 				ref="inputEl"
 				v-model="localUrl"
 				type="url"
-				class="toolbar-url-input sf sf-field sf-size-xs sf-text-xs sf-on-focus"
+				class="toolbar-url-input sf sf-field sf-size-xs sf-text-xs"
 				:aria-label="tooltip"
 				:placeholder="placeholder ?? 'https://'"
 				@keydown.enter.prevent="apply"
@@ -80,7 +80,7 @@ const remove = () => {
 	}
 
 	/* Structural only — chrome (bg, colour, border, radius, padding, focus)
-	   comes from `sf sf-field sf-size-xs sf-text-xs sf-on-focus` on the input. */
+	   comes from `sf sf-field sf-size-xs sf-text-xs` on the input. */
 	.toolbar-url-input {
 		width: 180px;
 	}

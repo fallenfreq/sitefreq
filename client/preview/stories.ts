@@ -551,7 +551,7 @@ export const stories: Story[] = [
 					'This change takes effect immediately. If you cannot access the verification email sent to ada@new.example, you will be locked out until an admin resets your address.',
 				),
 				h('input', {
-					class: 'sf sf-field sf-on-focus sf-is-error',
+					class: 'sf sf-field sf-is-error',
 					'aria-invalid': 'true',
 					value: 'ada@exmaple.com',
 				}),
@@ -714,7 +714,7 @@ export const stories: Story[] = [
 					h('input', {
 						id: 'preview-prompt',
 						type: 'text',
-						class: 'sf sf-field sf-on-focus',
+						class: 'sf sf-field',
 					}),
 					'Submit',
 					'primary',

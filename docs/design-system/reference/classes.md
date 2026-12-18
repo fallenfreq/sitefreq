@@ -54,7 +54,6 @@ explains it; then every class the [tokens](../../glossary.md#token) make.
 - **`sf-variant-info`**: Something to know that is neither good nor bad news (boxes.md, "Variants")
 - **`sf-variant-alt-1`**: Told apart from a sibling, without ranking above it or carrying a role (boxes.md, "Variants")
 - **`sf-on-hover`**: The pointer is over it (context-and-states.md, "State classes")
-- **`sf-on-focus`**: It has focus and the person needs to see where, usually from the keyboard (context-and-states.md, "State classes")
 - **`sf-on-focus-within`**: Something inside it has focus, from a click or the keyboard (context-and-states.md, "State classes")
 - **`sf-on-active`**: It's being pressed (context-and-states.md, "State classes")
 - **`sf-on-disabled`**: The browser has disabled it (context-and-states.md, "State classes")

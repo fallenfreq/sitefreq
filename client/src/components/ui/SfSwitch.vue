@@ -5,7 +5,7 @@
 		role="switch"
 		:aria-checked="on"
 		:disabled="disabled"
-		class="switch-track sf sf-switch sf-on-focus sf-on-disabled"
+		class="switch-track sf sf-switch sf-on-disabled"
 		:class="{ 'sf-on-current': on, 'sf-on-hover': !disabled, 'sf-on-active': !disabled }"
 		@click="on = !on"
 	>

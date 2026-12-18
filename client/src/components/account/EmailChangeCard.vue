@@ -54,14 +54,14 @@ const canVerify = computed(() => emailStatus.value !== 'verifying' && !!verifica
 			<div class="sl-columns sl-collapse-sm sf-gap-sm">
 				<label class="sl-stack sf-gap-2xs">
 					<span class="sf-text-sm">New email address</span>
-					<input v-model="newEmail" type="email" class="sf sf-field sf-on-focus" />
+					<input v-model="newEmail" type="email" class="sf sf-field" />
 				</label>
 				<label class="sl-stack sf-gap-2xs">
 					<span class="sf-text-sm">Confirm new email address</span>
 					<input
 						v-model="confirmEmail"
 						type="email"
-						class="sf sf-field sf-on-focus"
+						class="sf sf-field"
 						:class="{ 'sf-is-error': mismatch }"
 						:aria-invalid="mismatch"
 					/>
@@ -121,7 +121,7 @@ const canVerify = computed(() => emailStatus.value !== 'verifying' && !!verifica
 					<span class="sf-text-sm">Verification code</span>
 					<input
 						v-model="verificationCode"
-						class="sf sf-field sf-on-focus"
+						class="sf sf-field"
 						autocomplete="one-time-code"
 					/>
 				</label>

@@ -137,10 +137,11 @@ or a label row can differ from the rest, as a chip that can't be pressed can fro
 ### What a marker carries
 
 Theme authors: a marker's rules set only what's unique to its kind of thing. Everything a chip
-shares with any other element (its background, how raised it looks, its size, hover, focus, asking
-for less attention) already comes from the [depth](../../glossary.md#depth),
+shares with any other element (its background, how raised it looks, its size, hover, asking for
+less attention) already comes from the [depth](../../glossary.md#depth),
 [loudness](../../glossary.md#loudness), size, [variant](../../glossary.md#variant) and
-[state classes](../../glossary.md#state-class). The marker carries only what's left, which those
+[state classes](../../glossary.md#state-class), and its focus from the theme's rules for keyboard
+focus. The marker carries only what's left, which those
 classes can't say: the corners the [theme](../../glossary.md#theme) wants for chips (square when its
 default is round, or the reverse), a colour of a [counter](../../glossary.md#counter)'s own, or
 whatever else the kind of thing still needs once those classes have done their work.

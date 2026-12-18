@@ -20,7 +20,7 @@ export interface ClassFacts {
 export interface ShapeCss {
 	selector: string
 	layer: Layer
-	// The highest order number over the classes that choose the layer.
+	// The highest order number over its classes, `sl-` classes aside.
 	order: number
 	declarations: [string, string][]
 	// The box a decoration is placed against (`position: absolute`), which gets
@@ -60,7 +60,12 @@ export function themeShapes(
 		const placed = rule.properties?.['position']?.value === 'absolute' && decoration !== ''
 		return {
 			selector: box + decoration,
-			layer: highest === undefined ? 'sf-element' : KIND_TO_LAYER[highest],
+			// Keyboard focus is a state with no class, so its rules go in the states' layer.
+			layer: rule.keyboardFocus
+				? KIND_TO_LAYER.state
+				: highest === undefined
+					? 'sf-element'
+					: KIND_TO_LAYER[highest],
 			order: Math.max(0, ...choosing.map(({ order }) => order)),
 			declarations: shapeDeclarations(file, files, parts, rule),
 			...(placed ? { placesDecorationIn: box } : {}),

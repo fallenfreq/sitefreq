@@ -19,7 +19,7 @@ test.beforeEach(async ({ page, themeClass }) => {
 			+ '<button id="picked" class="sf sf-swatch sf-size-2xs sf-on-selected" aria-label="Picked colour"></button>'
 			+ '<button id="plain" class="sf">Plain</button>'
 			+ '<button id="warned" class="sf sf-is-warning">Warned</button>'
-			+ '<input id="field" class="sf sf-field sf-on-focus sf-is-error" aria-label="With an error">'
+			+ '<input id="field" class="sf sf-field sf-is-error" aria-label="With an error">'
 		document.body.append(row)
 	})
 })

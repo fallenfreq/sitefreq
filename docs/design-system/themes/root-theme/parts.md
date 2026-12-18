@@ -157,11 +157,9 @@ the line it takes the colour of the [surface](../../../glossary.md#surface) the 
 (`surface-color`): a dashed or faint line's gaps look as they do unfocused. On a
 [fill](../../../glossary.md#fill) that isn't a surface (a [loud](../../../glossary.md#loudness)
 button, a hover wash), or round an element that is itself a surface, the gaps show the surface's
-colour instead of what is under them: 1px, an accepted limit. The element's own shadow gives way
-while it's focused. Focus on an element whose only line is an error or warning is drawn in the
-context layer, so a shadow that outranks it there (an `sf-shadow-*` utility, a
-[compound selector](../../../glossary.md#compound-selector) with `sf-is-overlay`) shows instead of
-the ring.
+colour instead of what is under them: 1px, an accepted limit. The element's own shadow, an
+`sf-shadow-*` utility's included, gives way while it's focused, as focus is drawn in the state
+layer.
 
 A dropdown is no different: with focus alone it shows the default outline, with an error the
 dashed line and the ring outside it. A field typed into shows its cursor instead (below). In
@@ -186,7 +184,7 @@ outline. A [quiet](../../../glossary.md#loudness) field's text is at full alpha 
 in, contained or not, as it's what's being written; the rule names focus, so it's in the state
 layer and wins over quiet.
 
-**A contained field shows focus as a field** (`sf-field sf-is-contained sf-on-focus`): while it's
+**A contained field shows focus as a field** (`sf-field sf-is-contained`): while it's
 typed in, it takes a wash of its text's colour at the theme's second
 [alpha](../../../glossary.md#alpha) step (20%), with no ring, and its text at full alpha as any
 [quiet](../../../glossary.md#loudness) field's is. Under the pointer it has the first step (10%), so
@@ -196,8 +194,8 @@ any [surface](../../../glossary.md#surface), the page's own included, so the
 page's colour, where the page's colour at half alpha goes the other way from hover and vanishes on
 the page. It has no edge, as nothing contained has one. At rest it reads as a title (the editor's
 page name). It stays contained while typed in, as it still is, so the look is the theme's rule, not
-classes taken off. Its ring's alpha is set to 0, so an error's line stays. The rule is a state rule
-(`sf-on-focus`), so the hover wash doesn't take its place while typing.
+classes taken off. Its ring's alpha is set to 0, so an error's line stays. The rule names focus, so
+it's in the state layer, and the hover wash doesn't take its place while typing.
 
 ## Fill parts
 

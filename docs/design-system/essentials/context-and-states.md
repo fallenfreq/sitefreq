@@ -15,11 +15,11 @@ selected. The [theme](../../glossary.md#theme) decides how each one shows.
 A class is a context or a state by what it's about, not by who sets it. Who sets it can change (an
 author writes `sf-is-nested`, code adds `sf-on-selected`); what it's about doesn't.
 
-|          | Context (`sf-is-*`)                                         | State (`sf-on-*`)                                                                                                                |
-| -------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| About    | the element's own situation                                 | how a person can use the element, or is using it                                                                                 |
-| Examples | at an edge, floating, loading, in error, out of action here | hovered, focused, pressed, disabled, [selected](../../glossary.md#selected), [current](../../glossary.md#current), being dragged |
-| Set by   | code while it's true, or the author where it's a plain fact | the browser, where it has the state; otherwise code or the author, while it's true                                               |
+|          | Context (`sf-is-*`)                                         | State (`sf-on-*`)                                                                                                                     |
+| -------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| About    | the element's own situation                                 | how a person can use the element, or is using it                                                                                      |
+| Examples | at an edge, floating, loading, in error, out of action here | hovered, focus inside, pressed, disabled, [selected](../../glossary.md#selected), [current](../../glossary.md#current), being dragged |
+| Set by   | code while it's true, or the author where it's a plain fact | the browser, where it has the state; otherwise code or the author, while it's true                                                    |
 
 `sf-on-disabled` and `sf-is-disabled` show the difference. `sf-on-disabled` is for a control the
 browser has disabled (`:disabled`). `sf-is-disabled` is for something out of action here, whatever
@@ -100,18 +100,17 @@ element can wear several `sf-is-*` classes at once.
 ## State classes
 
 The [state classes](../../glossary.md#state-class) say how a person can use an element, or is
-using it. Five of them name a state the browser already tracks: `sf-on-hover` (`:hover`),
-`sf-on-focus` (`:focus-visible`), `sf-on-focus-within` (`:focus-within`), `sf-on-active`
-(`:active`) and `sf-on-disabled` (`:disabled`).
+using it. Four of them name a state the browser already tracks: `sf-on-hover` (`:hover`),
+`sf-on-focus-within` (`:focus-within`), `sf-on-active` (`:active`) and `sf-on-disabled`
+(`:disabled`).
 An element wears these all the time, and the browser says when the state applies: a button with
 `sf-on-hover` shows its hover look only while the pointer is over it. Code or the author adds the
 others while they're true.
 
-<!-- begin class list: sf-on-hover sf-on-focus sf-on-focus-within sf-on-active sf-on-disabled sf-on-selected sf-on-targeted sf-on-current sf-on-ancestor sf-on-dragging -->
+<!-- begin class list: sf-on-hover sf-on-focus-within sf-on-active sf-on-disabled sf-on-selected sf-on-targeted sf-on-current sf-on-ancestor sf-on-dragging -->
 
 ```text
 sf-on-hover          The pointer is over it
-sf-on-focus          It has focus and the person needs to see where, usually from the keyboard
 sf-on-focus-within   Something inside it has focus, from a click or the keyboard
 sf-on-active         It's being pressed
 sf-on-disabled       The browser has disabled it
@@ -149,8 +148,12 @@ So a fact that must stay visible while a person acts can't rely on its rule winn
 state through its [state class](../../glossary.md#state-class), so an element shows the theme's look
 for a state only while it wears that class. `<button class="sf">` gets the theme's button look, but
 its hover, press and disabled looks only with `sf-on-hover`, `sf-on-active` and `sf-on-disabled`:
-add the ones each element can be in. Keyboard focus shows without a class, with the default focus
-outline every element gets; `sf-on-focus` lets the theme show it its own way instead.
+add the ones each element can be in. Keyboard focus has no class: every element that can take
+focus shows it, with the default focus outline unless the theme shows it its own way
+(docs/design-system/themes/README.md, "What a rule styles").
+
+Why: a theme decides how focus looks, so only it knows where its own look covers the outline. A
+class would leave authors guessing where to add it, and one left off would hide focus.
 
 **ARIA with a context class.** Component authors: a loading button (`sf-is-loading`) stays
 enabled, marked `aria-disabled`, so it keeps focus. A field in error wears `aria-invalid` with

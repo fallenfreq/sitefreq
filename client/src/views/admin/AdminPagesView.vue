@@ -7,7 +7,7 @@
 		<input
 			v-model="search"
 			type="search"
-			class="sf sf-field sf-on-focus"
+			class="sf sf-field"
 			placeholder="Search by name or slug…"
 			aria-label="Search pages"
 		/>

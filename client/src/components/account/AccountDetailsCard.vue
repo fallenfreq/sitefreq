@@ -20,23 +20,23 @@ const { form, saving, saveSuccess, saveError, saveAccount } = useAccountForm(
 		>
 			<label class="sl-stack sf-gap-2xs">
 				<span class="sf-text-sm">First name</span>
-				<input v-model="form.firstName" class="sf sf-field sf-on-focus" />
+				<input v-model="form.firstName" class="sf sf-field" />
 			</label>
 			<label class="sl-stack sf-gap-2xs">
 				<span class="sf-text-sm">Last name</span>
-				<input v-model="form.lastName" class="sf sf-field sf-on-focus" />
+				<input v-model="form.lastName" class="sf sf-field" />
 			</label>
 			<label class="sl-stack sf-gap-2xs">
 				<span class="sf-text-sm">Display name</span>
-				<input v-model="form.displayName" class="sf sf-field sf-on-focus" />
+				<input v-model="form.displayName" class="sf sf-field" />
 			</label>
 			<label class="sl-stack sf-gap-2xs">
 				<span class="sf-text-sm">Nickname</span>
-				<input v-model="form.nickname" class="sf sf-field sf-on-focus" />
+				<input v-model="form.nickname" class="sf sf-field" />
 			</label>
 			<label class="sl-stack sf-gap-2xs">
 				<span class="sf-text-sm">Preferred language</span>
-				<select v-model="form.language" class="sf sf-field sf-on-focus">
+				<select v-model="form.language" class="sf sf-field">
 					<option v-for="o in languageOptions" :key="o.value" :value="o.value">
 						{{ o.text }}
 					</option>
@@ -44,7 +44,7 @@ const { form, saving, saveSuccess, saveError, saveAccount } = useAccountForm(
 			</label>
 			<label class="sl-stack sf-gap-2xs">
 				<span class="sf-text-sm">Gender</span>
-				<select v-model="form.gender" class="sf sf-field sf-on-focus">
+				<select v-model="form.gender" class="sf sf-field">
 					<option v-for="o in genderOptions" :key="o.value" :value="o.value">
 						{{ o.text }}
 					</option>

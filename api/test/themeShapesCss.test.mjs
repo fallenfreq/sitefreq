@@ -89,6 +89,14 @@ test("the layer is the highest class's over both elements, sl- classes not count
 	)
 })
 
+test("a rule for keyboard focus is in the states' layer, whatever its classes", () => {
+	assert.equal(
+		shapeOf({ classes: ['sf-is-error'], keyboardFocus: true, ...one }).layer,
+		'sf-state',
+	)
+	assert.equal(shapeOf({ classes: ['sl-stack'], keyboardFocus: true, ...one }).layer, 'sf-state')
+})
+
 test('the order is the highest order number over the same classes', () => {
 	const chip = classes.get('sf-chip').order
 	assert.ok(chip > 0)

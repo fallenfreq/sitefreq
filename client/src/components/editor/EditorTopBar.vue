@@ -35,7 +35,7 @@
 						ref="nameInput"
 						v-model="nameInputValue"
 						:class="nameClasses"
-						class="top-bar__name sf-on-hover sf-on-focus"
+						class="top-bar__name sf-on-hover"
 						:placeholder="hint"
 						:title="hint"
 						@focus="startRename"
@@ -281,8 +281,8 @@ const cancelRename = () => {
 	   size, as they share one grid cell: the name's width or the hint's, or the room's, cut short
 	   with an ellipsis. A copy hides what overflows, so it can be narrower than its text and the
 	   page doesn't scroll sideways. A width of 0 keeps the input's own default width out of the
-	   fit. Chrome comes from the classes: a field of one line, contained in the bar, with a look
-	   for focus. The unsaved badge follows the name on its line, centred, and never wraps under it
+	   fit. Chrome comes from the classes: a field of one line, contained in the bar; the theme
+	   draws its focus. The unsaved badge follows the name on its line, centred, and never wraps under it
 	   (a cluster would). */
 	.top-bar__name-room {
 		flex: 1 1 0;
