@@ -84,8 +84,8 @@ export const themeTokens = sqliteTable(
 
 // ─── Class vocabulary ────────────────────────────────────────────────────
 // What sf-/sl- classes are admitted. `kind` drives layer assignment and
-// canonical class ordering inside compound selectors. `pseudo` moves to
-// `class_pseudo_classes` and goes in T-190's second migration.
+// canonical class ordering inside compound selectors. `pseudo` is read and written by nothing:
+// `class_pseudo_classes` holds it, and it goes in T-190's second migration.
 // `cascade_order` breaks ties between classes of equal specificity in the same
 // layer: higher is written later and wins (a modifier beats what it modifies).
 // It never crosses layers and never beats a more specific selector. Global and
@@ -438,11 +438,5 @@ export const classRuleClasses = sqliteTable(
 
 export type Theme = typeof themes.$inferSelect
 export type NewTheme = typeof themes.$inferInsert
-export type ThemeToken = typeof themeTokens.$inferSelect
-export type NewThemeToken = typeof themeTokens.$inferInsert
 export type ClassVocabulary = typeof classVocabulary.$inferSelect
 export type NewClassVocabulary = typeof classVocabulary.$inferInsert
-export type ClassRule = typeof classRules.$inferSelect
-export type NewClassRule = typeof classRules.$inferInsert
-export type ClassRuleClass = typeof classRuleClasses.$inferSelect
-export type NewClassRuleClass = typeof classRuleClasses.$inferInsert

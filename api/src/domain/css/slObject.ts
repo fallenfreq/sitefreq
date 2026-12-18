@@ -1,9 +1,9 @@
 import { FILLS } from '@sitefreq/design-system/layouts'
 import { forBlocks } from './slLayout.js'
 
-// sl-object-* is vocabulary-only in the DB — the rules need child element
-// selectors (.sl-object-cover > img:only-child) which the class_rules schema
-// cannot express (selector is always the class element, not a descendant).
+// sl-object-* is vocabulary-only in the DB: its CSS is fixed, as sl- arrangement is the
+// maintainer's, and its selectors say where an image is (.sl-object-cover > img:only-child), which
+// a theme's rule never does.
 // Two selectors per value:
 //   img.sl-object-*             — class on the <img> itself (TipTap image node).
 //                                 No height: the img's own aspect-ratio determines it.

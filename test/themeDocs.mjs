@@ -107,13 +107,15 @@ export function fromCheckout(root, specifier) {
 // own: the classes and their meanings (design-system/vocabulary.ts), the tokens and the pair
 // properties their classes set (design-system/tokens.ts), the validator's rules, and the lists of
 // names, each array of strings design-system/layouts.ts or design-system/elements.ts exports, and our
-// root theme's parts, from its theme file. The rules need the checkout's packages.
+// root and dark themes' parts and token values, from their theme files, each value as the stylesheet
+// writes it (the API's build, api/dist, which `pnpm dev` keeps built). The rules need the checkout's
+// packages.
 export async function loadSpec(root) {
 	const load = (specifier) => fromCheckout(root, specifier)
 	const [
 		{ VOCABULARY },
 		{ TOKEN_LIST, TOKENS_IN_FULL, MADE_CLASSES, PAIR_PROPERTIES },
-		{ ROOT_TOKENS, DARK_TOKEN_OVERRIDES },
+		{ tokenDeclarations },
 		{ COLLAPSE_THRESHOLDS },
 		layouts,
 		elements,
@@ -121,7 +123,11 @@ export async function loadSpec(root) {
 	] = await Promise.all([
 		load('@sitefreq/design-system/vocabulary'),
 		load('@sitefreq/design-system/tokens'),
-		load('@sitefreq/api/rootThemeTokens'),
+		load('@sitefreq/api/themeTokensCss').catch((cause) => {
+			throw new Error("The API's build can't load: run pnpm build:api in this checkout", {
+				cause,
+			})
+		}),
 		load('@sitefreq/api/collapseThresholdDefaults'),
 		load('@sitefreq/design-system/layouts'),
 		load('@sitefreq/design-system/elements'),
@@ -134,7 +140,9 @@ export async function loadSpec(root) {
 			([, items]) => Array.isArray(items) && items.every((item) => typeof item === 'string'),
 		)
 		.map(([name, items]) => ({ name, items }))
-	const rootTheme = JSON.parse(readFileSync(join(root, ROOT_THEME), 'utf8'))
+	const themeFile = (path) => JSON.parse(readFileSync(join(root, path), 'utf8'))
+	const rootTheme = themeFile(ROOT_THEME)
+	const tokenValues = (file) => Object.fromEntries(tokenDeclarations(file))
 	const parts = Object.entries(rootTheme.parts ?? {}).map(([name, part]) => ({
 		name,
 		description: part.note ?? part.label,
@@ -146,7 +154,7 @@ export async function loadSpec(root) {
 		tokensInFull: TOKENS_IN_FULL,
 		madeClasses: MADE_CLASSES,
 		pairProperties: PAIR_PROPERTIES,
-		values: { light: ROOT_TOKENS, dark: DARK_TOKEN_OVERRIDES },
+		values: { light: tokenValues(rootTheme), dark: tokenValues(themeFile(DARK_THEME)) },
 		breakpoints: COLLAPSE_THRESHOLDS,
 		rules,
 		lists,
@@ -161,6 +169,7 @@ export async function loadSpec(root) {
 // design-system/elements.ts exports instead, and runs its names on in a paragraph of their own. A
 // part list (`<!-- begin part list: fill-color -->`) names our root theme's parts, from its file.
 const ROOT_THEME = 'api/themes/root.json'
+const DARK_THEME = 'api/themes/dark.json'
 const RULES = 'design-system/validator/rules/'
 const NAME_LISTS = 'design-system/layouts.ts or design-system/elements.ts'
 const LISTS = {

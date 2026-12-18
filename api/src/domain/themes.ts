@@ -45,14 +45,6 @@ export async function listEnabledThemes(db: Db): Promise<Theme[]> {
 	return rows.map((row) => row.themes)
 }
 
-// Bump `updated_at` on a theme. Called by child-row mutators (token set,
-// rule create/delete) so the parent row tracks descendant changes — drives
-// CSS-cache invalidation downstream without per-table updatedAt columns.
-// Returns the write, to go in one batch with the change (docs/database.md).
-export function touchTheme(db: Db, themeId: string) {
-	return db.update(themes).set({ updatedAt: new Date() }).where(eq(themes.id, themeId))
-}
-
 // ─── Write ───────────────────────────────────────────────────────────────
 // One creation path. Callers may pin `id` (for import or seed reproducibility)
 // or `activationClass` (for human-readable system-ish themes); both default to

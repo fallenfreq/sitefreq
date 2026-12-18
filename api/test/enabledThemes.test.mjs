@@ -16,8 +16,8 @@ import { platformMigrations } from '../scripts/migrations.mjs'
 async function seeded() {
 	const db = drizzle(createMemoryD1())
 	await seed(db)
-	const [root, dark, pink] = await listEnabledThemes(db)
-	return { db, root, dark, pink }
+	const [root, dark] = await listEnabledThemes(db)
+	return { db, root, dark }
 }
 
 const enabledIds = async (db) => (await listEnabledThemes(db)).map((t) => t.id)
@@ -40,27 +40,26 @@ async function addTheme(db, name, activationClass) {
 	return theme
 }
 
-test('the seed enables Root, Dark and Pink, in that order', async () => {
-	const { db, root, dark, pink } = await seeded()
+test('the seed enables Root and Dark, in that order', async () => {
+	const { db, root, dark } = await seeded()
 	assert.deepEqual(
-		[root, dark, pink].map((t) => t.name),
-		['Root', 'Dark', 'Pink'],
+		[root, dark].map((t) => t.name),
+		['Root', 'Dark'],
 	)
-	assert.equal((await listEnabledThemes(db)).length, 3)
+	assert.equal((await listEnabledThemes(db)).length, 2)
 })
 
 test('a new theme is installed, not enabled, and writes no CSS', async () => {
 	const { db } = await seeded()
 	await addTheme(db, 'Sea', 'theme-sea')
-	assert.equal((await listEnabledThemes(db)).length, 3)
+	assert.equal((await listEnabledThemes(db)).length, 2)
 	assert.doesNotMatch(await emitStylesheet(db), /theme-sea/)
 })
 
 test('the stylesheet follows the list: the first for the whole page, the rest in order', async () => {
-	const { db, root, dark, pink } = await seeded()
+	const { db, root, dark } = await seeded()
 	const sea = await addTheme(db, 'Sea', 'theme-sea')
 
-	// Pink sets no tokens in the tables the stylesheet reads, so it has no first scope to find.
 	await setEnabledThemes(db, [root.id, sea.id, dark.id])
 	const css = await emitStylesheet(db)
 	// Each theme's first scope is its tokens.
@@ -69,19 +68,19 @@ test('the stylesheet follows the list: the first for the whole page, the rest in
 	assert.ok(at(':root, \\.theme-root') < at('\\.theme-sea'))
 	assert.ok(at('\\.theme-sea') < at('\\.theme-dark'))
 
-	await setEnabledThemes(db, [root.id, pink.id])
+	await setEnabledThemes(db, [root.id])
 	const fewer = await emitStylesheet(db)
 	assert.doesNotMatch(fewer, /theme-dark|theme-sea/)
 })
 
 test('the main theme applies to the whole page and inside its class; any theme can be it', async () => {
-	const { db, root, dark, pink } = await seeded()
+	const { db, root, dark } = await seeded()
 	const css = await emitStylesheet(db)
 	assert.match(css, /@scope \(:root, \.theme-root\) \{/)
 	// The main theme's class starts afresh: the others stop there.
 	assert.match(css, /@scope \(\.theme-dark\) to \(\.theme-root\) \{/)
 
-	await setEnabledThemes(db, [dark.id, root.id, pink.id])
+	await setEnabledThemes(db, [dark.id, root.id])
 	const darkFirst = await emitStylesheet(db)
 	assert.match(darkFirst, /@scope \(:root, \.theme-dark\) \{/)
 	assert.match(darkFirst, /@scope \(\.theme-root\) to \(\.theme-dark\) \{/)
@@ -119,14 +118,16 @@ test('a token only a later theme sets makes classes and editor options, once', a
 })
 
 test('a reorder changes the stylesheet cache key', async () => {
-	const { db, root, dark, pink } = await seeded()
+	const { db, root, dark } = await seeded()
+	const sea = await addTheme(db, 'Sea', 'theme-sea')
+	await setEnabledThemes(db, [root.id, dark.id, sea.id])
 	const before = await themeSignature(db)
-	await setEnabledThemes(db, [root.id, pink.id, dark.id])
+	await setEnabledThemes(db, [root.id, sea.id, dark.id])
 	assert.notEqual(await themeSignature(db), before)
 })
 
 test('the list refuses empty, repeated, unknown and shared-class lists, and changes nothing', async () => {
-	const { db, root, dark, pink } = await seeded()
+	const { db, root, dark } = await seeded()
 	const before = await enabledIds(db)
 	const darkAgain = await addTheme(db, 'Dark 2', 'theme-dark')
 
@@ -146,8 +147,8 @@ test('the list refuses empty, repeated, unknown and shared-class lists, and chan
 	assert.deepEqual(await enabledIds(db), before)
 
 	// Installed themes may share a class: a new version of Dark swaps in for the old one.
-	await setEnabledThemes(db, [root.id, darkAgain.id, pink.id])
-	assert.deepEqual(await enabledIds(db), [root.id, darkAgain.id, pink.id])
+	await setEnabledThemes(db, [root.id, darkAgain.id])
+	assert.deepEqual(await enabledIds(db), [root.id, darkAgain.id])
 })
 
 test('an enabled theme cannot be deleted; once off, it can', async () => {

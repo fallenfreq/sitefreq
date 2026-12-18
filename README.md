@@ -102,7 +102,6 @@ How it goes live: `docs/hosting.md`, "The Worker".
 ## The design system
 
 `sf-` classes say what something is (a card, a tag, a loud button) and the active theme decides
-how it looks; `sl-` classes arrange things. Themes live in D1, seeded from
-`api/src/domain/seed.ts`, and are served as one stylesheet at `/styles/sf-system`. The spec is
-`docs/design-system/README.md`. There's a dark theme, a light one and a pink one, which
-Ctrl+Shift+K turns on and off.
+how it looks; `sl-` classes arrange things. Themes live in D1, seeded from their files in
+`api/themes/` (`api/src/domain/seed.ts`), and are served as one stylesheet at `/styles/sf-system`.
+The spec is `docs/design-system/README.md`. There's a light theme and a dark one.

@@ -20,8 +20,9 @@ with T-185 (the theme data shape, agreed) before T-179, and T-190 (the new table
 and T-180; its plan's text is in T-159. T-179's format and Root and Dark as files are done; T-190
 is under way: its generator's plan is agreed and reviewed, T-083 (the markup the new root theme
 draws) is done, and the generator's code is done to the fixed CSS, in its plan's order (T-190's
-Progress), with the screen tests passing, the comparison of computed styles and the docs are done:
-step 8 (the old seed data and Pink out) next.
+Progress), with the screen tests passing, the comparison of computed styles and the docs are done,
+and step 8 (the old seed data and Pink out): an implementation review of T-190 next, then the push
+and the second migration.
 Each later stage is one placeholder ticket holding its part of the plan (T-160 to T-164),
 cut into tickets when it starts.
 

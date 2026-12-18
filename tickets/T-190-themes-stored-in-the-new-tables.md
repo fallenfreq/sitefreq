@@ -83,7 +83,15 @@ theme-file guide, and the glossary's Part, Bridge and Glow); T-197 gained the di
 questions. Not done here: the root theme's token values table (docs/design-system/themes/root-theme/README.md) is still
 made from rootThemeTokens.ts, which step 8 removes; it moves to root.json then (plan item 3).
 
-Next: commit, then step 8.
+Step 8 (2026-12-18): the seed's TypeScript theme data (the rules, the token values, Pink) and
+every reader and writer of the old shape went (the old rule and token functions, the vocabulary's
+pseudo-class column, `rootThemeTokens.ts`); the seed loads Root and Dark from their files and
+enables those two. The root theme's token values table is made from root.json and dark.json, each
+value as the stylesheet writes it (whole shadows; Inter and Georgia quoted). The stylesheet is
+unchanged but for `.theme-pink` leaving four selector lists. The old tables and columns stay in
+the schema until the second migration.
+
+Next: an implementation review of T-190, then the push, then the second migration (the drops).
 
 ## The generator's plan (drafted 2026-12-17, for the owner, then a review)
 

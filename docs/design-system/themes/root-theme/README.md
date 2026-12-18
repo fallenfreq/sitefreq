@@ -236,7 +236,7 @@ selectors their own rule meets.
 <!-- begin token values -->
 
 ```text
-Token                  Light                                             Dark, where it differs
+Token                  Light                                                                               Dark, where it differs
 --sf-text-xs           0.75rem
 --sf-text-sm           0.875rem
 --sf-text-base         1rem
@@ -263,8 +263,8 @@ Token                  Light                                             Dark, w
 --sf-weight-2          500
 --sf-weight-3          600
 --sf-weight-4          700
---sf-font-1            "Source Sans Pro", Inter, system-ui, sans-serif
---sf-font-2            "Lora", Georgia, serif
+--sf-font-1            "Source Sans Pro", "Inter", system-ui, sans-serif
+--sf-font-2            "Lora", "Georgia", serif
 --sf-font-3            var(--sf-font-1)
 --sf-font-mono         "Source Code Pro", "Fira Code", monospace
 --sf-spacing-none      0px
@@ -282,10 +282,10 @@ Token                  Light                                             Dark, w
 --sf-stroke-1          1px
 --sf-stroke-2          2px
 --sf-stroke-3          4px
---sf-shadow-sm         0 1px 4px
---sf-shadow-md         0 2px 8px
---sf-shadow-lg         0 4px 16px
---sf-shadow-xl         0 8px 24px
+--sf-shadow-sm         0px 1px 4px 0px rgb(from rgb(var(--sf-shadow)) r g b / var(--sf-shadow-opacity))
+--sf-shadow-md         0px 2px 8px 0px rgb(from rgb(var(--sf-shadow)) r g b / var(--sf-shadow-opacity))
+--sf-shadow-lg         0px 4px 16px 0px rgb(from rgb(var(--sf-shadow)) r g b / var(--sf-shadow-opacity))
+--sf-shadow-xl         0px 8px 24px 0px rgb(from rgb(var(--sf-shadow)) r g b / var(--sf-shadow-opacity))
 --sf-blur-sm           6px
 --sf-blur-md           8px
 --sf-primary-1         242 234 255
@@ -297,16 +297,16 @@ Token                  Light                                             Dark, w
 --sf-primary-7         130 97 177
 --sf-primary-8         105 77 145
 --sf-primary-9         84 60 117
---sf-surface-0         255 255 255                                       5 10 16
---sf-surface-1         250 250 250                                       26 32 40
---sf-surface-2         244 244 245                                       40 49 58
---sf-surface-3         228 228 231                                       50 59 71
---sf-surface-4         212 212 216                                       61 71 83
---sf-surface-5         113 113 122                                       93 107 122
---sf-surface-6         82 82 91                                          118 133 148
---sf-surface-7         63 63 70                                          148 163 177
---sf-surface-8         39 39 42                                          183 195 206
---sf-surface-9         24 24 27                                          218 226 234
+--sf-surface-0         255 255 255                                                                         5 10 16
+--sf-surface-1         250 250 250                                                                         26 32 40
+--sf-surface-2         244 244 245                                                                         40 49 58
+--sf-surface-3         228 228 231                                                                         50 59 71
+--sf-surface-4         212 212 216                                                                         61 71 83
+--sf-surface-5         113 113 122                                                                         93 107 122
+--sf-surface-6         82 82 91                                                                            118 133 148
+--sf-surface-7         63 63 70                                                                            148 163 177
+--sf-surface-8         39 39 42                                                                            183 195 206
+--sf-surface-9         24 24 27                                                                            218 226 234
 --sf-alpha-1           0.1
 --sf-alpha-2           0.2
 --sf-alpha-3           0.3
@@ -323,23 +323,23 @@ Token                  Light                                             Dark, w
 --sf-opacity-5         0.7
 --sf-opacity-6         0.85
 --sf-opacity-7         0.95
---sf-fg_primary        38 40 36                                          241 241 241
---sf-fg_inverted       255 255 255                                       11 18 26
---sf-surface_page      var(--sf-surface-2)                               var(--sf-surface-1)
+--sf-fg_primary        38 40 36                                                                            241 241 241
+--sf-fg_inverted       255 255 255                                                                         11 18 26
+--sf-surface_page      var(--sf-surface-2)                                                                 var(--sf-surface-1)
 --sf-border_color      var(--sf-fg_primary)
---sf-border_alpha      0.16                                              0.12
+--sf-border_alpha      0.16                                                                                0.12
 --sf-shadow            0 0 0
---sf-shadow-opacity    0.12                                              0.4
+--sf-shadow-opacity    0.12                                                                                0.4
 --sf-primary           var(--sf-primary-4)
 --sf-danger            200 16 58
 --sf-warning           245 158 11
 --sf-success           34 197 94
 --sf-info              37 99 235
---sf-primary_ink       155 47 255                                        var(--sf-primary)
---sf-danger_ink        224 0 63                                          239 68 68
---sf-warning_ink       214 110 0                                         var(--sf-warning)
---sf-success_ink       8 160 72                                          var(--sf-success)
---sf-info_ink          28 98 255                                         59 130 246
+--sf-primary_ink       155 47 255                                                                          var(--sf-primary)
+--sf-danger_ink        224 0 63                                                                            239 68 68
+--sf-warning_ink       214 110 0                                                                           var(--sf-warning)
+--sf-success_ink       8 160 72                                                                            var(--sf-success)
+--sf-info_ink          28 98 255                                                                           59 130 246
 --sf-fg_on_primary     38 40 36
 --sf-fg_on_danger      255 255 255
 --sf-fg_on_warning     38 40 36

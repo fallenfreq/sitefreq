@@ -13,7 +13,7 @@
 		},
 		"./d1Memory": "./scripts/d1Memory.mjs",
 		"./migrations": "./scripts/migrations.mjs",
-		"./rootThemeTokens": "./src/domain/rootThemeTokens.ts",
+		"./themeTokensCss": "./dist/domain/css/themeTokensCss.js",
 		"./collapseThresholdDefaults": "./src/domain/collapseThresholdDefaults.ts"
 	},
 	"bin": {

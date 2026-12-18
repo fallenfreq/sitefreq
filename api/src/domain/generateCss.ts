@@ -171,8 +171,8 @@ const COUNTED_TABLES = [
 
 // Signature for the in-isolate cache: it changes whenever the generated CSS can. Each table
 // gives its row count (an add or remove); themes, vocabulary and collapse thresholds also give
-// their latest `updated_at` (an edit; a change to a theme's rows bumps its theme's through
-// `touchTheme`). The enabled themes give their ids in order, as a reorder changes no count.
+// their latest `updated_at` (an edit). The enabled themes give their ids in order, as a reorder
+// changes no count.
 export async function themeSignature(db: Db): Promise<string> {
 	const [enabled, themeAgg, vocabAgg, collapseThresholdAgg, counts] = await Promise.all([
 		db
@@ -354,7 +354,7 @@ function classifyTokens(tokens: readonly { name: string }[]): Buckets {
 		seeThrough: [],
 	}
 	for (const tk of tokens) {
-		// A token the spec hasn't makes no classes; setToken refuses one.
+		// A token the spec hasn't makes no classes; a theme file can't set one.
 		const token = findToken(tk.name)
 		if (!token) continue
 		const entry: BucketEntry = {

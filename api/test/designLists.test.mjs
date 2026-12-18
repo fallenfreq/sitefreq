@@ -12,7 +12,6 @@ import { before, test } from 'node:test'
 import { seed } from '../dist/domain/seed.js'
 import {
 	classPseudoClasses,
-	classVocabulary,
 	cssProperties,
 	designTokens,
 	specParts,
@@ -66,7 +65,7 @@ test("spec_parts: the spec's parts, as whole custom properties", async () => {
 	assert.ok(rows.some((r) => r.name === '--sf-divider'))
 })
 
-test("class_pseudo_classes: each vocabulary class's pseudo-class, as the old column still has it", async () => {
+test("class_pseudo_classes: each vocabulary class's pseudo-class", async () => {
 	const expected = VOCABULARY.filter((v) => v.pseudo)
 		.map((v) => ({ className: v.name, pseudo: v.pseudo }))
 		.sort((a, b) => a.className.localeCompare(b.className))
@@ -75,10 +74,4 @@ test("class_pseudo_classes: each vocabulary class's pseudo-class, as the old col
 	)
 	assert.ok(expected.length > 0)
 	assert.deepEqual(rows, expected)
-	// The old column, which the stylesheet generator reads until it goes.
-	const old = (await db.select().from(classVocabulary))
-		.filter((v) => v.pseudo !== null)
-		.map((v) => ({ className: v.name, pseudo: v.pseudo }))
-		.sort((a, b) => a.className.localeCompare(b.className))
-	assert.deepEqual(old, expected)
 })
