@@ -33,8 +33,6 @@ export const themes = sqliteTable(
 		version: text('version', { length: 32 }).notNull().default('1.0.0'),
 		name: text('name', { length: 256 }).notNull(),
 		activationClass: text('activation_class', { length: 64 }),
-		// Unused: the enabled list decides the main theme. Goes in T-190's second migration.
-		isRoot: integer('is_root', { mode: 'boolean' }).notNull().default(false),
 		// The theme it builds on. Blank: a main theme.
 		parentThemeId: text('parent_theme_id', { length: 36 }).references(
 			(): AnySQLiteColumn => themes.id,
@@ -67,25 +65,9 @@ export const enabledThemes = sqliteTable(
 	(table) => [uniqueIndex('enabled_themes_position_unique').on(table.position)],
 )
 
-// Goes in T-190's second migration, with `class_rules` and `class_rule_classes`: replaced by
-// `theme_settings`.
-export const themeTokens = sqliteTable(
-	'theme_tokens',
-	{
-		themeId: text('theme_id', { length: 36 })
-			.notNull()
-			.references(() => themes.id, { onDelete: 'cascade' }),
-		name: text('name', { length: 128 }).notNull(),
-		value: text('value', { length: 512 }).notNull(),
-		kind: text('kind', { length: 32 }).notNull(),
-	},
-	(table) => [primaryKey({ columns: [table.themeId, table.name] })],
-)
-
 // ─── Class vocabulary ────────────────────────────────────────────────────
 // What sf-/sl- classes are admitted. `kind` drives layer assignment and
-// canonical class ordering inside compound selectors. `pseudo` is read and written by nothing:
-// `class_pseudo_classes` holds it, and it goes in T-190's second migration.
+// canonical class ordering inside compound selectors.
 // `cascade_order` breaks ties between classes of equal specificity in the same
 // layer: higher is written later and wins (a modifier beats what it modifies).
 // It never crosses layers and never beats a more specific selector. Global and
@@ -95,14 +77,13 @@ export const themeTokens = sqliteTable(
 export const classVocabulary = sqliteTable('class_vocabulary', {
 	name: text('name', { length: 128 }).primaryKey(),
 	kind: text('kind', { length: 32 }).notNull(),
-	pseudo: text('pseudo', { length: 32 }),
 	cascadeOrder: integer('cascade_order').notNull().default(0),
 	// Nullable so the column can be added to existing rows; the CSS signature reads max().
 	updatedAt: integer('updated_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
 })
 
 // The pseudo-class a state class carries (`sf-on-hover` → `:hover`). Apart from
-// `class_vocabulary`, where it was blank for every class but the "on" states.
+// `class_vocabulary`, where it would be blank for every class but the "on" states.
 export const classPseudoClasses = sqliteTable('class_pseudo_classes', {
 	className: text('class_name', { length: 128 })
 		.primaryKey()
@@ -380,57 +361,6 @@ export const settingSpecPartReads = sqliteTable(
 			table.specPart,
 		),
 		index('setting_spec_part_reads_spec_part_idx').on(table.specPart),
-	],
-)
-
-// ─── Class rules + junction ──────────────────────────────────────────────
-// Go in T-190's second migration: replaced by `theme_rules` and `theme_rule_classes`.
-// Per-theme CSS rules. A rule's selector is built from its set of classes
-// (junction-joined, canonically ordered as the CSS is written) plus any pseudo
-// suffixes from the state classes involved. The junction's FK on
-// `class_name` guarantees only known vocabulary appears in selectors.
-
-export const classRules = sqliteTable(
-	'class_rules',
-	{
-		id: integer('id').primaryKey({ autoIncrement: true }),
-		themeId: text('theme_id', { length: 36 })
-			.notNull()
-			.references(() => themes.id, { onDelete: 'cascade' }),
-		cssProperty: text('css_property', { length: 64 }).notNull(),
-		value: text('value', { length: 512 }).notNull(),
-		// Pseudo-class or pseudo-element appended to the final selector (e.g. ':hover',
-		// '::before'). Distinct from classVocabulary.pseudo which carries state pseudo-classes
-		// intrinsic to a class's meaning. Rule-level pseudo controls WHEN/WHERE the CSS applies.
-		pseudo: text('pseudo', { length: 64 }),
-		// HTML element type joined with the vocabulary classes, placed first in the
-		// compound selector: element='button' + classes=[sf-variant-danger] →
-		// button.sf-variant-danger. Analogous to .sf-depth-1.sf-variant-featured but with an
-		// element type as the leading part. Element selectors (no classes) are written to
-		// sf-element — a base style layer below sf-bundle, so any bundle/variant/state layered on
-		// top wins predictably. Compound selectors take the layer of their highest-kind class.
-		// Validated against the design system's elements in code.
-		elementSelector: text('element_selector', { length: 64 }),
-		createdAt: integer('created_at', { mode: 'timestamp' })
-			.notNull()
-			.$defaultFn(() => new Date()),
-	},
-	(table) => [index('class_rules_theme_id_idx').on(table.themeId)],
-)
-
-export const classRuleClasses = sqliteTable(
-	'class_rule_classes',
-	{
-		ruleId: integer('rule_id')
-			.notNull()
-			.references(() => classRules.id, { onDelete: 'cascade' }),
-		className: text('class_name', { length: 128 })
-			.notNull()
-			.references(() => classVocabulary.name),
-	},
-	(table) => [
-		primaryKey({ columns: [table.ruleId, table.className] }),
-		index('class_rule_classes_class_name_idx').on(table.className),
 	],
 )
 

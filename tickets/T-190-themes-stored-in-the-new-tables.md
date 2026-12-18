@@ -3,11 +3,11 @@ id: T-190
 name: 'Themes stored in the new tables'
 epic: 'Split: safe setup and themes'
 type: feature
-state: started
+state: done
 priority:
 created: 2026-12-16
-completed:
-related: [T-083, T-179, T-180, T-185, T-196, T-197, T-198, T-199, T-200]
+completed: 2026-12-18
+related: [T-083, T-177, T-178, T-179, T-180, T-185, T-196, T-197, T-198, T-199, T-200]
 ---
 
 After T-179: it loads the theme files T-179 writes.
@@ -24,7 +24,7 @@ and the seed still use the old shape: one row per property, with selectors in th
   beside the old ones (done, `…_theme_tables`); the settings table's "exactly one target"
   `CHECK` is final in it (T-185's "Rebuilding `theme_settings`"). The second, after that push,
   drops `theme_tokens`, `class_rules`, `class_rule_classes`, `themes.is_root` and
-  `class_vocabulary.pseudo`. Live was re-checked on 2026-12-16 (read only): only the seeded Root,
+  `class_vocabulary.pseudo` (done, `…_old_theme_tables_dropped`). Live was re-checked on 2026-12-16 (read only): only the seeded Root,
   Dark and Pink, unchanged since the seed, so nothing needs moving.
 - Pink isn't carried over: it goes when the seed loads files, and a proper pastel theme replaces
   it later (owner, 2026-12-16).
@@ -137,7 +137,16 @@ findings one by one with the owner.
 The review's fixes are in (items 2–8; the stylesheet changes only in the part names' `_` and each
 shadow token's `inset` piece written).
 
-Next: the live order above (owner's go-ahead), then the second migration (the drops).
+Live (2026-12-18): the live order done. Three migrations went first (T-177/T-178's two from
+15 Dec had never gone live, and the running code places Root by `is_root`, so its new class
+changed nothing): foreign keys clean, counts unchanged, the stylesheet byte for byte as before.
+Then the push, `seed:live` (Dark 1.0.0, Root 2.131.0), `themes:check:live` clean, and live's
+stylesheet byte for byte the same as the dev server's from the same commit and seed.
+
+The second migration (`…_old_theme_tables_dropped`, 2026-12-18) applied on live: SQLite dropped
+the two columns in place (plain, no table rebuilt), the old tables were already empty after the
+seed. Foreign keys clean, the new tables' counts unchanged, `themes:check:live` clean, the
+stylesheet byte for byte as before.
 
 ## The generator's plan (drafted 2026-12-17, for the owner, then a review)
 
