@@ -7,7 +7,7 @@ state: started
 priority:
 created: 2026-12-16
 completed:
-related: [T-083, T-179, T-180, T-185]
+related: [T-083, T-179, T-180, T-185, T-197, T-198, T-199, T-200]
 ---
 
 After T-179: it loads the theme files T-179 writes.
@@ -67,7 +67,23 @@ and new behaviour 5 (a select's arrow room, +0.25em); pinned areas scrolled are 
 Two found and fixed with the owner: a quiet current button's coloured text was faded, so Root's
 text alpha now fades only the plain text (a colour's or a state's text always shows at full;
 2.130.0), and the "full" alphas that made unneeded are gone; and the editor's warning paragraphs
-wear `sf` (T-083's rule; they had lost the text's trim and side room). Next: the docs, a review.
+wear `sf` (T-083's rule; they had lost the text's trim and side room).
+
+The docs (2026-12-18), each change agreed with the owner, then two reviews. They keep three layers
+apart: the spec, Sitefreq's way of using it (a new page, docs/themes.md, kind `app`: the shapes a
+rule takes, how a theme's parts are named in the stylesheet), and our root theme. A rule says where
+an element is only by other elements' classes, never by its neighbours or place (spec, agreed).
+`::placeholder` joined the spec's data (`PSEUDO_ELEMENTS_WITH_A_THEME_LOOK`), which the theme file
+and its table read. Shadow tokens are whole shadows on the spec's pages; the token kind is `shadow`.
+parts.md is rewritten for Root's file: its part lists are made from root.json by `pnpm docs:lists`
+(a `part list`), and 13 claims about the old root theme were corrected. Root is 2.130.1 (a note).
+Tickets from it: T-198 (the cascade layers in the design system's data), T-199 (keyboard focus only
+through its class; drop the column before the migration goes live if it's taken up), T-200 (the
+theme-file guide, and the glossary's Part, Bridge and Glow); T-197 gained the divider's open
+questions. Not done here: the root theme's token values table (docs/design-system/themes/root-theme/README.md) is still
+made from rootThemeTokens.ts, which step 8 removes; it moves to root.json then (plan item 3).
+
+Next: commit, then step 8.
 
 ## The generator's plan (drafted 2026-12-17, for the owner, then a review)
 

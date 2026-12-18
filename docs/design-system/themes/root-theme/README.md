@@ -9,8 +9,8 @@ Our [root theme](../../../glossary.md#root-theme) sets every [token](../../../gl
 value and the rules that draw the `sf-` classes; our dark theme is built on it and changes what dark
 needs. Their looks and values follow, in light and dark, each with its reason. On this app ours is
 the root theme under every other, so every [theme](../../../glossary.md#theme) is built on it and
-also follows its own `--sfx-` [parts](../../../glossary.md#part): the last section says how, and
-parts.md describes each.
+also follows its own [parts](../../../glossary.md#part): the last section says how, and parts.md
+describes each.
 
 ## Surfaces and padding
 
@@ -92,7 +92,7 @@ colour's text on it keeps 4.5:1. One value per [colour role](../../../glossary.m
 serves light and dark. Hover and press step each [fill](../../../glossary.md#fill) a little further
 without losing it. A floating or contained box keeps its fill (parts.md, "Fill parts"): the tint is
 solid, so the page doesn't show through, and a floating tint keeps its
-[depth](../../../glossary.md#depth)'s shadow (read through `--sfx-depth-shadow`). A variant's text
+[depth](../../../glossary.md#depth)'s shadow (read through `depth-shadow`). A variant's text
 is its text [part](../../../glossary.md#part): a theme that wants a variant alone to leave the text
 as it is, such as a featured card with ordinary text, sets that part (parts.md, "Text parts").
 
@@ -123,7 +123,7 @@ parts"), which a colour's text doesn't read, and hover sets full alpha.
   variant on a box"), and a plain card's edge is its shadow and its shade ("Surfaces").
 - A [loud](../../../glossary.md#loudness) button and a loud chip: a faint edge in the colour of its
   own text (`--sf-fg_inverted`), at 40% and 30%. Its [fill](../../../glossary.md#fill) is the text
-  colour, so an edge in the text colour would vanish into it. It's the fill's border
+  colour, so an edge in the text colour would vanish into it. It's the fill's edge
   [part](../../../glossary.md#part), so a loud button floating or contained keeps it, as a tint
   keeps its coloured border (parts.md, "Fill parts").
 - A swatch: the border colour at 20%, so a white swatch shows on white.
@@ -206,16 +206,16 @@ are their shadows and shades. A card with a border ("Edges and corners", "Edges"
 
 Theme authors: on this app our [root theme](../../../glossary.md#root-theme) is under every
 [theme](../../../glossary.md#theme), so yours is built on it. It follows the spec
-(docs/design-system/themes/README.md, "Writing a theme's CSS"), and the root theme's own `--sfx-`
+(docs/design-system/themes/README.md, "Writing a theme's CSS"), and the root theme's own
 [parts](../../../glossary.md#part) as well. The root theme's rules draw many looks from these parts
 and always set them, so a theme that changes such a look sets the part, not the CSS property, or
 the root theme's value can still show:
 
-- A [bundle](../../../glossary.md#bundle)'s property that a later rule reads, such as a
-  [depth](../../../glossary.md#depth)'s surface colour: change it and set its
-  [bridge](../../../glossary.md#bridge) beside it (parts.md, "Bridges").
-- A box's [fill](../../../glossary.md#fill): set its fill part, never `background`; a surface or
-  context background of your own draws from the part too (parts.md, "Fill parts").
+- A [bundle](../../../glossary.md#bundle)'s value that a later rule reads, such as a
+  [depth](../../../glossary.md#depth)'s surface colour: set its
+  [bridge](../../../glossary.md#bridge), which the depth draws from too (parts.md, "Bridges").
+- A box's [fill](../../../glossary.md#fill): set its fill part, never `background`; a surface of
+  your own sets `base-background-color` (parts.md, "Fill parts").
 - A box's text colour or how strongly it shows: set its text part, never `color` (parts.md, "Text
   parts").
 - Focus shown another way: set the ring's [alpha](../../../glossary.md#alpha) part to 0, never

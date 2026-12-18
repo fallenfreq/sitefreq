@@ -15,7 +15,7 @@ const LINE_PARTS = ['--sfx-line-width', '--sfx-line-gap']
 const RING_PARTS = ['--sfx-ring-alpha']
 
 // A shadow's colour and its alpha, set by the shadow colour and alpha classes
-// (docs/design-system/essentials/corners-lines-shadows.md, "The shadow's colour").
+// (docs/design-system/essentials/corners-lines-shadows.md, "Shadows").
 const SHADOW_PARTS = [
 	CLASS_FAMILIES.colour.classes.shadow.pairProperty,
 	CLASS_FAMILIES.seeThrough.classes.shadow.pairProperty,

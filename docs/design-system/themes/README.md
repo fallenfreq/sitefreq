@@ -66,8 +66,8 @@ rest from the theme around it. A dark version of a theme is a theme of its own t
 dark changes, its class on an element inside the one wearing the theme it darkens. Give each theme
 class its own element: two on one element are ordered by the stylesheet, not by the page.
 
-The [root theme](../../glossary.md#root-theme)'s class starts afresh: inside it, the page looks as it would with no other theme on,
-and themes inside it stack on it as usual.
+The [root theme](../../glossary.md#root-theme)'s class starts afresh: inside it, the page looks as
+it would with no other theme on, and themes inside it stack on it as usual.
 
 A dark mode switch is a component like any other (docs/design-system/components/README.md,
 "Writing a component block"). It adds and removes the dark theme's class, as any theme is turned on.
@@ -90,7 +90,7 @@ Its own rule for a class goes inside the class's `@layer` block, as the
 	@scope (:root, .theme-base) {
 		.sf-depth-1 {
 			background-color: rgb(var(--sf-surface-0));
-			box-shadow: var(--sf-shadow-md) rgb(var(--sf-shadow) / var(--sf-shadow-opacity));
+			box-shadow: var(--sf-shadow-md);
 			border-top-left-radius: var(--sf-radius-2);
 			border-top-right-radius: var(--sf-radius-2);
 			border-bottom-right-radius: var(--sf-radius-2);
@@ -120,12 +120,12 @@ it is a look. So where a theme may set a property depends on the box its rule st
   shadows, type, and how lines of text sit in a box (`text-align`). Aligning text moves no box; an
   author's alignment classes move boxes.
 - **Also on a box that holds no blocks:** what arranges and sizes its own content (`display`,
-  alignment, width and height), such as centring an avatar's initials or sizing a [badge](../../glossary.md#badge). Whether a
-  box can hold blocks comes from what the editor allows. An
-  [element marker](../../glossary.md#element-marker)'s meaning says it (a badge is "a mark with
-  nothing in it"). An element holds what the editor lets it hold: a paragraph or heading holds
-  text, and a list item holds blocks. An element that only components use holds what HTML allows:
-  a button holds only text.
+  alignment, width and height), such as centring an avatar's initials or sizing a
+  [badge](../../glossary.md#badge). Whether a box can hold blocks comes from what the editor allows.
+  An [element marker](../../glossary.md#element-marker)'s meaning says it (a badge is "a mark with
+  nothing in it"). An element holds what the editor lets it hold: a paragraph or heading holds text,
+  and a list item holds blocks. An element that only components use holds what HTML allows: a button
+  holds only text.
 - **Only on its own `::before` and `::after`:** what places a box (`position` and its sides,
   `margin`, `z-index`). A decoration belongs to the theme and isn't an author's block.
 
@@ -135,6 +135,34 @@ A theme is written in standard CSS, with no browser-prefixed or non-standard pro
 longhands only (`border-left-color`, not `border-left`). Several rules meet on one element, from
 its classes and from themes that stack, and a shorthand resets every longhand it covers: a
 variant's `background` would wipe the `background-image` a depth's rule set.
+
+## What a rule styles
+
+A [theme](../../glossary.md#theme)'s rule styles elements wearing one or more
+[vocabulary](../../glossary.md#vocabulary) classes (`.sf-loudness-3.sf-on-selected`). It may name
+the element too, if it's one of those below (`button.sf`, `span.sf-loudness-3`). It says where an
+element is only by other elements' vocabulary classes (`.sf-depth-1 th.sf`), never by its
+neighbours (`h2 + p`) or its place among them (`tr:last-child td.sf`), and favours the element's
+own classes where it can (changing-the-vocabulary.md, "Rules combine on one element, where they
+can").
+
+Why: a theme and a page meet only through the vocabulary, so a theme's look doesn't depend on how
+an author arranges their content.
+
+A rule may style one of these pseudo-elements in place of the element, the element's own
+decorations or a field's hint text (`.sf-field::placeholder`):
+
+<!-- begin name list: PSEUDO_ELEMENTS_WITH_A_THEME_LOOK -->
+
+`before`, `after`, `placeholder`
+
+<!-- end name list -->
+
+A rule shows a state only through a [state class](../../glossary.md#state-class), which brings the
+browser's state with it (`.sf-on-hover:hover`). It never names a browser state itself, except
+keyboard focus (context-and-states.md, "Which states an element shows").
+
+A theme's rule never styles an element wearing no vocabulary class (`h2`).
 
 Its selectors may name `sl-` classes, to style a [pinned](../../glossary.md#pinned) element or a
 [scroll area](../../glossary.md#scroll-area).
@@ -150,35 +178,47 @@ a [compound selector](../../glossary.md#compound-selector) just as classes do to
 on the element wins over it. A rule that names classes too goes in the layer of its highest class
 (cascade-layers.md, "A rule naming several classes").
 
+The elements a rule may name:
+
+<!-- begin name list: ELEMENTS_WITH_A_THEME_LOOK GENERIC_BOXES -->
+
+`a`, `button`, `fieldset`, `form`, `input`, `label`, `legend`, `output`, `progress`, `select`,
+`textarea`, `article`, `aside`, `footer`, `header`, `main`, `nav`, `section`, `details`, `dialog`,
+`summary`, `caption`, `table`, `tbody`, `td`, `tfoot`, `th`, `thead`, `tr`, `dd`, `dl`, `dt`, `li`,
+`menu`, `ol`, `ul`, `audio`, `canvas`, `figcaption`, `figure`, `img`, `picture`, `video`,
+`blockquote`, `code`, `h1`, `h2`, `h3`, `h4`, `h5`, `h6`, `hr`, `kbd`, `p`, `pre`, `abbr`, `b`,
+`cite`, `del`, `dfn`, `em`, `i`, `ins`, `mark`, `q`, `s`, `small`, `strong`, `sub`, `sup`, `time`,
+`u`, `div`, `span`
+
+<!-- end name list -->
+
 ## Rules are written for the page's HTML
 
 [Theme](../../glossary.md#theme) rules and the [fixed CSS](../../glossary.md#fixed-css) of `sl-`
 classes are written as if a [block](../../glossary.md#block)'s child blocks were its
 [direct children](../../glossary.md#direct-child), as the page's HTML has them
-(`.sf-divide-y > * + *`, `.sl-inset > .sl-bleed`). Where what's drawn differs from that HTML, each
-rule is rewritten as the stylesheet is made, so it still reaches the blocks it means:
+(`.sl-scroll-frame:has(> .sl-scroll-x)`, `.sl-inset > .sl-bleed`). Where what's drawn differs from
+that HTML, each rule is rewritten as the stylesheet is made, so it still reaches the blocks it
+means:
 
 - **A component block's child blocks** sit in its content box, not directly in the block's own box
   (docs/design-system/components/README.md, "A component block's two boxes"). A rule reaches them
   there as if they were the block's [direct children](../../glossary.md#direct-child).
-- **"After any block" means after a shown block.** A
-  [sibling combinator](../../glossary.md#combinator) from any [block](../../glossary.md#block) to a
-  later one (`* + X`, `* ~ X`) is also written once for each range of widths that the
-  [breakpoints](../../glossary.md#breakpoint) mark out, after a block shown in that range, so a
-  block hidden at this width isn't counted (responsive.md). A
-  [placed box](../../glossary.md#placed-box) (`sl-over`) isn't counted either, before or after. Only
-  a rule from "any block" is written this way: in `h2 + p`, a block hidden between the two still
-  counts, as CSS can't say "the nearest shown block before it is a heading".
+- **"After any block" means after a shown block.** In the
+  [fixed CSS](../../glossary.md#fixed-css), a [sibling combinator](../../glossary.md#combinator)
+  from any [block](../../glossary.md#block) to a later one (`* + X`, `* ~ X`) is also written once
+  for each range of widths that the [breakpoints](../../glossary.md#breakpoint) mark out, after a
+  block shown in that range, so a block hidden at this width isn't counted (responsive.md). A
+  [placed box](../../glossary.md#placed-box) (`sl-over`) isn't counted either, before or after.
 
 A rewritten rule keeps the [specificity](../../glossary.md#specificity) it was written with.
 
-**What can't be rewritten:** a `:has()` inside another `:has()` (the browser would drop the whole
-rule), a `:has()` or a child or sibling [combinator](../../glossary.md#combinator) inside `:not()`,
-`:is()` or `:where()`, a sibling combinator at the start of a `:has()`, and a selector that already
-names a [component block](../../glossary.md#component-block)'s two boxes by their attributes
-(`data-node-view-wrapper`, `data-node-view-content`). A [theme](../../glossary.md#theme) rule like
-that is written into the stylesheet as it is, with a warning, and misses component blocks;
-[fixed CSS](../../glossary.md#fixed-css) like that throws an error as soon as the code loads.
+**What the fixed CSS can't use:** a `:has()` inside another `:has()` (the browser would drop the
+whole rule), a `:has()` or a child or sibling [combinator](../../glossary.md#combinator) inside
+`:not()`, `:is()` or `:where()`, a sibling combinator at the start of a `:has()`, and a selector
+that already names a [component block](../../glossary.md#component-block)'s two boxes by their
+attributes (`data-node-view-wrapper`, `data-node-view-content`). [Fixed
+CSS](../../glossary.md#fixed-css) like that throws an error as soon as the code loads.
 
 ## Parts the app reads
 
@@ -191,6 +231,14 @@ Each is registered as not inherited, so a box's part doesn't reach the boxes ins
 | `--sfx-line-width` | how wide the line round an element is                                                        | [high contrast](../../glossary.md#high-contrast)'s focus ring, drawn outside the line | `--sf-stroke-2` |
 | `--sfx-line-gap`   | the gap between that line and the element                                                    | the same ring; a swatch's focus outline in high contrast                              | no gap          |
 | `--sfx-ring-alpha` | the focus ring's [alpha](../../glossary.md#alpha): 0 for a look that shows focus another way | the default focus outline                                                             | full            |
+
+The [fixed CSS](../../glossary.md#fixed-css) also places two lines: between the children of
+`sf-divide-x` and `sf-divide-y`, and under every row of a table wearing `sf` but its last, the
+header row's included. Any theme draws them, through the divider, `--sf-divider`: a line as
+`border` writes it, its width, style and colour (`1px solid rgb(var(--sf-border_color))`). The
+divider passes down, so the nearest box that sets it wins: on the list or table for all its lines,
+on a box around it (a menu), or on one child (the line under a header row). Where nothing sets it,
+no line is drawn.
 
 ## Writing a theme's CSS
 
@@ -230,9 +278,11 @@ changes, each citing the rule it follows.
    are"). They are sizes only: what each layout does stays the same under every theme (layout.md,
    "Theme contract").
 5. **Corners, lines and shadows.** Set how rounded corners are (`--sf-radius-*`), how thick lines
-   are (`--sf-stroke-*`), and the shadows' shapes (`--sf-shadow-*`), colour (`--sf-shadow`) and
-   strength (`--sf-shadow-opacity`) (corners-lines-shadows.md). To give one class another step,
-   write your own rule for it, as in step 3.
+   are (`--sf-stroke-*`), and the shadows (`--sf-shadow-*`), each a whole shadow with its colour. A
+   shadow's colour can read the shadow colour (`--sf-shadow`) and strength (`--sf-shadow-opacity`)
+   [tokens](../../glossary.md#token), so setting those changes every shadow that reads them
+   (corners-lines-shadows.md). To give one class another step, write your own rule for it, as in
+   step 3.
 6. **High contrast.** Nothing to set: the app's [fixed CSS](../../glossary.md#fixed-css) covers it,
    the same for every theme. Fills, tints and shadows go there, so anything your theme draws on a
    swatch that must still show is a border or outline (the next section).

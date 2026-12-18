@@ -154,9 +154,8 @@ document's [container](../../glossary.md#container) by name, so the layouts arou
 don't become containers for it.
 
 **A hidden block leaves nothing behind.** It stays in the page, but the space between
-[blocks](../../glossary.md#block), dividers (`sf-divide-*`) and a [theme](../../glossary.md#theme)'s
-rules for a block that follows another count only the blocks shown at the current width. So hiding
-a box's first or last block leaves no space or divider at that edge.
+[blocks](../../glossary.md#block), and dividers (`sf-divide-*`), count only the blocks shown at the
+current width. So hiding a box's first or last block leaves no space or divider at that edge.
 
 A long unbroken run of blocks in one box that each hide or show (hundreds, such as a desktop and a
 mobile version of every paragraph) is slow to restyle. Blocks that hide together go in one box,

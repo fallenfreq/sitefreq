@@ -24,11 +24,12 @@ const ROOT = fileURLToPath(new URL('../', import.meta.url))
 const SPEC = await loadSpec(ROOT)
 
 // Each page's lists are checked with the page (themeDocs.test.mjs); this is the one check across
-// pages, so a class, token or rule can't be missed or explained twice.
+// pages, so a class, token, rule or our root theme's part can't be missed or explained twice.
 for (const [kind, entries] of [
 	['class', SPEC.classes],
 	['token', SPEC.tokens],
 	['rule', SPEC.rules],
+	['part', SPEC.parts],
 ])
 	test(`each ${kind} is on exactly one ${kind} list`, () => {
 		const all = pages(ROOT).flatMap((page) =>

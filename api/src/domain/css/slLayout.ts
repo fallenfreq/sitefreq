@@ -125,7 +125,7 @@ export const DOCUMENT_CONTAINER = 'sf-document'
 // leave a line or space behind. CSS can't ask whether a block is shown, so the widths are split
 // at the breakpoints into bands, each listing every class hidden between its two breakpoints,
 // and the rules that count neighbours are written once per band: hiding itself, block spacing
-// and a theme's "after another block". They all read these bands, so they agree.
+// and the lines between a divide's children. They all read these bands, so they agree.
 export interface WidthBand {
 	/** A container condition, e.g. `(640px < width <= 768px)`. */
 	condition: string

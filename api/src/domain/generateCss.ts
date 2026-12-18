@@ -645,7 +645,7 @@ const section = (title: string): string =>
 //   sl-hide-below-* / sl-show-below-* use the same widths to swap what shows: hidden at or
 //     below the width, or shown only then (a menu button in place of inline links). They're
 //     written per band between two breakpoints (slLayout.ts, widthBands), the bands block spacing
-//     and a theme's "after another block" read too, so all three agree on what's shown. In a
+//     and the lines between a divide's children read too, so all three agree on what's shown. In a
 //     document (the editor and published pages) they query the document: "hide below md" means the
 //     page is at or below md, so a layout there doesn't become a container for them. On app screens
 //     they query their container; with none around them they always show.

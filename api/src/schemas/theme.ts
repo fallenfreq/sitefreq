@@ -1,3 +1,4 @@
+import { PSEUDO_ELEMENTS_WITH_A_THEME_LOOK } from '@sitefreq/design-system/elements'
 import { THEME_PROPERTY_PLACES } from '@sitefreq/design-system/themeProperties'
 import { isNotNull, isNull, sql } from 'drizzle-orm'
 import {
@@ -168,7 +169,6 @@ export const parts = sqliteTable(
 // styles writes a new shape and moves its settings. The app's check makes the key again and
 // compares.
 
-export const SHAPE_DECORATIONS = ['before', 'after', 'placeholder'] as const
 // Inside an element; when a child wears classes; when something within wears them.
 export const SHAPE_RELATIONS = ['inside', 'hasChild', 'has'] as const
 // Which element wears a shape's class: the styled one, or the one its relation names.
@@ -184,7 +184,7 @@ export const themeRules = sqliteTable(
 		// Blank: no element named.
 		element: text('element', { length: 64 }).references(() => themeElements.name),
 		// Blank: the element itself.
-		decoration: text('decoration', { enum: SHAPE_DECORATIONS }),
+		decoration: text('decoration', { enum: PSEUDO_ELEMENTS_WITH_A_THEME_LOOK }),
 		keyboardFocus: integer('keyboard_focus', { mode: 'boolean' }).notNull(),
 		// Blank: no other element.
 		relation: text('relation', { enum: SHAPE_RELATIONS }),

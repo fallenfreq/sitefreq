@@ -1,8 +1,8 @@
-// `pnpm docs:lists`: makes each class, token, rule and name list on the design system's pages, our
-// root theme's values, the breakpoints' widths, the Reference's indexes from those lists, and the
+// `pnpm docs:lists`: makes each class, token, rule, name and part list on the design system's pages,
+// our root theme's values, the breakpoints' widths, the Reference's indexes from those lists, and the
 // glossary's entries and the site reference, again from their data (design-system/vocabulary.ts,
 // design-system/tokens.ts, design-system/validator/rules/, design-system/layouts.ts,
-// design-system/elements.ts, api/src/domain/rootThemeTokens.ts,
+// design-system/elements.ts, api/themes/root.json, api/src/domain/rootThemeTokens.ts,
 // api/src/domain/collapseThresholdDefaults.ts, design-system/glossary.ts, client/src/index.ts),
 // which test/themeDocs.mjs, test/glossary.mjs and test/siteReference.mjs say how.
 import { readFileSync, writeFileSync } from 'node:fs'

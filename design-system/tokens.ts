@@ -4,7 +4,7 @@
 // lists from them (`pnpm docs:lists`).
 
 // What a value is, so a tool knows how to edit it.
-export const TOKEN_KINDS = ['color-triplet', 'length', 'number', 'text', 'shadow-shape'] as const
+export const TOKEN_KINDS = ['color-triplet', 'length', 'number', 'text', 'shadow'] as const
 export type TokenKind = (typeof TOKEN_KINDS)[number]
 
 // A class a family makes: its prefix, and what it sets in the usual CSS or design term, as the
@@ -39,7 +39,7 @@ export const CLASS_FAMILIES = {
 		},
 		from: 'step',
 	},
-	// The shape, drawn in the shadow colour.
+	// The token's shadow, in the box's shadow colour where set, else its own.
 	shadow: { classes: { shadow: { prefix: 'sf-', words: 'shadow' } }, from: 'name' },
 	colour: {
 		classes: {
@@ -220,10 +220,10 @@ export const TOKEN_RANGES = {
 		makes: [],
 	},
 	shadow: {
-		kind: 'shadow-shape',
+		kind: 'shadow',
 		steps: ['sm', 'md', 'lg', 'xl'],
 		description:
-			"The shape of a box's shadow, for how far above what's beneath it the box seems, from just above (sm) to well above (xl)",
+			"A box's shadow, for how far above what's beneath it the box seems, from just above (sm) to well above (xl)",
 		makes: [SHADOW],
 	},
 	blur: {
@@ -313,7 +313,7 @@ export const SEMANTIC_TOKENS = {
 	},
 	'--sf-shadow': {
 		kind: 'color-triplet',
-		description: 'The colour shadows are drawn in',
+		description: "The colour of the theme's shadows",
 		makes: [COLOUR],
 	},
 	'--sf-shadow-opacity': { kind: 'number', description: 'How strongly shadows show', makes: [] },

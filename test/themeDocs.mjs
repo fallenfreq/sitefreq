@@ -10,7 +10,7 @@ import {
 	sectionName,
 } from '@sitefreq/design-system/docs'
 import { execFileSync } from 'node:child_process'
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -19,16 +19,19 @@ export const INTRODUCTION = 'docs/design-system/README.md'
 export const KINDS = ['spec', 'root-theme', 'app', 'built', 'open-work', 'references']
 export const READERS = ['theme', 'component', 'content', 'maintainers']
 
+// Sitefreq's own pages these checks hold, outside the design system's folder.
+const APP_PAGES = ['docs/editor.md', 'docs/themes.md']
+
 // Whether a path, from the repo's root, is a page these checks hold.
 export const isPage = (path) =>
-	(path.startsWith('docs/design-system/') && path.endsWith('.md')) || path === 'docs/editor.md'
+	(path.startsWith('docs/design-system/') && path.endsWith('.md')) || APP_PAGES.includes(path)
 
 export function pages(root) {
 	const folder = join(root, 'docs/design-system')
 	const found = readdirSync(folder, { recursive: true, encoding: 'utf8' })
 		.filter((file) => file.endsWith('.md'))
 		.map((file) => relative(root, join(folder, file)))
-	return [...found, 'docs/editor.md'].sort()
+	return [...found, ...APP_PAGES].sort()
 }
 
 // Every Markdown file in the checkout, tracked or not but ignored, from its root: the docs a
@@ -103,8 +106,8 @@ export function fromCheckout(root, specifier) {
 // The spec's data from the checkout a page is in, so a page in a worktree is checked against its
 // own: the classes and their meanings (design-system/vocabulary.ts), the tokens and the pair
 // properties their classes set (design-system/tokens.ts), the validator's rules, and the lists of
-// names, each array of strings design-system/layouts.ts or design-system/elements.ts exports. The
-// rules need the checkout's packages.
+// names, each array of strings design-system/layouts.ts or design-system/elements.ts exports, and our
+// root theme's parts, from its theme file. The rules need the checkout's packages.
 export async function loadSpec(root) {
 	const load = (specifier) => fromCheckout(root, specifier)
 	const [
@@ -131,6 +134,12 @@ export async function loadSpec(root) {
 			([, items]) => Array.isArray(items) && items.every((item) => typeof item === 'string'),
 		)
 		.map(([name, items]) => ({ name, items }))
+	const rootTheme = JSON.parse(readFileSync(join(root, ROOT_THEME), 'utf8'))
+	const parts = Object.entries(rootTheme.parts ?? {}).map(([name, part]) => ({
+		name,
+		description: part.note ?? part.label,
+		passesDown: part.passesDown === true,
+	}))
 	return {
 		classes: VOCABULARY,
 		tokens: TOKEN_LIST,
@@ -141,6 +150,7 @@ export async function loadSpec(root) {
 		breakpoints: COLLAPSE_THRESHOLDS,
 		rules,
 		lists,
+		parts,
 	}
 }
 
@@ -148,7 +158,9 @@ export async function loadSpec(root) {
 // `<!-- begin class list: <names> -->` and `<!-- end class list -->`, or the same for a token or
 // rule list; the names say which and in what order. A range is named as `--sf-text-*`. A name list
 // (`<!-- begin name list: COLLAPSE_HOSTS -->`) names an array design-system/layouts.ts or
-// design-system/elements.ts exports instead, and runs its names on in a paragraph of their own.
+// design-system/elements.ts exports instead, and runs its names on in a paragraph of their own. A
+// part list (`<!-- begin part list: fill-color -->`) names our root theme's parts, from its file.
+const ROOT_THEME = 'api/themes/root.json'
 const RULES = 'design-system/validator/rules/'
 const NAME_LISTS = 'design-system/layouts.ts or design-system/elements.ts'
 const LISTS = {
@@ -156,9 +168,10 @@ const LISTS = {
 	token: { of: (spec) => spec.tokens, file: 'design-system/tokens.ts', make: list },
 	rule: { of: (spec) => spec.rules, file: RULES, make: bullets },
 	name: { of: (spec) => spec.lists, file: NAME_LISTS, make: inline },
+	part: { of: (spec) => spec.parts, file: ROOT_THEME, make: partList },
 }
 const LIST =
-	/<!-- begin (class|token|rule|name) list: ([^>]*?) -->\n([\s\S]*?)<!-- end \1 list -->/g
+	/<!-- begin (class|token|rule|name|part) list: ([^>]*?) -->\n([\s\S]*?)<!-- end \1 list -->/g
 const WIDTH = 100
 
 // Words filling lines of at most WIDTH characters, each starting with `lead` (the first with
@@ -192,6 +205,21 @@ function list(names, entries) {
 			...more('e.g.', examples),
 			...more('steps:', steps),
 			...more('classes:', classes),
+		]
+	})
+	return ['```text', ...lines, '```'].join('\n')
+}
+
+// One part a line or more, as `list` writes a class: its name in the theme file, then its note in a
+// column, wrapped, and below it whether boxes inside take it on.
+function partList(names, entries) {
+	const column = Math.max(...names.map((name) => name.length)) + 3
+	const lead = ' '.repeat(column)
+	const lines = names.flatMap((name) => {
+		const { description, passesDown } = entries.find((entry) => entry.name === name)
+		return [
+			...wrap(description, name.padEnd(column), lead),
+			...(passesDown ? [`${lead}passes down to the boxes inside`] : []),
 		]
 	})
 	return ['```text', ...lines, '```'].join('\n')
@@ -266,7 +294,7 @@ export function makeLists(text, spec) {
 	return { made, unknown }
 }
 
-// The names in each of a page's lists of a kind (`class`, `token`, `rule`, `name`).
+// The names in each of a page's lists of a kind (`class`, `token`, `rule`, `name`, `part`).
 export const listed = (text, kind) =>
 	[...text.matchAll(LIST)]
 		.filter((found) => found[1] === kind)

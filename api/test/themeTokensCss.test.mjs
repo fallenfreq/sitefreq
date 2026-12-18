@@ -80,7 +80,7 @@ test('the token list: one a name, the first enabled theme giving its value, role
 	const byName = new Map(tokens.map((token) => [token.name, token]))
 	assert.equal(byName.size, tokens.length)
 	assert.ok(!byName.has('--sf-shadow-md-color'))
-	assert.equal(byName.get('--sf-shadow-md')?.kind, 'shadow-shape')
+	assert.equal(byName.get('--sf-shadow-md')?.kind, 'shadow')
 	for (const [name, { value }] of Object.entries(dark.tokens))
 		assert.ok(byName.has(name) && value !== undefined, name)
 	const darkSurface = tokenDeclarations(dark).find(([name]) => name === '--sf-surface-0')

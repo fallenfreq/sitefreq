@@ -20,7 +20,7 @@ all.
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `reset`         | The starting point: browsers' differences evened out, their default styles for elements cleared, and the [fixed CSS](../../glossary.md#fixed-css)'s defaults, which any value set elsewhere beats (the space between a page's blocks, a stack's padding). Lowest |
 | `ui`            | Components' `<style>` blocks: above the reset, below every other layer                                                                                                                                                                                           |
-| `sf-element`    | [Element markers](../../glossary.md#element-marker): the theme's look for an element (`table.sf`, `code.sf`) and for a kind of thing HTML has no element for (`sf-chip`)                                                                                         |
+| `sf-element`    | [Element markers](../../glossary.md#element-marker): the theme's look for an element (`table.sf`, `code.sf`) and for a kind of thing HTML has no element for (`sf-chip`); and a theme's rules naming only layout classes                                         |
 | `sf-bundle`     | [Bundles](../../glossary.md#bundle): classes that set several properties for one meaning ([depth](../../glossary.md#depth), heading, [loudness](../../glossary.md#loudness), size, boundary, divide)                                                             |
 | `sf-variant`    | `sf-variant-*`: change some of a bundle's properties to show intent                                                                                                                                                                                              |
 | `sf-context`    | `sf-is-*`, `sf-flush`: [context classes](../../glossary.md#context-class), set by code or written by the author (overflowing, [stuck](../../glossary.md#stuck), touching the screen's edge, and so on)                                                           |
@@ -64,6 +64,19 @@ as any rule does: `.sf-depth-1.sf-variant-featured` goes in `sf-variant`, and a
 [element marker](../../glossary.md#element-marker) and a [depth](../../glossary.md#depth)
 (`.sf-drag-handle.sf-depth-1`) in `sf-bundle`. An element in the selector doesn't count:
 `button.sf-variant-danger` goes in `sf-variant`, and `table.sf` in `sf-element`.
+
+A rule can also name a second element, as in "a [pinned](../../glossary.md#pinned) header while its
+[scroll area](../../glossary.md#scroll-area) has hidden content above" (`.sf-is-overflow-top
+.sl-pin-top`). That element's classes count too, so this rule goes in `sf-context`, from the scroll
+area's class, and beats the header's depth and variant looks.
+
+Layout classes (`sl-`) never count, as they aren't the theme's
+([fixed CSS](../../glossary.md#fixed-css)). A rule naming only layout classes goes in `sf-element`,
+the lowest layer a theme writes in, so any class's look beats it. An example is the arrows a theme
+draws on a scroll frame (`.sl-scroll-frame:has(> .sl-scroll-x)::before`).
+
+When two rules in one layer still clash, the order number decides ("Ties within a layer"). A rule
+naming several classes uses the highest of theirs.
 
 ## Ties within a layer
 

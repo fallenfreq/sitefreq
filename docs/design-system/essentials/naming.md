@@ -81,9 +81,8 @@ good practice.
 Your own CSS never assumes which properties a class sets, as the
 [theme](../../glossary.md#theme) chooses them: `sf-depth-1` may have no `background` at all. To
 give an element a class's look, put the class on it. To build on that look, read only the
-`--sfx-` [parts](../../glossary.md#part) the app reads (the table below): every other part is a
-[root theme](../../glossary.md#root-theme)'s own, and CSS that read one would depend on that root
-theme.
+spec's [custom properties](../../glossary.md#custom-property) (the table below): every other one is
+a [theme](../../glossary.md#theme)'s own, and CSS that read one would depend on that theme.
 
 The [custom properties](../../glossary.md#custom-property) a theme or component meets look alike
 but play different roles. Their prefix says who may write them:
@@ -92,17 +91,18 @@ but play different roles. Their prefix says who may write them:
 > [inline style](../../glossary.md#inline-style).
 > `--sfx-*`: only CSS rules write it, for other rules to read.
 
-They come in four kinds:
+They come in five kinds:
 
-| Kind                                               | Example                                | Set by                                                                                        | Read by                                                         |
-| -------------------------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| [Theme token](../../glossary.md#token)             | `--sf-primary-5`, `--sf-fg_primary`    | The [theme class](../../glossary.md#theme-class) (`.theme-x { --sf-name: ... }`)              | Rules in every [cascade layer](../../glossary.md#cascade-layer) |
-| [Pair property](../../glossary.md#pair-property)   | `--sf-bg-alpha`, `--sf-shadow-color`   | A utility class in its family; an inline style beats it                                       | Another class in the same family                                |
-| [Layout channel](../../glossary.md#layout-channel) | `--sf-gap`, `--sf-padding`             | `sf-gap-*` / `sf-padding-*`, or a theme's [bundle](../../glossary.md#bundle); never inherited | The element that wears the class                                |
-| [Part](../../glossary.md#part) the app reads       | `--sfx-line-width`, `--sfx-ring-alpha` | The [root theme](../../glossary.md#root-theme)'s rules; never inherited                       | The app's own CSS                                               |
+| Kind                                               | Example                                | Set by                                                                                        | Read by                                                                              |
+| -------------------------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| [Theme token](../../glossary.md#token)             | `--sf-primary-5`, `--sf-fg_primary`    | The [theme class](../../glossary.md#theme-class) (`.theme-x { --sf-name: ... }`)              | Rules in every [cascade layer](../../glossary.md#cascade-layer)                      |
+| [Pair property](../../glossary.md#pair-property)   | `--sf-bg-alpha`, `--sf-shadow-color`   | A utility class in its family; an inline style beats it                                       | Another class in the same family                                                     |
+| [Layout channel](../../glossary.md#layout-channel) | `--sf-gap`, `--sf-padding`             | `sf-gap-*` / `sf-padding-*`, or a theme's [bundle](../../glossary.md#bundle); never inherited | The element that wears the class                                                     |
+| [Part](../../glossary.md#part) the app reads       | `--sfx-line-width`, `--sfx-ring-alpha` | The [root theme](../../glossary.md#root-theme)'s rules; never inherited                       | The app's own CSS                                                                    |
+| Divider                                            | `--sf-divider`                         | Any theme's rules; passes down                                                                | The [fixed CSS](../../glossary.md#fixed-css)'s lines between children and table rows |
 
 Pair properties are explained in colour.md, "Pair properties"; layout channels in spacing.md,
 "Layout channels"; and the parts the app reads in docs/design-system/themes/README.md, "Parts the
-app reads". Every other `--sfx-` part belongs to a root theme, for its own rules (our root theme's
-are in parts.md), or to the app's [fixed CSS](../../glossary.md#fixed-css), which keeps it to
-itself; no page or component sets one.
+app reads", which also says how the divider draws. Every other part belongs to a theme, for its own
+rules (our root theme's are in parts.md), or to the app's [fixed CSS](../../glossary.md#fixed-css),
+which keeps it to itself; no page or component sets one.

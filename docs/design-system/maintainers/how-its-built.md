@@ -38,8 +38,8 @@ in the DB vocabulary. The shapes and the fills that size a picture are listed on
 `generateCss.ts`); the lists it reads are in `design-system/layouts.ts` (`COLLAPSE_HOSTS`, `COLLAPSE_PREFIX`,
 `COLLAPSING_LAYOUTS`, `COLUMN_LAYOUTS`, `HIDE_PREFIX`, `SHOW_PREFIX`) and `slLayout.ts` (`SIZED_BY_CONTENT_SELECTOR`,
 `widthBands`). The widths split a box's width into bands, each listing the classes hidden in it
-(`widthBands`); hiding, block spacing and a theme's "after another block" are all written once
-per band from that one list, so they agree. The bands sort the widths by number, which is why
+(`widthBands`); hiding, block spacing and dividers are all written once per band from that one
+list, so they agree. The bands sort the widths by number, which is why
 they share one unit (`collapseThresholds.ts` refuses another). Each block looks back past
 hide/show blocks for a shown one, which is why a long run of them is slow to restyle.
 

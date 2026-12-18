@@ -65,15 +65,12 @@ stay "this element with these classes looks like this", which a theme editor can
 
 The known exceptions:
 
-- `sf-divide-*`, whose rules are for the children it sets apart (corners-lines-shadows.md, "For
-  theme and component authors", "Divide's rules").
 - A [pinned](../glossary.md#pinned) element while content passes under it, picked out inside its
   [scroll area](../glossary.md#scroll-area)'s `sf-is-overflow-*` (scroll-areas.md, "Theme
   authors").
 - An HTML element the page's HTML puts inside another, with no class of its own to say where it
-  is: a table's cells, by their row (`tr:last-child td.sf`) or by the
-  [depth](../glossary.md#depth) the table sits on (`.sf-depth-1 th.sf`); and code in a code block
-  (`pre.sf code`).
+  is: a table's cells, by the [depth](../glossary.md#depth) the table sits on
+  (`.sf-depth-1 th.sf`).
 
 ## Admission test
 

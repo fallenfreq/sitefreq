@@ -2,7 +2,11 @@
 // files", its format). This checks its shape and the names it can list; the install checks the rest
 // (T-180): references that resolve, each value against its property's grammar, types that match,
 // the same shape twice. The published JSON Schema and the code's types are made from it.
-import { ELEMENTS_WITH_A_THEME_LOOK, GENERIC_BOXES } from '@sitefreq/design-system/elements'
+import {
+	ELEMENTS_WITH_A_THEME_LOOK,
+	GENERIC_BOXES,
+	PSEUDO_ELEMENTS_WITH_A_THEME_LOOK,
+} from '@sitefreq/design-system/elements'
 import { SPEC_PARTS, THEME_PROPERTIES } from '@sitefreq/design-system/themeProperties'
 import { TOKENS_IN_FULL } from '@sitefreq/design-system/tokens'
 import { VOCABULARY } from '@sitefreq/design-system/vocabulary'
@@ -270,7 +274,7 @@ const rule = withKeysRules(
 	z.strictObject({
 		classes: classList.meta({ description: 'The classes the styled element wears' }),
 		element: z.enum([...ELEMENTS_WITH_A_THEME_LOOK, ...GENERIC_BOXES]).optional(),
-		decoration: z.enum(['before', 'after', 'placeholder']).optional(),
+		decoration: z.enum([...PSEUDO_ELEMENTS_WITH_A_THEME_LOOK]).optional(),
 		keyboardFocus: z
 			.literal(true)
 			.optional()

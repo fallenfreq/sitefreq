@@ -14,6 +14,7 @@ that home, or is generated from it where a copy must exist.
 | `docs/auth.md`                                 | Signing in: sessions held by our server                         |
 | `docs/hosting.md`                              | What runs the site in Cloudflare, and the settings              |
 | `docs/sites.md`                                | Building a site on the platform: its package, build, settings   |
+| `docs/themes.md`                               | Themes on the platform: the shapes a theme's rule takes         |
 | `docs/site-reference.md`                       | What a site can import from the platform (made from the code)   |
 | `docs/design-system/README.md`                 | The sf/sl design system: the spec, and a page per topic (below) |
 | `docs/design-system/maintainers/references.md` | Outside work the design system draws on                         |
@@ -52,10 +53,11 @@ known issues, its lasting facts to their homes, and the plan is deleted. Git kee
 
 ### The design system's docs
 
-Each paragraph is one kind, and the kind has one home. A page in `docs/design-system/`, and
-`docs/editor.md`, says its kind and its readers in its front matter: `kind:`, and `for:`, a list
-of `theme`, `component`, `content` (the rules a page's HTML follows, for page builders who set
-classes in the Attributes panel or read the code view, and those who write a page's HTML) and
+Each paragraph is one kind, and the kind has one home. A page in `docs/design-system/`,
+`docs/editor.md` and `docs/themes.md` says its kind and its readers in its front matter: `kind:`,
+and `for:`, a list of `theme`, `component`, `content` (the rules a page's HTML follows, for page
+builders who set classes in the Attributes panel or read the code view, and those who write a
+page's HTML) and
 `maintainers` (who build the generator, the editor and the validator). `pnpm test` refuses a page
 without them, and counts what doesn't belong on it (`test/themeDocs.mjs`). `for:` also decides
 who the site shows a page to: everyone if an author is among its readers, else only admins.
@@ -68,18 +70,18 @@ page about a value holds what a page builder uses first, and last a section "For
 component authors" with how it's written in CSS. A new page goes in its section and the
 contents; a rule said on two pages is written on its subject's page, and the other cites it.
 
-| Kind (`kind:`) | Test                                                                                                   | Home                                                                |
-| -------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
-| Spec (`spec`)  | Would any theme, component or page have to follow it, whichever root theme is underneath?              | `docs/design-system/`                                               |
-| Why            | Explains a rule                                                                                        | A note under the rule, with no names or dates                       |
-| Example        | Shows a rule as an author writes it, in a code file                                                    | A fenced `html` or `css` block under the rule                       |
-| Guide          | Steps or a recipe for theme, component or content authors                                              | The page for its topic, starting with who it's for                  |
-| Root theme     | True because our root theme is underneath: its values and looks, and the rules for a theme built on it | `docs/design-system/themes/root-theme/` (`kind: root-theme`)        |
-| App (`app`)    | How the app's screens and tools behave                                                                 | `docs/editor.md`                                                    |
-| How it's built | Which file or function does it; how the generator or validator works inside                            | `docs/design-system/maintainers/how-its-built.md` (`kind: built`)   |
-| Open work      | Not done: a follow-up, a possible fix, "not yet covered", "(later)"                                    | A ticket (`tickets/README.md`, `kind: open-work`)                   |
-| References     | Outside work the system draws on or could learn from                                                   | `docs/design-system/maintainers/references.md` (`kind: references`) |
-| History        | What it was, who decided it and when                                                                   | The commit message                                                  |
+| Kind (`kind:`) | Test                                                                                                       | Home                                                                |
+| -------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Spec (`spec`)  | Would any theme, component or page have to follow it, on any platform, whichever root theme is underneath? | `docs/design-system/`                                               |
+| Why            | Explains a rule                                                                                            | A note under the rule, with no names or dates                       |
+| Example        | Shows a rule as an author writes it, in a code file                                                        | A fenced `html` or `css` block under the rule                       |
+| Guide          | Steps or a recipe for theme, component or content authors                                                  | The page for its topic, starting with who it's for                  |
+| Root theme     | True because our root theme is underneath: its values and looks, and the rules for a theme built on it     | `docs/design-system/themes/root-theme/` (`kind: root-theme`)        |
+| App (`app`)    | True of Sitefreq, not of every platform using the spec: its screens and tools, and how it holds a theme    | `docs/editor.md`; `docs/themes.md` for themes                       |
+| How it's built | Which file or function does it; how the generator or validator works inside                                | `docs/design-system/maintainers/how-its-built.md` (`kind: built`)   |
+| Open work      | Not done: a follow-up, a possible fix, "not yet covered", "(later)"                                        | A ticket (`tickets/README.md`, `kind: open-work`)                   |
+| References     | Outside work the system draws on or could learn from                                                       | `docs/design-system/maintainers/references.md` (`kind: references`) |
+| History        | What it was, who decided it and when                                                                       | The commit message                                                  |
 
 The app's fixed CSS is sent whatever the root theme, and some `--sfx-` parts are split by who
 relies on them: those the app's own code reads from the root theme are spec (`--sfx-line-width`,

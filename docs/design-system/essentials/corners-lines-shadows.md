@@ -20,8 +20,8 @@ component CSS reads their tokens.
                 classes: sf-radius-*
 --sf-stroke-*   How thick a line is
                 steps: 1, 2, 3
---sf-shadow-*   The shape of a box's shadow, for how far above what's beneath it the box seems, from
-                just above (sm) to well above (xl)
+--sf-shadow-*   A box's shadow, for how far above what's beneath it the box seems, from just above
+                (sm) to well above (xl)
                 steps: sm, md, lg, xl
                 classes: sf-shadow-*
 --sf-blur-*     How much a box blurs what's behind it, from a little to more
@@ -36,7 +36,7 @@ of their own:
 <!-- begin token list: --sf-shadow --sf-shadow-opacity -->
 
 ```text
---sf-shadow           The colour shadows are drawn in
+--sf-shadow           The colour of the theme's shadows
                       classes: sf-bg-shadow, sf-color-shadow, sf-border-shadow,
                       sf-shadow-color-shadow
 --sf-shadow-opacity   How strongly shadows show
@@ -54,9 +54,9 @@ sf-radius-3        border-radius:   var(--sf-radius-3)
 sf-shadow-md       box-shadow:      var(--sf-shadow-md)
 ```
 
-A shadow class draws its shape in the [theme](../../glossary.md#theme)'s shadow colour. Another
-colour is picked as a background's is, with a colour class and an [alpha](../../glossary.md#alpha)
-class beside it: `sf-shadow-color-*` with `sf-shadow-alpha-*` (colour.md).
+A shadow class draws its token's shadow, in that shadow's own colour. Another colour is picked as a
+background's is, with a colour class and an [alpha](../../glossary.md#alpha) class beside it:
+`sf-shadow-color-*` with `sf-shadow-alpha-*` (colour.md).
 
 ## Boundary
 
@@ -104,21 +104,23 @@ sf-divide-y   Its children are set apart from each other, one above another
 `sf-utility`, a later layer, so where a bundle and one of them set the same property on one element,
 the utility class wins (cascade-layers.md).
 
-**Divide's rules.** Theme authors: a divide's rules are for each child after the first
-(`> * + *`), the children it sets apart, not the element that wears it. Written so, from any child,
-a rule counts only the children shown at the current width (docs/design-system/themes/README.md,
-"Rules are written for the page's HTML"): that's how a hidden child leaves no divider behind.
+**Divide's line.** Theme authors: the [fixed CSS](../../glossary.md#fixed-css) draws the line
+between a divide's children, only between those shown at the current width, so a hidden child
+leaves no line behind (docs/design-system/themes/README.md, "Rules are written for the page's
+HTML"). Your theme draws it by setting the divider, `--sf-divider`, on the divide class
+(docs/design-system/themes/README.md, "Parts the app reads").
 
-**A shadow's shape.** Theme authors: an `--sf-shadow-*` value is one shadow's offsets, blur and
-spread, as `box-shadow` writes them, with no colour (`--sf-shadow-lg: 0 6px 20px`). A shadow class
-adds the colour after it ("The shadow's colour"), so the value holds one shadow, not a list.
+### Shadows
 
-### The shadow's colour
+**What a shadow token holds.** Theme authors: each `--sf-shadow-*` is one whole shadow, as
+`box-shadow` writes a single one: its offsets, blur, spread and colour, and whether it's
+[inset](../../glossary.md#inset) (`--sf-shadow-lg: 0 6px 20px 0 rgb(0 0 0 / 0.12)`). A shadow's
+colour can read the shadow colour and strength [tokens](../../glossary.md#token) (`--sf-shadow`,
+`--sf-shadow-opacity`), so setting those changes every shadow that reads them.
 
-A shadow class (`sf-shadow-md`) writes `box-shadow` as its shape followed by a colour: the shape
-`var(--sf-shadow-md)`, drawn in `--sf-shadow-color` where that's set, and otherwise in
-`rgb(var(--sf-shadow) / var(--sf-shadow-opacity))`: the [theme](../../glossary.md#theme)'s shadow
-colour at its strength, both [tokens](../../glossary.md#token) the theme sets.
+**How a shadow class draws it.** A shadow class (`sf-shadow-md`) draws its
+[token](../../glossary.md#token)'s shadow, in `--sf-shadow-color` where that's set, and otherwise in
+the token's own colour.
 
 `--sf-shadow-color` and `--sf-shadow-alpha` are [pair properties](../../glossary.md#pair-property)
 (colour.md, "Pair properties"), with one step more than a background's pair. A background's colour
@@ -136,3 +138,6 @@ A page can also set `--sf-shadow-color` in its own [inline style](../../glossary
 [custom property](../../glossary.md#custom-property) an author may write there (naming.md, "For
 theme and component authors"). Like any inline style, it beats the classes in every
 [cascade layer](../../glossary.md#cascade-layer).
+
+**In your own CSS.** `var(--sf-shadow-md)` is the whole shadow, colour included, for `box-shadow`
+as it is.

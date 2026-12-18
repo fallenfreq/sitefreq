@@ -1,6 +1,6 @@
 // The HTML elements a theme gives a look to only when they wear `sf`: each element with a meaning of
 // its own (element-markers.md). A theme's rule names one of these, or a `div` or `span` by a class;
-// never a bare element, which the reset alone styles.
+// never a bare element.
 export const ELEMENTS_WITH_A_THEME_LOOK = [
 	// Controls and forms
 	'a',
@@ -87,3 +87,7 @@ export const ELEMENTS_WITH_A_THEME_LOOK = [
 // The generic boxes: they may wear `sf` or other classes but needn't, as nothing calls for styling
 // every one alike. A theme's rule names one only by a class (`span.sf-loudness-3`).
 export const GENERIC_BOXES = ['div', 'span'] as const
+
+// The pseudo-elements a theme's rule may style in place of the element: the theme's own
+// decorations, and a field's hint text, which any theme that colours a field must keep readable.
+export const PSEUDO_ELEMENTS_WITH_A_THEME_LOOK = ['before', 'after', 'placeholder'] as const

@@ -2,7 +2,8 @@
 // text: its key, unique per theme, so the database refuses the same shape twice. The key describes
 // the shape, never the CSS selector the stylesheet writes for it: a stored key never changes, and
 // how selectors are written will.
-import { type SHAPE_DECORATIONS, SHAPE_RELATIONS } from '../schemas/theme.js'
+import type { PSEUDO_ELEMENTS_WITH_A_THEME_LOOK } from '@sitefreq/design-system/elements'
+import { SHAPE_RELATIONS } from '../schemas/theme.js'
 import type { ThemeFile } from './themeFile.js'
 
 type FileRule = NonNullable<ThemeFile['rules']>[number]
@@ -10,7 +11,7 @@ type FileRule = NonNullable<ThemeFile['rules']>[number]
 // As `theme_rules` and `theme_rule_classes` hold it; null: the shape hasn't one.
 export interface Shape {
 	element: string | null
-	decoration: (typeof SHAPE_DECORATIONS)[number] | null
+	decoration: (typeof PSEUDO_ELEMENTS_WITH_A_THEME_LOOK)[number] | null
 	keyboardFocus: boolean
 	relation: (typeof SHAPE_RELATIONS)[number] | null
 	// The classes the styled element wears, and those the element its relation names wears.
