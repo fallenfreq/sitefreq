@@ -3,6 +3,9 @@
 	// The server's calls too, whose type the browser's call helper is made from (src/trpc.ts).
 	"include": ["env.d.ts", "src/**/*.ts", "src/**/*.vue", "server/**/*.ts"],
 	"compilerOptions": {
+		// The platform's browser floor, Safari 17.4 (client/README.md), as the client's: the API's
+		// types it reads reach the platform's code, which uses ES2024 built-ins.
+		"lib": ["ES2024", "DOM", "DOM.Iterable"],
 		"composite": true,
 		"tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo"
 	},

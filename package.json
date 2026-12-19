@@ -19,7 +19,7 @@
 	"scripts": {
 		"prepare": "husky",
 		"dev": "pnpm --filter '@sitefreq/*' --filter somefreq --parallel dev",
-		"build": "pnpm --filter '@sitefreq/*' --filter somefreq --parallel build",
+		"build": "pnpm --filter '@sitefreq/*' --filter somefreq build",
 		"typecheck": "node scripts/typecheck.mjs",
 		"docs:lists": "node scripts/docLists.mjs",
 		"themes:schema": "pnpm --filter @sitefreq/api themes:schema",
