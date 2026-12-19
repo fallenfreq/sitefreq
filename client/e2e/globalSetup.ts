@@ -31,6 +31,7 @@ export default async function globalSetup(): Promise<void> {
 		const load = (file: string) => vite.ssrLoadModule(`/@fs${join(apiDir, file)}`)
 		const { seed } = await load('src/domain/seed.ts')
 		const { emitStylesheet } = await load('src/domain/generateCss.ts')
+		const { readSiteDesign } = await load('src/domain/siteDesign.ts')
 		const { listEnabledThemes, setEnabledThemes } = await load('src/domain/themes.ts')
 		const { themeFile } = await load('src/domain/themeFile.ts')
 		const { loadThemeFile } = await load('src/domain/themeLoad.ts')
@@ -58,7 +59,7 @@ export default async function globalSetup(): Promise<void> {
 
 		mkdirSync(outDir, { recursive: true })
 		const stylesheet = join(outDir, 'sf-system.css')
-		writeFileSync(stylesheet, await emitStylesheet(db))
+		writeFileSync(stylesheet, emitStylesheet(await readSiteDesign(db)))
 		// Workers start after this and inherit the environment.
 		process.env['SF_TEST_STYLESHEET'] = stylesheet
 	} finally {

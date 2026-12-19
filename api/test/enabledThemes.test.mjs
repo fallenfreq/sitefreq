@@ -4,8 +4,9 @@ import { drizzle } from 'drizzle-orm/d1'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { emitStylesheet, themeSignature } from '../dist/domain/generateCss.js'
+import { emitStylesheet } from '../dist/domain/generateCss.js'
 import { seed } from '../dist/domain/seed.js'
+import { readSiteDesign, themeSignature } from '../dist/domain/siteDesign.js'
 import { loadThemeFile } from '../dist/domain/themeLoad.js'
 import { listEnabledTokens } from '../dist/domain/themeTokens.js'
 import { deleteTheme, listEnabledThemes, setEnabledThemes } from '../dist/domain/themes.js'
@@ -53,7 +54,7 @@ test('a new theme is installed, not enabled, and writes no CSS', async () => {
 	const { db } = await seeded()
 	await addTheme(db, 'Sea', 'theme-sea')
 	assert.equal((await listEnabledThemes(db)).length, 2)
-	assert.doesNotMatch(await emitStylesheet(db), /theme-sea/)
+	assert.doesNotMatch(emitStylesheet(await readSiteDesign(db)), /theme-sea/)
 })
 
 test('the stylesheet follows the list: the first for the whole page, the rest in order', async () => {
@@ -61,7 +62,7 @@ test('the stylesheet follows the list: the first for the whole page, the rest in
 	const sea = await addTheme(db, 'Sea', 'theme-sea')
 
 	await setEnabledThemes(db, [root.id, sea.id, dark.id])
-	const css = await emitStylesheet(db)
+	const css = emitStylesheet(await readSiteDesign(db))
 	// Each theme's first scope is its tokens.
 	const at = (theme) => css.search(new RegExp(`@scope \\(${theme}\\)`))
 	assert.ok(at(':root, \\.theme-root') >= 0)
@@ -69,19 +70,19 @@ test('the stylesheet follows the list: the first for the whole page, the rest in
 	assert.ok(at('\\.theme-sea') < at('\\.theme-dark'))
 
 	await setEnabledThemes(db, [root.id])
-	const fewer = await emitStylesheet(db)
+	const fewer = emitStylesheet(await readSiteDesign(db))
 	assert.doesNotMatch(fewer, /theme-dark|theme-sea/)
 })
 
 test('the main theme applies to the whole page and inside its class; any theme can be it', async () => {
 	const { db, root, dark } = await seeded()
-	const css = await emitStylesheet(db)
+	const css = emitStylesheet(await readSiteDesign(db))
 	assert.match(css, /@scope \(:root, \.theme-root\) \{/)
 	// The main theme's class starts afresh: the others stop there.
 	assert.match(css, /@scope \(\.theme-dark\) to \(\.theme-root\) \{/)
 
 	await setEnabledThemes(db, [dark.id, root.id])
-	const darkFirst = await emitStylesheet(db)
+	const darkFirst = emitStylesheet(await readSiteDesign(db))
 	assert.match(darkFirst, /@scope \(:root, \.theme-dark\) \{/)
 	assert.match(darkFirst, /@scope \(\.theme-root\) to \(\.theme-dark\) \{/)
 	assert.doesNotMatch(darkFirst, /@scope \(:root, \.theme-root\)/)
@@ -95,7 +96,7 @@ test('a token only a later theme sets makes classes and editor options, once', a
 		.where(
 			and(eq(themeSettings.themeId, root.id), eq(themeSettings.tokenName, '--sf-spacing-xl')),
 		)
-	assert.doesNotMatch(await emitStylesheet(db), /\.sf-gap-xl /)
+	assert.doesNotMatch(emitStylesheet(await readSiteDesign(db)), /\.sf-gap-xl /)
 
 	await db.insert(themeSettings).values({
 		id: crypto.randomUUID(),
@@ -103,7 +104,7 @@ test('a token only a later theme sets makes classes and editor options, once', a
 		tokenName: '--sf-spacing-xl',
 		value: JSON.stringify({ value: 3, unit: 'rem' }),
 	})
-	const css = await emitStylesheet(db)
+	const css = emitStylesheet(await readSiteDesign(db))
 	assert.equal(css.match(/\.sf-gap-xl \{/g)?.length, 1)
 	// The main theme unsets it, so the main theme's class starts afresh.
 	const main = css.slice(css.indexOf('@scope (:root, .theme-root) {\n\t:where(:scope'))

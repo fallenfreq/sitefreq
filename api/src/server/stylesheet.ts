@@ -1,6 +1,6 @@
 import { drizzle } from 'drizzle-orm/d1'
 import { databaseError } from '../db.js'
-import { getStylesheet } from '../domain/generateCss.js'
+import { getStylesheet } from '../domain/siteDesign.js'
 
 // GET /styles/sf-system — DB-driven sf/sl stylesheet.
 // Two-layer cache:

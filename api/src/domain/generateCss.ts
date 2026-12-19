@@ -7,26 +7,8 @@ import {
 	type TokenProperty,
 	findToken,
 } from '@sitefreq/design-system/tokens'
-import { CLASS_KINDS, type ClassKind } from '@sitefreq/design-system/vocabulary'
-import { count, max } from 'drizzle-orm'
-import type { Db } from '../db.js'
-import { collapseThresholds } from '../schemas/layout.js'
-import {
-	type Theme,
-	classPseudoClasses,
-	classVocabulary,
-	enabledThemes,
-	madePropertyShapes,
-	parts,
-	settingPartReads,
-	settingSpecPartReads,
-	settingTokenReads,
-	themeRuleClasses,
-	themeRules,
-	themeSettings,
-	themes,
-} from '../schemas/theme.js'
-import { type CollapseThreshold, listCollapseThresholds } from './collapseThresholds.js'
+import { VOCABULARY } from '@sitefreq/design-system/vocabulary'
+import type { CollapseThreshold } from './collapseThresholds.js'
 import { blockSpacing } from './css/blockSpacing.js'
 import { elementDefaults } from './css/elementDefaults.js'
 import { EMBEDS } from './css/embeds.js'
@@ -54,46 +36,40 @@ import { type ClassFacts, type ShapeCss, themeShapes } from './css/themeShapesCs
 import { tokenDeclarations, tokenRoleName } from './css/themeTokensCss.js'
 import { ValidationError } from './errors.js'
 import type { ThemeFile } from './themeFile.js'
-import { readThemeFiles } from './themeRead.js'
-import { listEnabledThemes } from './themes.js'
 import { enabledTokensOf } from './themeTokens.js'
 import { KIND_TO_LAYER, type Layer } from './types.js'
 
-// ─── Public API ──────────────────────────────────────────────────────────
-// `emitStylesheet` is the pure builder. `getStylesheet` wraps it with an
-// in-isolate memo keyed by `themeSignature` — cheap aggregate query that
-// changes whenever themes/tokens/rules/vocabulary do.
+// The stylesheet, built from the design in memory: it reads no database, so a browser, a command
+// or a server can run it (siteDesign.ts reads the design from the tables).
 
-// Only enabled themes are written, in the list's order, each inside its class; the first, the
-// main theme, also for the whole page.
-export async function emitStylesheet(db: Db): Promise<string> {
-	const [themesList, classes, collapseThresholds] = await Promise.all([
-		listEnabledThemes(db),
-		readClassFacts(db),
-		listCollapseThresholds(db),
-	])
-	const starts = whereThemesStart(themesList)
-	const themeFiles = await readThemeFiles(
-		db,
-		themesList.map(({ id }) => id),
-	)
+// What the stylesheet is built from: the themes that are on, as their files, in the list's order,
+// and the collapse widths.
+export interface SiteDesign {
+	themes: readonly ThemeFile[]
+	collapseThresholds: readonly Pick<CollapseThreshold, 'name' | 'value'>[]
+}
+
+// Only the themes that are on are written, in the list's order, each inside its class; the first,
+// the main theme, also for the whole page.
+export function emitStylesheet({ themes: themeFiles, collapseThresholds }: SiteDesign): string {
+	const starts = whereThemesStart(themeFiles)
 	const enabledTokens = enabledTokensOf(themeFiles)
 	if (enabledTokens.length === 0) throw new ValidationError('No enabled theme has tokens')
 
 	const buckets = classifyTokens(enabledTokens)
 	const partsCss = new ThemePartsCss(themeFiles)
 	const filesById = new Map(themeFiles.map((file) => [file.id, file]))
-	const shapes = themeFiles.map((file) => themeShapes(file, filesById, partsCss, classes))
+	const shapes = themeFiles.map((file) => themeShapes(file, filesById, partsCss, CLASS_FACTS))
 	// The lines between children go with the main theme's rules, whose scope is the whole page.
 	const betweenChildren = BETWEEN_CHILDREN.map(
 		({ className, selector, declarations }): ShapeCss => {
-			const facts = classes.get(className)
+			const facts = CLASS_FACTS.get(className)
 			if (!facts) throw new Error(`The class ${className} isn't in the list`)
 			return { selector, layer: KIND_TO_LAYER[facts.kind], order: facts.order, declarations }
 		},
 	)
 	const rulesByLayer = groupShapesByLayer(
-		themesList,
+		themeFiles,
 		shapes.map((own, i) => (i === 0 ? [...own, ...betweenChildren] : own)),
 	)
 	const bands = widthBands(collapseThresholds)
@@ -132,83 +108,6 @@ export async function emitStylesheet(db: Db): Promise<string> {
 	return sections.filter((s) => s.length > 0).join('\n')
 }
 
-export interface CachedCss {
-	css: string
-	etag: string
-}
-
-let cache: { signature: string; result: CachedCss } | null = null
-
-export async function getStylesheet(db: Db): Promise<CachedCss> {
-	const signature = await themeSignature(db)
-	if (cache && cache.signature === signature) return cache.result
-	const css = await emitStylesheet(db)
-	// The ETag is a hash of the stylesheet itself, so any change gives a new one: DB data, or
-	// the fixed CSS and the code that writes it. The signature only decides when to rebuild; new
-	// code runs in a new isolate, so it never keeps a stale build.
-	const result: CachedCss = { css, etag: `"${await contentHash(css)}"` }
-	cache = { signature, result }
-	return result
-}
-
-async function contentHash(text: string): Promise<string> {
-	const digest = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(text))
-	return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
-}
-
-// Tables whose rows the signature counts, as an add or remove there changes the CSS.
-const COUNTED_TABLES = [
-	classPseudoClasses,
-	parts,
-	themeRules,
-	themeRuleClasses,
-	themeSettings,
-	madePropertyShapes,
-	settingPartReads,
-	settingTokenReads,
-	settingSpecPartReads,
-]
-
-// Signature for the in-isolate cache: it changes whenever the generated CSS can. Each table
-// gives its row count (an add or remove); themes, vocabulary and collapse thresholds also give
-// their latest `updated_at` (an edit). The enabled themes give their ids in order, as a reorder
-// changes no count.
-export async function themeSignature(db: Db): Promise<string> {
-	const [enabled, themeAgg, vocabAgg, collapseThresholdAgg, counts] = await Promise.all([
-		db
-			.select({ themeId: enabledThemes.themeId })
-			.from(enabledThemes)
-			.orderBy(enabledThemes.position),
-		db
-			.select({ max: max(themes.updatedAt), count: count() })
-			.from(themes)
-			.get(),
-		db
-			.select({ max: max(classVocabulary.updatedAt), count: count() })
-			.from(classVocabulary)
-			.get(),
-		db
-			.select({ max: max(collapseThresholds.updatedAt), count: count() })
-			.from(collapseThresholds)
-			.get(),
-		Promise.all(COUNTED_TABLES.map((table) => db.select({ count: count() }).from(table).get())),
-	])
-	// Drizzle types `.get()` as `T | undefined`, but aggregate queries
-	// always return exactly one row. Narrow with a throw.
-	if (!themeAgg || !vocabAgg || !collapseThresholdAgg)
-		throw new Error('themeSignature: aggregate query returned no row')
-	const rowCounts = counts.map((row) => {
-		if (!row) throw new Error('themeSignature: aggregate query returned no row')
-		return row.count
-	})
-
-	const maxMs = themeAgg.max === null ? 0 : themeAgg.max.getTime()
-	const vocabMs = vocabAgg.max === null ? 0 : vocabAgg.max.getTime()
-	const collapseMs = collapseThresholdAgg.max === null ? 0 : collapseThresholdAgg.max.getTime()
-	const order = enabled.map((row) => row.themeId).join(',')
-	return `${order}.${maxMs}.${themeAgg.count}.${vocabMs}.${vocabAgg.count}.${collapseMs}.${collapseThresholdAgg.count}.${rowCounts.join('.')}`
-}
-
 // ─── Header ─────────────────────────────────────────────────────────────
 
 const HEADER = `/* Generated from D1 — written at runtime, do not cache stale. */
@@ -222,7 +121,7 @@ const HEADER = `/* Generated from D1 — written at runtime, do not cache stale.
 // wins, and from the same element the later in the list.
 
 interface ScopedTheme {
-	theme: Theme
+	theme: ThemeFile
 	/** The `@scope` prelude: where this theme applies. */
 	scope: string
 }
@@ -235,12 +134,11 @@ interface ThemeStarts {
 	baseLookOn: string
 }
 
-function whereThemesStart(themesList: readonly Theme[]): ThemeStarts {
+function whereThemesStart(themesList: readonly ThemeFile[]): ThemeStarts {
 	const classes = themesList.map((theme) => {
-		// setEnabledThemes refuses a theme with no class; the column allows one.
-		if (theme.activationClass === null)
-			throw new ValidationError(`Theme ${theme.id} has no class`)
-		return `.${theme.activationClass}`
+		// setEnabledThemes refuses a theme with no class; a theme file may have none.
+		if (theme.class === undefined) throw new ValidationError(`Theme ${theme.id} has no class`)
+		return `.${theme.class}`
 	})
 	const [mainClass] = classes
 	if (mainClass === undefined)
@@ -385,34 +283,17 @@ interface SelectorBlock {
 type LayerRules = Map<string, Map<string, SelectorBlock>>
 // themeId → selector → block
 
-// Each class a rule may name, with its kind, order number and pseudo-classes: the list the rules'
-// classes point at.
-async function readClassFacts(db: Db): Promise<Map<string, ClassFacts>> {
-	const [classes, pseudoClasses] = await db.batch([
-		db
-			.select({
-				name: classVocabulary.name,
-				kind: classVocabulary.kind,
-				order: classVocabulary.cascadeOrder,
-			})
-			.from(classVocabulary),
-		db.select().from(classPseudoClasses),
-	])
-	const pseudoOf = Map.groupBy(pseudoClasses, ({ className }) => className)
-	return new Map(
-		classes.map(({ name, kind, order }) => {
-			if (!isClassKind(kind))
-				throw new Error(`The class ${name} has a kind the list doesn't know: ${kind}`)
-			const pseudo = (pseudoOf.get(name) ?? []).map((row) => row.pseudo)
-			return [name, { kind, order, pseudoClasses: pseudo }]
-		}),
-	)
-}
-
-const isClassKind = (kind: string): kind is ClassKind => CLASS_KINDS.some((known) => known === kind)
+// Each class a rule may name, with its kind, order number and pseudo-classes: the code's own
+// vocabulary, not the database's copy, so the code that builds the stylesheet decides it whole.
+const CLASS_FACTS: ReadonlyMap<string, ClassFacts> = new Map(
+	VOCABULARY.map(({ name, kind, cascadeOrder, pseudo }) => [
+		name,
+		{ kind, order: cascadeOrder ?? 0, pseudoClasses: pseudo === undefined ? [] : [pseudo] },
+	]),
+)
 
 function groupShapesByLayer(
-	themesList: readonly Theme[],
+	themesList: readonly ThemeFile[],
 	shapes: readonly (readonly ShapeCss[])[],
 ): Map<Layer, LayerRules> {
 	const out = new Map<Layer, LayerRules>()
@@ -454,7 +335,7 @@ function emitThemeReset(
 	const passedDown = partsCss.passedDown()
 	if (passedDown.length > 0) {
 		const themeClasses = scoped.flatMap(({ theme }) =>
-			theme.activationClass === null ? [] : [`.${theme.activationClass}`],
+			theme.class === undefined ? [] : [`.${theme.class}`],
 		)
 		body += `\t${themeClasses.join(', ')} {\n${declare(passedDown, 'initial')}\t}\n`
 	}
@@ -677,7 +558,7 @@ function stackRules(name: string, scope: string): string {
 }
 
 function emitCollapseLayer(
-	collapseThresholds: CollapseThreshold[],
+	collapseThresholds: SiteDesign['collapseThresholds'],
 	bands: readonly WidthBand[],
 ): string {
 	if (collapseThresholds.length === 0) return ''
