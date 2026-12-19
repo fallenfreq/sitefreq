@@ -244,6 +244,12 @@ The stylesheet is only ever sent as its own CSS file, never put into a page's HT
   `docs/hosting.md`, "D1", when the record exists.
 - Old versions and drafts stay installed until an admin deletes them (an off theme can be deleted,
   T-177).
+- A page from an older release that asks whether a rebuild is due is sent the whole design (about
+  600 KB) before it finds it can't use it (review 3, item 7): only a page that started as a deploy
+  landed, as each page load gets the newest release's page.
+- A second admin whose rebuild was refused because the first stored it keeps the page's old
+  stylesheet until their next page load (review 3, item 7): two admins opening the site within
+  the same seconds after a deploy.
 
 ### Releasing it on Somefreq
 

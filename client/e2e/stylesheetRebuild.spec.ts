@@ -29,18 +29,21 @@ const due = (stamp: string) => ({
 	input: design().input,
 })
 
-// What the page sends to be stored, and whether it loaded the builder.
+// Whether the page asked if a rebuild is due, what it sent to be stored, and whether it loaded the
+// builder.
 function watch(page: Page) {
+	const asked: string[] = []
 	const stored: Json[] = []
 	const builderLoaded: string[] = []
 	page.on('request', (request: Request) => {
 		const { pathname } = new URL(request.url())
 		// A batch's calls are named in its address, their inputs in its body by place.
+		if (pathname.includes('siteDesign.rebuildInput')) asked.push(pathname)
 		const at = pathname.replace('/trpc/', '').split(',').indexOf('siteDesign.storeStylesheet')
 		if (at !== -1) stored.push(JSON.parse(request.postData() ?? '{}')[at])
 		if (/\/stylesheetBuilder-[^/]*\.js$/.test(pathname)) builderLoaded.push(pathname)
 	})
-	return { stored, builderLoaded }
+	return { asked, stored, builderLoaded }
 }
 
 const updateFailed = (page: Page) =>
@@ -76,15 +79,20 @@ test("an admin's page builds the stylesheet another release built, and sends it 
 		},
 	})
 	expect(builderLoaded).toHaveLength(1)
-	// The page then shows the stored one.
+	// The page then shows the stored one, in place of the one it loaded with.
 	await stylesheetAsked
+	const pageStylesheet = page.locator('link[rel="stylesheet"][href="/styles/sf-system"]')
+	await expect(pageStylesheet).toHaveCount(1)
+	await expect
+		.poll(() => pageStylesheet.evaluate((link: HTMLLinkElement) => link.sheet !== null))
+		.toBe(true)
 	await expect(updateFailed(page)).toHaveCount(0)
 })
 
-test('a page from another release, an up-to-date stylesheet and a visitor build nothing', async ({
+test('a page from another release and an up-to-date stylesheet build nothing; a visitor or a signed-in non-admin never asks', async ({
 	page,
 }) => {
-	const { stored, builderLoaded } = watch(page)
+	const { asked: askedAll, stored, builderLoaded } = watch(page)
 	const asked = page.waitForRequest((request) =>
 		request.url().includes('siteDesign.rebuildInput'),
 	)
@@ -102,9 +110,17 @@ test('a page from another release, an up-to-date stylesheet and a visitor build 
 
 	await page.unrouteAll({ behavior: 'wait' })
 	await steadyRequests(page)
+	await fakeReplies(page, { 'session.get': { ...admin, roles: [] } })
 	await page.goto('/')
 	await page.waitForLoadState('networkidle')
 
+	await page.unrouteAll({ behavior: 'wait' })
+	await steadyRequests(page)
+	await page.goto('/')
+	await page.waitForLoadState('networkidle')
+
+	// Only the two admin pages asked.
+	expect(askedAll).toHaveLength(2)
 	expect(stored).toEqual([])
 	expect(builderLoaded).toEqual([])
 	await expect(updateFailed(page)).toHaveCount(0)
