@@ -1,13 +1,15 @@
 import { errorMessage } from '#/services/errors'
 import { notify } from '#/services/toast'
+import { useThemeTokensStore } from '#/stores/themeTokensStore'
 import { trpc } from '#/trpc'
 import { STAMP_META } from '@sitefreq/shared/stamp'
 import { STYLESHEET_PATH } from '@sitefreq/shared/stylesheet'
 import { TRPCClientError } from '@trpc/client'
 
 // The rebuild after an update (T-201): an admin's page asks whether the stored stylesheet was built
-// by the release running now, and if not, builds it here from the design and sends it to be
-// stored. The builder is a file of its own, loaded only then, so visitors never download it.
+// by the release running now, and if not, builds it and its token list here from the design and
+// sends them to be stored. The builder is a file of its own, loaded only then, so visitors never
+// download it.
 
 // This page's build (the stamp in its HTML).
 const pageStamp = () =>
@@ -22,12 +24,13 @@ export async function rebuildStylesheetIfDue(): Promise<void> {
 		if (answer.upToDate || answer.buildStamp !== pageStamp()) return
 		const { buildStylesheet } = await import('@sitefreq/api/stylesheetBuilder')
 		await trpc.siteDesign.storeStylesheet.mutate({
-			css: buildStylesheet(answer.input),
+			...buildStylesheet(answer.input),
 			madeFromVersion: answer.version,
 			savedFrom: crypto.randomUUID(),
 			stamp: answer.buildStamp,
 		})
-		await showStoredStylesheet()
+		// The editor's options, stored with it, change with it.
+		await Promise.all([showStoredStylesheet(), useThemeTokensStore().hydrate()])
 	} catch (error) {
 		// Another admin's page stored it first, or a release came out meanwhile: nothing to say.
 		if (error instanceof TRPCClientError && error.data?.code === 'CONFLICT') return

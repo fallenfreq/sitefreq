@@ -6,6 +6,7 @@ import type { CollapseThreshold } from '../schemas/layout.js'
 import { emitStylesheet } from './generateCss.js'
 import type { ThemeRows } from './themeRead.js'
 import { themeFilesFromRows } from './themeRows.js'
+import { type EnabledToken, enabledTokensOf } from './themeTokens.js'
 
 /** What the stylesheet is built from: the enabled themes in order, their rows, the widths. */
 export interface StylesheetBuildInput {
@@ -14,9 +15,16 @@ export interface StylesheetBuildInput {
 	collapseThresholds: CollapseThreshold[]
 }
 
-export function buildStylesheet(input: StylesheetBuildInput): string {
-	return emitStylesheet({
-		themes: themeFilesFromRows(input.themeRows, input.themeIds),
-		collapseThresholds: input.collapseThresholds,
-	})
+/** The stylesheet, and the token list stored with it. */
+export interface BuiltStylesheet {
+	css: string
+	enabledTokens: EnabledToken[]
+}
+
+export function buildStylesheet(input: StylesheetBuildInput): BuiltStylesheet {
+	const themes = themeFilesFromRows(input.themeRows, input.themeIds)
+	return {
+		css: emitStylesheet({ themes, collapseThresholds: input.collapseThresholds }),
+		enabledTokens: enabledTokensOf(themes),
+	}
 }

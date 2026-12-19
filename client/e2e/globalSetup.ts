@@ -33,6 +33,7 @@ export default async function globalSetup(): Promise<void> {
 		const { seed } = await load('src/domain/seed.ts')
 		const { emitStylesheet } = await load('src/domain/generateCss.ts')
 		const { readDesignForRebuild, readSiteDesign } = await load('src/domain/siteDesign.ts')
+		const { enabledTokensOf } = await load('src/domain/themeTokens.ts')
 		const { listEnabledThemes, setEnabledThemes } = await load('src/domain/themes.ts')
 		const { themeFile } = await load('src/domain/themeFile.ts')
 		const { loadThemeFile } = await load('src/domain/themeLoad.ts')
@@ -60,12 +61,17 @@ export default async function globalSetup(): Promise<void> {
 
 		mkdirSync(outDir, { recursive: true })
 		const stylesheet = join(outDir, 'sf-system.css')
-		writeFileSync(stylesheet, emitStylesheet(await readSiteDesign(db)))
-		// The same design as the server sends an admin's page to rebuild the stylesheet from.
+		const siteDesign = await readSiteDesign(db)
+		writeFileSync(stylesheet, emitStylesheet(siteDesign))
+		// The token list stored with it, and the same design as the server sends an admin's page to
+		// rebuild both from.
+		const tokens = join(outDir, 'enabled-tokens.json')
+		writeFileSync(tokens, JSON.stringify(enabledTokensOf(siteDesign.themes)))
 		const design = join(outDir, 'design.json')
 		writeFileSync(design, JSON.stringify(await readDesignForRebuild(db, 'none')))
 		// Workers start after this and inherit the environment.
 		process.env['SF_TEST_STYLESHEET'] = stylesheet
+		process.env['SF_TEST_ENABLED_TOKENS'] = tokens
 		process.env['SF_TEST_DESIGN'] = design
 	} finally {
 		await vite.close()

@@ -1,4 +1,5 @@
 import { asc } from 'drizzle-orm'
+import { z } from 'zod'
 import { type Db, databaseError } from '../db.js'
 import { collapseThresholds } from '../schemas/layout.js'
 import { siteDesign, stylesheetPieces } from '../schemas/siteDesign.js'
@@ -7,9 +8,9 @@ import { listCollapseThresholds } from './collapseThresholds.js'
 import { ConflictError } from './errors.js'
 import type { SiteDesign } from './generateCss.js'
 import { cutIntoPieces, stylesheetHash } from './storedStylesheet.js'
-import type { StylesheetBuildInput } from './stylesheetBuilder.js'
+import type { BuiltStylesheet, StylesheetBuildInput } from './stylesheetBuilder.js'
 import { readThemeFiles, readThemeRows } from './themeRead.js'
-import { enabledTokensOf } from './themeTokens.js'
+import { type EnabledToken, enabledToken } from './themeTokens.js'
 import { listEnabledThemes } from './themes.js'
 
 // The site's design read from the tables, as the stylesheet is built from it, and the stored
@@ -24,15 +25,11 @@ export async function readSiteDesign(db: Db): Promise<SiteDesign> {
 	return { themes: files, collapseThresholds: widths }
 }
 
-// The tokens the enabled themes set (enabledTokensOf).
-export async function listEnabledTokens(db: Db) {
-	const enabled = await listEnabledThemes(db)
-	return enabledTokensOf(
-		await readThemeFiles(
-			db,
-			enabled.map(({ id }) => id),
-		),
-	)
+// The tokens the enabled themes set, as stored with the stylesheet (enabledTokensOf builds them),
+// so a request never reads the themes; none while no stylesheet is stored.
+export async function listEnabledTokens(db: Db): Promise<EnabledToken[]> {
+	const record = await db.select({ tokens: siteDesign.enabledTokens }).from(siteDesign).get()
+	return record?.tokens ? z.array(enabledToken).parse(JSON.parse(record.tokens)) : []
 }
 
 // The stored stylesheet and its hash, or null while none is stored. One batch, so a save can't
@@ -94,17 +91,18 @@ export async function readDesignForRebuild(
 // `…_site_design_saves_in_order`).
 const DESIGN_MOVED_ON = 'The design was saved somewhere else after you opened it'
 
-/** A stylesheet built from the design at `madeFromVersion`, by the build with `stamp`. */
-export interface BuiltStylesheet {
-	css: string
+/** A stylesheet and its token list, built from the design at `madeFromVersion` by the build with
+ * `stamp`, to store. */
+export interface StylesheetSave extends BuiltStylesheet {
 	madeFromVersion: number
 	savedFrom: string
 	stamp: string
 }
 
-// Stores a stylesheet as a design save: the record moves to the next version first, so the
-// trigger refuses it if the design changed since it was read, and the batch stores nothing.
-export async function storeStylesheet(db: Db, built: BuiltStylesheet): Promise<void> {
+// Stores a stylesheet, with its token list, as a design save: the record moves to the next version
+// first, so the trigger refuses it if the design changed since it was read, and the batch stores
+// nothing.
+export async function storeStylesheet(db: Db, built: StylesheetSave): Promise<void> {
 	const pieces = cutIntoPieces(built.css)
 	const hash = await stylesheetHash(built.css)
 	try {
@@ -115,6 +113,7 @@ export async function storeStylesheet(db: Db, built: BuiltStylesheet): Promise<v
 				savedFrom: built.savedFrom,
 				stylesheetStamp: built.stamp,
 				stylesheetHash: hash,
+				enabledTokens: JSON.stringify(built.enabledTokens),
 			}),
 			db.delete(stylesheetPieces),
 			// One piece a statement: whether D1 counts a bound value towards a statement's size

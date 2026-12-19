@@ -65,10 +65,11 @@ test("an admin's page builds the stylesheet another release built, and sends it 
 		'siteDesign.storeStylesheet': null,
 	})
 	await expect.poll(() => stored.length).toBe(1)
-	// The stylesheet the command builds from the same design, byte for byte.
+	// The stylesheet and token list the command builds from the same design, byte for byte.
 	expect(stored[0]).toEqual({
 		json: {
 			css: file('SF_TEST_STYLESHEET'),
+			enabledTokens: JSON.parse(file('SF_TEST_ENABLED_TOKENS')),
 			madeFromVersion: VERSION,
 			savedFrom: expect.any(String),
 			stamp,

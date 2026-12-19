@@ -37,6 +37,18 @@ run from `somefreq/` as `pnpm exec wrangler …`.
 "Migrations", "Applying a migration on live". Time Travel (`wrangler d1 time-travel`) puts it
 back to an earlier moment.
 
+After a restore, its last step forgets which editor tab saved the design last, so a tab still
+open can't save on top of rows the restore took away (T-201's "Accepted limits"): every open
+tab's next design save is then refused and asks to reload.
+
+```sh
+pnpm exec wrangler d1 execute DB --remote --command "UPDATE site_design SET saved_from = NULL, made_from_version = version"
+```
+
+Setting `made_from_version` too is what lets the design record's guard take the change, as from
+the version the design is at. The restored stylesheet is the one stored at that moment; if
+another release built it, the next admin to open the site rebuilds it.
+
 ## Settings
 
 Variables are `somefreq/wrangler.toml`'s `[vars]`. Secrets are set in the dashboard or with

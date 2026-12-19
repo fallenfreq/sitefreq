@@ -181,6 +181,14 @@ visitors get the old one, or with none the error the address gives today. The ed
 unstyled meanwhile, as the rebuild runs in code as the page loads. A new site stores one at first
 setup (T-181), whose record is written only with it, so a setup that stops halfway runs again.
 
+The enabled themes' token list (each token's name, value and kind, as the stylesheet makes classes
+from them), which the editor's pickers offer. Every page asked the server for it, and the server
+read every theme whole to answer, about 8 ms warm on the laptop and uncached: over the free plan's
+limit on live, as the stylesheet was (review 3, `~/cfp-stack-parked/t201-review/review-3-code-2026-12-19.md`, item 1). It's made from the same themes, so
+it's built and stored with the stylesheet, by whoever builds it, and the server sends the stored
+copy. Not loaded only by the editor: the demo editor is public. About 7 KB, so one field of the
+design record.
+
 ### The stamp
 
 SvelteKit's pattern (its `version` setting), for the same problem, a tab or a stored file made by

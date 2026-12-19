@@ -21,8 +21,9 @@ worked out again; inherited values are passed down finished, so a token set from
 (`--sf-primary: var(--sf-primary-4)`) would otherwise keep the page's. For the same reason the
 page's base look (text colour, background, type: `elementDefaults`) goes on `body` and every themed
 element but `<html>`, where it would change what `rem` is. The classes and the editor's
-options come from every enabled theme's tokens, one a name (`listEnabledTokens` in
-`api/src/domain/siteDesign.ts`), so a token only a later theme sets has them too. The list is
+options come from every enabled theme's tokens, one a name (`enabledTokensOf` in
+`api/src/domain/themeTokens.ts`, built and stored with the stylesheet), so a token only a later
+theme sets has them too. The list is
 replaced whole, in one batch (`setEnabledThemes` in `api/src/domain/themes.ts`), which refuses a
 theme with no class and two enabled themes with one class: the class names the theme, not the
 release, so installed themes may share one.

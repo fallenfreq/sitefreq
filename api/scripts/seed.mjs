@@ -59,6 +59,7 @@ run('pnpm', ['run', 'compile'], { cwd: apiDir, quiet: true })
 const { seed } = await import('../dist/domain/seed.js')
 const { emitStylesheet } = await import('../dist/domain/generateCss.js')
 const { readSiteDesign } = await import('../dist/domain/siteDesign.js')
+const { enabledTokensOf } = await import('../dist/domain/themeTokens.js')
 const { cutIntoPieces, stylesheetHash } = await import('../dist/domain/storedStylesheet.js')
 
 const d1 = createMemoryD1()
@@ -70,7 +71,10 @@ const rowCount = async (table) => (await rows(`SELECT count(*) AS n FROM "${tabl
 const migrated = new Map()
 for (const { name } of await rows(TABLES)) migrated.set(name, await rowCount(name))
 await seed(drizzle(d1))
-const css = emitStylesheet(await readSiteDesign(drizzle(d1)))
+const design = await readSiteDesign(drizzle(d1))
+const css = emitStylesheet(design)
+// Stored with the stylesheet: the editor's token list (T-201's "What's stored with the stylesheet").
+const enabledTokens = JSON.stringify(enabledTokensOf(design.themes))
 
 // A database's themes by name and version, as the seed's are listed and live's are asked for.
 const THEMES_BY_VERSION = 'SELECT name, version FROM themes ORDER BY name, version'
@@ -151,7 +155,7 @@ const statements = [
 	'-- on every run; edit the seed, not this file.',
 	// A design save, so it updates the record first: a new version, made from the one the design
 	// is at, by no tab. Tabs open on the old version are refused their next save.
-	`UPDATE site_design SET made_from_version = version, version = version + 1, saved_from = NULL, stylesheet_stamp = NULL, stylesheet_hash = ${quote(await stylesheetHash(css))};`,
+	`UPDATE site_design SET made_from_version = version, version = version + 1, saved_from = NULL, stylesheet_stamp = NULL, stylesheet_hash = ${quote(await stylesheetHash(css))}, enabled_tokens = ${quote(enabledTokens)};`,
 	'DELETE FROM stylesheet_pieces;',
 	...inserts(
 		'stylesheet_pieces',

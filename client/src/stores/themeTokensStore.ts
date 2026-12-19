@@ -8,9 +8,9 @@ type RouterOutputs = inferRouterOutputs<AppRouter>
 export type ThemeToken = RouterOutputs['themes']['listEnabledTokens'][number]
 export type CollapseThreshold = RouterOutputs['themes']['listCollapseThresholds'][number]
 
-// Source of truth for sf-* token enumeration + resolved values in the editor.
-// Hydrated at app startup (fire-and-forget from createSiteApp.ts); refetched after
-// theme mutations once those land. Components read via computed refs so any
+// Source of truth for sf-* token enumeration + resolved values in the editor: the list stored
+// with the stylesheet. Hydrated at app startup (fire-and-forget from createSiteApp.ts), and again
+// after an admin's page stores a rebuilt stylesheet. Components read via computed refs so any
 // refetch propagates reactively.
 
 export const useThemeTokensStore = defineStore('themeTokens', () => {

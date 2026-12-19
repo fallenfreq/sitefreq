@@ -19,6 +19,9 @@ export const siteDesign = sqliteTable(
 		// whether it has pieces.
 		stylesheetStamp: text('stylesheet_stamp'),
 		stylesheetHash: text('stylesheet_hash'),
+		// The enabled themes' tokens the stylesheet makes classes from, as JSON, stored with it
+		// (T-201's "What's stored with the stylesheet"); none while no stylesheet is stored.
+		enabledTokens: text('enabled_tokens'),
 	},
 	(table) => [check('site_design_one_row', sql`${table.id} = 1`)],
 )

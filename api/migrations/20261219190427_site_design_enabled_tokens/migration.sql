@@ -1,0 +1,1 @@
+ALTER TABLE `site_design` ADD `enabled_tokens` text;

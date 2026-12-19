@@ -34,6 +34,7 @@ test('every site has the record, at version 1, saved by no tab', async () => {
 		madeFromVersion: 0,
 		stylesheetStamp: null,
 		stylesheetHash: null,
+		enabledTokens: null,
 	})
 })
 

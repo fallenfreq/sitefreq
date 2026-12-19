@@ -6,8 +6,9 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { emitStylesheet } from '../dist/domain/generateCss.js'
 import { seed } from '../dist/domain/seed.js'
-import { listEnabledTokens, readSiteDesign } from '../dist/domain/siteDesign.js'
+import { readSiteDesign } from '../dist/domain/siteDesign.js'
 import { loadThemeFile } from '../dist/domain/themeLoad.js'
+import { enabledTokensOf } from '../dist/domain/themeTokens.js'
 import { deleteTheme, listEnabledThemes, setEnabledThemes } from '../dist/domain/themes.js'
 import { themeSettings, themes } from '../dist/schemas/theme.js'
 import { createMemoryD1 } from '../scripts/d1Memory.mjs'
@@ -103,12 +104,13 @@ test('a token only a later theme sets makes classes and editor options, once', a
 		tokenName: '--sf-spacing-xl',
 		value: JSON.stringify({ value: 3, unit: 'rem' }),
 	})
-	const css = emitStylesheet(await readSiteDesign(db))
+	const design = await readSiteDesign(db)
+	const css = emitStylesheet(design)
 	assert.equal(css.match(/\.sf-gap-xl \{/g)?.length, 1)
 	// The main theme unsets it, so the main theme's class starts afresh.
 	const main = css.slice(css.indexOf('@scope (:root, .theme-root) {\n\t:where(:scope'))
 	assert.match(main.slice(0, main.indexOf('\n}')), /--sf-spacing-xl: initial;/)
-	const tokens = await listEnabledTokens(db)
+	const tokens = enabledTokensOf(design.themes)
 	assert.equal(tokens.find((t) => t.name === '--sf-spacing-xl')?.value, '3rem')
 	// One a name: the first theme in the list that sets it gives the value.
 	assert.equal(new Set(tokens.map((t) => t.name)).size, tokens.length)
