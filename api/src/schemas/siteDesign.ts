@@ -14,16 +14,19 @@ export const siteDesign = sqliteTable(
 		savedFrom: text('saved_from', { length: 36 }),
 		// The version the last save was made from, for the trigger to compare.
 		madeFromVersion: integer('made_from_version').notNull().default(0),
-		// The code that built the stored stylesheet, and the stylesheet's hash (its ETag); none while
-		// none is stored.
+		// The stamp of the code that built the stored stylesheet, none when no release's code built
+		// it (the seed command's), and the stylesheet's hash (its ETag). Whether one is stored is
+		// whether it has pieces.
 		stylesheetStamp: text('stylesheet_stamp'),
 		stylesheetHash: text('stylesheet_hash'),
 	},
 	(table) => [check('site_design_one_row', sql`${table.id} = 1`)],
 )
 
-// The stored stylesheet, in order. Each piece is at most 50,000 bytes, as D1 refuses a statement
+// The stored stylesheet, in order. Each piece is at most MAX_PIECE_BYTES, as D1 refuses a statement
 // over 100 KB and the commands put each value in the statement's text.
+export const MAX_PIECE_BYTES = 50_000
+
 export const stylesheetPieces = sqliteTable(
 	'stylesheet_pieces',
 	{
@@ -31,6 +34,9 @@ export const stylesheetPieces = sqliteTable(
 		css: text('css').notNull(),
 	},
 	(table) => [
-		check('stylesheet_pieces_size', sql`length(CAST(${table.css} AS BLOB)) <= 50000`),
+		check(
+			'stylesheet_pieces_size',
+			sql`length(CAST(${table.css} AS BLOB)) <= ${sql.raw(String(MAX_PIECE_BYTES))}`,
+		),
 	],
 )

@@ -17,6 +17,7 @@ import {
 } from '../schemas/theme.js'
 import { listCollapseThresholds } from './collapseThresholds.js'
 import { type SiteDesign, emitStylesheet } from './generateCss.js'
+import { stylesheetHash } from './storedStylesheet.js'
 import { readThemeFiles } from './themeRead.js'
 import { listEnabledThemes } from './themes.js'
 
@@ -47,14 +48,9 @@ export async function getStylesheet(db: Db): Promise<CachedCss> {
 	// The ETag is a hash of the stylesheet itself, so any change gives a new one: DB data, or
 	// the fixed CSS and the code that writes it. The signature only decides when to rebuild; new
 	// code runs in a new isolate, so it never keeps a stale build.
-	const result: CachedCss = { css, etag: `"${await contentHash(css)}"` }
+	const result: CachedCss = { css, etag: `"${await stylesheetHash(css)}"` }
 	cache = { signature, result }
 	return result
-}
-
-async function contentHash(text: string): Promise<string> {
-	const digest = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(text))
-	return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
 // Tables whose rows the signature counts, as an add or remove there changes the CSS.
