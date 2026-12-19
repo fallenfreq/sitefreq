@@ -264,6 +264,23 @@ live to store the stylesheet, then push (each with the owner's go-ahead, as any 
 - A 220 KB stylesheet written by the command.
 - Starting a draft: an install of a whole theme's rows (T-180's own measurement).
 
+Measured on live (2026-12-19, the core's release, Workers Logs' CPU time, requests that missed the
+cache):
+
+| Request                                    | CPU (ms)        | How often                        |
+| ------------------------------------------ | --------------- | -------------------------------- |
+| The stylesheet, from its pieces            | median 6 (3–14) | a visitor's page, past the cache |
+| The token list, stored                     | median 7 (3–17) | every page                       |
+| The smallest call (the collapse widths)    | median 4 (2–16) | every page, for comparison       |
+| An admin's "is a rebuild due?", up to date | 3               | every admin page                 |
+| Sending the design to rebuild from         | 83 (wall 445)   | once per deploy, one admin       |
+| Storing the rebuilt stylesheet             | 8               | once per deploy, one admin       |
+
+Before the release the stylesheet took 145–173 ms per build. The highs of the first three are
+Cloudflare's own (the smallest call has them too). Sending the design is over the limit, once a
+deploy, within the "infrequently" Cloudflare allows: accepted (owner, 2026-12-19), to be made
+leaner if deploys become frequent.
+
 ### Where it runs is the caller's choice
 
 The browser builds because of the free plan's limit, not because the build belongs there: on Workers
