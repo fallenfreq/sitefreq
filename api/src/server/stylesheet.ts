@@ -1,17 +1,13 @@
 import { drizzle } from 'drizzle-orm/d1'
 import { databaseError } from '../db.js'
-import { getStylesheet } from '../domain/siteDesign.js'
+import { readStoredStylesheet } from '../domain/siteDesign.js'
 
-// GET /styles/sf-system — DB-driven sf/sl stylesheet.
-// Two-layer cache:
-//   1. In-isolate module cache (getStylesheet) — zero-latency for hot isolates,
-//      invalidated when the D1 signature changes.
-//   2. Cloudflare edge Cache API — survives isolate cold-starts; keyed by URL,
-//      TTL matches Cache-Control max-age. Populated fire-and-forget so the first
-//      request after a cold-start isn't delayed by cache.put.
+// GET /styles/sf-system — the site's stored stylesheet, sent as it is: a request never builds it,
+// as building it takes more CPU time than Cloudflare's free plan gives one. Cloudflare's edge cache
+// keeps it as long as the browser's max-age, filled after the answer is sent.
 //
-// Never seeds: a request can't make the seed's queries (scripts/seed.mjs says why). A database
-// without a design answers 500 until `pnpm seed:local` or `pnpm seed:live` is run.
+// Never seeds or builds: a database with no stylesheet stored answers 500 until `pnpm seed:local`
+// or `pnpm seed:live` stores one.
 
 // If-None-Match compares weakly (RFC 9110): Cloudflare marks the ETag weak (W/"…") when it
 // compresses the response, and the header may list several tags.
@@ -47,7 +43,16 @@ export async function stylesheet(
 			return cached
 		}
 
-		const { css, etag } = await getStylesheet(drizzle(db))
+		const stored = await readStoredStylesheet(drizzle(db))
+		if (!stored) {
+			console.error('sf-system stylesheet: none stored')
+			return new Response('/* sf-system stylesheet: none stored */', {
+				status: 500,
+				headers: { 'Content-Type': 'text/css; charset=utf-8' },
+			})
+		}
+		const { css } = stored
+		const etag = `"${stored.hash}"`
 
 		if (matchesEtag(request, etag))
 			return new Response(null, { status: 304, headers: cacheHeaders(etag) })
@@ -64,7 +69,7 @@ export async function stylesheet(
 		return response
 	} catch (error) {
 		console.error('sf-system stylesheet error:', databaseError(error))
-		return new Response('/* sf-system stylesheet: generator failed */', {
+		return new Response('/* sf-system stylesheet: reading it failed */', {
 			status: 500,
 			headers: { 'Content-Type': 'text/css; charset=utf-8' },
 		})

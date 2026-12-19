@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { emitStylesheet } from '../dist/domain/generateCss.js'
 import { seed } from '../dist/domain/seed.js'
-import { readSiteDesign, themeSignature } from '../dist/domain/siteDesign.js'
+import { readSiteDesign } from '../dist/domain/siteDesign.js'
 import { loadThemeFile } from '../dist/domain/themeLoad.js'
 import { listEnabledTokens } from '../dist/domain/themeTokens.js'
 import { deleteTheme, listEnabledThemes, setEnabledThemes } from '../dist/domain/themes.js'
@@ -116,15 +116,6 @@ test('a token only a later theme sets makes classes and editor options, once', a
 	// Root, first, and Dark both set the page's surface: Root's is given.
 	const surface = tokens.find((t) => t.name === '--sf-surface_page')
 	assert.equal(surface?.value, 'var(--sf-surface-2)')
-})
-
-test('a reorder changes the stylesheet cache key', async () => {
-	const { db, root, dark } = await seeded()
-	const sea = await addTheme(db, 'Sea', 'theme-sea')
-	await setEnabledThemes(db, [root.id, dark.id, sea.id])
-	const before = await themeSignature(db)
-	await setEnabledThemes(db, [root.id, sea.id, dark.id])
-	assert.notEqual(await themeSignature(db), before)
 })
 
 test('the list refuses empty, repeated, unknown and shared-class lists, and changes nothing', async () => {

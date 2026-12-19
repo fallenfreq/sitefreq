@@ -25,8 +25,7 @@ options come from every enabled theme's tokens, one a name (`listEnabledTokens` 
 `api/src/domain/themeTokens.ts`), so a token only a later theme sets has them too. The list is
 replaced whole, in one batch (`setEnabledThemes` in `api/src/domain/themes.ts`), which refuses a
 theme with no class and two enabled themes with one class: the class names the theme, not the
-release, so installed themes may share one. The stylesheet's cache key includes the list's order
-(`themeSignature`).
+release, so installed themes may share one.
 
 **The `sl-` classes' CSS** (layout.md) is fixed, written by the generator after the themes'
 rules, which still win a tie with it, being scoped: what each class does (`api/src/domain/css/slLayout.ts`), image fit

@@ -61,6 +61,10 @@ rebuilt. For hot reload as well, `pnpm dev:vite:site` serves the site at http://
 passes `/trpc`, `/auth/` and `/styles` to 8788. After a change to `shared/package.json` or `design-system/package.json`, restart
 `pnpm dev`: its site build keeps the file as it was and fails on a new export.
 
+The stylesheet is stored in the database, not built for each request, so a change to the code that
+writes it (`api/src/domain/generateCss.ts` and `api/src/domain/css/`) shows at 8788 after
+`pnpm seed:local`. The layout checks build their own from the code as it is.
+
 ## Commands
 
 | Command                   | What it does                                                                                                                                                                                   |
@@ -78,7 +82,7 @@ passes `/trpc`, `/auth/` and `/styles` to 8788. After a change to `shared/packag
 | `pnpm migrate:api`        | Generate Drizzle migration files                                                                                                                                                               |
 | `pnpm migrate:push:local` | Gather the platform's and Somefreq's migrations; apply them to local D1                                                                                                                        |
 | `pnpm migrate:push:live`  | Apply migrations to production D1                                                                                                                                                              |
-| `pnpm seed:local`         | Replace local D1's design with the seed's                                                                                                                                                      |
+| `pnpm seed:local`         | Replace local D1's design with the seed's, and store the stylesheet built from it                                                                                                              |
 | `pnpm seed:live`          | The same for production D1: says what it replaces and asks first                                                                                                                               |
 | `pnpm seed:site:local`    | Add Somefreq's own seed (`somefreq/seed.sql`, its menu's collections) to local D1 where missing                                                                                                |
 | `pnpm seed:site:live`     | The same for production D1                                                                                                                                                                     |
