@@ -3,7 +3,7 @@ id: T-201
 name: 'The stylesheet built when themes change, not when asked for'
 epic: 'Split: safe setup and themes'
 type: feature
-state: unstarted
+state: started
 priority:
 created: 2026-12-18
 completed:
