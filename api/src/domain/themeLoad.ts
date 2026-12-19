@@ -6,25 +6,59 @@
 // a theme from anyone, with every check before the batch (names that resolve, types, limits), is
 // T-180's.
 import { and, eq, isNotNull, isNull } from 'drizzle-orm'
+import type { BatchItem } from 'drizzle-orm/batch'
 import { type Db, insertsOf, writeTogether } from '../db.js'
 import {
 	madePropertyShapes,
 	parts,
+	settingPartReads,
+	settingSpecPartReads,
+	settingTokenReads,
 	themeRuleClasses,
 	themeRules,
 	themeSettings,
 	themes,
 } from '../schemas/theme.js'
 import { shapeKey, shapeOfRule } from './shapeKey.js'
-import {
-	type FindPart,
-	type NewThemeSetting,
-	type SettingValue,
-	type StoredValue,
-	settingInserts,
-	toStoredValue,
-} from './storedValue.js'
+import { type FindPart, type SettingValue, type StoredValue, toStoredValue } from './storedValue.js'
 import type { ThemeFile } from './themeFile.js'
+
+export type NewThemeSetting = Omit<typeof themeSettings.$inferInsert, 'value'>
+
+// New settings and their reads, for the caller's batch: a value is never written without them, and
+// a theme's install is one batch with everything else it writes. Grouped by table, as a batch's
+// size is limited by its statements.
+function settingInserts(
+	db: Db,
+	settings: readonly { setting: NewThemeSetting; stored: StoredValue }[],
+): BatchItem<'sqlite'>[] {
+	const readsOf = <Read>(reads: (stored: StoredValue) => readonly Read[]) =>
+		settings.flatMap(({ setting, stored }) =>
+			reads(stored).map((read) => ({ settingId: setting.id, ...read })),
+		)
+	return [
+		...insertsOf(
+			db,
+			themeSettings,
+			settings.map(({ setting, stored }) => ({ ...setting, value: stored.value })),
+		),
+		...insertsOf(
+			db,
+			settingPartReads,
+			readsOf(({ partReads }) => partReads),
+		),
+		...insertsOf(
+			db,
+			settingTokenReads,
+			readsOf(({ tokenReads }) => tokenReads),
+		),
+		...insertsOf(
+			db,
+			settingSpecPartReads,
+			readsOf(({ specPartReads }) => specPartReads),
+		),
+	]
+}
 
 interface NewSetting {
 	setting: NewThemeSetting

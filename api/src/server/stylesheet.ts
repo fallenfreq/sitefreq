@@ -1,13 +1,21 @@
+import { STYLESHEET_PATH } from '@sitefreq/shared/stylesheet'
 import { drizzle } from 'drizzle-orm/d1'
 import { databaseError } from '../db.js'
 import { readStoredStylesheet } from '../domain/siteDesign.js'
 
-// GET /styles/sf-system — the site's stored stylesheet, sent as it is: a request never builds it,
-// as building it takes more CPU time than Cloudflare's free plan gives one. Cloudflare's edge cache
-// keeps it as long as the browser's max-age, filled after the answer is sent.
+// GET /styles/sf-system (STYLESHEET_PATH) — the site's stored stylesheet, sent as it is: a request
+// never builds it, as building it takes more CPU time than Cloudflare's free plan gives one.
+// Cloudflare's edge cache keeps it as long as the browser's max-age, filled after the answer is
+// sent.
 //
 // Never seeds or builds: a database with no stylesheet stored answers 500 until `pnpm seed:local`
 // or `pnpm seed:live` stores one.
+
+// Forgets Cloudflare's cached copy, so the next request here reads the newly stored one. The cache
+// is the data centre's own: others keep theirs until it expires.
+export async function dropCachedStylesheet(siteAddress: string): Promise<void> {
+	await caches.default.delete(new URL(STYLESHEET_PATH, siteAddress))
+}
 
 // If-None-Match compares weakly (RFC 9110): Cloudflare marks the ETag weak (W/"…") when it
 // compresses the response, and the header may list several tags.

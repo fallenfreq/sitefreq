@@ -1,9 +1,6 @@
 import { type TokenKind, findToken } from '@sitefreq/design-system/tokens'
-import type { Db } from '../db.js'
 import { tokenDeclarations } from './css/themeTokensCss.js'
 import type { ThemeFile } from './themeFile.js'
-import { readThemeFiles } from './themeRead.js'
-import { listEnabledThemes } from './themes.js'
 
 // The tokens the enabled themes set, one a name, each with its value as the stylesheet writes it
 // and its kind the spec's: the first theme in the list that sets it gives its value. Classes and
@@ -19,14 +16,4 @@ export function enabledTokensOf(enabledThemes: readonly ThemeFile[]) {
 			if (token && !byName.has(name)) byName.set(name, { name, value, kind: token.kind })
 		}
 	return [...byName.values()]
-}
-
-export async function listEnabledTokens(db: Db) {
-	const enabled = await listEnabledThemes(db)
-	return enabledTokensOf(
-		await readThemeFiles(
-			db,
-			enabled.map(({ id }) => id),
-		),
-	)
 }

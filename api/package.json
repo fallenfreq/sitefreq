@@ -14,6 +14,10 @@
 		"./d1Memory": "./scripts/d1Memory.mjs",
 		"./migrations": "./scripts/migrations.mjs",
 		"./themeTokensCss": "./dist/domain/css/themeTokensCss.js",
+		"./stylesheetBuilder": {
+			"types": "./dist/domain/stylesheetBuilder.d.ts",
+			"default": "./dist/domain/stylesheetBuilder.js"
+		},
 		"./collapseThresholdDefaults": "./src/domain/collapseThresholdDefaults.ts"
 	},
 	"bin": {

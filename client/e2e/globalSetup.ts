@@ -8,8 +8,9 @@ import { TEST_THEME_CLASS, TEST_THEME_RULES, TEST_THEME_TOKENS } from './testThe
 
 // Builds, once per run, the test site the checks open, so a server left running serves the code as
 // it is now; and the stylesheet the checks use: the seed plus the test theme, in a throwaway
-// database in memory, through the real generator. The checks then depend on the code (api/src,
-// read as it is now), not on whether a database is seeded or edited.
+// database in memory, through the real generator, with the design it's built from. The checks
+// then depend on the code (api/src, read as it is now), not on whether a database is seeded or
+// edited.
 
 const clientDir = dirname(dirname(fileURLToPath(import.meta.url)))
 const apiDir = join(dirname(clientDir), 'api')
@@ -31,7 +32,7 @@ export default async function globalSetup(): Promise<void> {
 		const load = (file: string) => vite.ssrLoadModule(`/@fs${join(apiDir, file)}`)
 		const { seed } = await load('src/domain/seed.ts')
 		const { emitStylesheet } = await load('src/domain/generateCss.ts')
-		const { readSiteDesign } = await load('src/domain/siteDesign.ts')
+		const { readDesignForRebuild, readSiteDesign } = await load('src/domain/siteDesign.ts')
 		const { listEnabledThemes, setEnabledThemes } = await load('src/domain/themes.ts')
 		const { themeFile } = await load('src/domain/themeFile.ts')
 		const { loadThemeFile } = await load('src/domain/themeLoad.ts')
@@ -60,8 +61,12 @@ export default async function globalSetup(): Promise<void> {
 		mkdirSync(outDir, { recursive: true })
 		const stylesheet = join(outDir, 'sf-system.css')
 		writeFileSync(stylesheet, emitStylesheet(await readSiteDesign(db)))
+		// The same design as the server sends an admin's page to rebuild the stylesheet from.
+		const design = join(outDir, 'design.json')
+		writeFileSync(design, JSON.stringify(await readDesignForRebuild(db, 'none')))
 		// Workers start after this and inherit the environment.
 		process.env['SF_TEST_STYLESHEET'] = stylesheet
+		process.env['SF_TEST_DESIGN'] = design
 	} finally {
 		await vite.close()
 	}

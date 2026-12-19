@@ -3,6 +3,7 @@
 // index.html, and brings the platform's own public files. Node loads it as it is, so its imports
 // name their files' endings.
 import { STAMP_FILE, STAMP_META } from '@sitefreq/shared/stamp'
+import { STYLESHEET_PATH } from '@sitefreq/shared/stylesheet'
 import vue from '@vitejs/plugin-vue'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -59,7 +60,7 @@ function platformPage(): Plugin {
 				return [
 					// Above the inline script, which holds the app's start until it has loaded: Safari
 					// otherwise can start the app first, and the colour fades then play from no theme.
-					{ tag: 'link', attrs: { rel: 'stylesheet', href: '/styles/sf-system' } },
+					{ tag: 'link', attrs: { rel: 'stylesheet', href: STYLESHEET_PATH } },
 					{
 						// Dark from the first paint when the system asks for it (the dark mode store
 						// takes over once the app starts).

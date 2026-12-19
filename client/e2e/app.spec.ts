@@ -2,6 +2,7 @@ import type { Page, Route } from '@playwright/test'
 import type { JSONContent, TiptapEditorHTMLElement } from '@tiptap/vue-3'
 import { expect, test } from './fixtures'
 import {
+	adminStartReplies,
 	appMessages,
 	box,
 	breakpoints,
@@ -336,6 +337,7 @@ test('sign-in landing keeps the page on screen, and never another page', async (
 		if (call === 'publicPages.getBySlug' && !published) return null
 		if (call === 'session.get')
 			return { name: 'Admin', email: 'admin@example.test', roles: ['admin'] }
+		if (call in adminStartReplies) return adminStartReplies[call]
 		if (call.endsWith('Tags.getBySlug'))
 			return { tagId: 1, name: input.slug, slug: input.slug, published: true }
 		if (call.endsWith('Pages.getBySlug'))

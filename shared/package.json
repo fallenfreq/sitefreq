@@ -6,7 +6,8 @@
 	"exports": {
 		"./docs": "./docs.ts",
 		"./slug": "./slug.ts",
-		"./stamp": "./stamp.ts"
+		"./stamp": "./stamp.ts",
+		"./stylesheet": "./stylesheet.ts"
 	},
 	"dependencies": {
 		"@sitefreq/design-system": "workspace:*"

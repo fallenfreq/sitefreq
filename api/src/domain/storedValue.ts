@@ -8,15 +8,7 @@
 // The swap knows a value only by its reads. In the file's schema no other piece has a read's keys,
 // so functions, maths, "first that's set" and shadows pass through untouched, and a new kind of
 // piece needs no change here.
-import type { BatchItem } from 'drizzle-orm/batch'
 import { z } from 'zod'
-import { type Db, insertsOf } from '../db.js'
-import {
-	settingPartReads,
-	settingSpecPartReads,
-	settingTokenReads,
-	themeSettings,
-} from '../schemas/theme.js'
 import {
 	type ThemeTokenValue,
 	type ThemeValue,
@@ -128,43 +120,6 @@ export function toStoredValue(value: SettingValue, findPart: FindPart): StoredVa
 		tokenReads: tokens.rows().map(({ of, number }) => ({ number, tokenName: of })),
 		specPartReads: specPartsRead.rows().map(({ of, number }) => ({ number, specPart: of })),
 	}
-}
-
-export type NewThemeSetting = Omit<typeof themeSettings.$inferInsert, 'value'>
-
-// New settings and their reads, for the caller's batch: a value is never written without them, and
-// a theme's install is one batch with everything else it writes. Grouped by table, as a batch's
-// size is limited by its statements.
-export function settingInserts(
-	db: Db,
-	settings: readonly { setting: NewThemeSetting; stored: StoredValue }[],
-): BatchItem<'sqlite'>[] {
-	const readsOf = <Read>(reads: (stored: StoredValue) => readonly Read[]) =>
-		settings.flatMap(({ setting, stored }) =>
-			reads(stored).map((read) => ({ settingId: setting.id, ...read })),
-		)
-	return [
-		...insertsOf(
-			db,
-			themeSettings,
-			settings.map(({ setting, stored }) => ({ ...setting, value: stored.value })),
-		),
-		...insertsOf(
-			db,
-			settingPartReads,
-			readsOf(({ partReads }) => partReads),
-		),
-		...insertsOf(
-			db,
-			settingTokenReads,
-			readsOf(({ tokenReads }) => tokenReads),
-		),
-		...insertsOf(
-			db,
-			settingSpecPartReads,
-			readsOf(({ specPartReads }) => specPartReads),
-		),
-	]
 }
 
 // ─── Reading back ────────────────────────────────────────────────────────

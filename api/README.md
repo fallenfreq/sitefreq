@@ -13,10 +13,13 @@ built pages beside it.
         - `calls.ts`: `/trpc`, the API.
         - `signIn.ts`: `/auth/…`, signing in and out (`docs/auth.md`).
         - `stylesheet.ts`: `/styles/sf-system`, the themes' stylesheet.
+        - `stamp.ts`: the stamp of the build the server was deployed with.
         - `maintainerDocs.ts`: `/maintainer-docs/…`, the docs only maintainers read
           (`shared/docs.ts` says which; `scripts/maintainerDocs.ts` builds them in), for admins.
     - `routes/`: the tRPC routers. `appRouter.ts` is the API the client's types come from.
     - `domain/`: the design system: themes, tokens, rules, the stylesheet and the seed.
+      `domain/stylesheetBuilder.ts` (`@sitefreq/api/stylesheetBuilder`) builds the stylesheet with
+      no database, so an admin's browser runs it to rebuild it after an update (T-201).
     - `auth/`, `providers/`: signing in, and the provider (Zitadel).
     - `schemas/`: the tables; `db.ts`: the database (`docs/database.md`).
     - `config/`: tRPC and the settings; `lib/`: helpers the routes share.

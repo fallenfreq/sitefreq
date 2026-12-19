@@ -1,6 +1,6 @@
 import { publicProcedure, router } from '../../config/trpc.js'
 import { listCollapseThresholds } from '../../domain/collapseThresholds.js'
-import { listEnabledTokens } from '../../domain/themeTokens.js'
+import { listEnabledTokens } from '../../domain/siteDesign.js'
 
 // Public reads — palette enumeration isn't sensitive. Mutations will arrive
 // later under adminProcedure when the theme editor exists.

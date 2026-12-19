@@ -2,6 +2,7 @@
 // `export default createSiteServer({ … })`. One Worker answers every address no static file
 // matched (Workers' static assets serve the files first): the platform's own, then the app's page
 // for any other, so a platform update adding an address needs no change to a site.
+import { STYLESHEET_PATH } from '@sitefreq/shared/stylesheet'
 import type { AnyRouter } from '@trpc/server'
 import type { WaitUntil } from '../auth/sessions.js'
 import { mergeRouters } from '../config/trpc.js'
@@ -41,8 +42,7 @@ export function createSiteServer(settings: SiteServerSettings = {}): ExportedHan
 					if (rest.length === 1) return signIn(request, env, waitUntil, rest[0] ?? '')
 					break
 				case 'styles':
-					if (pathname === '/styles/sf-system')
-						return stylesheet(request, env.DB, waitUntil)
+					if (pathname === STYLESHEET_PATH) return stylesheet(request, env.DB, waitUntil)
 					break
 				case 'maintainer-docs':
 					return maintainerDocs(request, env, waitUntil, rest.join('/'))

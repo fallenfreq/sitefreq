@@ -8,6 +8,8 @@ import { platformEnv } from '../config/envs.js'
 import type { Context } from '../config/trpc.js'
 import { databaseError } from '../db.js'
 import type { ServerEnv } from './index.js'
+import { serverStamp } from './stamp.js'
+import { dropCachedStylesheet } from './stylesheet.js'
 
 // /trpc: the calls, the platform's and the site's joined (index.ts).
 export async function calls(
@@ -32,6 +34,8 @@ export async function calls(
 					db: drizzle(DB),
 					session,
 					env,
+					buildStamp: () => serverStamp(env.ASSETS),
+					dropCachedStylesheet: () => dropCachedStylesheet(request.url),
 				}
 			},
 			// An answer that depends on who's signed in is never kept by a cache.

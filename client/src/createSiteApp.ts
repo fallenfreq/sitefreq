@@ -7,7 +7,8 @@ import { createSiteRouter } from '#/router/index'
 import { pagePlace } from '#/router/pagePlace'
 import { joinRoutes } from '#/router/routes'
 import { notifyError, notifyNotLoaded } from '#/services/errors'
-import { whenSignInKnown } from '#/services/session'
+import { hasRole, whenSignInKnown } from '#/services/session'
+import { rebuildStylesheetIfDue } from '#/services/stylesheetRebuild'
 import { siteSettingsKey, type SiteSettings } from '#/siteSettings'
 import { useThemeTokensStore } from '#/stores/themeTokensStore'
 import { VueQueryPlugin } from '@tanstack/vue-query'
@@ -27,8 +28,11 @@ export function createSiteApp(settings: SiteSettings = {}): App {
 	document.title = started.title
 
 	// Not waited for: the app shows now and follows sign-in when it's known; pages that need it
-	// wait for it themselves (router).
-	whenSignInKnown()
+	// wait for it themselves (router). An admin's page then rebuilds the stylesheet if this release
+	// didn't build it.
+	void whenSignInKnown().then(() => {
+		if (hasRole('admin')) void rebuildStylesheetIfDue()
+	})
 
 	const app = createApp(AppFrame)
 	// What a component's code didn't catch (its handlers, hooks, watchers, render) says so, as a

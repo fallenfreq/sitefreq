@@ -440,10 +440,20 @@ export class Refusal {
 export type Reply = Json | Refusal | ((address: string) => Json | Refusal)
 
 /**
- * Answer these API calls (by the end of their name) as given, whatever the database holds; other
- * calls go through.
+ * What an admin's page asks as it starts, answered for every check: the test site's server knows no
+ * one, so it would refuse, and the page would say the stylesheet couldn't be updated.
  */
-export async function fakeReplies(page: Page, replies: Record<string, Reply>): Promise<void> {
+export const adminStartReplies: Record<string, Json> = {
+	'siteDesign.rebuildInput': { upToDate: true },
+}
+
+/**
+ * Answer these API calls (by the end of their name) as given, whatever the database holds; other
+ * calls go through. What an admin's page asks as it starts is answered too (adminStartReplies),
+ * unless given here.
+ */
+export async function fakeReplies(page: Page, given: Record<string, Reply>): Promise<void> {
+	const replies = { ...adminStartReplies, ...given }
 	await page.route('**/trpc/**', async (route) => {
 		const address = route.request().url()
 		const calls = new URL(address).pathname.replace('/trpc/', '').split(',')

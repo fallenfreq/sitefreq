@@ -6,6 +6,7 @@ import { mergeRouters, router } from '../config/trpc.js'
 import { accountRouter } from './account/router.js'
 import { adminPagesRouter, publicPagesRouter } from './pages/router.js'
 import { sessionRouter } from './session/router.js'
+import { siteDesignRouter } from './siteDesign/router.js'
 import { adminTagsRouter, publicTagsRouter } from './tags/router.js'
 import { themesRouter } from './themes/router.js'
 
@@ -23,6 +24,8 @@ const appRouter = router({
 	adminTags: adminTagsRouter,
 
 	themes: themesRouter,
+
+	siteDesign: siteDesignRouter,
 })
 
 export { appRouter }

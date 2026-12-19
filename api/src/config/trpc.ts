@@ -11,6 +11,10 @@ interface Context {
 	session: RequestSession
 	/** The request's settings and bindings (wrangler.toml, secrets): a site's calls read theirs. */
 	env: Readonly<Record<string, unknown>>
+	/** The stamp of the build this server was deployed with (T-201's "The stamp"). */
+	buildStamp: () => Promise<string>
+	/** Forgets the cached copy of the stylesheet here, after a new one is stored. */
+	dropCachedStylesheet: () => Promise<void>
 }
 
 const t = initTRPC.context<Context>().create({

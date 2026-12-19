@@ -61,9 +61,10 @@ rebuilt. For hot reload as well, `pnpm dev:vite:site` serves the site at http://
 passes `/trpc`, `/auth/` and `/styles` to 8788. After a change to `shared/package.json` or `design-system/package.json`, restart
 `pnpm dev`: its site build keeps the file as it was and fails on a new export.
 
-The stylesheet is stored in the database, not built for each request, so a change to the code that
-writes it (`api/src/domain/generateCss.ts` and `api/src/domain/css/`) shows at 8788 after
-`pnpm seed:local`. The layout checks build their own from the code as it is.
+The stylesheet is stored in the database, not built for each request. Each build of the site has
+its own stamp, so after a change to the code that writes it (`api/src/domain/generateCss.ts` and
+`api/src/domain/css/`) the next page you open at 8788 signed in as an admin rebuilds and stores it.
+The layout checks build their own from the code as it is.
 
 ## Commands
 
