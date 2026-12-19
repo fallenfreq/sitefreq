@@ -39,8 +39,9 @@ its author ships a fixed version. Chrome did the same when it retired its old ex
 - **The design spec has a version**, by semantic versioning, and each platform release says which
   it implements. Adding to the spec (a class, a token) is a minor version and breaks no theme.
   Removing or renaming a class, or tightening what a value may be, is a major version.
-- **Each theme says which spec versions it supports.** The theme file's `format` field (1 today)
-  is where this starts; how it relates to a theme's own version is T-204's.
+- **Each theme says which spec versions it supports**: a key of its own beside its version,
+  written by the app at publish (T-204). The file's `format` field stays the file format's
+  version.
 - **A platform update leaves out the themes that don't support its spec.** The rebuild builds
   without them, and admins get a warning naming each theme and what to do: get an updated version
   from its author, or turn it off.
@@ -51,9 +52,14 @@ its author ships a fixed version. Chrome did the same when it retired its old ex
 - **A site updated by a command on its owner's machine is told before it updates** (T-162), with
   the choice to stop. A site deployed from a push, as Somefreq is, hears on the first admin visit
   after it.
+- **A token the spec adds (a minor version) has no value in older main themes**, which must give
+  every token one (T-204): what the stylesheet does for it until the theme is updated is to
+  settle here.
 - **A theme made for a newer spec than the platform's is refused at install** (T-180), with a
   message saying so.
-- **The platform's own themes ship with it**, so they always support its spec.
+- **The platform's new releases of its themes ship with it**, installed off as any release (T-204),
+  so the release that's on may not support the new spec: the warning names the new release as
+  the fix.
 - **Within a supported version, the rebuild's checks split in two:** that a theme reads back whole
   from the tables stays strict (a fault in what they hold); a value the running release refuses is
   a warning naming the theme and the value, the rule is left out, and the build carries on
