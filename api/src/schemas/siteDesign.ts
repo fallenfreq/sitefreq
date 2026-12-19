@@ -1,0 +1,36 @@
+import { sql } from 'drizzle-orm'
+import { check, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
+
+// The design record: one row, which every design save updates first, so a trigger can refuse a
+// save made from an out-of-date design (its migration, `…_site_design_saves_in_order`). The
+// migration that makes the table inserts the row.
+export const siteDesign = sqliteTable(
+	'site_design',
+	{
+		id: integer('id').primaryKey(),
+		// The design's version, which every design save raises, and the editor tab that saved last
+		// (none for a command), as a page's are.
+		version: integer('version').notNull().default(1),
+		savedFrom: text('saved_from', { length: 36 }),
+		// The version the last save was made from, for the trigger to compare.
+		madeFromVersion: integer('made_from_version').notNull().default(0),
+		// The code that built the stored stylesheet, and the stylesheet's hash (its ETag); none while
+		// none is stored.
+		stylesheetStamp: text('stylesheet_stamp'),
+		stylesheetHash: text('stylesheet_hash'),
+	},
+	(table) => [check('site_design_one_row', sql`${table.id} = 1`)],
+)
+
+// The stored stylesheet, in order. Each piece is at most 50,000 bytes, as D1 refuses a statement
+// over 100 KB and the commands put each value in the statement's text.
+export const stylesheetPieces = sqliteTable(
+	'stylesheet_pieces',
+	{
+		position: integer('position').primaryKey(),
+		css: text('css').notNull(),
+	},
+	(table) => [
+		check('stylesheet_pieces_size', sql`length(CAST(${table.css} AS BLOB)) <= 50000`),
+	],
+)
