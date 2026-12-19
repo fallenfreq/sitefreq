@@ -37,17 +37,26 @@ run from `somefreq/` as `pnpm exec wrangler …`.
 "Migrations", "Applying a migration on live". Time Travel (`wrangler d1 time-travel`) puts it
 back to an earlier moment.
 
-After a restore, its last step forgets which editor tab saved the design last, so a tab still
-open can't save on top of rows the restore took away (T-201's "Accepted limits"): every open
-tab's next design save is then refused and asks to reload.
+A restore puts the design's content back but counts as a newer version, as a revert does, so no
+editor tab opened before it can save on top of rows it took away (T-201's "Accepted limits").
+Before restoring, note the design's version:
 
 ```sh
-pnpm exec wrangler d1 execute DB --remote --command "UPDATE site_design SET saved_from = NULL, made_from_version = version"
+pnpm exec wrangler d1 execute DB --remote --command "SELECT version FROM site_design"
 ```
 
-Setting `made_from_version` too is what lets the design record's guard take the change, as from
-the version the design is at. The restored stylesheet is the one stored at that moment; if
-another release built it, the next admin to open the site rebuilds it.
+After restoring, its last step moves the design one past that version (with the noted number in
+place of `N`) and forgets which tab saved last:
+
+```sh
+pnpm exec wrangler d1 execute DB --remote --command "UPDATE site_design SET made_from_version = version, version = N + 1, saved_from = NULL"
+```
+
+Every tab opened before the restore is then behind for good, however many saves follow, and its
+next design save is refused and asks to reload. Setting `made_from_version` is what lets the
+design record's guard take the change, as from the version the design is at. The restored
+stylesheet is the one stored at that moment; if another release built it, the next admin to open
+the site rebuilds it.
 
 ## Settings
 

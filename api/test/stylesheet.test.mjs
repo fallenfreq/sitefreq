@@ -35,6 +35,7 @@ test('sends the pieces joined in order, tagged with the stored hash', async () =
 	assert.equal(await response.text(), '.a {} .b {}')
 	assert.equal(response.headers.get('ETag'), '"abc123"')
 	assert.equal(response.headers.get('Content-Type'), 'text/css; charset=utf-8')
+	assert.equal(response.headers.get('X-Content-Type-Options'), 'nosniff')
 })
 
 test('a request that already has it is told it has not changed', async () => {
@@ -48,4 +49,5 @@ test('with none stored, it answers an error', async () => {
 	const response = await get(createMemoryD1())
 	assert.equal(response.status, 500)
 	assert.match(await response.text(), /none stored/)
+	assert.equal(response.headers.get('X-Content-Type-Options'), 'nosniff')
 })

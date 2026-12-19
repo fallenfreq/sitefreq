@@ -110,7 +110,7 @@ export function emitStylesheet({ themes: themeFiles, collapseThresholds }: SiteD
 
 // ─── Header ─────────────────────────────────────────────────────────────
 
-const HEADER = `/* Generated from D1 — written at runtime, do not cache stale. */
+const HEADER = `/* Built from the site's design, stored, and sent as stored. */
 @layer reset, ui, sf-element, sf-bundle, sf-variant, sf-context, sf-semantic, sf-utility, sf-state, sl-layout, high-contrast;`
 
 // ─── Where each theme applies ───────────────────────────────────────────

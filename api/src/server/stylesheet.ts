@@ -8,8 +8,9 @@ import { readStoredStylesheet } from '../domain/siteDesign.js'
 // Cloudflare's edge cache keeps it as long as the browser's max-age, filled after the answer is
 // sent.
 //
-// Never seeds or builds: a database with no stylesheet stored answers 500 until `pnpm seed:local`
-// or `pnpm seed:live` stores one.
+// Never seeds or builds: a database with no stylesheet stored answers 500 until one is stored, by
+// `pnpm seed:local` or `pnpm seed:live`, or by the next admin to open the site (none stored has no
+// stamp, so it's rebuilt).
 
 // Forgets Cloudflare's cached copy, so the next request here reads the newly stored one. The cache
 // is the data centre's own: others keep theirs until it expires.
@@ -24,6 +25,13 @@ function matchesEtag(request: Request, etag: string): boolean {
 	if (!header) return false
 	const bare = (tag: string) => tag.trim().replace(/^W\//, '')
 	return header === '*' || header.split(',').some((tag) => bare(tag) === bare(etag))
+}
+
+// Sent as CSS and only as CSS: an admin's browser stores a stylesheet the server can't check
+// (T-201's "What the server checks"), so browsers are told never to read it as anything else.
+const CSS_HEADERS = {
+	'Content-Type': 'text/css; charset=utf-8',
+	'X-Content-Type-Options': 'nosniff',
 }
 
 export async function stylesheet(
@@ -56,7 +64,7 @@ export async function stylesheet(
 			console.error('sf-system stylesheet: none stored')
 			return new Response('/* sf-system stylesheet: none stored */', {
 				status: 500,
-				headers: { 'Content-Type': 'text/css; charset=utf-8' },
+				headers: CSS_HEADERS,
 			})
 		}
 		const { css } = stored
@@ -67,10 +75,7 @@ export async function stylesheet(
 
 		const response = new Response(css, {
 			status: 200,
-			headers: {
-				'Content-Type': 'text/css; charset=utf-8',
-				...cacheHeaders(etag),
-			},
+			headers: { ...CSS_HEADERS, ...cacheHeaders(etag) },
 		})
 
 		waitUntil(edgeCache.put(cacheKey, response.clone()))
@@ -79,7 +84,7 @@ export async function stylesheet(
 		console.error('sf-system stylesheet error:', databaseError(error))
 		return new Response('/* sf-system stylesheet: reading it failed */', {
 			status: 500,
-			headers: { 'Content-Type': 'text/css; charset=utf-8' },
+			headers: CSS_HEADERS,
 		})
 	}
 }

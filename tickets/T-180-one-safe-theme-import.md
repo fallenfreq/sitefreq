@@ -7,7 +7,7 @@ state: unstarted
 priority:
 created: 2026-12-15
 completed:
-related: [T-159, T-163, T-177, T-179, T-181, T-185, T-190, T-196, T-201]
+related: [T-159, T-163, T-177, T-179, T-181, T-185, T-190, T-196, T-201, T-206]
 ---
 
 ## Who it's for and the problem
@@ -16,6 +16,9 @@ The only way a theme gets into a database today is the reset seed, which replace
 design. Installing a theme must add it whole or not at all, and never touch one already there.
 
 ## What it should do
+
+Waits on T-206: once a site can install its own themes, a platform release can break them, so
+themes must first say which spec version they support.
 
 The plan's "Complete-theme import: one transaction" (T-159), one import for the platform's
 themes, a site's own and later downloads:

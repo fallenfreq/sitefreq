@@ -36,7 +36,7 @@ export async function rebuildStylesheetIfDue(): Promise<void> {
 		if (error instanceof TRPCClientError && error.data?.code === 'CONFLICT') return
 		console.error(error)
 		notify({
-			message: `The site's stylesheet couldn't be updated for the new release: ${errorMessage(error)} Visitors still get the previous one.`,
+			message: `The site's stylesheet couldn't be updated for the new release: ${errorMessage(error)}`,
 			variant: 'danger',
 		})
 	}

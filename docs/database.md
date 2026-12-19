@@ -81,6 +81,12 @@ How the API talks to D1. The code that follows it is the example for anything ne
       ("SQL code did not contain a statement"). Locally wrangler splits it itself, so only live
       would show it: `api/test/migrations.test.mjs` checks the platform's, and `sitefreq-migrations`
       refuses a site's.
+    - A migration that changes the design's rows (themes, the enabled list, the collapse widths)
+      ends as a design save (T-201's "How a design save is guarded"):
+      `UPDATE site_design SET made_from_version = version, version = version + 1, saved_from = NULL, stylesheet_stamp = NULL`.
+      The stored stylesheet isn't rebuilt by a migration: with its stamp cleared, the next admin
+      to open the site rebuilds it from the migrated rows, and a rebuild read before the
+      migration is refused.
 - **A unique value is a `uniqueIndex()`**, not `.unique()`: drizzle-kit 1.0 writes `.unique()`
   into the table, which SQLite can only add or drop by rebuilding it; an index comes and goes on
   its own. A row that may be there already is inserted with `onConflictDoNothing()` and then
@@ -120,8 +126,10 @@ How the API talks to D1. The code that follows it is the example for anything ne
    until the push that stops reading it is live; one that the new code relies on goes first.
 4. **Apply it:** `pnpm migrate:push:live`, from the root.
 5. **Check:** the rows it touched, counted against before; the foreign-key check; and, when it
-   touched the design's tables, the stylesheet (`/styles/sf-system`), byte for byte as before, and
-   the check of what the theme tables store (`pnpm themes:check:live`) clean.
+   touched the design's tables, the check of what the theme tables store
+   (`pnpm themes:check:live`) clean, and the stylesheet (`/styles/sf-system`) saved before it,
+   compared with the one an admin's visit rebuilds after it: byte for byte the same, unless the
+   migration was meant to change the look.
 
 ## Decisions
 
@@ -155,9 +163,7 @@ How the API talks to D1. The code that follows it is the example for anything ne
 
 ## Known issues
 
-- **Themes, for when there's a theme editor.** A theme's `updated_at` is in whole seconds, so a
-  token changed within the same second as the last change leaves the stylesheet's cache as it
-  was. The duplicate-rule check reads before it inserts, so two requests at once could both add
+- **Themes, for when there's a theme editor.** The duplicate-rule check reads before it inserts, so two requests at once could both add
   the same rule. A vocabulary entry removed between a new rule's checks and its batch leaves the
   rule without that class.
 - **The map.** Any signed-in user can change or delete any marker or tag

@@ -7,7 +7,7 @@ state: unstarted
 priority:
 created: 2026-12-18
 completed:
-related: [T-002, T-007, T-162, T-163, T-177, T-180, T-181, T-190, T-203, T-204]
+related: [T-002, T-007, T-162, T-163, T-177, T-180, T-181, T-190, T-203, T-204, T-206]
 ---
 
 ## Who it's for and the problem
@@ -121,8 +121,11 @@ on that site, and visitors would keep the old stylesheet for good (review 1, ite
   publishing carry on. The app never changes it by itself.
 - A draft copies its theme's values as stored, so an old theme can be copied to be fixed.
 
-Which of today's checks are the read-back's and which are a value's rules: settled when the
-builder is made to run from theme files (below).
+Which of today's checks are the read-back's and which are a value's rules isn't settled: the
+builder runs from theme files (below), but still reads each theme back through the whole theme
+format, so one value or class a newer release refuses stops the rebuild (review 3, item 2). It
+can't happen while a site has only the platform's own themes, which its tests check; T-206 settles
+it, with themes stating the spec version they support, before sites install their own (T-180).
 
 ### Who may store a stylesheet
 

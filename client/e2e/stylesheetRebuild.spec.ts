@@ -129,5 +129,5 @@ test('a store refused as out of date says nothing; one that fails otherwise says
 		'siteDesign.rebuildInput': due(stamp),
 		'siteDesign.storeStylesheet': new Refusal('INTERNAL_SERVER_ERROR', 'Internal Server Error'),
 	})
-	await expect(updateFailed(page)).toContainText('Visitors still get the previous one.')
+	await expect(updateFailed(page)).toContainText('Something went wrong on our side.')
 })
