@@ -42,7 +42,7 @@ themes, a site's own and later downloads:
   database keys; an upgrade of css-tree or mdn-data checks the platform's own theme files again in
   the same change (T-185's "How they're built"). A site's stored values a newer release refuses
   are a warning, never a refusal, and a draft (an installed theme copied under a new ID) takes
-  its values as stored (T-201, "The checks guard the way in, not the build").
+  its values as stored (T-201's "The checks guard the way in, not the build").
 - The checks run in an admin's browser (an install, a draft) or a command, never on the server,
   which can't afford them on the free plan; the server stores the rows through the design record,
   the database's own keys holding their structure (T-201). Who starts it for a site owner is

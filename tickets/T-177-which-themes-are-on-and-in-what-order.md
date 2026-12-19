@@ -39,6 +39,6 @@ on, or choose the order.
   `migrating-the-database` skill.
 - The list's write has no route yet: nothing on a screen changes it. When one comes, it is a
   publish: it goes through the design record, which refuses it if the design has changed since,
-  and carries the stylesheet built from the new list (T-201, "How a design save is guarded").
+  and carries the stylesheet built from the new list (T-201's "How a design save is guarded").
 
 The main theme keeps writing to the whole page here; its class is T-178.

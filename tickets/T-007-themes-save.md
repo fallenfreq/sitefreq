@@ -11,7 +11,7 @@ related: [T-179, T-185, T-190, T-201]
 ---
 
 **A theme's save** (later, once there's a theme editor) is a draft's save: a theme that's on is
-never edited, an admin edits an off copy and publishes it (T-201, "Drafts, preview and publish").
+never edited, an admin edits an off copy and publishes it (T-201's "Drafts, preview and publish").
 The save checks the values it changes, in the admin's browser, with the rules that read CSS, and
 refuses a selector outside the closed set (`valid-selector-shape`); the server can't make these
 checks, only store what changed through the design record (T-201). A candidate:

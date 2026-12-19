@@ -20,7 +20,7 @@ A new version of a theme arrives with a new ID and the same class, off; the owne
 swapping it for the old one in the list of themes that are on (T-177). Nothing swaps by itself.
 
 The stored stylesheet was built by the old code, so an update stores the new release's as one of
-its steps, with the deploy (T-201, "Accepted limits").
+its steps, with the deploy (T-201's "Accepted limits").
 
 ## The plan's part
 
