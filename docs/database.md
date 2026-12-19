@@ -132,8 +132,8 @@ How the API talks to D1. The code that follows it is the example for anything ne
   go out of its way to keep them; it still says what it deletes before it runs. This doesn't
   reach the design's tables, pages or sessions.
 - **Drizzle 1.0's release candidate** (2026-10-05): `drizzle-orm` and `drizzle-kit`
-  `1.0.0-rc.4`, the owner's choice over 0.45.3 stable, pinned. So is wrangler (4.147.0, an api
-  devDependency, not whatever `npx` finds).
+  `1.0.0-rc.4`, the owner's choice over 0.45.3 stable, pinned. So is wrangler (4.176.0, a
+  devDependency of each site that runs it, not whatever `npx` finds).
 - **Live's drift is left as it is** (2026-10-05). Two tables on live differ from what
   `0000` makes. `site_pages` and `collection_entries` have their columns in another order
   (harmless: Drizzle names every column). `site_pages.content_json` defaults to `'{}'`, not

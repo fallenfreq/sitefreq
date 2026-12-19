@@ -4,7 +4,7 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"dev": "concurrently \"vite build --mode development --watch\" \"wrangler dev --live-reload\"",
+		"dev": "concurrently \"vite build --mode development --watch\" \"wrangler dev --live-reload --infer-origin-from-routes=false\"",
 		"dev:vite": "vite",
 		"build": "vite build --emptyOutDir",
 		"preview": "vite preview",
@@ -52,6 +52,6 @@
 		"globals": "^16.2.0",
 		"vite": "^8.0.0",
 		"vue-tsc": "^3.3.3",
-		"wrangler": "4.147.0"
+		"wrangler": "4.176.0"
 	}
 }

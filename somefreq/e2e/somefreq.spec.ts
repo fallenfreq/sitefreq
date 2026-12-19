@@ -87,3 +87,12 @@ test("Somefreq's addresses", async ({ page }) => {
 	await page.goto('/demo/map')
 	expect(new URL((await toSignIn).url()).searchParams.get('returnTo')).toBe('/demo/map')
 })
+
+// Somefreq's Worker has a route (somefreq.com), and wrangler dev would give the server the route's
+// address in place of the one the browser used (T-205): the provider then refuses the way back.
+test('signing in comes back to the address the page used', async ({ page, baseURL }) => {
+	const toProvider = await page.request.get('/auth/login?returnTo=/', { maxRedirects: 0 })
+	expect(toProvider.status()).toBe(302)
+	const provider = new URL(toProvider.headers()['location'] ?? '')
+	expect(provider.searchParams.get('redirect_uri')).toBe(`${baseURL}/auth/callback`)
+})

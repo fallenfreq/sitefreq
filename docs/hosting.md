@@ -25,6 +25,11 @@ run from `somefreq/` as `pnpm exec wrangler …`.
 - **Its address:** somefreq.com, from `somefreq/wrangler.toml`'s `routes` (a custom domain:
   Cloudflare makes its DNS record and certificate). With a route set, the workers.dev address
   is off.
+- **The route and dev:** `wrangler dev` gives the server the route's address (somefreq.com) in
+  place of the one the browser used, unless told `--infer-origin-from-routes=false`, which
+  Somefreq's `dev` command passes. The server builds its own addresses from the request's, so
+  without it signing in on the dev server comes back to somefreq.com, which the provider refuses
+  (T-205). A site with a route passes it too.
 
 ## D1
 
