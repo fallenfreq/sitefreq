@@ -7,7 +7,7 @@ state: unstarted
 priority:
 created: 2026-12-12
 completed:
-related: [T-151, T-158, T-159, T-160, T-161, T-163, T-164, T-165, T-177]
+related: [T-151, T-158, T-159, T-160, T-161, T-163, T-164, T-165, T-177, T-201]
 ---
 
 A placeholder for one stage of the platform split. The stages, in order: the site apart from the platform (T-165, then T-151 to T-158), safe setup and themes (T-159), a release others can install (T-160), Somefreq as an outside site (T-161), updating a site (T-162), setting up a site (T-163); the design system on its own comes later (T-164). When a stage starts, its part of the plan is checked against the code of the day and cut into session-sized tickets, and this one is closed.
@@ -18,6 +18,9 @@ installing, checking, rebuilding) is a developer's process, so it needs a way fo
 
 A new version of a theme arrives with a new ID and the same class, off; the owner moves to it by
 swapping it for the old one in the list of themes that are on (T-177). Nothing swaps by itself.
+
+The stored stylesheet was built by the old code, so an update stores the new release's as one of
+its steps, with the deploy (T-201, "Accepted limits").
 
 ## The plan's part
 

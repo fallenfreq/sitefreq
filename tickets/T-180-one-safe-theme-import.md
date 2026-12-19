@@ -7,7 +7,7 @@ state: unstarted
 priority:
 created: 2026-12-15
 completed:
-related: [T-159, T-163, T-177, T-179, T-181, T-185, T-190, T-196]
+related: [T-159, T-163, T-177, T-179, T-181, T-185, T-190, T-196, T-201]
 ---
 
 ## Who it's for and the problem
@@ -39,10 +39,14 @@ themes, a site's own and later downloads:
   design system's property list, made from a source or checked both ways: CSS Logical Properties
   names them "logical property groups"; whether browser data lists them is to check.
 - The words inside a value (units, functions, keywords, colour spaces) are checked here, not by
-  database keys; an upgrade of css-tree or mdn-data checks every installed theme's values again in
-  the same change (T-185's "How they're built").
-- It takes a database, so it can run from the site's server or from a command; who starts it for
-  a site owner is stage 6 (T-163).
+  database keys; an upgrade of css-tree or mdn-data checks the platform's own theme files again in
+  the same change (T-185's "How they're built"). A site's stored values a newer release refuses
+  are a warning, never a refusal, and a draft (an installed theme copied under a new ID) takes
+  its values as stored (T-201, "The checks guard the way in, not the build").
+- The checks run in an admin's browser (an install, a draft) or a command, never on the server,
+  which can't afford them on the free plan; the server stores the rows through the design record,
+  the database's own keys holding their structure (T-201). Who starts it for a site owner is
+  stage 6 (T-163).
 - Where a rule may set a property depends on whether its box holds blocks (T-185's Values,
   item 3): markers say it in the vocabulary; elements need the list made from the editor's node types,
   built here as T-185 says.

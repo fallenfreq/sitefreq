@@ -7,7 +7,7 @@ state: unstarted
 priority:
 created: 2026-12-15
 completed:
-related: [T-137, T-159, T-163, T-177, T-180]
+related: [T-137, T-159, T-163, T-177, T-180, T-201]
 ---
 
 ## Who it's for and the problem
@@ -21,8 +21,8 @@ was set up, so nothing stops a reset of a live site's design.
 The plan's "Safe initialisation and database migration" (T-159):
 
 - First setup: import the platform's themes (T-180), then in one transaction the starter list
-  (Root on, Dark on for the dark switch, the rest off), the collapse widths and a record that
-  setup is done. A plain insert of the record guards it. With the record there, setup never runs
+  (Root on, Dark on for the dark switch, the rest off), the collapse widths, the stylesheet built
+  from them (T-201: the server never builds it) and a record that setup is done. A plain insert of the record guards it. With the record there, setup never runs
   again; later runs only import new themes, off.
 - An empty database is new. One with content and no record stops with a message: never a reset.
 - The class vocabulary is the platform's data, kept apart from themes; settle how a release's
