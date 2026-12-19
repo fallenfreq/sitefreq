@@ -8,4 +8,5 @@ on another's build. Keep it free of dependencies but the design system.
 - `docs.ts`: which docs the site shows everyone and which only admins, and which files are /docs
   pages, for the client's build and the API's. How the docs are written is the design system's
   (`design-system/docs.ts`).
+- `stamp.ts`: where the build writes its stamp, for the server and the page.
 - `tsconfig.json` (`pnpm typecheck`): the repo's shared strict settings.

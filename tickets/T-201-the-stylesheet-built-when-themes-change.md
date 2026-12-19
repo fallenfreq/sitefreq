@@ -181,6 +181,28 @@ visitors get the old one, or with none the error the address gives today. The ed
 unstyled meanwhile, as the rebuild runs in code as the page loads. A new site stores one at first
 setup (T-181), whose record is written only with it, so a setup that stops halfway runs again.
 
+### The stamp
+
+SvelteKit's pattern (its `version` setting), for the same problem, a tab or a stored file made by
+an older release:
+
+- Each build of the site makes one stamp, the time it was built, as SvelteKit does. It goes in the
+  page's HTML, which the same build writes with the code it loads, and in a small file among the
+  built files. In the HTML rather than in a script, so a new stamp renames no script and a deploy
+  costs no download.
+- The server reads that file from its own deploy: Cloudflare keeps each Worker version's files
+  with it, and the server's reads of them come from its own version ("Version skew and static
+  assets", Cloudflare's docs). Read once per server instance, as it can't change under it. A file
+  that can't be read is an error, never "no stamp": a save then fails with a message, rather than
+  rebuilding over and over.
+- The command stores none (the seed's), so the first admin visit after it rebuilds once.
+- Every deploy has an admin rebuild once, even one that didn't change the builder: one way,
+  predictable, against tracking which deploys did. Cloudflare's own version ID, which needs no
+  build code, isn't there in local dev, so dev and the checks would need a second way.
+- Dev and the checks follow an edit to the builder's code: each watch build makes a new stamp, so
+  the next admin page load rebuilds.
+- The file is public, as SvelteKit's is: it says only when the site was built.
+
 ### What the server checks (all cheap)
 
 1. An admin, the check a page's save makes, through the app's calls (`/trpc`), so the
@@ -261,8 +283,6 @@ answered "not modified" without downloading it again.
 
 ### Still open
 
-- How the stamp is made once and reaches the page's code and the server's.
-- How dev and the checks follow an edit to the builder's code: today each build is used at once.
 - No route changes the design yet: T-201 adds the stored stylesheet, the design record, the
   command's build and the rebuild after an update; T-177's list, T-180's install and T-007's save
   follow the rules above.

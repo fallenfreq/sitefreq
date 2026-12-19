@@ -2,6 +2,7 @@
 // builds the platform's code with the site's, adds what every page needs to the site's
 // index.html, and brings the platform's own public files. Node loads it as it is, so its imports
 // name their files' endings.
+import { STAMP_FILE, STAMP_META } from '@sitefreq/shared/stamp'
 import vue from '@vitejs/plugin-vue'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -83,9 +84,29 @@ function platformPage(): Plugin {
 	}
 }
 
+// The build's stamp (T-201's "The stamp"): made as each build starts, so each watch build in dev
+// makes a new one, and written in the page's HTML and in a file among the built files. In the HTML
+// rather than a script, so a new stamp renames no script.
+function buildStamp(): Plugin {
+	let stamp = ''
+	return {
+		name: 'sitefreq:stamp',
+		buildStart() {
+			stamp = Date.now().toString()
+		},
+		transformIndexHtml: () => [
+			{ tag: 'meta', attrs: { name: STAMP_META, content: stamp }, injectTo: 'head' },
+		],
+		generateBundle() {
+			this.emitFile({ type: 'asset', fileName: STAMP_FILE, source: stamp })
+		},
+	}
+}
+
 export function sitefreq(): PluginOption[] {
 	return [
 		platformPage(),
+		buildStamp(),
 		piniaHMRPlugin(),
 		docs(fromHere('../../docs')),
 		vue(),
