@@ -7,7 +7,7 @@ state: unstarted
 priority:
 created: 2026-12-15
 completed:
-related: [T-137, T-159, T-163, T-177, T-180, T-201]
+related: [T-137, T-159, T-163, T-177, T-180, T-201, T-206]
 ---
 
 ## Who it's for and the problem
@@ -17,6 +17,9 @@ the stylesheet warns "run the seed" when the seed's version changes. Nothing rec
 was set up, so nothing stops a reset of a live site's design.
 
 ## What it should do
+
+From T-206: the update step only adds to the database's copy of the spec's names, and removes a
+name only once no installed theme uses it; the app never deletes a theme to get one through.
 
 The plan's "Safe initialisation and database migration" (T-159):
 

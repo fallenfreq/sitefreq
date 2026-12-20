@@ -94,9 +94,11 @@ Agreed with the owner, 2026-12-19. Research with sources:
       parent's fork, with `^` its version. Switching the fork in turns off the original's children
       that weren't forked, in the same publish, and the publish says which (review 1, item 9).
     - To build on a theme and keep its releases, make a child of it instead.
-- **The spec versions a theme supports** (T-206) are a key of its own beside `version`, written by
-  the app at publish as `^` the running spec, never typed; they aren't part of the theme's own
-  version, which tracks what depends on the theme (review 1, item 12).
+- **The lowest platform version a theme needs** (T-206) is a key of its own beside `version`
+  (`engines: { "sitefreq": ">=1.4.0" }`), written by the app at publish as the running platform's
+  version, never typed; it isn't part of the theme's own version, which tracks what depends on the
+  theme (review 1, item 12). Opening a theme the platform can't run reads it the tolerant way, so
+  it can be fixed and published (T-206).
 - **A doc for theme authors:** how versions work, what counts as each level, that the platform
   works it out, what a child's range means, authors and accounts, fork or child, and the free
   plan's writes (below).
@@ -105,7 +107,7 @@ Agreed with the owner, 2026-12-19. Research with sources:
 
 - A change of look is a patch: the version guards what depends on a theme, not its look (Elm's
   diff misses visual changes the same way; Shopify calls a visual change minor).
-- After a breaking change to the design spec (T-206), a platform update installs the new Root off,
+- After a change that breaks themes (T-206), a platform update installs the new Root off,
   as any release, so each site keeps the Root that's on, and with it its stored stylesheet, until
   an admin switches the new one in (one publish); the warning names it as the fix. The platform
   never switches a theme by itself, which would change a site's look unasked. A site that forked
@@ -135,8 +137,8 @@ Each ticket gets a line pointing here when this is built; done ones keep their t
 - T-177 (done): a new release is a new version of the same ID, swapped in the same way; the list
   holds one release per theme.
 - T-179: `id` names the theme, not a release; `version` is worked out, not written by hand; new
-  keys for the author, the spec versions it supports, the parent's versions beside `parent`, and a
-  fork's "made from". A change to the signed-off format, shown to the owner first.
+  keys for the author, the platform version it needs (T-206, which also drops `format`), the
+  parent's versions beside `parent`, and a fork's "made from". A change to the signed-off format, shown to the owner first.
 - T-180: "an installed ID is left as it is" becomes an installed ID and version, with the version
   and same-contents checks above; its "a draft (an installed theme copied under a new ID)" goes.
 - T-185: a theme's rows are keyed by a release, not by the theme, so the theme (ID, author) and

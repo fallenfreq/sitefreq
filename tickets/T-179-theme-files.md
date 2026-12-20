@@ -7,7 +7,7 @@ state: started
 priority:
 created: 2026-12-15
 completed:
-related: [T-081, T-083, T-116, T-159, T-160, T-177, T-180, T-182, T-185, T-190, T-192]
+related: [T-081, T-083, T-116, T-159, T-160, T-177, T-180, T-182, T-185, T-190, T-192, T-206]
 ---
 
 The files take T-185's theme data shape, not today's. The format below and the plan's are to be
@@ -22,6 +22,9 @@ wiping its design. A theme should be a file that can be installed, shipped with 
 handed to a site.
 
 ## What it should do
+
+From T-206: the format gains `engines: { "sitefreq": ">=X.Y.Z" }`, the lowest platform version
+the theme needs (only that form, on every file), and drops `format`.
 
 - One JSON file per theme in the platform's `themes/` folder: Root and Dark, keeping their IDs.
   Pink isn't written as a file: it was a few one-off token changes, and a proper pastel theme
