@@ -24,8 +24,9 @@ its steps, with the deploy (T-201's "Accepted limits").
 
 ## The plan's part
 
-From T-206: before the command updates a site, it names the themes the new release can't run
-(the main theme among them, which stops the stylesheet's rebuild), with the choice to stop.
+From T-206: before the command updates a site, it names the themes that are on and were made
+before the new release's last change to what themes can use, and any newer releases of them it
+can switch to, with the choice to stop.
 
 As the owner's plan (9 November 2026) has it, written against the code of 13 October; the experiments and probes it cites are kept by the owner outside the repo.
 

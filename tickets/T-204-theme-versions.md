@@ -51,9 +51,10 @@ Agreed with the owner, 2026-12-19. Research with sources:
       depends on the theme breaks.
       A rename counts as a removal and an addition, so it's major, as Shopify and Ghost treat a
       renamed setting.
-      Tokens aren't in it: a main theme must give every one of the spec's tokens a value (a new
-      install check, T-180), as the stylesheet makes classes from them and a missing one drops a
-      class pages wear; a child's token values only override its parent's (review 1, item 4).
+      Tokens aren't in it: a main theme must give every token without a default a value (a
+      new install check, T-180; T-206), as the stylesheet makes classes from them and a missing
+      one drops a class pages wear; a child's token values only override its parent's (review 1,
+      item 4).
 - **A theme file's version is checked too.** The platform's own files are edited in the repo, not
   published in the app: a command works out a file's version from the last released file, and the
   tests fail when a committed file's version isn't the worked-out one. At install, when an earlier
@@ -78,8 +79,8 @@ Agreed with the owner, 2026-12-19. Research with sources:
   shape. Not JSON Merge Patch (RFC 7396), where `null` means delete while a theme file uses `null`
   to clear a part; not the whole edited file, as Root's is 208 KB, over D1's 100 KB statement
   limit (review 1, item 2). Preview and publish apply it to the file in the admin's browser.
-  Publishing there checks only the values the draft changed, keeps the rest as stored (a value a
-  newer release refuses is a warning, T-201's "The checks guard the way in, not the build"), and
+  Publishing there checks only the values the draft changed, keeps the rest as read (what the
+  running release refuses is left out, listed for the admin first; T-206), and
   writes the whole new version through the one function that writes values (T-185) as one batch
   (review 1, item 3). What the publish makes:
     - A theme whose author is the admin publishing, or one with no author made on this site: a new
@@ -94,11 +95,13 @@ Agreed with the owner, 2026-12-19. Research with sources:
       parent's fork, with `^` its version. Switching the fork in turns off the original's children
       that weren't forked, in the same publish, and the publish says which (review 1, item 9).
     - To build on a theme and keep its releases, make a child of it instead.
-- **The lowest platform version a theme needs** (T-206) is a key of its own beside `version`
+- **The platform version a theme was made on** (T-206) is a key of its own beside `version`
   (`engines: { "sitefreq": ">=1.4.0" }`), written by the app at publish as the running platform's
   version, never typed; it isn't part of the theme's own version, which tracks what depends on the
-  theme (review 1, item 12). Opening a theme the platform can't run reads it the tolerant way, so
-  it can be fixed and published (T-206).
+  theme (review 1, item 12). From T-206: after an update the app offers a newer installed release
+  of a theme made before the last change to what themes can use; opening a theme reads it the
+  tolerant way and lists what was left out, publishing writes it as read, and a draft's change
+  that no longer applies is skipped and listed.
 - **A doc for theme authors:** how versions work, what counts as each level, that the platform
   works it out, what a child's range means, authors and accounts, fork or child, and the free
   plan's writes (below).
@@ -108,8 +111,8 @@ Agreed with the owner, 2026-12-19. Research with sources:
 - A change of look is a patch: the version guards what depends on a theme, not its look (Elm's
   diff misses visual changes the same way; Shopify calls a visual change minor).
 - After a change that breaks themes (T-206), a platform update installs the new Root off,
-  as any release, so each site keeps the Root that's on, and with it its stored stylesheet, until
-  an admin switches the new one in (one publish); the warning names it as the fix. The platform
+  as any release, so each site keeps the Root that's on, built keeping what still works, until
+  an admin switches the new one in (one publish); the warning offers it. The platform
   never switches a theme by itself, which would change a site's look unasked. A site that forked
   Root redoes its edits on the new Root (owner, 2026-12-19; review 1, item 12).
 

@@ -18,8 +18,10 @@ was set up, so nothing stops a reset of a live site's design.
 
 ## What it should do
 
-From T-206: the update step only adds to the database's copy of the spec's names, and removes a
-name only once no installed theme uses it; the app never deletes a theme to get one through.
+From T-206: the update step adds the release's names to the database's copy, and removes in one
+guarded delete only those no installed theme uses; the app never deletes a theme to get one
+through. It installs the platform's new theme releases too, and a site deployed from a push needs
+it as well, before the first admin visit (a migration inserting the names is the usual way).
 
 The plan's "Safe initialisation and database migration" (T-159):
 

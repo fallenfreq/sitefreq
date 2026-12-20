@@ -125,7 +125,8 @@ Which of today's checks are the read-back's and which are a value's rules isn't 
 builder runs from theme files (below), but still reads each theme back through the whole theme
 format, so one value or class a newer release refuses stops the rebuild (review 3, item 2). It
 can't happen while a site has only the platform's own themes, which its tests check; T-206 settles
-it, with themes stating the spec version they support, before sites install their own (T-180).
+it before sites install their own (T-180): every build keeps what still works, as CSS does,
+dropping a setting, a rule or a child theme with a warning.
 
 ### Who may store a stylesheet
 
@@ -296,7 +297,7 @@ the parts are kept apart, each knowing nothing of where it runs:
    the old vocabulary and be stamped current, and nothing would rebuild when the copy is updated
    (review 2, item 8). The copy stays, for the keys theme rows point at, written by the update step
    (T-181's vocabulary item). A stored rule naming a class the code's vocabulary no longer has is a
-   warning, and the rule is left out, as "The checks guard the way in" says.
+   warning, and the rule is left out whole (T-206), as "The checks guard the way in" says.
 2. **Reading the design**: the rows, read in one call, and turning them into theme files (plain
    code, as 1).
 3. **Storing**: one server write that takes a built stylesheet and the change, through the design

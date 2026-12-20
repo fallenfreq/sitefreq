@@ -17,10 +17,12 @@ design. Installing a theme must add it whole or not at all, and never touch one 
 
 ## What it should do
 
-Waits on T-206: once a site can install its own themes, a platform release can break them, so
-themes must first say which platform version they need. From T-206: a theme that needs a newer
-platform is refused at install, with a message; a main theme must set every token that has no
-default; and the install reads the theme's `engines` (the only form, `>=X.Y.Z`).
+Waits on T-206: once a site can install its own themes, a platform release can break them, so themes
+must first say which platform version they were made on. From T-206: the install reads the theme's
+`engines` (the only form, `>=X.Y.Z`) before anything else: a file that needs a newer platform is
+refused, with a message saying to update first; one made before the last change to what themes can
+use shows what won't work and installs without it once the admin confirms; and a main theme must set
+every token that has no default.
 
 The plan's "Complete-theme import: one transaction" (T-159), one import for the platform's
 themes, a site's own and later downloads:
