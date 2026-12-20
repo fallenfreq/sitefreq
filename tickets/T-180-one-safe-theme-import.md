@@ -24,9 +24,8 @@ refused, with a message saying to update first; one made before the last change 
 use shows the warnings a build would give and installs once the admin confirms, keeping what this
 release can still write; and a main theme must set every token that has no default. The checks are
 written to check one piece at a time, as every build runs them too, so a build's warnings are the
-install's. The safety check, which is never only a warning, refuses anything that loads from
-elsewhere: today's list of functions still lets `image-set()` and `image()` take an address as text
-(found 2026-12-20).
+install's. T-206 brings the safety check, which is never only a warning: nothing that loads from
+elsewhere is written, so a build leaves such a setting out; install refuses the whole file.
 
 The plan's "Complete-theme import: one transaction" (T-159), one import for the platform's
 themes, a site's own and later downloads:
@@ -53,7 +52,7 @@ themes, a site's own and later downloads:
   database keys; an upgrade of css-tree or mdn-data checks the platform's own theme files again in
   the same change (T-185's "How they're built"). A site's stored values a newer release refuses
   are a warning, never a refusal, and a draft (an installed theme copied under a new ID) takes
-  its values as stored (T-201's "The checks guard the way in, not the build").
+  its values as stored (T-201's "New input is refused, a build warns").
 - The checks run in an admin's browser (an install, a draft) or a command, never on the server,
   which can't afford them on the free plan; the server stores the rows through the design record,
   the database's own keys holding their structure (T-201). Who starts it for a site owner is

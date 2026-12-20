@@ -107,27 +107,23 @@ deletes Cloudflare's cached copy, which reaches only the data centre the admin i
 publishing tab already shows the stylesheet it built. Visitors served by other data centres may
 see the old one for up to a minute: accepted.
 
-### The checks guard the way in, not the build
+### New input is refused, a build warns
 
 A later release may refuse a value an earlier one took (T-180's checks; a css-tree or mdn-data
 upgrade). The platform checks its own theme files again before a release, but never sees a site's
-own themes. If the build checked every value, such a release would stop every rebuild and publish
-on that site, and visitors would keep the old stylesheet for good (review 1, item 5). So:
+own themes. If a build stopped on a refused value, such a release would stop every rebuild and
+publish on that site, and visitors would keep the old stylesheet for good (review 1, item 5). So:
 
-- New input is checked: an install, and a value an admin changes in a draft.
-- What's stored is built as it is. The build still checks that each piece reads back from the
-  tables, and leaves out, with a warning, one that doesn't or that it can't write (T-206).
-- A stored value a newer release refuses is a warning naming the theme and the value; building and
-  publishing carry on. The app never changes it by itself.
+- New input is refused when a check fails: an install, and a value an admin changes in a draft.
+- Every build runs the same checks on what's stored and warns instead: it keeps what it can still
+  write and leaves out only what it can't, each with a warning naming it (T-206). Building and
+  publishing carry on, and the app never changes a stored theme by itself.
 - A draft copies its theme's values as stored, so an old theme can be copied to be fixed.
 
-Which of today's checks are the read-back's and which are a value's rules isn't settled: the
-builder runs from theme files (below), but still reads each theme back through the whole theme
-format, so one value or class a newer release refuses stops the rebuild (review 3, item 2). It
-can't happen while a site has only the platform's own themes, which its tests check; T-206 settles
-it before sites install their own (T-180): every build keeps what it can still write and warns
-about what the release doesn't support, as this section says, and leaves out with a warning only
-what it can't write (a piece naming a class, token or spec part the release doesn't have).
+Today the builder still reads each theme back through the whole theme format, so one value or
+class a newer release refuses stops the rebuild (review 3, item 2). It can't happen while a site
+has only the platform's own themes, which its tests check; T-206 changes it before sites install
+their own (T-180).
 
 ### Who may store a stylesheet
 
@@ -298,7 +294,7 @@ the parts are kept apart, each knowing nothing of where it runs:
    the old vocabulary and be stamped current, and nothing would rebuild when the copy is updated
    (review 2, item 8). The copy stays, for the keys theme rows point at, written by the release's
    migration (T-181). A stored rule naming a class the code's vocabulary no longer has is a
-   warning, and the rule is left out whole (T-206), as "The checks guard the way in" says.
+   warning, and the rule is left out whole (T-206), as "New input is refused, a build warns" says.
 2. **Reading the design**: the rows, read in one call, and turning them into theme files (plain
    code, as 1).
 3. **Storing**: one server write that takes a built stylesheet and the change, through the design

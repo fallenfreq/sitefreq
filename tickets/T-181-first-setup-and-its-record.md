@@ -20,6 +20,7 @@ was set up, so nothing stops a reset of a live site's design.
 
 From T-206: the release's migration adds its names to the database's copy and removes none, as a
 theme made on an older platform keeps what it can still write, a property since removed included.
+Only migrations write the copy, the class list included; the reset leaves it alone.
 The first admin visit after a deploy installs the platform's new theme releases: it checks whether
 this release's Root and Dark are installed, installs only those, off, then rebuilds (T-201). So
 every site gets them the same way, however it was updated (a command, the admin screens, where the
@@ -34,8 +35,9 @@ The plan's "Safe initialisation and database migration" (T-159):
   from them (T-201: the server never builds it) and a record that setup is done. A plain insert of the record guards it. With the record there, setup never runs
   again; later runs only import new themes, off.
 - An empty database is new. One with content and no record stops with a message: never a reset.
-- The class vocabulary is the platform's data, kept apart from themes; settle how a release's
-  vocabulary changes reach a site (it is the design system's, `@sitefreq/design-system`).
+- The class vocabulary is the platform's data, kept apart from themes; a release's vocabulary
+  changes reach a site by its migration (T-206; it is the design system's,
+  `@sitefreq/design-system`).
 - The version warning goes. The reset stays as a tool for the platform's own development and
   checks, never a step of setup or updating.
 - For now it runs by a command and in the test site; how a site owner starts it is T-163.
