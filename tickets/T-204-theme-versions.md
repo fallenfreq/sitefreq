@@ -80,7 +80,8 @@ Agreed with the owner, 2026-12-19. Research with sources:
   to clear a part; not the whole edited file, as Root's is 208 KB, over D1's 100 KB statement
   limit (review 1, item 2). Preview and publish apply it to the file in the admin's browser.
   Publishing there checks only the values the draft changed, keeps the rest as read (what the
-  running release refuses is left out, listed for the admin first; T-206), and
+  running release can't write is left out, listed for the admin first; what it doesn't support is
+  kept with its warning; T-206), and
   writes the whole new version through the one function that writes values (T-185) as one batch
   (review 1, item 3). What the publish makes:
     - A theme whose author is the admin publishing, or one with no author made on this site: a new
@@ -98,10 +99,10 @@ Agreed with the owner, 2026-12-19. Research with sources:
 - **The platform version a theme was made on** (T-206) is a key of its own beside `version`
   (`engines: { "sitefreq": ">=1.4.0" }`), written by the app at publish as the running platform's
   version, never typed; it isn't part of the theme's own version, which tracks what depends on the
-  theme (review 1, item 12). From T-206: after an update the app offers a newer installed release
-  of a theme made before the last change to what themes can use; opening a theme reads it the
-  tolerant way and lists what was left out, publishing writes it as read, and a draft's change
-  that no longer applies is skipped and listed.
+  theme (review 1, item 12). From T-206: after an update the build's warnings offer a newer
+  installed release of a theme they name; opening a theme shows its warnings, publishing keeps
+  what's unsupported and leaves out what can't be written, and a draft's change that no longer
+  applies is skipped and listed.
 - **A doc for theme authors:** how versions work, what counts as each level, that the platform
   works it out, what a child's range means, authors and accounts, fork or child, and the free
   plan's writes (below).
@@ -149,7 +150,8 @@ Each ticket gets a line pointing here when this is built; done ones keep their t
   parts and made properties instead of linking their rows, and "the database refuses to delete a
   part … still in use" holds only within a theme.
 - T-201: the draft table's whole copy gives way to the draft above, and "A draft copies its
-  theme's values as stored" to the publish keeping unchanged values as stored.
+  theme's values as stored" to the publish keeping unchanged values as stored (but what the
+  running release can't write, left out once listed, T-206).
 - T-160: its "changed release" check refuses a changed released version, not a changed ID.
 
 Before the first release others can install (T-160), Root and Dark change under their IDs and

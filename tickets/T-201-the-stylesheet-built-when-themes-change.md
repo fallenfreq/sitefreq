@@ -115,8 +115,8 @@ own themes. If the build checked every value, such a release would stop every re
 on that site, and visitors would keep the old stylesheet for good (review 1, item 5). So:
 
 - New input is checked: an install, and a value an admin changes in a draft.
-- What's stored is built as it is. The build still checks that each theme reads back whole from
-  the tables (today's read-back check, for a fault in what they hold).
+- What's stored is built as it is. The build still checks that each piece reads back from the
+  tables, and leaves out, with a warning, one that doesn't or that it can't write (T-206).
 - A stored value a newer release refuses is a warning naming the theme and the value; building and
   publishing carry on. The app never changes it by itself.
 - A draft copies its theme's values as stored, so an old theme can be copied to be fixed.
@@ -125,8 +125,9 @@ Which of today's checks are the read-back's and which are a value's rules isn't 
 builder runs from theme files (below), but still reads each theme back through the whole theme
 format, so one value or class a newer release refuses stops the rebuild (review 3, item 2). It
 can't happen while a site has only the platform's own themes, which its tests check; T-206 settles
-it before sites install their own (T-180): every build keeps what still works, as CSS does,
-dropping a setting, a rule or a child theme with a warning.
+it before sites install their own (T-180): every build keeps what it can still write and warns
+about what the release doesn't support, as this section says, and leaves out with a warning only
+what it can't write (a piece naming a class, token or spec part the release doesn't have).
 
 ### Who may store a stylesheet
 
@@ -295,8 +296,8 @@ the parts are kept apart, each knowing nothing of where it runs:
    vocabulary it takes from its own code (`@sitefreq/design-system/vocabulary`, its source), not
    the database's copy, so the code's stamp covers it: otherwise a rebuild after a push would use
    the old vocabulary and be stamped current, and nothing would rebuild when the copy is updated
-   (review 2, item 8). The copy stays, for the keys theme rows point at, written by the update step
-   (T-181's vocabulary item). A stored rule naming a class the code's vocabulary no longer has is a
+   (review 2, item 8). The copy stays, for the keys theme rows point at, written by the release's
+   migration (T-181). A stored rule naming a class the code's vocabulary no longer has is a
    warning, and the rule is left out whole (T-206), as "The checks guard the way in" says.
 2. **Reading the design**: the rows, read in one call, and turning them into theme files (plain
    code, as 1).

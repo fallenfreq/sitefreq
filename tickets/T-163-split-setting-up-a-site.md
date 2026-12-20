@@ -19,6 +19,9 @@ Must meet the rule in the root README, "Who it's for": a site owner who doesn't 
 up their site. The plan's installer below runs in a terminal with Cloudflare's own tools, so it
 needs a way for them.
 
+From T-181: the platform's theme releases are installed by first setup and by the first admin
+visit after each deploy, only the newest, not by the plan's install/update step or a migration.
+
 ## The plan's part
 
 As the owner's plan (9 November 2026) has it, written against the code of 13 October; the experiments and probes it cites are kept by the owner outside the repo.

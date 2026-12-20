@@ -24,9 +24,13 @@ its steps, with the deploy (T-201's "Accepted limits").
 
 ## The plan's part
 
-From T-206: before the command updates a site, it names the themes that are on and were made
-before the new release's last change to what themes can use, and any newer releases of them it
-can switch to, with the choice to stop.
+From T-206: before any update, the admin sees the warnings the new release's build would add to
+the themes that are on, with any newer release of those themes, installed or coming with the
+update, and the choice to stop; no new warnings, no notice. It's a command today; the main way will be the admin screens, as in
+WordPress (owner, 2026-12-20). The build already runs in the admin's browser, so the update screen
+can run the new release's build there; how it gets that code is this ticket's to settle. The
+platform's new theme releases are installed by the first admin visit after the deploy, not by the
+update (T-181).
 
 As the owner's plan (9 November 2026) has it, written against the code of 13 October; the experiments and probes it cites are kept by the owner outside the repo.
 

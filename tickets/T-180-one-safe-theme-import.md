@@ -21,8 +21,12 @@ Waits on T-206: once a site can install its own themes, a platform release can b
 must first say which platform version they were made on. From T-206: the install reads the theme's
 `engines` (the only form, `>=X.Y.Z`) before anything else: a file that needs a newer platform is
 refused, with a message saying to update first; one made before the last change to what themes can
-use shows what won't work and installs without it once the admin confirms; and a main theme must set
-every token that has no default.
+use shows the warnings a build would give and installs once the admin confirms, keeping what this
+release can still write; and a main theme must set every token that has no default. The checks are
+written to check one piece at a time, as every build runs them too, so a build's warnings are the
+install's. The safety check, which is never only a warning, refuses anything that loads from
+elsewhere: today's list of functions still lets `image-set()` and `image()` take an address as text
+(found 2026-12-20).
 
 The plan's "Complete-theme import: one transaction" (T-159), one import for the platform's
 themes, a site's own and later downloads:

@@ -18,10 +18,14 @@ was set up, so nothing stops a reset of a live site's design.
 
 ## What it should do
 
-From T-206: the update step adds the release's names to the database's copy, and removes in one
-guarded delete only those no installed theme uses; the app never deletes a theme to get one
-through. It installs the platform's new theme releases too, and a site deployed from a push needs
-it as well, before the first admin visit (a migration inserting the names is the usual way).
+From T-206: the release's migration adds its names to the database's copy and removes none, as a
+theme made on an older platform keeps what it can still write, a property since removed included.
+The first admin visit after a deploy installs the platform's new theme releases: it checks whether
+this release's Root and Dark are installed, installs only those, off, then rebuilds (T-201). So
+every site gets them the same way, however it was updated (a command, the admin screens, where the
+admin is already there, or a push), and first setup uses the same step. Not a migration: each runs
+once per site, in order, so a new site would install every past release. Flyway's repeatable
+migrations rerun when they change, for data like this; Cloudflare's have none (owner, 2026-12-20).
 
 The plan's "Safe initialisation and database migration" (T-159):
 
