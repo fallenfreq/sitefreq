@@ -3,10 +3,10 @@ id: T-184
 name: 'The ticket reader reads YAML with a library'
 epic: Small clean-ups
 type: chore
-state: unstarted
+state: done
 priority:
 created: 2026-12-15
-completed:
+completed: 2026-12-16
 related: [T-159]
 ---
 

@@ -49,6 +49,24 @@ test('a well-formed ticket has no problems, and its name is read from YAML', () 
 	assert.equal(quoted.tickets[0]?.name, `It's "here"`)
 })
 
+test('a related list the formatter wraps over several lines is read', () => {
+	const wrapped = ticket({}, 'See T-002 and T-003.').replace(
+		'related: []',
+		'related:\n    [\n        T-002,\n        T-003,\n    ]',
+	)
+	const other = (number) => ({
+		file: md(`T-00${number}-a-name`),
+		text: ticket({ id: `T-00${number}` }),
+	})
+	const { tickets, problems } = readTickets([
+		{ file: md('T-001-a-name'), text: wrapped },
+		other(2),
+		other(3),
+	])
+	assert.deepEqual(problems, [])
+	assert.deepEqual(tickets[0]?.related, ['T-002', 'T-003'])
+})
+
 test('a field missing, unknown or not allowed is a problem', () => {
 	const one = (fields) => problems([{ file: md('T-001-a-name'), text: ticket(fields) }])
 	assert.equal(one({ state: 'closed' }).length, 1)
