@@ -1,7 +1,12 @@
 <template>
 	<div
 		class="sl-split"
-		:style="{ '--sl-template': SPLIT_TEMPLATES[split], 'align-items': align }"
+		:class="{
+			'sl-align-y-start': align === 'start',
+			'sl-align-y-center': align === 'center',
+			'sl-align-y-end': align === 'end',
+		}"
+		:style="{ '--sl-template': SPLIT_TEMPLATES[split] }"
 	>
 		<slot />
 	</div>

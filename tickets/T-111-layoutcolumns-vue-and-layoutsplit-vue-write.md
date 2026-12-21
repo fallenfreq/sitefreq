@@ -3,10 +3,10 @@ id: T-111
 name: '`LayoutColumns.vue` and `LayoutSplit.vue` write their `align` as an inline style'
 epic: Small clean-ups
 type: chore
-state: unstarted
+state: done
 priority:
 created: 2026-10-18
-completed:
+completed: 2026-12-21
 related: []
 ---
 

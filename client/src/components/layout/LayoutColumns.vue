@@ -1,7 +1,12 @@
 <template>
 	<div
 		class="sl-columns"
-		:style="{ '--sl-cols': `repeat(${columns}, 1fr)`, 'align-items': align }"
+		:class="{
+			'sl-align-y-start': align === 'start',
+			'sl-align-y-center': align === 'center',
+			'sl-align-y-end': align === 'end',
+		}"
+		:style="{ '--sl-cols': `repeat(${columns}, 1fr)` }"
 	>
 		<slot />
 	</div>

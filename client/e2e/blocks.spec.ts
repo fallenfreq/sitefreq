@@ -460,6 +460,32 @@ test('in a row aligned to the top, a Stack and a Card keep their own height, as 
 		).toBeLessThanOrEqual(1)
 })
 
+test('in a row, a picture keeps its shape, as in a plain row', async ({ page }) => {
+	const shape = (id: string) =>
+		page.locator(`#${id}`).evaluate(async (img: HTMLImageElement) => {
+			await img.decode()
+			const { width, height } = img.getBoundingClientRect()
+			return { height, ownHeight: (width * img.naturalHeight) / img.naturalWidth }
+		})
+	const picture = await shape('row-picture')
+	const tall = (await box(page.locator('#row-picture-tall'))).height
+	expect(tall, 'the row is taller than the picture').toBeGreaterThan(picture.height + 40)
+	for (const id of ['row-picture', 'split-picture', 'row-picture-plain']) {
+		const { height, ownHeight } = await shape(id)
+		expect(Math.abs(height - ownHeight), id).toBeLessThanOrEqual(1)
+	}
+})
+
+test('a Split aligned to the middle centres its items up and down', async ({ page }) => {
+	const short = await box(page.locator('#middle-short'))
+	const tall = await box(page.locator('#middle-tall'))
+	expect(tall.height, 'the row is taller than the short item').toBeGreaterThan(short.height + 40)
+	expect(
+		Math.abs((short.top + short.bottom) / 2 - (tall.top + tall.bottom) / 2),
+		'middle',
+	).toBeLessThanOrEqual(1)
+})
+
 test('a to-do item with a class of its own keeps its checkbox beside its text', async ({
 	page,
 }) => {

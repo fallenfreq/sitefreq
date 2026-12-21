@@ -546,6 +546,30 @@
 	</div>
 </layout-columns>
 
+<h3>In a row, a picture keeps its shape, as in a plain row</h3>
+<layout-columns columns="4" class="sf-gap-md">
+	<img id="row-picture" src="/placeholders/bauhaus-400x300.svg" />
+	<div data-container id="row-picture-tall" class="sf-depth-1" style="height: 40rem">
+		<p>Tall</p>
+	</div>
+</layout-columns>
+<layout-split split="1/2" class="sf-gap-md">
+	<img id="split-picture" src="/placeholders/bauhaus-400x300.svg" />
+	<div data-container class="sf-depth-1" style="height: 40rem"><p>Tall</p></div>
+</layout-split>
+<div data-container class="sl-columns sf-gap-md" style="--sl-cols: repeat(4, 1fr)">
+	<img id="row-picture-plain" src="/placeholders/bauhaus-400x300.svg" />
+	<div data-container class="sf-depth-1" style="height: 40rem"><p>Tall</p></div>
+</div>
+
+<h3>A Split aligned to the middle centres its items up and down</h3>
+<layout-split split="1/2" align="center" class="sf-gap-md">
+	<div data-container id="middle-short" class="sf-depth-1"><p>Short</p></div>
+	<div data-container id="middle-tall" class="sf-depth-1" style="height: 20rem">
+		<p>Tall</p>
+	</div>
+</layout-split>
+
 <h3>
 	A to-do item with a class of its own keeps its checkbox beside its text, as a plain item does
 </h3>
