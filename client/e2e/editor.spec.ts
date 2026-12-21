@@ -4594,7 +4594,8 @@ test('a picker taller than its limit fades where there is more', async ({ page }
 	// What scrolls: the popover's scroll area, where the theme draws its fade.
 	const area = menu.locator(':scope > .sl-scroll-y')
 	await expect(menu.getByRole('button').first()).toBeVisible()
-	// The overflow is measured once the panel is drawn, a moment after it opens.
+	// The overflow is measured when the browser next lays the panel out, before it's painted, so
+	// a person never sees it unfaded; a check can read sooner.
 	await expect.poll(() => css(area, 'mask-image'), 'a fade where there is more').not.toBe('none')
 	const atTop = await css(area, 'mask-image')
 	const last = menu.getByRole('button').last()

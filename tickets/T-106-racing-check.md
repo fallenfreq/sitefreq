@@ -3,10 +3,10 @@ id: T-106
 name: 'A racing check'
 epic: Small clean-ups
 type: chore
-state: unstarted
+state: done
 priority:
 created: 2026-12-02
-completed:
+completed: 2026-12-17
 related: []
 ---
 
