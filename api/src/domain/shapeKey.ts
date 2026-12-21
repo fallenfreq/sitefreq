@@ -2,8 +2,8 @@
 // text: its key, unique per theme, so the database refuses the same shape twice. The key describes
 // the shape, never the CSS selector the stylesheet writes for it: a stored key never changes, and
 // how selectors are written will.
-import type { PSEUDO_ELEMENTS_WITH_A_THEME_LOOK } from '@sitefreq/design-system/elements'
 import { SHAPE_RELATIONS } from '../schemas/theme.js'
+import { byCodeUnit } from './codeUnits.js'
 import type { ThemeFile } from './themeFile.js'
 
 type FileRule = NonNullable<ThemeFile['rules']>[number]
@@ -11,7 +11,7 @@ type FileRule = NonNullable<ThemeFile['rules']>[number]
 // As `theme_rules` and `theme_rule_classes` hold it; null: the shape hasn't one.
 export interface Shape {
 	element: string | null
-	decoration: (typeof PSEUDO_ELEMENTS_WITH_A_THEME_LOOK)[number] | null
+	decoration: string | null
 	keyboardFocus: boolean
 	relation: (typeof SHAPE_RELATIONS)[number] | null
 	// The classes the styled element wears, and those the element its relation names wears.
@@ -34,9 +34,6 @@ export function shapeOfRule(rule: FileRule): Shape {
 		related: related?.classes ?? [],
 	}
 }
-
-// By code unit, not locale, so every machine sorts alike.
-const byCodeUnit = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
 
 // The same shape always gives the same text: its classes are sets, so sorted, and what it hasn't
 // is left out.

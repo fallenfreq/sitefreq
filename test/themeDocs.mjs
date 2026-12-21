@@ -114,7 +114,7 @@ export async function loadSpec(root) {
 	const load = (specifier) => fromCheckout(root, specifier)
 	const [
 		{ VOCABULARY },
-		{ TOKEN_LIST, TOKENS_IN_FULL, MADE_CLASSES, PAIR_PROPERTIES },
+		{ TOKEN_LIST, TOKENS_IN_FULL, MADE_CLASSES, PAIR_PROPERTIES, TOKEN_DEFAULTS },
 		{ tokenDeclarations },
 		{ COLLAPSE_THRESHOLDS },
 		layouts,
@@ -142,7 +142,12 @@ export async function loadSpec(root) {
 		.map(([name, items]) => ({ name, items }))
 	const themeFile = (path) => JSON.parse(readFileSync(join(root, path), 'utf8'))
 	const rootTheme = themeFile(ROOT_THEME)
-	const tokenValues = (file) => Object.fromEntries(tokenDeclarations(file))
+	const tokenValues = (file) =>
+		Object.fromEntries(
+			Object.entries(file.tokens ?? {}).flatMap(([name, { value }]) =>
+				tokenDeclarations(name, value),
+			),
+		)
 	const parts = Object.entries(rootTheme.parts ?? {}).map(([name, part]) => ({
 		name,
 		description: part.note ?? part.label,
@@ -151,7 +156,18 @@ export async function loadSpec(root) {
 	return {
 		classes: VOCABULARY,
 		tokens: TOKEN_LIST,
-		tokensInFull: TOKENS_IN_FULL,
+		// Each token in full, with its default as the stylesheet writes it, where it has one.
+		tokensInFull: TOKENS_IN_FULL.map((token) => {
+			const given = TOKEN_DEFAULTS[token.name]
+			return given === undefined
+				? token
+				: {
+						...token,
+						default: Object.fromEntries(tokenDeclarations(token.name, given))[
+							token.name
+						],
+					}
+		}),
 		madeClasses: MADE_CLASSES,
 		pairProperties: PAIR_PROPERTIES,
 		values: { light: tokenValues(rootTheme), dark: tokenValues(themeFile(DARK_THEME)) },
@@ -182,6 +198,8 @@ const LISTS = {
 const LIST =
 	/<!-- begin (class|token|rule|name|part) list: ([^>]*?) -->\n([\s\S]*?)<!-- end \1 list -->/g
 const WIDTH = 100
+// What a list and an index say of a deprecated class or token.
+const DEPRECATED = 'deprecated: a later release removes it'
 
 // Words filling lines of at most WIDTH characters, each starting with `lead` (the first with
 // `first`, the same length).
@@ -199,12 +217,13 @@ export function wrap(words, first, lead) {
 }
 
 // One entry a line or more: its name, then its meaning in a column, wrapped, and below it its
-// examples, a range's steps and the classes a token makes.
+// examples, a range's steps and the classes a token makes, and whether it, or which of a range's
+// steps, is deprecated.
 function list(names, entries) {
 	const column = Math.max(...names.map((name) => name.length)) + 3
 	const lead = ' '.repeat(column)
 	const lines = names.flatMap((name) => {
-		const { description, examples, steps, classes } = entries.find(
+		const { description, examples, steps, deprecatedSteps, classes, deprecated } = entries.find(
 			(entry) => entry.name === name,
 		)
 		const more = (label, items) =>
@@ -214,6 +233,8 @@ function list(names, entries) {
 			...more('e.g.', examples),
 			...more('steps:', steps),
 			...more('classes:', classes),
+			...(deprecated ? [`${lead}${DEPRECATED}`] : []),
+			...more('deprecated steps:', deprecatedSteps),
 		]
 	})
 	return ['```text', ...lines, '```'].join('\n')
@@ -370,21 +391,27 @@ export function makeIndexes(text, spec, places, docs) {
 	}
 	// A meaning is plain text (design-system/vocabulary.ts), so what Markdown reads is escaped.
 	const plain = (text) => text.replace(/[\\`*_[\]<>&]/g, '\\$&')
+	// What's said of a name after it, in one pair of brackets.
+	const notes = (...said) => {
+		const given = said.filter(Boolean)
+		return given.length ? ` (${given.join(', ')})` : ''
+	}
+	const marked = (deprecated) => notes(deprecated && DEPRECATED)
 	const LINES = {
 		class: () =>
 			spec.classes.map(
-				({ name, description }) =>
-					`- **\`${name}\`**: ${plain(description)}${place('class', name)}`,
+				({ name, description, deprecated }) =>
+					`- **\`${name}\`**${marked(deprecated)}: ${plain(description)}${place('class', name)}`,
 			),
 		'made class': () =>
 			spec.madeClasses.map(
-				({ name, words, token, listedAs }) =>
-					`- **\`${name}\`**: ${words}, from \`${token}\`${place('token', listedAs)}`,
+				({ name, words, token, listedAs, deprecated }) =>
+					`- **\`${name}\`**${marked(deprecated)}: ${words}, from \`${token}\`${place('token', listedAs)}`,
 			),
 		token: () =>
 			spec.tokensInFull.map(
-				({ name, listedAs, description, step }) =>
-					`- **\`${name}\`**${step ? ` (step ${step})` : ''}: ${plain(description)}${place('token', listedAs)}`,
+				({ name, listedAs, description, step, default: value, deprecated }) =>
+					`- **\`${name}\`**${notes(step && `step ${step}`, deprecated && DEPRECATED)}: ${plain(description)}${value === undefined ? '' : `. Default: \`${value}\``}${place('token', listedAs)}`,
 			),
 	}
 	const made = text.replace(INDEX, (_whole, kind) => {

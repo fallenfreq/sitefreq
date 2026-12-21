@@ -3,12 +3,10 @@ import { drizzle } from 'drizzle-orm/d1'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import superjson from 'superjson'
-import { emitStylesheet } from '../dist/domain/generateCss.js'
 import { seed } from '../dist/domain/seed.js'
 import { readSiteDesign, readStoredStylesheet } from '../dist/domain/siteDesign.js'
 import { MAX_STYLESHEET_BYTES } from '../dist/domain/storedStylesheet.js'
 import { buildStylesheet } from '../dist/domain/stylesheetBuilder.js'
-import { enabledTokensOf } from '../dist/domain/themeTokens.js'
 import { appRouter } from '../dist/routes/appRouter.js'
 import { siteDesign } from '../dist/schemas/siteDesign.js'
 import { createMemoryD1 } from '../scripts/d1Memory.mjs'
@@ -23,6 +21,19 @@ const TAB = '00000000-0000-4000-8000-00000000000a'
 const BUILT = {
 	css: '.a {}',
 	enabledTokens: [{ name: '--sf-spacing-xl', value: '3rem', kind: 'length' }],
+	warnings: {
+		list: [
+			{
+				themeId: '00000000-0000-4000-8000-0000000000a1',
+				theme: 'Trial',
+				outcome: 'kept',
+				cause: 'This release of Sitefreq has no unit furlong',
+				pieces: ['the token --sf-text-xl'],
+				more: 0,
+			},
+		],
+		more: 0,
+	},
 }
 
 // The seeded site, served by the build with the BUILD stamp, and its callers.
@@ -46,14 +57,10 @@ const overTheWire = (answer) => superjson.parse(superjson.stringify(answer))
 test('a design with no stylesheet from this build is sent to be built, and builds as the command does', async () => {
 	const { db, caller } = await site()
 	const answer = overTheWire(await caller.rebuildInput())
-	assert.equal(answer.upToDate, false)
+	assert.equal(answer.state, 'due')
 	assert.equal(answer.buildStamp, BUILD)
 	assert.equal(answer.version, (await record(db)).version)
-	const design = await readSiteDesign(db)
-	assert.deepEqual(buildStylesheet(answer.input), {
-		css: emitStylesheet(design),
-		enabledTokens: enabledTokensOf(design.themes),
-	})
+	assert.deepEqual(buildStylesheet(answer.input), buildStylesheet(await readSiteDesign(db)))
 })
 
 test('a stylesheet sent back is stored with its token list, stamped, and the cached copy forgotten', async () => {
@@ -70,9 +77,30 @@ test('a stylesheet sent back is stored with its token list, stamped, and the cac
 	assert.equal(after.version, version + 1)
 	assert.equal(after.stylesheetStamp, BUILD)
 	assert.deepEqual(dropped, ['dropped'])
-	assert.deepEqual(await caller.rebuildInput(), { upToDate: true })
-	// Every page's token list is the stored one, read with no theme.
-	assert.deepEqual(await themes.listEnabledTokens(), BUILT.enabledTokens)
+	// The next admin page is told what the build warned about, with no design sent.
+	assert.deepEqual(await caller.rebuildInput(), { state: 'built', warnings: BUILT.warnings })
+	// Every page's token list is the stored one, read with no theme, each saying whether this
+	// release deprecates it.
+	assert.deepEqual(
+		await themes.listEnabledTokens(),
+		BUILT.enabledTokens.map((token) => ({ ...token, deprecated: false })),
+	)
+})
+
+test('a token list stored by the release before reads, without a token this release has removed', async () => {
+	const { db, themes } = await site()
+	const gone = { name: '--sf-gone-1', value: '1rem', kind: 'length' }
+	const { version } = await record(db)
+	await db.update(siteDesign).set({
+		madeFromVersion: version,
+		version: version + 1,
+		savedFrom: null,
+		enabledTokens: JSON.stringify([...BUILT.enabledTokens, gone]),
+	})
+	assert.deepEqual(
+		await themes.listEnabledTokens(),
+		BUILT.enabledTokens.map((token) => ({ ...token, deprecated: false })),
+	)
 })
 
 test('a page from an older release is refused, and nothing is stored', async () => {
@@ -129,4 +157,55 @@ test('only admins may ask or store', async () => {
 		caller.storeStylesheet({ ...BUILT, madeFromVersion: 1, savedFrom: TAB, stamp: BUILD }),
 		{ code: 'FORBIDDEN' },
 	)
+})
+
+test('a stopped build is stored, and answers why until the release or the design changes', async () => {
+	const { db, caller } = await site()
+	const { version } = await caller.rebuildInput()
+	const before = await readStoredStylesheet(db)
+	const stop = { kind: 'tooLarge', why: 'The stylesheet is 1001 KB' }
+	await caller.storeBuildStop({ ...stop, madeFromVersion: version, savedFrom: TAB, stamp: BUILD })
+	// No design is sent, and the stored stylesheet stays.
+	assert.deepEqual(await caller.rebuildInput(), { state: 'stopped', stop })
+	assert.deepEqual(await readStoredStylesheet(db), before)
+	// Another release builds again.
+	const other = appRouter.createCaller({
+		db,
+		session: { checkedUser: async () => ({ roles: ['admin'] }) },
+		buildStamp: async () => 'another release',
+		dropCachedStylesheet: async () => undefined,
+	})
+	assert.equal((await other.siteDesign.rebuildInput()).state, 'due')
+	// So does any design save.
+	const { version: stoppedAt } = await record(db)
+	await db
+		.update(siteDesign)
+		.set({ madeFromVersion: stoppedAt, version: stoppedAt + 1, savedFrom: null })
+	assert.equal((await caller.rebuildInput()).state, 'due')
+})
+
+test("another release's stop, in a form this one can't read, is no stop", async () => {
+	const { db, caller } = await site()
+	const { version } = await record(db)
+	await db.update(siteDesign).set({
+		madeFromVersion: version,
+		version: version + 1,
+		savedFrom: null,
+		buildStop: JSON.stringify({ stamp: 'an older release', version: version + 1, reason: 'x' }),
+	})
+	assert.equal((await caller.rebuildInput()).state, 'due')
+})
+
+test('a stylesheet stored after a stop ends it', async () => {
+	const { caller } = await site()
+	const { version } = await caller.rebuildInput()
+	const stop = { kind: 'bug', why: 'A bug in Sitefreq stopped it: please report it' }
+	await caller.storeBuildStop({ ...stop, madeFromVersion: version, savedFrom: TAB, stamp: BUILD })
+	await caller.storeStylesheet({
+		...BUILT,
+		madeFromVersion: version + 1,
+		savedFrom: TAB,
+		stamp: BUILD,
+	})
+	assert.deepEqual(await caller.rebuildInput(), { state: 'built', warnings: BUILT.warnings })
 })

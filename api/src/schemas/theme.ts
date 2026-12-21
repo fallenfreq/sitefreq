@@ -1,5 +1,3 @@
-import { PSEUDO_ELEMENTS_WITH_A_THEME_LOOK } from '@sitefreq/design-system/elements'
-import { THEME_PROPERTY_PLACES } from '@sitefreq/design-system/themeProperties'
 import { isNotNull, isNull, sql } from 'drizzle-orm'
 import {
 	type AnySQLiteColumn,
@@ -31,6 +29,9 @@ export const themes = sqliteTable(
 	{
 		id: text('id', { length: 36 }).primaryKey(),
 		version: text('version', { length: 32 }).notNull().default('1.0.0'),
+		// The Sitefreq versions it works on, as its file's `engines.sitefreq` states them: `>=` the
+		// version it was made on (T-206). Its migration gave the themes already stored `>=1.0.0`.
+		sitefreqRange: text('sitefreq_range', { length: 32 }).notNull(),
 		name: text('name', { length: 256 }).notNull(),
 		activationClass: text('activation_class', { length: 64 }),
 		// The theme it builds on. Blank: a main theme.
@@ -65,57 +66,32 @@ export const enabledThemes = sqliteTable(
 	(table) => [uniqueIndex('enabled_themes_position_unique').on(table.position)],
 )
 
-// ─── Class vocabulary ────────────────────────────────────────────────────
-// What sf-/sl- classes are admitted. `kind` drives layer assignment and
-// canonical class ordering inside compound selectors.
-// `cascade_order` breaks ties between classes of equal specificity in the same
-// layer: higher is written later and wins (a modifier beats what it modifies).
-// It never crosses layers and never beats a more specific selector. Global and
-// maintainer-owned — themes can't reorder what classes mean. Seeded from
-// design-system/vocabulary.ts, which holds each class's meaning too.
+// ─── The database's copy of the spec's names ─────────────────────────────
+// Every name a theme's rows point at, by kind, so the database refuses a row naming one it hasn't
+// and an entry in use can't be deleted: the classes, the elements a rule may name, the properties
+// a theme may set, and the spec's tokens and parts. Only migrations write them (T-206): each
+// release's adds the names it brings and removes none, so a theme made on an older release keeps
+// what it can still write, a name since removed included. Names only: what each means is the
+// code's (the design system's lists), which the editor and the build read; nothing reads it here.
 
 export const classVocabulary = sqliteTable('class_vocabulary', {
 	name: text('name', { length: 128 }).primaryKey(),
-	kind: text('kind', { length: 32 }).notNull(),
-	cascadeOrder: integer('cascade_order').notNull().default(0),
-	// Nullable so the column can be added to existing rows; the CSS signature reads max().
-	updatedAt: integer('updated_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
 })
 
-// The pseudo-class a state class carries (`sf-on-hover` → `:hover`). Apart from
-// `class_vocabulary`, where it would be blank for every class but the "on" states.
-export const classPseudoClasses = sqliteTable('class_pseudo_classes', {
-	className: text('class_name', { length: 128 })
-		.primaryKey()
-		.references(() => classVocabulary.name, { onDelete: 'cascade' }),
-	pseudo: text('pseudo', { length: 32 }).notNull(),
-})
-
-// ─── Lists a theme's rows name ───────────────────────────────────────────
-// Seeded from code, so the database refuses a row naming something not on the list, and an
-// entry in use can't be deleted.
-
-// An element a rule may name. `must_wear_sf`: a rule naming it needs an sf- class too (the design
-// system's ELEMENTS_WITH_A_THEME_LOOK); its GENERIC_BOXES, `div` and `span`, don't.
 export const themeElements = sqliteTable('theme_elements', {
 	name: text('name', { length: 64 }).primaryKey(),
-	mustWearSf: integer('must_wear_sf', { mode: 'boolean' }).notNull(),
 })
 
-// A CSS property a theme may set: longhands, and the properties CSS doesn't split. Where it may
-// be set, and whether it passes down, as the design system's list holds them. Its grammar is the
-// browsers' data, read by the install check (T-180).
 export const cssProperties = sqliteTable('css_properties', {
 	name: text('name', { length: 64 }).primaryKey(),
-	place: text('place', { enum: THEME_PROPERTY_PLACES }).notNull(),
-	passesDown: integer('passes_down', { mode: 'boolean' }).notNull(),
 })
 
-// The spec's tokens and parts. A spec part's name is its whole custom property (`--sf-divider`);
-// it has no stored default, as a theme reading it gives its own "or else".
 export const designTokens = sqliteTable('design_tokens', {
 	name: text('name', { length: 128 }).primaryKey(),
 })
+
+// A spec part's name is its whole custom property (`--sf-divider`); it has no stored default, as a
+// theme reading it gives its own "or else".
 export const specParts = sqliteTable('spec_parts', {
 	name: text('name', { length: 128 }).primaryKey(),
 })
@@ -164,8 +140,9 @@ export const themeRules = sqliteTable(
 			.references(() => themes.id, { onDelete: 'cascade' }),
 		// Blank: no element named.
 		element: text('element', { length: 64 }).references(() => themeElements.name),
-		// Blank: the element itself.
-		decoration: text('decoration', { enum: PSEUDO_ELEMENTS_WITH_A_THEME_LOOK }),
+		// Blank: the element itself. Text, not the spec's list: a theme made on an older release may
+		// name one this release hasn't (T-206).
+		decoration: text('decoration'),
 		keyboardFocus: integer('keyboard_focus', { mode: 'boolean' }).notNull(),
 		// Blank: no other element.
 		relation: text('relation', { enum: SHAPE_RELATIONS }),
@@ -368,5 +345,3 @@ export const settingSpecPartReads = sqliteTable(
 
 export type Theme = typeof themes.$inferSelect
 export type NewTheme = typeof themes.$inferInsert
-export type ClassVocabulary = typeof classVocabulary.$inferSelect
-export type NewClassVocabulary = typeof classVocabulary.$inferInsert

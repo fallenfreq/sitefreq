@@ -1,6 +1,8 @@
 {
 	"$schema": "./theme.schema.json",
-	"format": 1,
+	"engines": {
+		"sitefreq": ">=1.0.0"
+	},
 	"id": "01000000-0000-7000-8000-000000000001",
 	"name": "Dark",
 	"class": "theme-dark",

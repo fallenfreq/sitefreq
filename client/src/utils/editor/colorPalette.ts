@@ -1,4 +1,4 @@
-import { useThemeTokensStore } from '#/stores/themeTokensStore'
+import { choiceLabel, useThemeTokensStore } from '#/stores/themeTokensStore'
 import { findToken } from '@sitefreq/design-system/tokens'
 import { computed } from 'vue'
 
@@ -19,6 +19,7 @@ export interface PaletteShade {
 	key: string
 	/** The colour's name in the theme (`primary-5`). */
 	name: string
+	deprecated: boolean
 }
 
 export interface PaletteFamily {
@@ -29,6 +30,7 @@ export interface PaletteFamily {
 export interface AlphaStep {
 	/** The step's name (`3` for `--sf-alpha-3`). */
 	name: string
+	/** How much it shows (`45%`), marked when it's deprecated. */
 	label: string
 }
 
@@ -69,45 +71,39 @@ export const themeColorClasses = (
 	alphaPrefix: string,
 ): string[] => [`${colorPrefix}${color}`, ...(alpha ? [`${alphaPrefix}${alpha}`] : [])]
 
-const ALPHA = /^--sf-alpha-(\d+)$/
-
-// The enabled themes' colours and alpha steps, from their tokens. A colour is a family and a
-// shade: `--sf-primary-5` is family `primary`, shade `5`; one with no number (`--sf-fg_primary`)
-// is a family of one. A token pointing at another (`--sf-primary: var(--sf-primary-4)`) is
-// offered by its own name, so a choice of it follows the theme.
-export function useColorPalette() {
+// The enabled themes' colours and alpha steps, from the store's choices given the colour the block
+// wears. A colour is a family and a shade: `--sf-primary-5` is family `primary`, shade `5`; one with
+// no number (`--sf-fg_primary`) is a family of one. A token pointing at another
+// (`--sf-primary: var(--sf-primary-4)`) is offered by its own name, so a choice of it follows the
+// theme.
+export function useColorPalette(worn: () => ThemeColor | null) {
 	const store = useThemeTokensStore()
 
 	const families = computed<PaletteFamily[]>(() => {
 		const groups: Record<string, PaletteShade[]> = {}
-		for (const tk of store.tokens) {
-			if (tk.kind !== 'color-triplet') continue
-			if (!tk.name.startsWith('--sf-')) continue
-			const name = tk.name.slice('--sf-'.length)
+		for (const { name, deprecated } of store.colourChoices(worn()?.color ?? null)) {
 			const match = name.match(/^(.+)-(\d+)$/)
 			const familyKey = match ? match[1]! : name
-			const shadeKey = match ? match[2]! : name
-			;(groups[familyKey] ??= []).push({ key: shadeKey, name })
+			const key = match ? match[2]! : name
+			;(groups[familyKey] ??= []).push({ key, name, deprecated })
 		}
-		return Object.entries(groups).map(([key, shades]) => ({
-			key,
-			// The steps in order, then a colour of the family's own name (`primary` after its steps).
-			shades: shades.sort(
-				(a, b) => (Number(a.key) || Infinity) - (Number(b.key) || Infinity),
-			),
-		}))
+		// In the store's order: a family's steps, then a colour of its own name (`primary`).
+		return Object.entries(groups).map(([key, shades]) => ({ key, shades }))
 	})
 
 	// Lowest alpha first, as the slider runs to solid.
 	const alphaSteps = computed<AlphaStep[]>(() =>
-		store.tokens
-			.flatMap((tk) => {
-				const name = tk.name.match(ALPHA)?.[1]
-				const value = Number(tk.value)
-				return name && !isNaN(value) ? [{ name, value }] : []
+		store
+			.rangeChoices('alpha', worn()?.alpha ?? null)
+			.flatMap(({ name, value, deprecated }) => {
+				const amount = Number(value)
+				return isNaN(amount) ? [] : [{ name, amount, deprecated }]
 			})
-			.sort((a, b) => a.value - b.value)
-			.map(({ name, value }) => ({ name, label: `${Math.round(value * 100)}%` })),
+			.sort((a, b) => a.amount - b.amount)
+			.map(({ name, amount, deprecated }) => ({
+				name,
+				label: choiceLabel(`${Math.round(amount * 100)}%`, deprecated),
+			})),
 	)
 
 	function findShade(name: string): { family: PaletteFamily; shadeIndex: number } | null {

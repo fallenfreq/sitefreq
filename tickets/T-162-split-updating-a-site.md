@@ -30,7 +30,9 @@ update, and the choice to stop; no new warnings, no notice. It's a command today
 WordPress (owner, 2026-12-20). The build already runs in the admin's browser, so the update screen
 can run the new release's build there; how it gets that code is this ticket's to settle. The
 platform's new theme releases are installed by the first admin visit after the deploy, not by the
-update (T-181).
+update (T-181). From T-206 too: the admin screens show a build's full list of warnings, grouped by
+theme; until then every admin page shows one warning notice, with the first warning and how many
+more there are (owner, 2026-12-21: fine to ship so).
 
 As the owner's plan (9 November 2026) has it, written against the code of 13 October; the experiments and probes it cites are kept by the owner outside the repo.
 

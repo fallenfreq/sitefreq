@@ -12,13 +12,13 @@
 			</SfChip>
 			<SfChip
 				v-for="size in options"
-				:key="size"
+				:key="size.name"
 				size="xs"
-				:selected="value === size"
+				:selected="value === size.name"
 				@mousedown.prevent
-				@click="$emit('pick', size)"
+				@click="$emit('pick', size.name)"
 			>
-				{{ size }}
+				{{ size.label }}
 			</SfChip>
 		</div>
 	</div>
@@ -26,12 +26,13 @@
 
 <script setup lang="ts">
 import SfChip from '#/components/SfChip.vue'
+import type { TokenChoice } from '#/stores/themeTokensStore'
 
 // A row of the theme's sizes for one setting, after "none", which takes the setting off.
 defineProps<{
 	label: string
-	/** The theme's sizes. */
-	options: readonly string[]
+	/** The theme's sizes (rangeChoices). */
+	options: readonly TokenChoice[]
 	/** The size the block wears, or null for none. One the theme doesn't have lights no chip. */
 	value: string | null
 	/** The block has a size of its own in its inline style, so "none" isn't lit either. */

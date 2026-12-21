@@ -3,11 +3,11 @@ id: T-206
 name: Themes state the platform version they were made on, and an update keeps what still works
 epic: 'Split: safe setup and themes'
 type: feature
-state: unstarted
+state: started
 priority:
 created: 2026-12-19
 completed:
-related: [T-162, T-177, T-179, T-180, T-181, T-201, T-204, T-208]
+related: [T-162, T-177, T-179, T-180, T-181, T-201, T-204, T-208, T-209]
 ---
 
 ## Who it's for and the problem
@@ -100,7 +100,9 @@ unit every current browser reads (the trial).
       theme, and takes its children with it, in one warning, as a child can't work without its
       parent. The main theme, which styles the whole site, is never left out whole.
     - **Never written**: anything that would load something from elsewhere: `url()` or `src()`
-      in any case, or an address as text in `image()` or `image-set()`. A safety check is never
+      in any case, or an address as text in `image()` or `image-set()`, or a read there, which
+      could hold one (a gradient does what a colour token there would; owner, 2026-12-21). A
+      safety check is never
       only a warning. It comes with this ticket, in the one walk over a value that the file's
       check and every build share, as reading a function's name by its shape would otherwise let
       `url()` through; install (T-180) adds refusing the whole file (review 4, item 2).
@@ -114,7 +116,7 @@ unit every current browser reads (the trial).
   today it checks only that the parent is on somewhere, and a test puts Dark first (review 3; owner,
   2026-12-20). A site dark by default keeps Root first and puts Dark's class on the page.
 - **The stops:** a main theme damaged in the database, its class or parent unreadable (a damaged
-  version or `engines` is only a warning, as no build reads them, and gets no rollback advice);
+  `engines` is only a warning, as no build reads it, and gets no rollback advice);
   and a stylesheet over the most that's stored (1 MB; Root and Dark are 224 KB), whose message
   says to turn some themes off (review 4, items 6 and 9). Then nothing is rebuilt, visitors keep
   the stored stylesheet, and admins are told. A damaged piece inside a theme is only left out, as
@@ -181,6 +183,29 @@ unit every current browser reads (the trial).
   the rule.
 - A site on an older platform can't install a theme made on a newer one until it updates, as with
   VS Code and Ghost.
+- After a rollback, a theme stored by the newer platform may hold what the older one can't read (a
+  rule's relation or a class's wearer it doesn't know), and the build may widen that rule without
+  a warning. Rolling back the platform means rolling back its themes too; rows damaged in the
+  database are broken anyway, and the database check finds them. Likewise a setting pointing at
+  a part of a theme that is neither its own nor its parent is read as its parent's part of that
+  name (review 5, item 3; owner, 2026-12-21: no code for it).
+- Dragging the colour tool's alpha slider off a deprecated step the block wears jumps the handle
+  once: the step leaves the choices, so the slider has one position fewer. The step let go on is
+  the one set (review 7, item 3; owner, 2026-12-21: no code for it).
+
+## Progress
+
+2026-12-21: all ten build steps are built, uncommitted, with Root, Dark and the e2e theme building
+the same stylesheet and token list as before. Code review 5
+(`~/cfp-stack-parked/t206-review/review-5-code-2026-12-20.md`): 14 findings, all real; every fix
+agreed with the owner is in, item 3 is an accepted limit (above), and the deprecated mark sits on
+each spec entry or, for a list of plain names, in a list beside it that names only its names
+(owner, 2026-12-21). The token list the editor reads says which tokens are deprecated, added when
+it's read, so a list stored by the release before still reads. Review 6 (the fixes) is acted on.
+Every editor tool takes its choices from the token store, which shows a deprecated token only
+where it's worn, marked (owner, 2026-12-21); review 7 of that is settled, and T-209 (their order)
+is done. Next: the commit, the three migrations on live, then the push. Handover:
+`~/cfp-stack-parked/t206-build/HANDOVER.md`.
 
 ## Plan
 
@@ -267,9 +292,11 @@ deploy installing the platform's new theme releases (T-181).
    that read it, not the rules themselves ("the part surface-color's default (14 rules read
    it)"; owner, 2026-12-20: the cause is what the author fixes), and shown on every admin visit
    until the design changes, as only a build finds them. Their size is bounded within one
-   database write whatever a theme holds by capping the examples under a cause ("…and 9 more"),
-   never a theme's causes, which are always all listed (review 4, item 7). A rule left out for its
-   class still has its other problems listed, an emptied rule is a warning of its own, a value
+   database write whatever a theme holds by capping the examples under a cause ("…and 9 more")
+   and storing the warnings up to 64 KB, with a count of the rest ("and 12 more warnings"), which
+   the store checks too (review 5, item 7; review 6). A piece left out says only
+   why it went, as its other problems show once it's back and the theme file's check lists them
+   all (review 5, item 5; owner, 2026-12-21); an emptied rule is a warning of its own, a value
    that would load from elsewhere is listed once (never written), and a function's name is matched
    in any case (`URL()` too). All of it runs in the admin's browser, once a deploy; the server's
    share doesn't change. Tests cover what the trial never ran, with
@@ -314,16 +341,16 @@ Built in this order, each step with its tests, the site working after each (owne
 the order is proven by building it):
 
 1. One entry point every build goes through, with no change in behaviour: Root and Dark build
-   byte for byte as before.
-2. The list refuses a child before its parent (step 3).
-3. Versions and the record (step 1).
-4. `engines` in, `format` out (step 2), with its migration.
-5. The schema's two steps and the safety check (step 4).
-6. The pass, with the table of each kind's outcome, tested with broken rows (step 4).
-7. Warnings and stops stored and shown (step 4).
-8. Token defaults (step 5).
-9. The database's copy written only by migrations (step 6).
-10. The doc (step 7).
+   byte for byte as before. Done.
+2. The list refuses a child before its parent (step 3). Done.
+3. Versions and the record (step 1). Done.
+4. `engines` in, `format` out (step 2), with its migration. Done.
+5. The schema's two steps and the safety check (step 4). Done.
+6. The pass, with the table of each kind's outcome, tested with broken rows (step 4). Done.
+7. Warnings and stops stored and shown (step 4). Done.
+8. Token defaults (step 5). Done.
+9. The database's copy written only by migrations (step 6). Done.
+10. The doc (step 7). Done.
 
 Then one review of the whole change: well organised, nothing repeated, one pass where one will
-do (owner, 2026-12-20).
+do (owner, 2026-12-20). Done: review 5.

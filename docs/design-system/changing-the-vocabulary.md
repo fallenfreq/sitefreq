@@ -132,3 +132,16 @@ A new scale's [steps](../glossary.md#scale-step) are named in one of the two way
   names say it, and their order follows from them.
 - **Numbered**, for any other scale, such as heading levels, typefaces or how rounded corners are:
   each step's value is the [theme](../glossary.md#theme)'s.
+
+## Removing or changing a name
+
+The spec has a version, as a package does: adding a name, or deprecating one, raises its minor
+version; removing one raises its major version.
+
+- **A name is deprecated for at least one release before it's removed.** It keeps working
+  meanwhile, and a theme using it is warned, so its author has that long to change it.
+- **A name's meaning never changes**, as CSS never changes what an existing property or keyword
+  does. A new meaning is a new name, and so is a rename; the old name is deprecated.
+- **A token added comes with a default value**, used where the
+  [root theme](../glossary.md#root-theme) doesn't set it, so a root theme made before the [token](../glossary.md#token)
+  still has it. A default is never taken away.

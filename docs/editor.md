@@ -91,7 +91,10 @@ text tools its [text styles](glossary.md#text-style) (docs/design-system/essenti
 "Theme values, or a value of its own"). If any colour at all is ever wanted, it's a tool of its own,
 not part of the [theme](glossary.md#theme)'s colour tools. No tool writes an
 [inline style](glossary.md#inline-style): a value selected in a tool replaces a value in the
-[block](glossary.md#block)'s inline style that would override it, and keeps the rest.
+[block](glossary.md#block)'s inline style that would override it, and keeps the rest. A
+[token](glossary.md#token) this release deprecates isn't offered, but a block already wearing it
+shows it as set, marked "(deprecated)", until another value replaces it: its class still works.
+Every tool takes its values from one place (`themeTokensStore.ts`), which decides this for all.
 
 - **Colours**: the tools keep a [theme](glossary.md#theme) colour by its names, the colour's and
   its [alpha](glossary.md#alpha) step's (`primary-5`, `3`), from the class they read to the class

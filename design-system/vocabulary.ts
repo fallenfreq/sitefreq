@@ -1,6 +1,6 @@
-// The SF system's classes: each one's kind and meaning, whichever root theme is underneath. The
-// database's vocabulary is seeded from it, and the design system's pages make their class lists from
-// it (`pnpm docs:lists`).
+// The SF system's classes: each one's kind and meaning, whichever root theme is underneath. A
+// platform's database keeps a copy of their names, and the design system's pages make their class
+// lists from it (`pnpm docs:lists`).
 
 // A kind decides a class's cascade layer, and where it goes among the classes of a selector.
 export const CLASS_KINDS = ['bundle', 'variant', 'context', 'state', 'layout', 'element'] as const
@@ -17,6 +17,9 @@ interface VocabularyEntry {
 	pseudo?: string
 	// Tie-break within a layer: higher wins over classes of equal specificity. Default 0.
 	cascadeOrder?: number
+	// On its way out: it still works, until a later release removes it
+	// (docs/design-system/changing-the-vocabulary.md, "Removing or changing a name").
+	deprecated?: true
 }
 
 interface ElementMarker extends VocabularyEntry {

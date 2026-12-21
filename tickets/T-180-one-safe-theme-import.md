@@ -26,6 +26,11 @@ release can still write; and a main theme must set every token that has no defau
 written to check one piece at a time, as every build runs them too, so a build's warnings are the
 install's. T-206 brings the safety check, which is never only a warning: nothing that loads from
 elsewhere is written, so a build leaves such a setting out; install refuses the whole file.
+Install also brings the check that a value fits its property by CSS's own definitions (css-tree),
+with a sample of the right type in place of each read, checking each distinct property and value
+once; every build runs it from then, and a value that doesn't fit is kept with its warning. Each
+check goes through the build's per-piece checks (the pass in the stylesheet builder), so install
+and every build agree.
 
 The plan's "Complete-theme import: one transaction" (T-159), one import for the platform's
 themes, a site's own and later downloads:

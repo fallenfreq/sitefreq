@@ -1,29 +1,30 @@
 // A theme file: T-185's tables written out with names instead of database ids (T-179, "Theme
-// files", its format). This checks its shape and the names it can list; the install checks the rest
+// files", its format). This checks its shape and the names it uses; the install checks the rest
 // (T-180): references that resolve, each value against its property's grammar, types that match,
 // the same shape twice. The published JSON Schema and the code's types are made from it.
-import {
-	ELEMENTS_WITH_A_THEME_LOOK,
-	GENERIC_BOXES,
-	PSEUDO_ELEMENTS_WITH_A_THEME_LOOK,
-} from '@sitefreq/design-system/elements'
-import { SPEC_PARTS, THEME_PROPERTIES } from '@sitefreq/design-system/themeProperties'
-import { findToken, TOKENS_IN_FULL, type TokenKind } from '@sitefreq/design-system/tokens'
-import { VOCABULARY } from '@sitefreq/design-system/vocabulary'
+import { findToken } from '@sitefreq/design-system/tokens'
 import { z } from 'zod'
 import {
+	DEPRECATED_NAMES,
+	type NameIssue,
+	type NameKind,
+	RELEASE_NAMES,
+	compositePartName,
+	nameIssue,
+	releaseHasNo,
+	releaseSays,
+} from './releaseNames.js'
+import {
 	COLOUR_FUNCTIONS,
-	COLOUR_SPACES,
-	isCssType,
+	COMPOSITE_PARTS,
 	NAMED_COLOURS,
-	THEME_FUNCTIONS,
 	THEME_KEYWORDS,
-	THEME_UNITS,
+	namesInCssType,
 } from './themeValues.js'
 
 // ─── Checks JSON Schema can say too ──────────────────────────────────────
 // Each carries JSON Schema's words for it, so the published schema refuses what this does and a
-// code editor flags it as the file is written. The two not said there are marked where they are.
+// code editor flags it as the file is written. The ones not said there are marked where they are.
 
 const eachOnce = <List extends z.ZodArray<z.ZodType<string>>>(list: List, message: string) =>
 	list
@@ -86,15 +87,79 @@ const withKeysRules = <Shape extends z.core.$ZodShape>(
 
 // Lower case words joined by hyphens: a theme's class, and its parts' names.
 const NAME = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/
+export { NAME as CLASS_AND_PART_NAME }
+// The one form of the Sitefreq versions a theme works on (T-206): `>=` the version it was made on,
+// a release (no pre-release) from 1.0.0, its numbers as semver writes them.
+const SITEFREQ_RANGE = /^>=[1-9]\d*\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/
 const note = z
 	.string()
 	.min(1)
 	.meta({ description: 'Why it is as it is: for the people who keep the theme' })
 
+// ─── Names ───────────────────────────────────────────────────────────────
+// A name is checked in two steps: its shape, then whether this release has it (releaseNames.ts). A
+// name of the right shape the release hasn't is an issue at its path that doesn't stop the parse,
+// so every one is found and the rule and file checks still run; a wrong shape stops there. Install
+// and the editor refuse on either step; a build reads a stored piece by its shape alone and decides
+// what a name the release hasn't means for it (T-206). The published schema lists the release's
+// names, as a code editor offers them (themeFileJsonSchema).
+
+// The kinds a name is one piece of text of, each with its shape.
+const NAME_SHAPES = {
+	class: NAME,
+	element: /^[a-z][a-z0-9]*$/,
+	decoration: NAME,
+	property: NAME,
+	token: /^--sf-[a-z0-9]+(?:[-_][a-z0-9]+)*$/,
+	specPart: /^--[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*$/,
+	unit: /^(?:%|[a-zA-Z]+)$/,
+	colourSpace: NAME,
+	// Any case, so `URL()` is found for what it is.
+	function: /^[a-zA-Z][a-zA-Z0-9-]*$/,
+} satisfies Partial<Record<NameKind, RegExp>>
+type TextNameKind = keyof typeof NAME_SHAPES
+export { NAME_SHAPES as THEME_NAME_SHAPES }
+
+// The schemas that stand for a kind's names, for the published schema to list them.
+const namesOfKind = new Map<z.core.$ZodType, TextNameKind>()
+const listsNames = <Schema extends z.ZodType>(kind: TextNameKind, schema: Schema) => {
+	namesOfKind.set(schema, kind)
+	return schema
+}
+
+// A name's shape only: a map's key (the map checks the release, releaseKeyed) and a name in a value
+// (the value's walk does, findingIssue).
+const nameShape = (kind: TextNameKind, meta?: z.core.GlobalMeta) => {
+	const shape = z.string().regex(NAME_SHAPES[kind])
+	return listsNames(kind, meta ? shape.meta(meta) : shape)
+}
+
+// A name on its own: its shape, then the release's check.
+const releaseName = (kind: TextNameKind) =>
+	listsNames(
+		kind,
+		z
+			.string()
+			.regex(NAME_SHAPES[kind], { abort: true })
+			.refine((name) => releaseSays(kind, name) !== 'hasNot', {
+				error: (issue) => releaseHasNo(kind, String(issue.input)),
+			}),
+	)
+
+// A map keyed by names of one kind: each key's shape, then the release's check, on the map, so a
+// key the release hasn't is found at its path without hiding the file's other checks.
+const releaseKeyed = <Entry extends z.ZodType>(kind: TextNameKind, entry: Entry) =>
+	z.record(nameShape(kind), entry).superRefine((map, context) => {
+		for (const key of Object.keys(map))
+			if (releaseSays(kind, key) === 'hasNot')
+				context.addIssue({ code: 'custom', path: [key], message: releaseHasNo(kind, key) })
+	})
+
 // ─── A value ─────────────────────────────────────────────────────────────
 // CSS's own value as css-tree reads it: one piece, or a run of pieces in order, where CSS's
 // separators (comma, slash, the maths signs) are pieces of the run. Each piece is one of css-tree's,
-// written in the format's own forms, and the format's reads take the place of `var()`.
+// written in the format's own forms, and the format's reads take the place of `var()`. Its names are
+// checked by their shapes here, and the rest by the value's walk (valueFindings).
 //
 // A piece's description sits on its own key, never on the piece: a code editor shows the
 // description of what a key's value matches in place of the key's own.
@@ -104,12 +169,12 @@ const NUMBERS_ONLY = 'A colour made only of numbers is written as a colour objec
 const number = z.number()
 const withUnit = z.strictObject({
 	value: z.number(),
-	unit: z
-		.enum([...THEME_UNITS])
-		.meta({ description: 'A number with a unit, `0` too for a length or a time' }),
+	unit: nameShape('unit', {
+		description: 'A number with a unit, `0` too for a length or a time',
+	}),
 })
 const colour = z.strictObject({
-	colorSpace: z.enum([...COLOUR_SPACES]).meta({
+	colorSpace: nameShape('colourSpace', {
 		description:
 			"A colour made only of numbers, in the W3C design tokens format's form; never hex, a colour's name or a colour function of numbers",
 	}),
@@ -130,31 +195,15 @@ const keyword = z
 	.refine((word) => !NAMED_COLOURS.includes(word), NUMBERS_ONLY)
 	.meta({ not: { enum: [...NAMED_COLOURS] } })
 const separator = z.enum([',', '/', '+', '-', '*'])
-const readsToken = z
-	.strictObject({
-		token: z
-			.enum(TOKENS_IN_FULL.map(({ name }) => name))
-			.meta({ description: "Reads one of the spec's tokens" }),
-		role: z
-			.string()
-			.regex(/^[a-z][a-zA-Z]*$/)
-			.optional()
-			.meta({ description: 'One part of a composite token, by its W3C name: `color`' }),
-	})
+const readsToken = z.strictObject({
+	token: nameShape('token', { description: "Reads one of the spec's tokens" }),
 	// Said in the published schema by `rolesJsonSchema`, as the shapes are defined after it.
-	.superRefine(({ token, role }, context) => {
-		if (role === undefined) return
-		const pieces = piecesOfToken(token)
-		if (!pieces.includes(role))
-			context.addIssue({
-				code: 'custom',
-				path: ['role'],
-				message:
-					pieces.length === 0
-						? `${token} has no pieces to read`
-						: `${token}'s pieces are ${pieces.join(', ')}`,
-			})
-	})
+	role: z
+		.string()
+		.regex(/^[a-z][a-zA-Z]*$/)
+		.optional()
+		.meta({ description: 'One part of a composite token, by its W3C name: `color`' }),
+})
 const readsPart = z.strictObject({
 	part: z.string().regex(NAME).meta({ description: "Reads one of this theme's parts" }),
 })
@@ -165,11 +214,11 @@ const readsParentPart = z.strictObject({
 		.meta({ description: "Reads one of the parent theme's parts" }),
 })
 const readsSpecPart = z.strictObject({
-	specPart: z.enum([...SPEC_PARTS]).meta({ description: "Reads one of the spec's parts" }),
+	specPart: nameShape('specPart', { description: "Reads one of the spec's parts" }),
 })
 
 const callsFunction = z.strictObject({
-	function: z.enum([...THEME_FUNCTIONS]).meta({
+	function: nameShape('function', {
 		description: 'A CSS function, by its name without brackets',
 	}),
 	get args(): z.ZodArray<typeof piece> {
@@ -214,22 +263,24 @@ const shadow = z.strictObject({
 	blur: value,
 	spread: value,
 	inset: z.literal(true).optional(),
-})
+} satisfies Record<(typeof COMPOSITE_PARTS.shadow)[number], z.ZodType>)
 const tokenValue = z.union([value, shadow, z.array(shadow).min(2)])
 
 // A composite value's shape, by the kind of token that holds it: its pieces are the shape's keys,
 // which a token read's role names and the stylesheet writes one by one. A new composite shape
-// needs only its line here.
-const COMPOSITE_SHAPES = { shadow } satisfies Partial<Record<TokenKind, z.ZodObject>>
+// needs its parts in COMPOSITE_PARTS and its line here.
+const COMPOSITE_SHAPES = { shadow } satisfies Record<keyof typeof COMPOSITE_PARTS, z.ZodObject>
 type CompositeKind = keyof typeof COMPOSITE_SHAPES
-const isCompositeKind = (kind: TokenKind): kind is CompositeKind => kind in COMPOSITE_SHAPES
+const isCompositeKind = (kind: string): kind is CompositeKind => kind in COMPOSITE_SHAPES
 
 // The shape of a token's value when it is composite.
 export function compositeShapeOf(token: string) {
 	const kind = findToken(token)?.kind
 	return kind === undefined || !isCompositeKind(kind) ? undefined : COMPOSITE_SHAPES[kind]
 }
-const piecesOfToken = (token: string): string[] => compositeShapeOf(token)?.keyof().options ?? []
+/** A composite token's parts (`color`, `blur` …); none for any other. */
+export const piecesOfToken = (token: string): string[] =>
+	compositeShapeOf(token)?.keyof().options ?? []
 
 // The role check in JSON Schema's words: no role, or one of the pieces of its token's shape.
 const rolesJsonSchema = (): z.core.JSONSchema.JSONSchema => ({
@@ -238,9 +289,7 @@ const rolesJsonSchema = (): z.core.JSONSchema.JSONSchema => ({
 		...Object.values(COMPOSITE_SHAPES).map((shape) => ({
 			properties: {
 				token: {
-					enum: TOKENS_IN_FULL.map(({ name }) => name).filter(
-						(name) => compositeShapeOf(name) === shape,
-					),
+					enum: RELEASE_NAMES.token.filter((name) => compositeShapeOf(name) === shape),
 				},
 				role: { enum: shape.keyof().options },
 			},
@@ -250,10 +299,238 @@ const rolesJsonSchema = (): z.core.JSONSchema.JSONSchema => ({
 
 export type ThemeValue = z.infer<typeof value>
 export type ThemeTokenValue = z.infer<typeof tokenValue>
+type ThemePiece = z.infer<typeof piece>
+type Shadow = z.infer<typeof shadow>
+
+// ─── A value's walk ──────────────────────────────────────────────────────
+// What a value holds that its shape doesn't settle, each at its path in the value: every name
+// (whether the release has it is the reader's question), what would load from elsewhere, and a
+// colour function given only numbers. The theme file's checks and every build walk a value this
+// way, so a new kind of piece isn't handled until it's handled here: the walk doesn't compile.
+
+type Path = (string | number)[]
+export type ValueFinding =
+	| {
+			found: 'name'
+			kind: 'token' | 'specPart' | 'unit' | 'colourSpace' | 'function'
+			name: string
+			path: Path
+	  }
+	// A read of a composite token's part, by the token's kind: `shadow.blur`.
+	| { found: 'role'; token: string; role: string; path: Path }
+	// A read of the theme's own part, or its parent's.
+	| { found: 'partRead'; whose: 'own' | 'parent'; name: string; path: Path }
+	| { found: 'loadsFromElsewhere'; what: string; path: Path }
+	| { found: 'numbersOnly'; path: Path }
+
+// Never written: a theme loads nothing from another address (another site would see every
+// visitor), so these are refused wherever they are, in any case. `image()` and `image-set()` take
+// an address as text too, so what's given straight to them can't be text or a read, whose text
+// the browser fills in (a colour in `image()` is a gradient instead).
+const LOADS_FROM_ELSEWHERE = new Set(['url', 'src'])
+const TAKES_AN_ADDRESS_AS_TEXT = new Set(['image', 'image-set'])
+
+// What a function that takes an address as text can't be given: text, or a read of any kind.
+function couldBeAnAddress(arg: ThemePiece): 'text' | 'read' | undefined {
+	if (typeof arg !== 'object') return undefined
+	if ('text' in arg) return 'text'
+	if ('part' in arg || 'parentPart' in arg || 'token' in arg || 'specPart' in arg) return 'read'
+	if ('firstSet' in arg) return 'read'
+	if ('group' in arg) {
+		const inner = arg.group.map(couldBeAnAddress)
+		return inner.includes('text') ? 'text' : inner.includes('read') ? 'read' : undefined
+	}
+	return undefined
+}
+
+// What a colour function is given when it's given only numbers: nothing it reads, works out or
+// starts `from`.
+const isNumbersOnly = (arg: ThemePiece) =>
+	typeof arg === 'number'
+	|| (typeof arg === 'string' && arg !== 'from')
+	|| (typeof arg === 'object' && 'unit' in arg)
+
+function* pieceFindings(piece: ThemePiece, path: Path): Generator<ValueFinding> {
+	if (typeof piece === 'number' || typeof piece === 'string') return
+	if ('unit' in piece) {
+		yield { found: 'name', kind: 'unit', name: piece.unit, path: [...path, 'unit'] }
+		return
+	}
+	if ('colorSpace' in piece) {
+		yield {
+			found: 'name',
+			kind: 'colourSpace',
+			name: piece.colorSpace,
+			path: [...path, 'colorSpace'],
+		}
+		return
+	}
+	if ('text' in piece) return
+	if ('part' in piece) {
+		yield { found: 'partRead', whose: 'own', name: piece.part, path }
+		return
+	}
+	if ('parentPart' in piece) {
+		yield { found: 'partRead', whose: 'parent', name: piece.parentPart, path }
+		return
+	}
+	if ('token' in piece) {
+		yield { found: 'name', kind: 'token', name: piece.token, path: [...path, 'token'] }
+		if (piece.role !== undefined)
+			yield { found: 'role', token: piece.token, role: piece.role, path: [...path, 'role'] }
+		return
+	}
+	if ('specPart' in piece) {
+		yield { found: 'name', kind: 'specPart', name: piece.specPart, path: [...path, 'specPart'] }
+		return
+	}
+	if ('function' in piece) {
+		const called = piece.function.toLowerCase()
+		if (LOADS_FROM_ELSEWHERE.has(called))
+			yield {
+				found: 'loadsFromElsewhere',
+				what: `${piece.function}()`,
+				path: [...path, 'function'],
+			}
+		else
+			yield {
+				found: 'name',
+				kind: 'function',
+				name: piece.function,
+				path: [...path, 'function'],
+			}
+		for (const [at, arg] of piece.args.entries()) {
+			const address = TAKES_AN_ADDRESS_AS_TEXT.has(called) ? couldBeAnAddress(arg) : undefined
+			if (address)
+				yield {
+					found: 'loadsFromElsewhere',
+					what:
+						address === 'text'
+							? `an address as text in ${piece.function}()`
+							: `a read in ${piece.function}(), which could hold an address`,
+					path: [...path, 'args', at],
+				}
+			yield* pieceFindings(arg, [...path, 'args', at])
+		}
+		if (COLOUR_FUNCTIONS.includes(called) && piece.args.every(isNumbersOnly))
+			yield { found: 'numbersOnly', path }
+		return
+	}
+	if ('group' in piece) {
+		for (const [at, inner] of piece.group.entries())
+			yield* pieceFindings(inner, [...path, 'group', at])
+		return
+	}
+	if ('firstSet' in piece) {
+		for (const [at, choice] of piece.firstSet.entries())
+			yield* valueFindings(choice, [...path, 'firstSet', at])
+		return
+	}
+	piece satisfies never
+}
+
+export function* valueFindings(given: ThemeValue, path: Path = []): Generator<ValueFinding> {
+	if (!Array.isArray(given)) {
+		yield* pieceFindings(given, path)
+		return
+	}
+	for (const [at, inner] of given.entries()) yield* pieceFindings(inner, [...path, at])
+}
+
+const isShadow = (given: ThemeTokenValue | ThemePiece): given is Shadow =>
+	typeof given === 'object' && !Array.isArray(given) && 'offsetX' in given
+
+// Each of a shadow's pieces that's a value: `inset` is a flag.
+function* shadowFindings(given: Shadow, path: Path): Generator<ValueFinding> {
+	for (const [name, inner] of Object.entries(given))
+		if (inner !== true && inner !== undefined) yield* valueFindings(inner, [...path, name])
+}
+
+export function* tokenValueFindings(
+	given: ThemeTokenValue,
+	path: Path = [],
+): Generator<ValueFinding> {
+	if (isShadow(given)) {
+		yield* shadowFindings(given, path)
+		return
+	}
+	if (!Array.isArray(given)) {
+		yield* pieceFindings(given, path)
+		return
+	}
+	for (let at = 0; at < given.length; at++) {
+		const inner = given[at]
+		if (inner === undefined) continue
+		if (isShadow(inner)) yield* shadowFindings(inner, [...path, at])
+		else yield* pieceFindings(inner, [...path, at])
+	}
+}
+
+/** What this release says of something a theme holds, in one wording for the file's check and the
+ * build: what would load from elsewhere, a colour function given only numbers, a part's type not in
+ * CSS's notation, or a name it hasn't or has deprecated. The file's check refuses all but a
+ * deprecated name; the build keeps or leaves out by kind (stylesheetBuilder.ts). */
+export type ReleaseIssue =
+	{ is: 'loadsFromElsewhere' | 'numbersOnly' | 'notCssType'; message: string } | NameIssue
+
+/** What this release says of one thing a value's walk found, if anything. A role its token
+ * hasn't is a composite token's part this release hasn't. */
+export function findingIssue(finding: ValueFinding): ReleaseIssue | undefined {
+	if (finding.found === 'loadsFromElsewhere')
+		return {
+			is: 'loadsFromElsewhere',
+			message: `A theme loads nothing from elsewhere: ${finding.what}`,
+		}
+	if (finding.found === 'numbersOnly') return { is: 'numbersOnly', message: NUMBERS_ONLY }
+	if (finding.found === 'name') return nameIssue(finding.kind, finding.name)
+	if (finding.found === 'partRead') return undefined
+	const kind = findToken(finding.token)?.kind
+	// A token the release hasn't is found as a name.
+	if (kind === undefined) return undefined
+	const issue = nameIssue('compositePart', compositePartName(kind, finding.role))
+	if (issue?.is !== 'hasNot') return issue
+	const pieces = piecesOfToken(finding.token)
+	return {
+		...issue,
+		message:
+			pieces.length === 0
+				? `${finding.token} has no pieces to read`
+				: `${issue.message}: ${finding.token}'s pieces are ${pieces.join(', ')}`,
+	}
+}
+
+const PART_TYPE_NOT_CSS = "Its type isn't in CSS's notation, naming types and properties CSS has"
+
+/** What this release says of a part's type: that it isn't in CSS's notation, or of each name it
+ * uses that this release hasn't or has deprecated. */
+export function partTypeIssues(type: string): ReleaseIssue[] {
+	const names = namesInCssType(type)
+	if (names === undefined) return [{ is: 'notCssType', message: PART_TYPE_NOT_CSS }]
+	return names.flatMap((name) => nameIssue('partType', name) ?? [])
+}
+
+// What the file's checks refuse of what a value's walk finds: all but a deprecated name, which
+// still works (the build warns of it).
+function* refusedFindings(
+	findings: Iterable<ValueFinding>,
+): Generator<{ message: string; path: Path }> {
+	for (const finding of findings) {
+		const issue = findingIssue(finding)
+		if (issue && issue.is !== 'deprecated') yield { path: finding.path, message: issue.message }
+	}
+}
+
+// Adds what the walk refuses as the file's issues, at the value's place.
+const refuseIn = (context: z.core.$RefinementCtx, at: Path, findings: Iterable<ValueFinding>) => {
+	for (const { message, path } of refusedFindings(findings))
+		context.addIssue({ code: 'custom', message, path: [...at, ...path] })
+}
 
 // ─── Settings ────────────────────────────────────────────────────────────
 
-// The value's description is here, not on its shared definition (see "A value", above).
+// The value's description is here, not on its shared definition (see "A value", above). Each kind
+// of setting runs its value's walk on the setting, as a check on the shared definition would be
+// written out again in the published schema.
 const setting = <V extends z.ZodType>(of: V) =>
 	z.strictObject({
 		value: of.meta({
@@ -262,18 +539,24 @@ const setting = <V extends z.ZodType>(of: V) =>
 		}),
 		note: note.optional(),
 	})
-const valueSetting = setting(value)
+const valueSetting = setting(value).superRefine((given, context) =>
+	refuseIn(context, ['value'], valueFindings(given.value)),
+)
 // A rule may clear a part or a spec part: `null` unsets it there.
 const clearableValue = value.nullable()
-const partSetting = setting(clearableValue)
+const partSetting = setting(clearableValue).superRefine((given, context) => {
+	if (given.value !== null) refuseIn(context, ['value'], valueFindings(given.value))
+})
+const tokenSetting = setting(tokenValue).superRefine((given, context) =>
+	refuseIn(context, ['value'], tokenValueFindings(given.value)),
+)
 
-// Each setting's value as the file holds it, for what reads a stored one back (storedValue.ts):
-// a token's; a rule's part or spec part, which may be cleared; and the rest (a property, and a
-// part's default, formula or theme-wide value).
+// Each setting's value as the file holds it, by its shape, for what reads a stored one back
+// (storedValue.ts): a token's; a rule's part or spec part, which may be cleared; and the rest (a
+// property, and a part's default, formula or theme-wide value).
 export { clearableValue as themeClearableValue, tokenValue as themeTokenValue, value as themeValue }
 
-const propertyName = z.enum(THEME_PROPERTIES.map(({ name }): string => name))
-const className = z.enum(VOCABULARY.map(({ name }) => name))
+const className = releaseName('class')
 const classList = eachOnce(z.array(className).min(1), 'Each class is named once')
 const partName = z
 	.string()
@@ -285,35 +568,45 @@ const partMap = notEmpty(z.record(partName, partSetting))
 // ─── A part ──────────────────────────────────────────────────────────────
 
 const part = withKeysRules(
-	z.strictObject({
-		label: z.string().min(1).meta({ description: 'Its name as the editor shows it' }),
-		type: z
-			.string()
-			// Not said in the published schema.
-			.refine(isCssType, "A type in CSS's notation, naming types and properties CSS has")
-			.meta({
-				description:
-					"What values it takes, in CSS's own notation: `<color>`, `<length>`, `<shadow>#`; a yes-or-no part is `<integer [0,1]>`",
-				examples: [
-					'<color>',
-					'<length>',
-					'<number>',
-					'<percentage>',
-					'<line-style>',
-					'<shadow>#',
-					'<integer [0,1]>',
-				],
+	z
+		.strictObject({
+			label: z.string().min(1).meta({ description: 'Its name as the editor shows it' }),
+			type: z
+				.string()
+				// Not said in the published schema.
+				.superRefine((type, context) => {
+					for (const { is, message } of partTypeIssues(type))
+						if (is !== 'deprecated') context.addIssue({ code: 'custom', message })
+				})
+				.meta({
+					description:
+						"What values it takes, in CSS's own notation: `<color>`, `<length>`, `<shadow>#`; a yes-or-no part is `<integer [0,1]>`",
+					examples: [
+						'<color>',
+						'<length>',
+						'<number>',
+						'<percentage>',
+						'<line-style>',
+						'<shadow>#',
+						'<integer [0,1]>',
+					],
+				}),
+			passesDown: z
+				.literal(true)
+				.optional()
+				.meta({ description: 'Whether boxes inside take it on' }),
+			default: value.optional().meta({ description: 'Its value where no rule sets it' }),
+			formula: value.optional().meta({
+				description: 'What it is worked out from, for a part no rule sets',
 			}),
-		passesDown: z
-			.literal(true)
-			.optional()
-			.meta({ description: 'Whether boxes inside take it on' }),
-		default: value.optional().meta({ description: 'Its value where no rule sets it' }),
-		formula: value.optional().meta({
-			description: 'What it is worked out from, for a part no rule sets',
+			note: note.optional(),
+		})
+		.superRefine((given, context) => {
+			if (given.default !== undefined)
+				refuseIn(context, ['default'], valueFindings(given.default))
+			if (given.formula !== undefined)
+				refuseIn(context, ['formula'], valueFindings(given.formula))
 		}),
-		note: note.optional(),
-	}),
 	[atMostOne(['default', 'formula'], 'A part has a default or a formula, not both')],
 )
 
@@ -322,8 +615,8 @@ const part = withKeysRules(
 const rule = withKeysRules(
 	z.strictObject({
 		classes: classList.meta({ description: 'The classes the styled element wears' }),
-		element: z.enum([...ELEMENTS_WITH_A_THEME_LOOK, ...GENERIC_BOXES]).optional(),
-		decoration: z.enum([...PSEUDO_ELEMENTS_WITH_A_THEME_LOOK]).optional(),
+		element: releaseName('element').optional(),
+		decoration: releaseName('decoration').optional(),
 		keyboardFocus: z
 			.literal(true)
 			.optional()
@@ -337,9 +630,9 @@ const rule = withKeysRules(
 		}),
 		parts: partMap.optional(),
 		parentParts: partMap.optional(),
-		specParts: notEmpty(z.partialRecord(z.enum([...SPEC_PARTS]), partSetting)).optional(),
-		properties: notEmpty(z.partialRecord(propertyName, valueSetting)).optional(),
-		makes: eachOnce(z.array(propertyName).min(1), 'Each property is named once')
+		specParts: notEmpty(releaseKeyed('specPart', partSetting)).optional(),
+		properties: notEmpty(releaseKeyed('property', valueSetting)).optional(),
+		makes: eachOnce(z.array(releaseName('property')).min(1), 'Each property is named once')
 			.optional()
 			.meta({ description: 'The properties made from parts that are written on it' }),
 		note: note.optional(),
@@ -356,35 +649,6 @@ const rule = withKeysRules(
 	],
 )
 
-// Each colour function given only numbers (`rgb(255 0 0)`: nothing it reads, works out or starts
-// `from`) anywhere in a file, by where it is. Checked over the whole file, as a check on the
-// function's own schema would read its own type. Not said in the published schema.
-function* coloursOfNumbers(
-	at: unknown,
-	path: (string | number)[] = [],
-): Generator<(string | number)[]> {
-	if (Array.isArray(at)) {
-		for (const [index, item] of at.entries()) yield* coloursOfNumbers(item, [...path, index])
-		return
-	}
-	if (typeof at !== 'object' || at === null) return
-	if (
-		'function' in at
-		&& typeof at.function === 'string'
-		&& COLOUR_FUNCTIONS.includes(at.function)
-		&& 'args' in at
-		&& Array.isArray(at.args)
-		&& at.args.every(
-			(arg) =>
-				typeof arg === 'number'
-				|| (typeof arg === 'string' && arg !== 'from')
-				|| (typeof arg === 'object' && arg !== null && 'unit' in arg),
-		)
-	)
-		yield path
-	for (const [key, inner] of Object.entries(at)) yield* coloursOfNumbers(inner, [...path, key])
-}
-
 // ─── The theme ───────────────────────────────────────────────────────────
 
 export const themeFile = withKeysRules(
@@ -392,7 +656,16 @@ export const themeFile = withKeysRules(
 		$schema: z.string().optional().meta({
 			description: "The published schema's address, for code editors; never stored",
 		}),
-		format: z.literal(1).meta({ description: "The file format's version" }),
+		engines: z.strictObject({
+			sitefreq: z
+				.string()
+				.regex(SITEFREQ_RANGE)
+				.meta({
+					description:
+						"The Sitefreq versions it works on, in npm's form: `>=` the version it was made on, from 1.0.0. Written when it is published",
+					examples: ['>=1.0.0'],
+				}),
+		}),
 		id: z.uuid().meta({ description: "The theme's ID: one exact release of it" }),
 		name: z.string().min(1),
 		class: z.string().regex(NAME).optional().meta({
@@ -403,9 +676,7 @@ export const themeFile = withKeysRules(
 			description: 'The ID of the theme it is built on; left out for a main theme',
 		}),
 		note: note.optional(),
-		tokens: notEmpty(
-			z.partialRecord(z.enum(TOKENS_IN_FULL.map(({ name }) => name)), setting(tokenValue)),
-		)
+		tokens: notEmpty(releaseKeyed('token', tokenSetting))
 			.optional()
 			.meta({ description: "Values for the spec's tokens, by their whole name" }),
 		parts: notEmpty(z.record(partName, part))
@@ -414,7 +685,7 @@ export const themeFile = withKeysRules(
 		parentParts: notEmpty(z.record(partName, valueSetting))
 			.optional()
 			.meta({ description: "Values it gives its parent's parts for the whole theme" }),
-		madeProperties: notEmpty(z.partialRecord(propertyName, valueSetting))
+		madeProperties: notEmpty(releaseKeyed('property', valueSetting))
 			.optional()
 			.meta({ description: 'The properties it makes from parts, each with its formula' }),
 		rules: z.array(rule).min(1).optional(),
@@ -423,25 +694,51 @@ export const themeFile = withKeysRules(
 		needs('parts', 'class', 'A theme with parts needs a class'),
 		needs('parentParts', 'parent', "Values for a parent's parts need a parent"),
 	],
-)
-	.superRefine((file, context) => {
-		for (const path of coloursOfNumbers(file))
-			context.addIssue({ code: 'custom', message: NUMBERS_ONLY, path })
-	})
-	.meta({
-		title: 'Sitefreq theme file',
-		description:
-			"A theme for Sitefreq's design system. Installing it also checks what this can't: references that resolve, each value against its property's grammar, a part's type, a colour function given only numbers, types that match, the same rule shape twice, and the app's own limits.",
-	})
+).meta({
+	title: 'Sitefreq theme file',
+	description:
+		"A theme for Sitefreq's design system. Installing it also checks what this can't: references that resolve, each value against its property's grammar, a part's type, a colour function given only numbers, types that match, the same rule shape twice, and the app's own limits.",
+})
 
 export type ThemeFile = z.infer<typeof themeFile>
 
+// A kind's names as the published schema lists them: this release's, the deprecated ones apart and
+// marked with JSON Schema's `deprecated`, which a code editor shows struck through.
+function listNames(
+	jsonSchema: z.core.JSONSchema.JSONSchema,
+	kind: TextNameKind,
+	deprecatedNames: readonly string[],
+) {
+	const rest = Object.fromEntries(
+		Object.entries(jsonSchema).filter(([key]) => key !== 'type' && key !== 'pattern'),
+	)
+	for (const key of Object.keys(jsonSchema)) Reflect.deleteProperty(jsonSchema, key)
+	const deprecated = new Set(deprecatedNames)
+	const current = RELEASE_NAMES[kind].filter((name) => !deprecated.has(name))
+	Object.assign(
+		jsonSchema,
+		deprecated.size === 0
+			? { type: 'string', enum: current }
+			: {
+					anyOf: [
+						{ type: 'string', enum: current },
+						{ type: 'string', enum: [...deprecated], deprecated: true },
+					],
+				},
+		rest,
+	)
+}
+
 // The published JSON Schema made from it: what a code editor checks a theme file against and
-// explains on hover.
-export const themeFileJsonSchema = (): z.core.JSONSchema.JSONSchema =>
+// explains on hover. The deprecated names are this release's unless given.
+export const themeFileJsonSchema = (
+	deprecated: Readonly<Record<NameKind, readonly string[]>> = DEPRECATED_NAMES,
+): z.core.JSONSchema.JSONSchema =>
 	z.toJSONSchema(themeFile, {
 		io: 'input',
 		override: ({ zodSchema, jsonSchema }) => {
 			if (zodSchema === readsToken) Object.assign(jsonSchema, rolesJsonSchema())
+			const kind = namesOfKind.get(zodSchema)
+			if (kind !== undefined) listNames(jsonSchema, kind, deprecated[kind])
 		},
 	})

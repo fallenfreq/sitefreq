@@ -14,7 +14,7 @@ that home, or is generated from it where a copy must exist.
 | `docs/auth.md`                                 | Signing in: sessions held by our server                         |
 | `docs/hosting.md`                              | What runs the site in Cloudflare, and the settings              |
 | `docs/sites.md`                                | Building a site on the platform: its package, build, settings   |
-| `docs/themes.md`                               | Themes on the platform: the shapes a theme's rule takes         |
+| `docs/themes.md`                               | Themes on the platform: their rules' shapes, and the checks     |
 | `docs/site-reference.md`                       | What a site can import from the platform (made from the code)   |
 | `docs/design-system/README.md`                 | The sf/sl design system: the spec, and a page per topic (below) |
 | `docs/design-system/maintainers/references.md` | Outside work the design system draws on                         |

@@ -1,35 +1,49 @@
+import { findToken } from '@sitefreq/design-system/tokens'
 import { asc } from 'drizzle-orm'
 import { z } from 'zod'
 import { type Db, databaseError } from '../db.js'
 import { collapseThresholds } from '../schemas/layout.js'
 import { siteDesign, stylesheetPieces } from '../schemas/siteDesign.js'
 import { enabledThemes } from '../schemas/theme.js'
+import {
+	NO_WARNINGS,
+	type StoredStop,
+	type StoredWarnings,
+	storedStop,
+	storedWarnings,
+} from './buildWarnings.js'
 import { listCollapseThresholds } from './collapseThresholds.js'
 import { ConflictError } from './errors.js'
-import type { SiteDesign } from './generateCss.js'
 import { cutIntoPieces, stylesheetHash } from './storedStylesheet.js'
 import type { BuiltStylesheet, StylesheetBuildInput } from './stylesheetBuilder.js'
-import { readThemeFiles, readThemeRows } from './themeRead.js'
+import { readThemeRows } from './themeRead.js'
 import { type EnabledToken, enabledToken } from './themeTokens.js'
 import { listEnabledThemes } from './themes.js'
 
 // The site's design read from the tables, as the stylesheet is built from it, and the stored
 // stylesheet.
 
-export async function readSiteDesign(db: Db): Promise<SiteDesign> {
+// What a command or the tests build the stylesheet from (buildStylesheet).
+export async function readSiteDesign(db: Db): Promise<StylesheetBuildInput> {
 	const [enabled, widths] = await Promise.all([listEnabledThemes(db), listCollapseThresholds(db)])
-	const files = await readThemeFiles(
-		db,
-		enabled.map(({ id }) => id),
-	)
-	return { themes: files, collapseThresholds: widths }
+	const themeIds = enabled.map(({ id }) => id)
+	return { themeIds, themeRows: await readThemeRows(db, themeIds), collapseThresholds: widths }
 }
 
 // The tokens the enabled themes set, as stored with the stylesheet (enabledTokensOf builds them),
-// so a request never reads the themes; none while no stylesheet is stored.
-export async function listEnabledTokens(db: Db): Promise<EnabledToken[]> {
+// so a request never reads the themes; none while no stylesheet is stored. Each says whether this
+// release deprecates it, which the editor leaves out of its options while its classes stay. The
+// mark is this release's, so it's added here, not stored: a list stored by the release before reads
+// the same, and a token this release has removed is left out.
+export async function listEnabledTokens(
+	db: Db,
+): Promise<(EnabledToken & { deprecated: boolean })[]> {
 	const record = await db.select({ tokens: siteDesign.enabledTokens }).from(siteDesign).get()
-	return record?.tokens ? z.array(enabledToken).parse(JSON.parse(record.tokens)) : []
+	const stored = record?.tokens ? z.array(enabledToken).parse(JSON.parse(record.tokens)) : []
+	return stored.flatMap((token) => {
+		const spec = findToken(token.name)
+		return spec ? [{ ...token, deprecated: spec.deprecated }] : []
+	})
 }
 
 // The stored stylesheet and its hash, or null while none is stored. One batch, so a save can't
@@ -49,23 +63,28 @@ export async function readStoredStylesheet(db: Db): Promise<{ css: string; hash:
 
 // ─── The rebuild after an update ─────────────────────────────────────────
 
-/** What an admin's browser rebuilds the stylesheet from, and the design's version it was read at. */
-export interface DesignForRebuild {
-	version: number
-	input: StylesheetBuildInput
-}
+/** Whether a rebuild is due: the stored stylesheet is this build's, with what it warned about;
+ * this build's rebuild of the design as it is stopped, and why; or it's due, with the design to
+ * build it from and the design's version it was read at. */
+export type DesignForRebuild =
+	| { state: 'built'; warnings: StoredWarnings }
+	| { state: 'stopped'; stop: Pick<StoredStop, 'kind' | 'why'> }
+	| { state: 'due'; version: number; input: StylesheetBuildInput }
 
-// The design, unless the stored stylesheet was built by the build with this stamp (then null). The
-// version is read first, with the list and the widths: a save landing before the themes' rows are
-// read makes them newer than the version, and storing is then refused (the design record's
-// trigger), never stored as built from it.
-export async function readDesignForRebuild(
-	db: Db,
-	buildStamp: string,
-): Promise<DesignForRebuild | null> {
+// The version is read first, with the list and the widths: a save landing before the themes' rows
+// are read makes them newer than the version, and storing is then refused (the design record's
+// trigger), never stored as built from it. A stop applies to the build and the design's version it
+// was stored at, so a new release or any design save makes the rebuild due again, and until then
+// the design isn't sent again (each send is about 600 KB and 83 ms of the server's time).
+export async function readDesignForRebuild(db: Db, buildStamp: string): Promise<DesignForRebuild> {
 	const [records, enabled, widths] = await db.batch([
 		db
-			.select({ version: siteDesign.version, stamp: siteDesign.stylesheetStamp })
+			.select({
+				version: siteDesign.version,
+				stamp: siteDesign.stylesheetStamp,
+				warnings: siteDesign.stylesheetWarnings,
+				stop: siteDesign.buildStop,
+			})
 			.from(siteDesign),
 		db
 			.select({ id: enabledThemes.themeId })
@@ -75,9 +94,25 @@ export async function readDesignForRebuild(
 	])
 	const record = records[0]
 	if (!record) throw new Error('The design record is missing')
-	if (record.stamp === buildStamp) return null
+	if (record.stamp === buildStamp)
+		return {
+			state: 'built',
+			warnings: record.warnings
+				? storedWarnings.parse(JSON.parse(record.warnings))
+				: NO_WARNINGS,
+		}
+	// A stop is read whole only when this build stored it: another release's may be in a form this
+	// one can't read, and is no stop here.
+	const stored: unknown = record.stop ? JSON.parse(record.stop) : undefined
+	const stop =
+		storedStop.pick({ stamp: true }).safeParse(stored).data?.stamp === buildStamp
+			? storedStop.parse(stored)
+			: undefined
+	if (stop && stop.version === record.version)
+		return { state: 'stopped', stop: { kind: stop.kind, why: stop.why } }
 	const themeIds = enabled.map(({ id }) => id)
 	return {
+		state: 'due',
 		version: record.version,
 		input: {
 			themeIds,
@@ -91,22 +126,37 @@ export async function readDesignForRebuild(
 // `…_site_design_saves_in_order`).
 const DESIGN_MOVED_ON = 'The design was saved somewhere else after you opened it'
 
-/** A stylesheet and its token list, built from the design at `madeFromVersion` by the build with
- * `stamp`, to store. */
-export interface StylesheetSave extends BuiltStylesheet {
+/** Who saves, and from which version of the design, as every design save says. */
+interface DesignSave {
 	madeFromVersion: number
 	savedFrom: string
 	stamp: string
 }
 
-// Stores a stylesheet, with its token list, as a design save: the record moves to the next version
-// first, so the trigger refuses it if the design changed since it was read, and the batch stores
-// nothing.
+/** A stylesheet, its token list and its warnings, built from the design at `madeFromVersion` by
+ * the build with `stamp`, to store. */
+export interface StylesheetSave extends BuiltStylesheet, DesignSave {}
+
+// A design save's batch: the record moves to the next version first, so the trigger refuses it if
+// the design changed since it was read, and the batch stores nothing.
+async function saveDesign(run: () => Promise<unknown>): Promise<void> {
+	try {
+		await run()
+	} catch (error) {
+		const cause = databaseError(error)
+		if (cause instanceof Error && cause.message.includes(DESIGN_MOVED_ON))
+			throw new ConflictError(DESIGN_MOVED_ON)
+		throw error
+	}
+}
+
+// Stores a stylesheet, with its token list and warnings, as a design save; a stop stored before
+// is over.
 export async function storeStylesheet(db: Db, built: StylesheetSave): Promise<void> {
 	const pieces = cutIntoPieces(built.css)
 	const hash = await stylesheetHash(built.css)
-	try {
-		await db.batch([
+	await saveDesign(() =>
+		db.batch([
 			db.update(siteDesign).set({
 				version: built.madeFromVersion + 1,
 				madeFromVersion: built.madeFromVersion,
@@ -114,16 +164,31 @@ export async function storeStylesheet(db: Db, built: StylesheetSave): Promise<vo
 				stylesheetStamp: built.stamp,
 				stylesheetHash: hash,
 				enabledTokens: JSON.stringify(built.enabledTokens),
+				stylesheetWarnings: JSON.stringify(built.warnings),
+				buildStop: null,
 			}),
 			db.delete(stylesheetPieces),
 			// One piece a statement: whether D1 counts a bound value towards a statement's size
 			// isn't documented (T-201's "One stylesheet per site, stored in D1").
 			...pieces.map((css, position) => db.insert(stylesheetPieces).values({ position, css })),
-		])
-	} catch (error) {
-		const cause = databaseError(error)
-		if (cause instanceof Error && cause.message.includes(DESIGN_MOVED_ON))
-			throw new ConflictError(DESIGN_MOVED_ON)
-		throw error
-	}
+		]),
+	)
+}
+
+/** Why the build with `stamp` stopped, from the design at `madeFromVersion`, to store. */
+export interface BuildStopSave extends DesignSave, Pick<StoredStop, 'kind' | 'why'> {}
+
+// Stores why a build stopped, as a small design save, so admins' pages don't build again until the
+// design or the release changes. The stored stylesheet stays, and visitors keep it.
+export async function storeBuildStop(db: Db, stopped: BuildStopSave): Promise<void> {
+	const version = stopped.madeFromVersion + 1
+	const stop: StoredStop = { stamp: stopped.stamp, version, kind: stopped.kind, why: stopped.why }
+	await saveDesign(() =>
+		db.update(siteDesign).set({
+			version,
+			madeFromVersion: stopped.madeFromVersion,
+			savedFrom: stopped.savedFrom,
+			buildStop: JSON.stringify(stop),
+		}),
+	)
 }

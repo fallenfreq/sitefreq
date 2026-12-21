@@ -3,12 +3,20 @@
 // editor's pickers read, the first enabled theme's value winning.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { cssOfTokenRead, tokenDeclarations } from '../dist/domain/css/themeTokensCss.js'
+import {
+	byTokenName,
+	cssOfTokenRead,
+	tokenDeclarations,
+} from '../dist/domain/css/themeTokensCss.js'
 import { enabledTokensOf } from '../dist/domain/themeTokens.js'
 import { dark, root } from './themeFiles.mjs'
 
-const theme = (tokens) => ({ format: 1, id: root.id, name: 'Test', version: '1', tokens })
-const declared = (tokens) => Object.fromEntries(tokenDeclarations(theme(tokens)))
+// What tokens write, as a theme's token block holds them.
+const declarationsOf = (tokens) =>
+	Object.entries(tokens)
+		.flatMap(([name, { value }]) => tokenDeclarations(name, value))
+		.toSorted(byTokenName)
+const declared = (tokens) => Object.fromEntries(declarationsOf(tokens))
 const srgb = (components, alpha = 1) => ({ colorSpace: 'srgb', components, alpha })
 
 test('a colour token is bare "r g b", or another colour token', () => {
@@ -30,7 +38,7 @@ test('a colour token holding anything else is refused until whole colours', () =
 	])
 		assert.throws(
 			() => declared({ '--sf-primary': { value } }),
-			/--sf-primary is a colour token/,
+			/^BuildRefusal: A colour token holds an sRGB colour at full alpha/,
 		)
 })
 
@@ -77,19 +85,19 @@ test('a shadow token is written whole and by piece, every piece each time', () =
 test('a token reads only tokens', () => {
 	assert.throws(
 		() => declared({ '--sf-text-xl': { value: { part: 'fill' } } }),
-		/--sf-text-xl reads something other than a token/,
+		/^BuildRefusal: It reads something other than a token$/,
 	)
 })
 
 test('the token list: one a name, the first enabled theme giving its value, roles left out', () => {
-	const tokens = enabledTokensOf([dark, root])
+	const tokens = enabledTokensOf([dark, root].map((file) => declarationsOf(file.tokens)))
 	const byName = new Map(tokens.map((token) => [token.name, token]))
 	assert.equal(byName.size, tokens.length)
 	assert.ok(!byName.has('--sf-shadow-md-color'))
 	assert.equal(byName.get('--sf-shadow-md')?.kind, 'shadow')
 	for (const [name, { value }] of Object.entries(dark.tokens))
 		assert.ok(byName.has(name) && value !== undefined, name)
-	const darkSurface = tokenDeclarations(dark).find(([name]) => name === '--sf-surface-0')
+	const darkSurface = declarationsOf(dark.tokens).find(([name]) => name === '--sf-surface-0')
 	assert.ok(darkSurface, 'Dark sets --sf-surface-0')
 	assert.equal(byName.get('--sf-surface-0')?.value, darkSurface[1])
 	assert.equal(byName.get('--sf-surface-0')?.kind, 'color-triplet')

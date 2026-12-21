@@ -31,9 +31,8 @@ export default async function globalSetup(): Promise<void> {
 	try {
 		const load = (file: string) => vite.ssrLoadModule(`/@fs${join(apiDir, file)}`)
 		const { seed } = await load('src/domain/seed.ts')
-		const { emitStylesheet } = await load('src/domain/generateCss.ts')
 		const { readDesignForRebuild, readSiteDesign } = await load('src/domain/siteDesign.ts')
-		const { enabledTokensOf } = await load('src/domain/themeTokens.ts')
+		const { buildStylesheet } = await load('src/domain/stylesheetBuilder.ts')
 		const { listEnabledThemes, setEnabledThemes } = await load('src/domain/themes.ts')
 		const { themeFile } = await load('src/domain/themeFile.ts')
 		const { loadThemeFile } = await load('src/domain/themeLoad.ts')
@@ -46,7 +45,7 @@ export default async function globalSetup(): Promise<void> {
 		const root = enabled.find(({ activationClass }) => activationClass === 'theme-root')
 		if (!root) throw new Error('The seed enables no root theme')
 		const theme = themeFile.parse({
-			format: 1,
+			engines: { sitefreq: '>=1.0.0' },
 			id: crypto.randomUUID(),
 			name: 'Test',
 			class: TEST_THEME_CLASS,
@@ -61,12 +60,17 @@ export default async function globalSetup(): Promise<void> {
 
 		mkdirSync(outDir, { recursive: true })
 		const stylesheet = join(outDir, 'sf-system.css')
-		const siteDesign = await readSiteDesign(db)
-		writeFileSync(stylesheet, emitStylesheet(siteDesign))
+		const built = buildStylesheet(await readSiteDesign(db))
+		// The checks' themes build cleanly, as the seed's must.
+		if (built.warnings.list.length > 0)
+			throw new Error(
+				`The checks' themes don't build cleanly: ${JSON.stringify(built.warnings)}`,
+			)
+		writeFileSync(stylesheet, built.css)
 		// The token list stored with it, and the same design as the server sends an admin's page to
 		// rebuild both from.
 		const tokens = join(outDir, 'enabled-tokens.json')
-		writeFileSync(tokens, JSON.stringify(enabledTokensOf(siteDesign.themes)))
+		writeFileSync(tokens, JSON.stringify(built.enabledTokens))
 		const design = join(outDir, 'design.json')
 		writeFileSync(design, JSON.stringify(await readDesignForRebuild(db, 'none')))
 		// Workers start after this and inherit the environment.

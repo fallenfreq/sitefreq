@@ -74,9 +74,10 @@ async function main() {
 		const db = await memoryDatabase()
 		const { seed } = await load(join(apiDir, 'src/domain/seed.ts'))
 		await seed(db)
-		const { emitStylesheet } = await load(join(apiDir, 'src/domain/generateCss.ts'))
 		const { readSiteDesign } = await load(join(apiDir, 'src/domain/siteDesign.ts'))
-		writeFileSync(join(outDir, 'sf-system.css'), emitStylesheet(await readSiteDesign(db)))
+		const { buildStylesheet } = await load(join(apiDir, 'src/domain/stylesheetBuilder.ts'))
+		const { css } = buildStylesheet(await readSiteDesign(db))
+		writeFileSync(join(outDir, 'sf-system.css'), css)
 		log('sf-system.css generated from seed.ts')
 
 		// 2. app.css. Vite's `?inline` gives the stylesheet as its dev server sends it: imports

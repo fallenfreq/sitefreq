@@ -187,6 +187,7 @@ export async function loadThemeFile(db: Db, file: ThemeFile): Promise<void> {
 			name: file.name,
 			activationClass: file.class ?? null,
 			version: file.version,
+			sitefreqRange: file.engines.sitefreq,
 			parentThemeId: parent ?? null,
 			note: file.note ?? null,
 		}),

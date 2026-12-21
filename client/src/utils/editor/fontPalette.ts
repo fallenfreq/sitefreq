@@ -1,19 +1,6 @@
 import { useThemeTokensStore } from '#/stores/themeTokensStore'
-import {
-	FONTS,
-	LEADINGS,
-	SIZES,
-	TRACKINGS,
-	type Leading,
-	type LookSetting,
-	type Size,
-} from '@sitefreq/design-system/textLooks'
+import type { Leading, LookSetting, Size } from '@sitefreq/design-system/textLooks'
 import { computed } from 'vue'
-
-export interface FontOption {
-	name: string // the step name, e.g. '1', 'lg'
-	value: string // resolved value (full font-family string or rem size)
-}
 
 // The Font tool's looks, each a step name or none.
 export const FONT_SETTINGS = [
@@ -43,23 +30,14 @@ export const SIZE_TO_LEADING: Record<Size, Leading> = {
 	'9xl': 'none',
 }
 
-export function useFontPalette() {
+// Each setting's choices from the theme's steps, given the steps the block wears.
+export function useFontPalette(worn: () => Readonly<FontLooks>) {
 	const store = useThemeTokensStore()
 
-	// The theme's values for the fixed steps it sets.
-	function buildPalette(prefix: string, slots: readonly string[]): FontOption[] {
-		return store.tokens.flatMap((t) => {
-			const name = t.name.slice(prefix.length)
-			return t.name.startsWith(prefix) && slots.includes(name)
-				? [{ name, value: t.value }]
-				: []
-		})
-	}
-
-	const families = computed(() => buildPalette('--sf-font-', FONTS))
-	const sizes = computed(() => buildPalette('--sf-text-', SIZES))
-	const leading = computed(() => buildPalette('--sf-leading-', LEADINGS))
-	const tracking = computed(() => buildPalette('--sf-tracking-', TRACKINGS))
+	const families = computed(() => store.rangeChoices('font', worn().fontFamily))
+	const sizes = computed(() => store.rangeChoices('text', worn().fontSize))
+	const leading = computed(() => store.rangeChoices('leading', worn().lineHeight))
+	const tracking = computed(() => store.rangeChoices('tracking', worn().letterSpacing))
 
 	return { families, sizes, leading, tracking }
 }

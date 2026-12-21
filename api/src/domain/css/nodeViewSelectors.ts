@@ -18,10 +18,16 @@
 //     added to the last compound selector, before any pseudo-element.
 // Inserted tests have no specificity (:where) and a selector's alternatives share one, so a
 // rewritten selector keeps the specificity it was written with.
-// Selectors it can't map faithfully throw: :has() inside :has() (the browser drops the whole
-// rule), a child or sibling combinator inside :not() / :is() / :where(), a :has() starting with
-// a sibling combinator, and a selector already written for node views.
+// Selectors it can't map faithfully throw SelectorUnfit: :has() inside :has() (the browser drops
+// the whole rule), a child or sibling combinator inside :not() / :is() / :where(), a :has()
+// starting with a sibling combinator, a selector already written for node views, and one it can't
+// read. Anything else thrown is a bug in it.
 // Imports nothing, so node --test runs it as it is (api/test/).
+
+/** A selector the rewrite can't map faithfully: why, and the selector. */
+export class SelectorUnfit extends Error {
+	override readonly name = 'SelectorUnfit'
+}
 
 const CBOX = ':where([data-node-view-content])'
 
@@ -70,8 +76,9 @@ export function throughNodeViews(
 	const ctx: Context = { stepAside, shown, only, inFlow, inHas: false }
 	try {
 		return mapList(selector, ctx, false).join(', ')
-	} catch (e) {
-		throw new Error(`throughNodeViews: ${(e as Error).message} in "${selector}"`)
+	} catch (error) {
+		if (!(error instanceof SelectorUnfit)) throw error
+		throw new SelectorUnfit(`throughNodeViews: ${error.message} in "${selector}"`)
 	}
 }
 
@@ -81,10 +88,10 @@ function mapList(list: string, ctx: Context, relative: boolean): string[] {
 		let last: Block | null = null
 		for (const [i, step] of steps.entries()) {
 			if (step.compound.pseudoElement && i < steps.length - 1)
-				throw new Error('a pseudo-element before the last step')
+				throw new SelectorUnfit('a pseudo-element before the last step')
 			last = nextBlock(last, step, ctx, relative)
 		}
-		if (!last) throw new Error('an empty selector')
+		if (!last) throw new SelectorUnfit('an empty selector')
 		const pseudoElement = last.compound.pseudoElement
 		const only = ctx.inHas ? '' : ctx.only
 		return last.found.map((s) => s + only + pseudoElement)
@@ -122,7 +129,8 @@ function nextBlock(prev: Block | null, step: Step, ctx: Context, relative: boole
 	const { combinator: comb, compound: c } = step
 	if (!prev) {
 		// The first block: anywhere, or inside :has() relative to the element :has() is on.
-		if (comb === '+' || comb === '~') throw new Error('a sibling step straight inside :has()')
+		if (comb === '+' || comb === '~')
+			throw new SelectorUnfit('a sibling step straight inside :has()')
 		return block(c, comb === '>' ? ['>', `> ${CBOX} >`] : [''], null)
 	}
 	const parents = prev.found
@@ -176,13 +184,14 @@ function parseSteps(text: string, ctx: Context, relative: boolean): Step[] {
 			spaced = true
 			i++
 		} else if (ch === '>' || ch === '+' || ch === '~') {
-			if (comb) throw new Error('two combinators in a row')
+			if (comb) throw new SelectorUnfit('two combinators in a row')
 			comb = ch
 			i++
 		} else {
 			let j = i
 			while (j < text.length && !/[\s>+~]/.test(text.charAt(j))) j = skip(text, j)
-			if (steps.length === 0 && comb && !relative) throw new Error('a leading combinator')
+			if (steps.length === 0 && comb && !relative)
+				throw new SelectorUnfit('a leading combinator')
 			if (!comb && (steps.length > 0 || relative) && (spaced || steps.length === 0))
 				comb = ' '
 			steps.push({ combinator: comb, compound: parseCompound(text.slice(i, j), ctx) })
@@ -191,8 +200,8 @@ function parseSteps(text: string, ctx: Context, relative: boolean): Step[] {
 			i = j
 		}
 	}
-	if (comb) throw new Error('a trailing combinator')
-	if (steps.length === 0) throw new Error('an empty selector')
+	if (comb) throw new SelectorUnfit('a trailing combinator')
+	if (steps.length === 0) throw new SelectorUnfit('an empty selector')
 	return steps
 }
 
@@ -205,18 +214,18 @@ function parseCompound(text: string, ctx: Context): Compound {
 		c.text = text.slice(0, i)
 	}
 	while (i < text.length) {
-		if (c.pseudoElement) throw new Error('something after a pseudo-element')
+		if (c.pseudoElement) throw new SelectorUnfit('something after a pseudo-element')
 		const ch = text.charAt(i)
 		let j: number
 		if (ch === '.' || ch === '#') {
 			j = readIdent(text, i + 1)
-			if (j === i + 1) throw new Error(`an empty name after '${ch}'`)
+			if (j === i + 1) throw new SelectorUnfit(`an empty name after '${ch}'`)
 			c.text += text.slice(i, j)
 		} else if (ch === '[') {
 			j = skip(text, i)
 			const attribute = text.slice(i, j)
 			if (/data-node-view-(wrapper|content)/.test(attribute))
-				throw new Error('a selector already written for node views')
+				throw new SelectorUnfit('a selector already written for node views')
 			c.text += attribute
 		} else if (ch === ':' && text.charAt(i + 1) === ':') {
 			j = readIdent(text, i + 2)
@@ -232,7 +241,7 @@ function parseCompound(text: string, ctx: Context): Compound {
 				j = end
 			}
 			if (name.toLowerCase() === ':has') {
-				if (ctx.inHas || argument === null) throw new Error(':has() inside :has()')
+				if (ctx.inHas || argument === null) throw new SelectorUnfit(':has() inside :has()')
 				const inside = mapList(argument, { ...ctx, inHas: true }, true)
 				c.text += `:has(${inside.join(', ')})`
 			} else if (argument === null && ONE_COLON_PSEUDO_ELEMENT.test(name)) {
@@ -241,7 +250,7 @@ function parseCompound(text: string, ctx: Context): Compound {
 				if (argument !== null && SELECTOR_ARGUMENT.test(name)) checkArgument(argument, ctx)
 				c.text += text.slice(i, j)
 			}
-		} else throw new Error(`an unexpected '${ch}'`)
+		} else throw new SelectorUnfit(`an unexpected '${ch}'`)
 		i = j
 	}
 	return c
@@ -251,10 +260,10 @@ function parseCompound(text: string, ctx: Context): Compound {
 // wouldn't reach through a content box, and a :has() in it would go unrewritten. A descendant
 // combinator (`p *`, "inside a paragraph") reads the same through a node view.
 function checkArgument(argument: string, ctx: Context): void {
-	if (/:has\(/i.test(argument)) throw new Error(':has() inside :not(), :is() or :where()')
+	if (/:has\(/i.test(argument)) throw new SelectorUnfit(':has() inside :not(), :is() or :where()')
 	for (const item of splitList(argument))
 		if (parseSteps(item, ctx, false).some((s) => s.combinator !== '' && s.combinator !== ' '))
-			throw new Error('a child or sibling step inside :not(), :is() or :where()')
+			throw new SelectorUnfit('a child or sibling step inside :not(), :is() or :where()')
 }
 
 function splitList(text: string): string[] {
@@ -267,7 +276,7 @@ function splitList(text: string): string[] {
 		} else i = skip(text, i)
 	}
 	out.push(text.slice(start).trim())
-	if (out.some((s) => !s)) throw new Error('an empty selector')
+	if (out.some((s) => !s)) throw new SelectorUnfit('an empty selector')
 	return out
 }
 
@@ -289,16 +298,16 @@ function skip(text: string, i: number): number {
 	if (ch === '"' || ch === "'") {
 		let j = i + 1
 		while (j < text.length && text.charAt(j) !== ch) j += text.charAt(j) === '\\' ? 2 : 1
-		if (j >= text.length) throw new Error('an unclosed string')
+		if (j >= text.length) throw new SelectorUnfit('an unclosed string')
 		return j + 1
 	}
 	if (ch === '(' || ch === '[') {
 		const close = ch === '(' ? ')' : ']'
 		let j = i + 1
 		while (j < text.length && text.charAt(j) !== close) j = skip(text, j)
-		if (j >= text.length) throw new Error(`an unclosed '${ch}'`)
+		if (j >= text.length) throw new SelectorUnfit(`an unclosed '${ch}'`)
 		return j + 1
 	}
-	if (ch === ')' || ch === ']') throw new Error(`an unexpected '${ch}'`)
+	if (ch === ')' || ch === ']') throw new SelectorUnfit(`an unexpected '${ch}'`)
 	return i + 1
 }

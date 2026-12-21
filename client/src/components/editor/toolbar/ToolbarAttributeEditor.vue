@@ -39,7 +39,7 @@
 					:attr-key="row.key"
 					:value="row.value"
 					:spec-default="null"
-					:spec-options="row.options"
+					:options="row.options.map(({ name, label }) => ({ value: name, label }))"
 					:is-at-default="false"
 					:pending="justAddedKey === row.key"
 					@update="onUpdate"
@@ -51,7 +51,7 @@
 					:attr-key="row.key"
 					:value="row.value"
 					:spec-default="specAttrs[row.key]?.default ?? null"
-					:spec-options="propOptions[row.key]"
+					:options="propOptions[row.key]"
 					:is-at-default="row.isAtDefault"
 					:pending="justAddedKey === row.key"
 					@update="onUpdate"
@@ -148,7 +148,10 @@ const propOptions = computed(() => {
 	return Object.fromEntries(
 		attrs
 			.filter((entry) => entry.type === nodeName && entry.attribute.options?.length)
-			.map((entry) => [entry.name, entry.attribute.options!]),
+			.map((entry) => [
+				entry.name,
+				entry.attribute.options!.map((value) => ({ value, label: String(value) })),
+			]),
 	)
 })
 
@@ -176,12 +179,10 @@ const classTokenSpecs = computed(() => nodeClassTokens.value[block.value.type.na
 
 const classTokenRows = computed(() =>
 	classTokenSpecs.value
-		.map((spec) => ({
-			key: spec.key,
-			prefix: spec.prefix,
-			value: getClassToken(blockClass.value, spec.prefix),
-			options: spec.options,
-		}))
+		.map((spec) => {
+			const value = getClassToken(blockClass.value, spec.prefix)
+			return { key: spec.key, prefix: spec.prefix, value, options: spec.options(value) }
+		})
 		.filter((r) => r.value !== null || explicitlyAdded.value.has(r.key)),
 )
 
@@ -226,12 +227,8 @@ const onRemove = (key: string) => {
 const startAdd = (key: string) => {
 	explicitlyAdded.value = new Set([...explicitlyAdded.value, key])
 	justAddedKey.value = key
-	const spec = classTokenSpecs.value.find((s) => s.key === key)
-	if (spec && spec.options.length > 0) {
-		// Commit the first option immediately so the select has a valid value.
-		setClassRow(spec.prefix, spec.options[0] as string)
-	}
-	// Regular attrs are already at their default in the node — no dispatch needed.
+	// Nothing is written until a value is picked: a class row starts blank, the block keeping the
+	// theme's look, and a setting at its default.
 	nextTick(() => {
 		justAddedKey.value = null
 	})

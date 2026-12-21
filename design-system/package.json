@@ -1,7 +1,7 @@
 {
 	"name": "@sitefreq/design-system",
 	"private": true,
-	"version": "0.0.0",
+	"version": "1.0.0",
 	"type": "module",
 	"exports": {
 		"./corners": "./corners.ts",
@@ -13,6 +13,7 @@
 		"./textLooks": "./textLooks.ts",
 		"./themeProperties": "./themeProperties.ts",
 		"./tokens": "./tokens.ts",
+		"./version": "./version.ts",
 		"./vocabulary": "./vocabulary.ts",
 		"./validator": "./validator/core.ts",
 		"./validator/rules": "./validator/rules.ts",

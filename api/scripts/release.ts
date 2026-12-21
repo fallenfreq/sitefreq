@@ -1,0 +1,115 @@
+// `pnpm release <major|minor|patch> [--grammar adds|takes-away]`: makes a release (T-206), from the
+// built API. It works out the next versions from the last release's record (last-release.json)
+// and what themes can use now: a name removed without being deprecated in the last release is
+// refused; a removal, or a change to css-tree's rules that takes something away, is a major of the
+// platform and the spec; anything else that changes for themes is at least a minor of both. Then it
+// writes the record, the platform's version (src/version.ts), the spec's (design-system/version.ts)
+// and the version in each platform package's package.json: the root's and every `@sitefreq/` one's
+// but the design system's, which states the spec's. With no record yet, it records this release as
+// it is. test/releaseRecord.test.mjs checks all of them against this release.
+import { execFileSync } from 'node:child_process'
+import fs from 'node:fs'
+import path from 'node:path'
+import { parseArgs } from 'node:util'
+import { z } from 'zod'
+import {
+	describeChanges,
+	nextRelease,
+	releaseRecord,
+	themesCanUse,
+} from '../dist/domain/releaseRecord.js'
+
+const api = path.resolve(import.meta.dirname, '..')
+const RECORD = path.join(api, 'last-release.json')
+const PLATFORM_VERSION_FILE = path.join(api, 'src/version.ts')
+const DESIGN_SYSTEM = '@sitefreq/design-system'
+
+const { positionals, values } = parseArgs({
+	allowPositionals: true,
+	options: { grammar: { type: 'string' } },
+})
+const [bump] = positionals
+const grammar = values.grammar
+if (
+	(bump !== 'major' && bump !== 'minor' && bump !== 'patch')
+	|| positionals.length !== 1
+	|| (grammar !== undefined && grammar !== 'adds' && grammar !== 'takes-away')
+) {
+	console.error('Usage: pnpm release <major|minor|patch> [--grammar adds|takes-away]')
+	process.exit(1)
+}
+
+const last = releaseRecord.parse(JSON.parse(fs.readFileSync(RECORD, 'utf8')))
+const next = nextRelease(last, themesCanUse(), {
+	bump,
+	...(grammar === undefined ? {} : { grammar }),
+})
+if ('refused' in next) {
+	console.error(`No release:\n${next.refused.map((line) => `- ${line}`).join('\n')}`)
+	process.exit(1)
+}
+const { record, changes } = next
+for (const line of describeChanges(changes)) console.log(line)
+
+// ─── Writes ──────────────────────────────────────────────────────────────
+
+// A version file's text with each constant named given its new value, on its own line, and the rest
+// of the file as it is. A constant not there once is a fault in the file, which stops the release
+// before anything is written.
+function withConstants(file: string, values: Record<string, string>): string {
+	let text = fs.readFileSync(file, 'utf8')
+	for (const [name, value] of Object.entries(values)) {
+		const line = new RegExp(`^export const ${name} = '[^'\\n]*'$`, 'gm')
+		const found = text.match(line)?.length ?? 0
+		if (found !== 1) throw new Error(`${file} has ${found} lines setting ${name}, not one`)
+		text = text.replace(line, `export const ${name} = '${value}'`)
+	}
+	return text
+}
+
+// The workspace's packages, as pnpm lists them, and a package's manifest, of which only the version
+// is changed.
+const workspacePackages = z.array(z.object({ name: z.string(), path: z.string() }))
+const manifestOf = z.looseObject({ version: z.string() })
+
+const packages = workspacePackages.parse(
+	JSON.parse(
+		execFileSync('pnpm', ['ls', '--recursive', '--depth', '-1', '--json'], {
+			cwd: api,
+			encoding: 'utf8',
+		}),
+	),
+)
+const designSystem = packages.find(({ name }) => name === DESIGN_SYSTEM)
+if (!designSystem) throw new Error(`The workspace has no ${DESIGN_SYSTEM}`)
+
+const SPEC_VERSION_FILE = path.join(designSystem.path, 'version.ts')
+const platformVersion = withConstants(PLATFORM_VERSION_FILE, {
+	PLATFORM_VERSION: record.platform,
+	LAST_CHANGE_FOR_THEMES: record.lastChangeForThemes,
+})
+const specVersion = withConstants(SPEC_VERSION_FILE, { SPEC_VERSION: record.spec })
+
+const root = path.dirname(api)
+const manifests = packages
+	.filter(({ name, path: folder }) => folder === root || name.startsWith('@sitefreq/'))
+	.map(({ name, path: folder }) => {
+		const file = path.join(folder, 'package.json')
+		const manifest = manifestOf.parse(JSON.parse(fs.readFileSync(file, 'utf8')))
+		return {
+			file,
+			manifest: {
+				...manifest,
+				version: name === DESIGN_SYSTEM ? record.spec : record.platform,
+			},
+		}
+	})
+
+fs.writeFileSync(RECORD, `${JSON.stringify(record, null, '\t')}\n`)
+fs.writeFileSync(PLATFORM_VERSION_FILE, platformVersion)
+fs.writeFileSync(SPEC_VERSION_FILE, specVersion)
+for (const { file, manifest } of manifests)
+	fs.writeFileSync(file, `${JSON.stringify(manifest, null, '\t')}\n`)
+console.log(
+	`Released: Sitefreq ${record.platform}, the spec ${record.spec}; themes last changed in ${record.lastChangeForThemes}.`,
+)

@@ -8,12 +8,14 @@ import {
 	findToken,
 } from '@sitefreq/design-system/tokens'
 import { VOCABULARY } from '@sitefreq/design-system/vocabulary'
+import { byCodeUnit } from './codeUnits.js'
 import type { CollapseThreshold } from './collapseThresholds.js'
 import { blockSpacing } from './css/blockSpacing.js'
 import { elementDefaults } from './css/elementDefaults.js'
 import { EMBEDS } from './css/embeds.js'
 import { HIGH_CONTRAST } from './css/highContrast.js'
 import { NODE_VIEWS } from './css/nodeViews.js'
+import { SelectorUnfit } from './css/nodeViewSelectors.js'
 import { RESET, SPEC_PARTS_KEPT_BY_THEIR_BOX } from './css/reset.js'
 import { BETWEEN_CHILDREN, SF_FIXED } from './css/sfFixed.js'
 import { BLEEDS_FROM_DOCUMENT, SL_COMBINED } from './css/slCombined.js'
@@ -31,58 +33,70 @@ import {
 	widthBands,
 } from './css/slLayout.js'
 import { SL_OBJECT } from './css/slObject.js'
-import { ThemePartsCss } from './css/themePartsCss.js'
-import { type ClassFacts, type ShapeCss, themeShapes } from './css/themeShapesCss.js'
-import { tokenDeclarations, tokenRoleName } from './css/themeTokensCss.js'
-import { ValidationError } from './errors.js'
-import type { ThemeFile } from './themeFile.js'
-import { enabledTokensOf } from './themeTokens.js'
+import type { ClassFacts, ShapeCss } from './css/themeShapesCss.js'
+import { tokenRoleName } from './css/themeTokensCss.js'
+import type { EnabledToken } from './themeTokens.js'
 import { KIND_TO_LAYER, type Layer } from './types.js'
 
-// The stylesheet, built from the design in memory: it reads no database, so a browser, a command
-// or a server can run it (siteDesign.ts reads the design from the tables).
+// The stylesheet's sections, written from what the build kept (stylesheetBuilder.ts, the one way
+// in): it reads no database, so a browser, a command or a server can run it. Nothing here refuses:
+// what a theme can't have was left out before, so a throw here is a bug.
 
-// What the stylesheet is built from: the themes that are on, as their files, in the list's order,
-// and the collapse widths.
-export interface SiteDesign {
-	themes: readonly ThemeFile[]
+/** A theme that's on, as the sections write it. */
+export interface KeptTheme {
+	id: string
+	class: string
+}
+
+/** What the build kept, ready to write: the themes that are on, in the list's order; for each, in
+ * the same order, its tokens as written, its theme-wide values for its parent's parts, and its
+ * rules; the parts' registrations and which pass down; the token list; the collapse widths. */
+export interface KeptDesign {
+	themes: readonly KeptTheme[]
+	tokens: readonly (readonly [string, string][])[]
+	themeWide: readonly (readonly [string, string][])[]
+	shapes: readonly (readonly ShapeCss[])[]
+	registrations: string
+	passedDown: readonly string[]
+	keptByTheirBox: readonly string[]
+	enabledTokens: readonly EnabledToken[]
 	collapseThresholds: readonly Pick<CollapseThreshold, 'name' | 'value'>[]
 }
 
 // Only the themes that are on are written, in the list's order, each inside its class; the first,
 // the main theme, also for the whole page.
-export function emitStylesheet({ themes: themeFiles, collapseThresholds }: SiteDesign): string {
-	const starts = whereThemesStart(themeFiles)
-	const enabledTokens = enabledTokensOf(themeFiles)
-	if (enabledTokens.length === 0) throw new ValidationError('No enabled theme has tokens')
-
+export function emitStylesheet(design: KeptDesign): string {
+	const { themes, enabledTokens, collapseThresholds } = design
+	const starts = whereThemesStart(themes)
 	const buckets = classifyTokens(enabledTokens)
-	const partsCss = new ThemePartsCss(themeFiles)
-	const filesById = new Map(themeFiles.map((file) => [file.id, file]))
-	const shapes = themeFiles.map((file) => themeShapes(file, filesById, partsCss, CLASS_FACTS))
+	const bands = widthBands(collapseThresholds)
 	// The lines between children go with the main theme's rules, whose scope is the whole page.
 	const betweenChildren = BETWEEN_CHILDREN.map(
 		({ className, selector, declarations }): ShapeCss => {
 			const facts = CLASS_FACTS.get(className)
 			if (!facts) throw new Error(`The class ${className} isn't in the list`)
-			return { selector, layer: KIND_TO_LAYER[facts.kind], order: facts.order, declarations }
+			return {
+				selector,
+				forComponentBlocks: forNodeViews(selector, shownAlways(bands)),
+				layer: KIND_TO_LAYER[facts.kind],
+				order: facts.order,
+				declarations,
+			}
 		},
 	)
 	const rulesByLayer = groupShapesByLayer(
-		themeFiles,
-		shapes.map((own, i) => (i === 0 ? [...own, ...betweenChildren] : own)),
+		themes,
+		design.shapes.map((own, i) => (i === 0 ? [...own, ...betweenChildren] : own)),
 	)
-	const bands = widthBands(collapseThresholds)
 	const rich = (layer: Layer) => emitRichLayer(layer, starts.scoped, rulesByLayer, bands)
 
 	const sections = [
 		HEADER,
 		RESET,
-		// After every value is written, as writing names the steps it registers.
-		partsCss.registrations(),
-		emitThemeReset(starts, partsCss, shapes, bands),
+		design.registrations,
+		emitThemeReset(starts, design, bands),
 		elementDefaults(starts.baseLookOn),
-		emitTokenBlocks(starts, themeFiles, partsCss),
+		emitTokenBlocks(starts, design),
 		rich('sf-element'),
 		SF_FIXED,
 		rich('sf-bundle'),
@@ -121,7 +135,7 @@ const HEADER = `/* Built from the site's design, stored, and sent as stored. */
 // wins, and from the same element the later in the list.
 
 interface ScopedTheme {
-	theme: ThemeFile
+	theme: KeptTheme
 	/** The `@scope` prelude: where this theme applies. */
 	scope: string
 }
@@ -134,15 +148,10 @@ interface ThemeStarts {
 	baseLookOn: string
 }
 
-function whereThemesStart(themesList: readonly ThemeFile[]): ThemeStarts {
-	const classes = themesList.map((theme) => {
-		// setEnabledThemes refuses a theme with no class; a theme file may have none.
-		if (theme.class === undefined) throw new ValidationError(`Theme ${theme.id} has no class`)
-		return `.${theme.class}`
-	})
+function whereThemesStart(themesList: readonly KeptTheme[]): ThemeStarts {
+	const classes = themesList.map((theme) => `.${theme.class}`)
 	const [mainClass] = classes
-	if (mainClass === undefined)
-		throw new ValidationError('No theme is enabled — seed has not been applied')
+	if (mainClass === undefined) throw new Error('No theme is on')
 	const all = classes.join(', ')
 	return {
 		// The main theme applies to the page too, so the page needs no class of its own; its
@@ -171,14 +180,10 @@ const THEMED_ELEMENT_TOO = ':where(:scope, *)'
 // changes what it reads. Its theme-wide values for its parent's parts go with them, as they read
 // only tokens. The main theme unsets those only other themes set, so its class starts afresh.
 // Nothing unlayered sets a theme token, so `:where` costs nothing.
-function emitTokenBlocks(
-	{ scoped, tokensOn }: ThemeStarts,
-	themeFiles: readonly ThemeFile[],
-	partsCss: ThemePartsCss,
-): string {
-	const declarations = themeFiles.map((file) => [
-		...tokenDeclarations(file),
-		...partsCss.themeWideDeclarations(file),
+function emitTokenBlocks({ scoped, tokensOn }: ThemeStarts, design: KeptDesign): string {
+	const declarations = design.themes.map((_, i) => [
+		...(design.tokens[i] ?? []),
+		...(design.themeWide[i] ?? []),
 	])
 	const blocks: string[] = []
 	for (const [i, { scope }] of scoped.entries()) {
@@ -276,6 +281,8 @@ function classifyTokens(tokens: readonly { name: string }[]): Buckets {
 // ─── Theme rules, grouped for the layers ────────────────────────────────
 
 interface SelectorBlock {
+	// The selector for the blocks components draw, or null: written as it is.
+	forComponentBlocks: string | null
 	// Sorts the block within its layer.
 	order: number
 	declarations: [string, string][]
@@ -285,7 +292,7 @@ type LayerRules = Map<string, Map<string, SelectorBlock>>
 
 // Each class a rule may name, with its kind, order number and pseudo-classes: the code's own
 // vocabulary, not the database's copy, so the code that builds the stylesheet decides it whole.
-const CLASS_FACTS: ReadonlyMap<string, ClassFacts> = new Map(
+export const CLASS_FACTS: ReadonlyMap<string, ClassFacts> = new Map(
 	VOCABULARY.map(({ name, kind, cascadeOrder, pseudo }) => [
 		name,
 		{ kind, order: cascadeOrder ?? 0, pseudoClasses: pseudo === undefined ? [] : [pseudo] },
@@ -293,12 +300,13 @@ const CLASS_FACTS: ReadonlyMap<string, ClassFacts> = new Map(
 )
 
 function groupShapesByLayer(
-	themesList: readonly ThemeFile[],
+	themesList: readonly KeptTheme[],
 	shapes: readonly (readonly ShapeCss[])[],
 ): Map<Layer, LayerRules> {
 	const out = new Map<Layer, LayerRules>()
 	for (const [i, theme] of themesList.entries())
-		for (const { selector, layer, order, declarations } of shapes[i] ?? []) {
+		for (const { selector, forComponentBlocks, layer, order, declarations } of shapes[i]
+			?? []) {
 			let layerMap = out.get(layer)
 			if (!layerMap) {
 				layerMap = new Map()
@@ -309,10 +317,9 @@ function groupShapesByLayer(
 				themeMap = new Map()
 				layerMap.set(theme.id, themeMap)
 			}
-			// A theme holds each shape once (its shape key), so one selector is one rule.
-			if (themeMap.has(selector))
-				throw new ValidationError(`${theme.name} has two rules for ${selector}`)
-			themeMap.set(selector, { order, declarations })
+			// The pass keeps one rule a selector.
+			if (themeMap.has(selector)) throw new Error(`Two rules for ${selector} were kept`)
+			themeMap.set(selector, { forComponentBlocks, order, declarations })
 		}
 	return out
 }
@@ -325,25 +332,21 @@ function groupShapesByLayer(
 // other positioning (a pinned element's `sticky`, a component's own).
 function emitThemeReset(
 	{ scoped }: ThemeStarts,
-	partsCss: ThemePartsCss,
-	shapes: readonly (readonly ShapeCss[])[],
+	design: KeptDesign,
 	bands: readonly WidthBand[],
 ): string {
 	const declare = (names: readonly string[], value: string) =>
 		names.map((name) => `\t\t${name}: ${value};\n`).join('')
 	let body = ''
-	const passedDown = partsCss.passedDown()
-	if (passedDown.length > 0) {
-		const themeClasses = scoped.flatMap(({ theme }) =>
-			theme.class === undefined ? [] : [`.${theme.class}`],
-		)
-		body += `\t${themeClasses.join(', ')} {\n${declare(passedDown, 'initial')}\t}\n`
+	if (design.passedDown.length > 0) {
+		const themeClasses = scoped.map(({ theme }) => `.${theme.class}`)
+		body += `\t${themeClasses.join(', ')} {\n${declare(design.passedDown, 'initial')}\t}\n`
 	}
-	const keptByTheirBox = [...partsCss.keptByTheirBox(), ...SPEC_PARTS_KEPT_BY_THEIR_BOX]
+	const keptByTheirBox = [...design.keptByTheirBox, ...SPEC_PARTS_KEPT_BY_THEIR_BOX]
 	body += `\t::before, ::after, ::placeholder {\n${declare(keptByTheirBox, 'inherit')}\t}\n`
 	for (const [i, { scope }] of scoped.entries()) {
 		const boxes = new Set(
-			(shapes[i] ?? []).flatMap(({ placesDecorationIn: box }) =>
+			(design.shapes[i] ?? []).flatMap(({ placesDecorationIn: box }) =>
 				box === undefined ? [] : [forNodeViews(box, shownAlways(bands)) ?? box],
 			),
 		)
@@ -383,8 +386,9 @@ function emitRichLayer(
 	return `@layer ${layer} {\n${body}}\n`
 }
 
-// Within a layer, equal-specificity ties go to the later rule: sort by cascade_order,
-// then alphabetically so unordered classes keep a stable, deterministic output.
+// Within a layer, equal-specificity ties go to the later rule: sort by the classes' order (the
+// vocabulary's), then by the selector as written, in code units, so unordered classes keep a
+// stable output whatever the language of the browser that builds it.
 function emitThemeBlocks(
 	rules: Map<string, SelectorBlock>,
 	indent: string,
@@ -392,12 +396,11 @@ function emitThemeBlocks(
 ): string {
 	let out = ''
 	const sorted = [...rules.entries()].sort(
-		([a, ba], [b, bb]) => ba.order - bb.order || a.localeCompare(b),
+		([a, ba], [b, bb]) => ba.order - bb.order || byCodeUnit(a, b),
 	)
-	for (const [sel, { declarations }] of sorted) {
+	for (const [sel, { forComponentBlocks: written, declarations }] of sorted) {
 		const rule = (selector: string, at: string) =>
 			`${at}${selector} {\n${declarations.map(([name, value]) => `${at}\t${name}: ${value};\n`).join('')}${at}}\n`
-		const written = forNodeViews(sel, shownAlways(bands))
 		out += rule(written ?? sel, indent)
 		// A rule that picks a block "after another" is written again for each band between two
 		// breakpoints, after a block shown there: in a document by the document's width, elsewhere
@@ -423,17 +426,25 @@ function emitThemeBlocks(
 }
 
 // A theme rule is written for the content tree; a block a component renders holds its child
-// blocks in a content box (nodeViewSelectors.ts). Rewritten after sorting, so ties keep the
-// order of the selector as written. A selector the helper can't rewrite is written as it is
-// (which still works for plain blocks, but not on the element wearing the theme's class) and
-// reported, rather than failing the whole stylesheet.
+// blocks in a content box (nodeViewSelectors.ts). A selector the rewrite can't map is written as
+// it is (which still works for plain blocks, but not on the element wearing the theme's class);
+// the build warns about it. Anything else thrown is a bug, and stops the build.
 function forNodeViews(selector: string, shown: string): string | null {
 	try {
 		return forBlocks(selector, shown, THEMED_ELEMENT_TOO)
 	} catch (error) {
-		console.warn(`[sf-system] ${(error as Error).message}; emitted as written`)
-		return null
+		if (error instanceof SelectorUnfit) return null
+		throw error
 	}
+}
+
+/** Rewrites a rule's selector for the blocks components draw, at the site's widths: null for one
+ * it can't fit, which is written as it is, so its rule styles only plain blocks. */
+export function componentBlocksSelector(
+	collapseThresholds: KeptDesign['collapseThresholds'],
+): (selector: string) => string | null {
+	const shown = shownAlways(widthBands(collapseThresholds))
+	return (selector) => forNodeViews(selector, shown)
 }
 
 // ─── Layers made from tokens (semantic + utility + editor) ──────────────
@@ -558,7 +569,7 @@ function stackRules(name: string, scope: string): string {
 }
 
 function emitCollapseLayer(
-	collapseThresholds: SiteDesign['collapseThresholds'],
+	collapseThresholds: KeptDesign['collapseThresholds'],
 	bands: readonly WidthBand[],
 ): string {
 	if (collapseThresholds.length === 0) return ''

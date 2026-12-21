@@ -258,11 +258,19 @@ export const TOKEN_RANGES = {
 	},
 } as const satisfies Record<string, Range>
 
+// Each range's steps on their way out: each still works, until a later release removes it
+// (docs/design-system/changing-the-vocabulary.md, "Removing or changing a name").
+export const DEPRECATED_STEPS: {
+	readonly [R in RangeName]?: readonly Ranges[R]['steps'][number][]
+} = {}
+
 export interface Semantic {
 	kind: TokenKind
 	// What it's for, as a range's description.
 	description: string
 	makes: readonly NameFamily[]
+	// On its way out, as a range's deprecated steps.
+	deprecated?: true
 }
 type Colour = Semantic & { kind: 'color-triplet' }
 
@@ -373,17 +381,45 @@ export interface Token {
 	name: string
 	kind: TokenKind
 	makes: readonly ClassFamily[]
-	// A range's step, for the classes made from it.
+	// A range's name and step, for the classes made from it and the editor's choices.
+	range?: RangeName
 	step?: string
 	strength?: string
+	deprecated: boolean
 }
 
+// The tokens on their way out: the ranges' deprecated steps, and the semantic tokens marked so.
+const DEPRECATED_TOKENS = new Set<string>([
+	...Object.entries(DEPRECATED_STEPS).flatMap(([range, steps]) =>
+		steps.map((step) => `--sf-${range}-${step}`),
+	),
+	...Object.entries<Semantic>(SEMANTIC_TOKENS).flatMap(([name, { deprecated }]) =>
+		deprecated ? [name] : [],
+	),
+])
+
+// The ranges' names, as their type knows them: to TypeScript an object's keys are only strings, as
+// an object may hold more than its type says.
+const isRangeName = (name: string): name is RangeName => Object.hasOwn(TOKEN_RANGES, name)
+const RANGE_NAMES = Object.keys(TOKEN_RANGES).filter(isRangeName)
+
 const BY_NAME = new Map<string, Token>()
-for (const [range, { kind, steps, makes }] of Object.entries(TOKEN_RANGES))
-	for (const step of steps)
-		BY_NAME.set(`--sf-${range}-${step}`, { name: `--sf-${range}-${step}`, kind, makes, step })
+for (const range of RANGE_NAMES) {
+	const { kind, steps, makes } = TOKEN_RANGES[range]
+	for (const step of steps) {
+		const name = `--sf-${range}-${step}`
+		BY_NAME.set(name, {
+			name,
+			kind,
+			makes,
+			range,
+			step,
+			deprecated: DEPRECATED_TOKENS.has(name),
+		})
+	}
+}
 for (const [name, { kind, makes }] of Object.entries(SEMANTIC_TOKENS))
-	BY_NAME.set(name, { name, kind, makes })
+	BY_NAME.set(name, { name, kind, makes, deprecated: DEPRECATED_TOKENS.has(name) })
 for (const [name, strength] of Object.entries(STRENGTHS)) {
 	const token = BY_NAME.get(name)
 	if (token) token.strength = strength
@@ -418,6 +454,10 @@ export interface ListedToken {
 	name: string
 	description: string
 	steps?: readonly string[]
+	// A range's deprecated steps.
+	deprecatedSteps?: readonly string[]
+	// Whether a semantic token is deprecated.
+	deprecated?: boolean
 	classes: string[]
 }
 
@@ -427,11 +467,13 @@ export const TOKEN_LIST: readonly ListedToken[] = [
 		name: `--sf-${range}-*`,
 		description,
 		steps,
+		deprecatedSteps: steps.filter((step) => DEPRECATED_TOKENS.has(`--sf-${range}-${step}`)),
 		classes: classNames(`--sf-${range}`, makes, true),
 	})),
 	...Object.entries(SEMANTIC_TOKENS).map(([name, { description, makes }]) => ({
 		name,
 		description,
+		deprecated: DEPRECATED_TOKENS.has(name),
 		classes: classNames(name, makes, false),
 	})),
 ]
@@ -443,6 +485,7 @@ export interface TokenInFull {
 	listedAs: string
 	description: string
 	step?: string
+	deprecated: boolean
 }
 export interface MadeClass {
 	name: string
@@ -450,6 +493,8 @@ export interface MadeClass {
 	words: string
 	token: string
 	listedAs: string
+	// Whether its token is deprecated.
+	deprecated: boolean
 }
 
 // Every token in full: each range's steps in order, then the semantic tokens.
@@ -460,12 +505,14 @@ export const TOKENS_IN_FULL: readonly TokenInFull[] = [
 			listedAs: `--sf-${range}-*`,
 			description,
 			step,
+			deprecated: DEPRECATED_TOKENS.has(`--sf-${range}-${step}`),
 		})),
 	),
 	...Object.entries(SEMANTIC_TOKENS).map(([name, { description }]) => ({
 		name,
 		listedAs: name,
 		description,
+		deprecated: DEPRECATED_TOKENS.has(name),
 	})),
 ]
 
@@ -481,6 +528,7 @@ export const MADE_CLASSES: readonly MadeClass[] = [
 					words,
 					token: `--sf-${range}-${step}`,
 					listedAs: `--sf-${range}-*`,
+					deprecated: DEPRECATED_TOKENS.has(`--sf-${range}-${step}`),
 				})),
 			)
 		}),
@@ -492,6 +540,7 @@ export const MADE_CLASSES: readonly MadeClass[] = [
 				words,
 				token: name,
 				listedAs: name,
+				deprecated: DEPRECATED_TOKENS.has(name),
 			})),
 		),
 	),
@@ -504,3 +553,14 @@ export const PAIR_PROPERTIES: readonly `--sf-${string}`[] = Object.values(CLASS_
 			(kind) => ('pairProperty' in kind ? [kind.pairProperty] : []),
 		),
 )
+
+// A value as JSON holds it.
+type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue }
+
+// A token's value where the main theme doesn't set it, or its value is left out (T-206). A token
+// the spec adds comes with one, chosen with common sense, so its classes exist and the editor offers
+// them on every site, whatever its theme; a main theme need only set the tokens without one. In the
+// W3C design tokens format's form, as a theme file writes a token's value. The tokens from before
+// defaults came have none: every main theme sets them. The release's tests refuse a token added
+// without one, and a default taken away.
+export const TOKEN_DEFAULTS: Readonly<Partial<Record<TokenName, JsonValue>>> = {}

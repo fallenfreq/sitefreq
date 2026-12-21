@@ -1,7 +1,7 @@
 {
 	"name": "@sitefreq/api",
 	"private": true,
-	"version": "0.0.0",
+	"version": "1.0.0",
 	"type": "module",
 	"exports": {
 		"./appRouter": {
@@ -17,6 +17,10 @@
 		"./stylesheetBuilder": {
 			"types": "./dist/domain/stylesheetBuilder.d.ts",
 			"default": "./dist/domain/stylesheetBuilder.js"
+		},
+		"./buildWarnings": {
+			"types": "./dist/domain/buildWarnings.d.ts",
+			"default": "./dist/domain/buildWarnings.js"
 		},
 		"./collapseThresholdDefaults": "./src/domain/collapseThresholdDefaults.ts"
 	},
@@ -40,6 +44,7 @@
 		"type-check": "tsc -p tsconfig.check.json",
 		"test": "pnpm run compile && node --test 'test/*.test.mjs'",
 		"themes:schema": "pnpm run compile && node scripts/themeSchema.ts",
+		"release": "pnpm run compile && node scripts/release.ts",
 		"migrate": "drizzle-kit generate",
 		"migrate:custom": "drizzle-kit generate --custom"
 	},
@@ -53,6 +58,7 @@
 		"drizzle-orm": "1.0.0-rc.4",
 		"mdn-data": "2.37.2",
 		"openid-client": "^6.8.8",
+		"semver": "^7.8.5",
 		"superjson": "2.2.1",
 		"zod": "^4.6.5"
 	},
@@ -67,6 +73,7 @@
 	},
 	"license": "MIT",
 	"devDependencies": {
+		"@types/semver": "^7.8.0",
 		"ajv": "^8.20.0",
 		"drizzle-kit": "1.0.0-rc.4"
 	}

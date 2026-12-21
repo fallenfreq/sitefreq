@@ -10,112 +10,205 @@
 // neither can hold: `--sfp-theme-root_tint-base-color--theme-wide`, a step
 // `--sfp-theme-root--background-color-1` (a property's or spec part's), `--sfp-theme-root_fill-color--1`
 // (a part's) or `--sfp-theme-root_fill-color--default-1` (in a part's default).
-import { ValidationError } from '../errors.js'
-import type { ThemeFile, ThemeValue } from '../themeFile.js'
-import { cssOfTokenRead, propertyOfTokenRead, readsColourTriplet } from './themeTokensCss.js'
+//
+// The build's pass fills it stage by stage (T-206): the themes that are on, their parts, the
+// theme-wide values kept, then each default and formula, written once and reused at each read. A
+// write gives its CSS, what its shape must also declare and the steps it names; the steps are
+// registered only once the piece that wrote them is kept, so a piece left out leaves nothing behind.
+// What can't be written is refused (BuildRefusal).
+import { BuildRefusal } from '../buildErrors.js'
+import type { ThemeValue } from '../themeFile.js'
+import type { SettingTarget } from '../themePieces.js'
+import {
+	TOKEN_ONLY_WRITERS,
+	cssOfTokenRead,
+	propertyOfTokenRead,
+	readsColourTriplet,
+} from './themeTokensCss.js'
 import { type ReadWriters, cssOfThemeValue } from './themeValueCss.js'
 
-type Part = NonNullable<ThemeFile['parts']>[string]
 type Piece = Exclude<ThemeValue, readonly unknown[]>
 
-interface KnownPart {
-	cssName: string
-	part: Part
-	// The theme that declares it, whose reads its default and formula make.
-	file: ThemeFile
+/** A theme that's on, as its parts are named and its reads found. */
+export interface PartsTheme {
+	id: string
+	name: string
+	class: string
+	parent: string | null
 }
 
-// What a value sets, which names its steps.
-export type ValueTarget =
-	| { kind: 'property'; name: string }
-	| { kind: 'specPart'; name: string }
-	| { kind: 'part'; whose: 'own' | 'parent'; name: string }
-
-// A value as CSS, and what its shape must also declare: the formula parts and steps it reads.
+/** A value as CSS: its text, what its shape must also declare (the formula parts and steps it
+ * reads, in order), and the steps it names, to register once it's kept. */
 export interface WrittenValue {
 	css: string
 	declarations: [string, string][]
+	steps: string[]
+}
+
+interface KnownPart {
+	cssName: string
+	name: string
+	passesDown: boolean
+	workedOut: boolean
+	// The theme that declares it, whose reads its default and formula make.
+	theme: PartsTheme
+	// Its default or formula: to write, then written or refused.
+	defaultOrFormula?:
+		| { state: 'toWrite'; value: ThemeValue }
+		| { state: 'writing' }
+		| { state: 'written'; written: WrittenValue }
+		| { state: 'refused'; why: BuildRefusal }
 }
 
 const THEME_WIDE = '--theme-wide'
 
+// A read of a part, as a refusal names it.
+const readsPart = (whose: 'own' | 'parent', name: string) =>
+	`It reads ${whose === 'own' ? 'its' : "its parent's"} part ${name}`
+
+export const partCssName = (theme: PartsTheme, name: string) => `--sfp-${theme.class}_${name}`
+
 export class ThemePartsCss {
+	readonly #themes = new Map<string, PartsTheme>()
 	readonly #parts = new Map<string, KnownPart>()
-	readonly #files = new Map<string, ThemeFile>()
-	// Parts some enabled theme gives a theme-wide value, by their custom property.
+	// Parts left out, by their custom property: a formula part whose formula is refused, with why.
+	readonly #leftOut = new Map<string, BuildRefusal | undefined>()
+	// The parts whose default or formula is being written, the innermost last.
+	readonly #settling: KnownPart[] = []
+	// Parts a kept theme-wide value is given, by their custom property.
 	readonly #themeWide = new Set<string>()
 	readonly #steps = new Set<string>()
 
-	constructor(enabledThemes: readonly ThemeFile[]) {
-		for (const file of enabledThemes) this.#files.set(file.id, file)
-		for (const file of enabledThemes)
-			for (const [name, part] of Object.entries(file.parts ?? {})) {
-				const cssName = partCssName(file, name)
-				this.#parts.set(cssName, { cssName, part, file })
-			}
-		for (const file of enabledThemes)
-			for (const name of Object.keys(file.parentParts ?? {}))
-				this.#themeWide.add(this.#find(file, 'parent', name).cssName)
+	// ─── Filled by the pass ──────────────────────────────────────────────
+
+	addTheme(theme: PartsTheme): void {
+		this.#themes.set(theme.id, theme)
 	}
 
-	#find(file: ThemeFile, whose: 'own' | 'parent', name: string): KnownPart {
-		const owner = whose === 'own' ? file : this.#parentOf(file)
-		const known = this.#parts.get(partCssName(owner, name))
+	addPart(
+		theme: PartsTheme,
+		part: { name: string; passesDown: boolean; workedOut: boolean },
+		defaultOrFormula: ThemeValue | undefined,
+	): void {
+		const cssName = partCssName(theme, part.name)
+		this.#parts.set(cssName, {
+			cssName,
+			...part,
+			theme,
+			...(defaultOrFormula === undefined
+				? {}
+				: { defaultOrFormula: { state: 'toWrite', value: defaultOrFormula } }),
+		})
+	}
+
+	// A part the theme declares that's left out, so a read of it says so.
+	leaveOut(theme: PartsTheme, name: string): void {
+		this.#leftOut.set(partCssName(theme, name), undefined)
+	}
+
+	// A child's value for one of its parent's parts, for the whole theme: written where the theme
+	// starts, reading only tokens (T-185's limits). Once written, reads of the part fall back to it.
+	addThemeWide(theme: PartsTheme, name: string, value: ThemeValue): [string, string] {
+		const { cssName } = this.#find(theme, 'parent', name)
+		const css = cssOfThemeValue(value, TOKEN_ONLY_WRITERS)
+		this.#themeWide.add(cssName)
+		return [`${cssName}${THEME_WIDE}`, css]
+	}
+
+	/** Writes a part's default or formula, if it has one and it isn't written yet: undefined, or
+	 * why it can't be, whichever piece settled it first. A default refused leaves the part without
+	 * one; a formula refused takes the part out, so what reads it is refused in turn. */
+	writeDefaultOrFormula(theme: PartsTheme, name: string): BuildRefusal | undefined {
+		const cssName = partCssName(theme, name)
+		const known = this.#parts.get(cssName)
+		if (!known) return this.#leftOut.get(cssName)
+		try {
+			this.#settle(known)
+		} catch (error) {
+			if (!(error instanceof BuildRefusal)) throw error
+		}
+		return known.defaultOrFormula?.state === 'refused' ? known.defaultOrFormula.why : undefined
+	}
+
+	/** Registers the steps a kept piece named, in the order it named them. */
+	keep(steps: readonly string[]): void {
+		for (const step of steps) this.#steps.add(step)
+	}
+
+	// ─── Writing ─────────────────────────────────────────────────────────
+
+	// The custom property of a part a setting of `theme` sets.
+	partName(theme: PartsTheme, { whose, name }: Extract<SettingTarget, { kind: 'part' }>): string {
+		return this.#find(theme, whose, name).cssName
+	}
+
+	// A setting's value: `theme` is the setting's theme. A part cleared (`null`) is `initial`.
+	writeValue(theme: PartsTheme, target: SettingTarget, value: ThemeValue | null): WrittenValue {
+		if (value === null) return { css: 'initial', declarations: [], steps: [] }
+		return this.#writeAlone(theme, value, this.#stepPrefix(theme, target))
+	}
+
+	#writeAlone(theme: PartsTheme, value: ThemeValue, prefix: (n: number) => string): WrittenValue {
+		const out: Writing = { declarations: new Map(), steps: [] }
+		const css = this.#write(theme, value, stepNamer(prefix), out)
+		return { css, declarations: [...out.declarations], steps: out.steps }
+	}
+
+	#stepPrefix(theme: PartsTheme, target: SettingTarget): (n: number) => string {
+		if (target.kind === 'part') {
+			const { cssName } = this.#find(theme, target.whose, target.name)
+			return (n) => `${cssName}--${n}`
+		}
+		const what = target.kind === 'specPart' ? target.name.replace(/^--/, '') : target.name
+		return (n) => `--sfp-${theme.class}--${what}-${n}`
+	}
+
+	#find(theme: PartsTheme, whose: 'own' | 'parent', name: string): KnownPart {
+		const owner = whose === 'own' ? theme : this.#parentOf(theme)
+		const cssName = partCssName(owner, name)
+		const known = this.#parts.get(cssName)
 		if (!known)
-			throw new ValidationError(
-				`${file.name} reads ${whose === 'own' ? 'its' : "its parent's"} part ${name}, which ${owner.name} hasn't`,
+			throw new BuildRefusal(
+				`${readsPart(whose, name)}, which ${this.#leftOut.has(cssName) ? 'is left out' : `${owner.name} hasn't`}`,
 			)
 		return known
 	}
 
-	#parentOf(file: ThemeFile): ThemeFile {
-		const parent = file.parent === undefined ? undefined : this.#files.get(file.parent)
-		if (!parent)
-			throw new ValidationError(
-				`${file.name} reads a parent's part, but its parent isn't enabled`,
-			)
+	#parentOf(theme: PartsTheme): PartsTheme {
+		const parent = theme.parent === null ? undefined : this.#themes.get(theme.parent)
+		if (!parent) throw new BuildRefusal("It reads a parent's part, but its parent isn't on")
 		return parent
 	}
 
-	// The custom property of a part a setting of `file` sets.
-	partName(file: ThemeFile, { whose, name }: Extract<ValueTarget, { kind: 'part' }>): string {
-		return this.#find(file, whose, name).cssName
-	}
-
-	// A setting's value: `file` is the setting's theme. A part cleared (`null`) is `initial`.
-	writeValue(file: ThemeFile, target: ValueTarget, value: ThemeValue | null): WrittenValue {
-		const declarations = new Map<string, string>()
-		if (value === null) return { css: 'initial', declarations: [] }
-		const css = this.#write(
-			file,
-			value,
-			stepNamer(this.#stepPrefix(file, target)),
-			declarations,
-			[],
-		)
-		return { css, declarations: [...declarations] }
-	}
-
-	#stepPrefix(file: ThemeFile, target: ValueTarget): (n: number) => string {
-		if (target.kind === 'part') {
-			const { cssName } = this.#find(file, target.whose, target.name)
-			return (n) => `${cssName}--${n}`
+	// A part's default or formula written once, what it reads first. One being written is marked,
+	// so one that reads itself, directly or through others, is refused rather than written for ever
+	// (#read).
+	#settle(known: KnownPart): void {
+		const given = known.defaultOrFormula
+		if (given?.state !== 'toWrite') return
+		known.defaultOrFormula = { state: 'writing' }
+		this.#settling.push(known)
+		try {
+			const written = this.#writeAlone(known.theme, given.value, (n) =>
+				known.workedOut ? `${known.cssName}--${n}` : `${known.cssName}--default-${n}`,
+			)
+			known.defaultOrFormula = { state: 'written', written }
+		} catch (error) {
+			if (!(error instanceof BuildRefusal)) throw error
+			known.defaultOrFormula = { state: 'refused', why: error }
+			// A formula part can't be written without its formula.
+			if (known.workedOut) {
+				this.#parts.delete(known.cssName)
+				this.#leftOut.set(known.cssName, error)
+			}
+			throw error
+		} finally {
+			this.#settling.pop()
 		}
-		const what = target.kind === 'specPart' ? target.name.replace(/^--/, '') : target.name
-		return (n) => `--sfp-${classOf(file)}--${what}-${n}`
 	}
 
-	// `reading` holds the parts whose formula or default is being written, so one that reads
-	// itself, directly or through others, is refused rather than written for ever.
-	#write(
-		file: ThemeFile,
-		value: ThemeValue,
-		nextStep: () => string,
-		declarations: Map<string, string>,
-		reading: readonly string[],
-	): string {
-		const readWith = (piece: Piece, orElse?: string) =>
-			this.#read(file, piece, orElse, declarations, reading)
+	#write(theme: PartsTheme, value: ThemeValue, nextStep: () => string, out: Writing): string {
+		const readWith = (piece: Piece, orElse?: string) => this.#read(theme, piece, orElse, out)
 		const writers: ReadWriters = {
 			token: (read) => readWith(read),
 			part: (name) => readWith({ part: name }),
@@ -129,20 +222,16 @@ export class ThemePartsCss {
 						: [choice],
 				)
 				const last = flat.at(-1)
-				if (last === undefined)
-					throw new ValidationError('"First that\'s set" has no choices')
+				if (last === undefined) throw new BuildRefusal('"First that\'s set" has no choices')
 				// Named in the order the steps appear, so written first to last.
 				const named = flat.slice(0, -1).map((choice) => {
 					if (isPlainRead(choice)) return { read: choice }
 					const step = nextStep()
-					this.#steps.add(step)
-					declarations.set(
-						step,
-						this.#write(file, choice, nextStep, declarations, reading),
-					)
+					out.steps.push(step)
+					out.declarations.set(step, this.#write(theme, choice, nextStep, out))
 					return { step }
 				})
-				let css = this.#write(file, last, nextStep, declarations, reading)
+				let css = this.#write(theme, last, nextStep, out)
 				for (const choice of named.toReversed())
 					css =
 						'read' in choice
@@ -155,13 +244,7 @@ export class ThemePartsCss {
 	}
 
 	// A read, with what it falls back to when unset.
-	#read(
-		file: ThemeFile,
-		piece: Piece,
-		orElse: string | undefined,
-		declarations: Map<string, string>,
-		reading: readonly string[],
-	): string {
+	#read(theme: PartsTheme, piece: Piece, orElse: string | undefined, out: Writing): string {
 		const withElse = (name: string, fallback: string | undefined) =>
 			fallback === undefined ? `var(${name})` : `var(${name}, ${fallback})`
 		if (typeof piece !== 'object') throw new Error('Only a read is read')
@@ -176,68 +259,48 @@ export class ThemePartsCss {
 		const name =
 			'part' in piece ? piece.part : 'parentPart' in piece ? piece.parentPart : undefined
 		if (whose === undefined || name === undefined) throw new Error('Only a read is read')
-		const known = this.#find(file, whose, name)
-		const { cssName, part } = known
-		if (reading.includes(cssName))
-			throw new ValidationError(`${known.file.name}'s part ${name} reads itself`)
-		if (part.formula !== undefined) {
-			if (!declarations.has(cssName)) {
-				const formula = this.#write(
-					known.file,
-					part.formula,
-					stepNamer((n) => `${cssName}--${n}`),
-					declarations,
-					[...reading, cssName],
-				)
-				declarations.set(cssName, formula)
-			}
+		const known = this.#find(theme, whose, name)
+		if (known.defaultOrFormula?.state === 'writing') {
+			// The loop: the part read, through the parts it reads, back to the one being written.
+			const between = this.#settling.slice(this.#settling.indexOf(known) + 1, -1)
+			throw new BuildRefusal(
+				known === this.#settling.at(-1)
+					? 'It reads itself'
+					: `${readsPart(whose, name)}, which ${between.map((part) => `reads ${part.name}, which `).join('')}reads it back`,
+			)
+		}
+		try {
+			this.#settle(known)
+		} catch (error) {
+			// A default that can't be written leaves its part without one; a formula, the part out,
+			// which the next line finds.
+			if (!(error instanceof BuildRefusal)) throw error
+		}
+		const { cssName } = this.#find(theme, whose, name)
+		const set =
+			known.defaultOrFormula?.state === 'written' ? known.defaultOrFormula.written : undefined
+		if (known.workedOut && set) {
+			replay(set, out, cssName)
 			return withElse(cssName, orElse)
 		}
-		const ownDefault =
-			part.default === undefined
-				? orElse
-				: this.#write(
-						known.file,
-						part.default,
-						stepNamer((n) => `${cssName}--default-${n}`),
-						declarations,
-						[...reading, cssName],
-					)
+		const ownDefault = known.workedOut || set === undefined ? orElse : set.css
+		if (!known.workedOut && set) replay(set, out)
 		const fallback = this.#themeWide.has(cssName)
 			? withElse(`${cssName}${THEME_WIDE}`, ownDefault)
 			: ownDefault
 		return withElse(cssName, fallback)
 	}
 
-	// A theme's theme-wide values, written where it starts: each reads only tokens (T-185's limits).
-	themeWideDeclarations(file: ThemeFile): [string, string][] {
-		return Object.entries(file.parentParts ?? {}).flatMap(([name, setting]) => {
-			if (setting === undefined) return []
-			const cssName = `${this.#find(file, 'parent', name).cssName}${THEME_WIDE}`
-			const refused = () => {
-				throw new ValidationError(
-					`${file.name}'s theme-wide value for ${name} reads something other than a token`,
-				)
-			}
-			const css = cssOfThemeValue(setting.value, {
-				token: cssOfTokenRead,
-				part: refused,
-				parentPart: refused,
-				specPart: refused,
-				firstSet: refused,
-			})
-			return [[cssName, css]]
-		})
-	}
+	// ─── What the stylesheet writes of them ──────────────────────────────
 
-	// Every part of the enabled themes, and every step written so far, registered once, outside
+	// Every part of the enabled themes, and every step of a piece kept, registered once, outside
 	// layers and scopes: registering is what stops a part that doesn't pass down reaching the boxes
 	// inside, and its starting value is unset. So it's written after every value.
 	registrations(): string {
 		const registered = [
-			...[...this.#parts.values()].map(({ cssName, part }) => ({
+			...[...this.#parts.values()].map(({ cssName, passesDown }) => ({
 				cssName,
-				passesDown: part.passesDown === true,
+				passesDown,
 			})),
 			...[...this.#steps].map((cssName) => ({ cssName, passesDown: false })),
 		]
@@ -252,24 +315,34 @@ export class ThemePartsCss {
 	// The parts that pass down, by their custom property.
 	passedDown(): string[] {
 		return [...this.#parts.values()]
-			.filter(({ part }) => part.passesDown)
+			.filter(({ passesDown }) => passesDown)
 			.map(({ cssName }) => cssName)
 	}
 
 	// The parts that don't pass down.
 	keptByTheirBox(): string[] {
 		return [...this.#parts.values()]
-			.filter(({ part }) => !part.passesDown)
+			.filter(({ passesDown }) => !passesDown)
 			.map(({ cssName }) => cssName)
 	}
 }
 
-const classOf = (file: ThemeFile): string => {
-	if (file.class === undefined) throw new ValidationError(`${file.name} has parts but no class`)
-	return file.class
+// What one value's writing gathers: what its shape must also declare, in order, and the steps it
+// names, in the order they're named.
+interface Writing {
+	declarations: Map<string, string>
+	steps: string[]
 }
 
-export const partCssName = (file: ThemeFile, name: string) => `--sfp-${classOf(file)}_${name}`
+// A default or formula written once, put into a value that reads it: what it declares, the first
+// time, and its steps; a formula is declared on the shape itself, after what it reads.
+function replay(set: WrittenValue, out: Writing, formulaOf?: string) {
+	if (formulaOf !== undefined && out.declarations.has(formulaOf)) return
+	for (const [name, css] of set.declarations)
+		if (!out.declarations.has(name)) out.declarations.set(name, css)
+	out.steps.push(...set.steps)
+	if (formulaOf !== undefined) out.declarations.set(formulaOf, set.css)
+}
 
 // Steps numbered from 1 in the order they're asked for.
 function stepNamer(name: (n: number) => string): () => string {

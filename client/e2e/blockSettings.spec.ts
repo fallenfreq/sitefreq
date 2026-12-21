@@ -57,6 +57,44 @@ for (const [tool, pick, gives] of [
 	})
 }
 
+// The tools offer a theme's steps in the design system's order, smallest to largest, not by name.
+test('the tools offer the steps in their order', async ({ page }) => {
+	await setPage(page, '<p id="block">A block</p>')
+	await selectBlock(page, 'block')
+	await toolbar(page).getByRole('button', { name: 'Shadow', exact: true }).click()
+	await expect(panel(page).getByRole('button')).toHaveText(['none', 'sm', 'md', 'lg', 'xl'])
+	await page.keyboard.press('Escape')
+	await toolbar(page).getByRole('button', { name: 'Font', exact: true }).click()
+	const sizes = panel(page).locator('.fp-section').filter({ hasText: 'font size' })
+	await expect(sizes.getByRole('button')).toHaveText([
+		'×',
+		'xs',
+		'sm',
+		'base',
+		'lg',
+		'xl',
+		...['2xl', '3xl', '4xl', '5xl', '6xl', '7xl', '8xl', '9xl'],
+	])
+})
+
+// Adding a row writes nothing: the block keeps the theme's spacing until a size is picked.
+test('a padding row added writes nothing until a size is picked', async ({ page }) => {
+	await setPage(page, '<layout-card id="card"><p>In a Card</p></layout-card>')
+	const card = page.locator('#card')
+	const themePadding = await card.evaluate((el) => getComputedStyle(el).paddingTop)
+	await selectBlock(page, 'card')
+	await toolbar(page)
+		.getByRole('button', { name: /^Attributes/ })
+		.click()
+	await panel(page).getByRole('button', { name: 'add padding' }).click()
+	const padding = panel(page).getByLabel('padding', { exact: true })
+	await expect(padding).toBeVisible()
+	await expect(card).not.toHaveClass(/sf-padding-/)
+	await expect(card).toHaveCSS('padding-top', themePadding)
+	await padding.selectOption({ label: 'md' })
+	await expect(card).toHaveClass(named('sf-padding-md'))
+})
+
 // A block inside a line changes in place too.
 test('a pick in Font sizes an icon selected whole, which stays selected', async ({ page }) => {
 	await setPage(

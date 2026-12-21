@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { type Db, isUniqueViolation } from '../db.js'
 import { type Theme, enabledThemes, themes } from '../schemas/theme.js'
+import { PLATFORM_VERSION } from '../version.js'
 import { ConflictError, NotFoundError, ValidationError } from './errors.js'
 
 const ACTIVATION_CLASS_RE = /^[a-z][a-z0-9-]{0,62}$/
@@ -71,7 +72,14 @@ export async function createTheme(
 	assertValidActivationClass(activationClass)
 
 	try {
-		await db.insert(themes).values({ id, version, name: input.name.trim(), activationClass })
+		await db.insert(themes).values({
+			id,
+			version,
+			// Made on this release.
+			sitefreqRange: `>=${PLATFORM_VERSION}`,
+			name: input.name.trim(),
+			activationClass,
+		})
 	} catch (err) {
 		if (isUniqueViolation(err)) throw new ConflictError(`Theme "${id}" already exists`)
 		throw err
@@ -118,8 +126,10 @@ const MAX_ENABLED_THEMES = 50
 // Replaces the whole enabled list, in one batch: the first theme is the main one. Positions come
 // from the order sent. Each theme must be installed, and listed once; two enabled themes can't
 // share a class, as the class decides where a theme applies. The main theme needs one too: it
-// applies to the whole page and inside its class. A child theme needs its parent enabled, as it
-// reads the parent's parts.
+// applies to the whole page and inside its class. A child theme needs its parent enabled before
+// it: it reads the parent's parts, and its look is mostly the parent's rules, which apply only
+// inside the parent's area, so a child first would lose nearly all of it. So the main theme never
+// has a parent; a site dark by default keeps Root first and puts Dark's class on the page.
 export async function setEnabledThemes(db: Db, themeIds: readonly string[]): Promise<void> {
 	if (themeIds.length === 0) throw new ValidationError('At least one theme must be enabled')
 	if (themeIds.length > MAX_ENABLED_THEMES)
@@ -140,6 +150,7 @@ export async function setEnabledThemes(db: Db, themeIds: readonly string[]): Pro
 		).map((t) => [t.id, t]),
 	)
 	const classes = new Set<string>()
+	const before = new Set<string>()
 	for (const id of themeIds) {
 		const theme = installed.get(id)
 		if (theme === undefined) throw new NotFoundError(`Theme ${id} not found`)
@@ -148,10 +159,13 @@ export async function setEnabledThemes(db: Db, themeIds: readonly string[]): Pro
 		if (classes.has(activationClass))
 			throw new ConflictError(`Two enabled themes have the class "${activationClass}"`)
 		classes.add(activationClass)
-		if (parentThemeId !== null && !themeIds.includes(parentThemeId)) {
+		if (parentThemeId !== null && !before.has(parentThemeId)) {
 			const parent = installed.get(parentThemeId)?.name ?? parentThemeId
-			throw new ValidationError(`${theme.name} needs its parent, ${parent}, enabled`)
+			throw new ValidationError(
+				`${theme.name} needs its parent, ${parent}, enabled before it`,
+			)
 		}
+		before.add(id)
 	}
 
 	await db.batch([

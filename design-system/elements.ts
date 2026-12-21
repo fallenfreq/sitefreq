@@ -88,6 +88,16 @@ export const ELEMENTS_WITH_A_THEME_LOOK = [
 // every one alike. A theme's rule names one only by a class (`span.sf-loudness-3`).
 export const GENERIC_BOXES = ['div', 'span'] as const
 
+// The elements above on their way out: each still works, until a later release removes it
+// (docs/design-system/changing-the-vocabulary.md, "Removing or changing a name").
+export const DEPRECATED_ELEMENTS: readonly (
+	(typeof ELEMENTS_WITH_A_THEME_LOOK)[number] | (typeof GENERIC_BOXES)[number]
+)[] = []
+
 // The pseudo-elements a theme's rule may style in place of the element: the theme's own
 // decorations, and a field's hint text, which any theme that colours a field must keep readable.
 export const PSEUDO_ELEMENTS_WITH_A_THEME_LOOK = ['before', 'after', 'placeholder'] as const
+
+// The pseudo-elements on their way out, as the elements' above.
+export const DEPRECATED_PSEUDO_ELEMENTS: readonly (typeof PSEUDO_ELEMENTS_WITH_A_THEME_LOOK)[number][] =
+	[]

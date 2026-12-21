@@ -3,7 +3,7 @@
 // stored form.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { fromStoredValue, toStoredValue } from '../dist/domain/storedValue.js'
+import { readStoredValue, toStoredValue } from '../dist/domain/storedValue.js'
 import { themeClearableValue, themeValue } from '../dist/domain/themeFile.js'
 import { dark, root, settingValues } from './themeFiles.mjs'
 
@@ -34,7 +34,11 @@ for (const [name, file, parent] of [
 			const stored = toStoredValue(value, findPartIn(ids))
 			reads +=
 				stored.partReads.length + stored.tokenReads.length + stored.specPartReads.length
-			assert.deepEqual(fromStoredValue(schema, stored.value, readsOf(stored, ids)), value, at)
+			assert.deepEqual(
+				readStoredValue(schema, stored.value, readsOf(stored, ids)),
+				{ value },
+				at,
+			)
 		}
 		assert.ok(reads > 0, `${name} reads something`)
 	})
@@ -77,7 +81,9 @@ test('numbers count within each kind, in the order each is first read, once each
 test('an unset value is stored as null, reading nothing', () => {
 	const stored = toStoredValue(null, findPart)
 	assert.deepEqual(stored, { value: 'null', partReads: [], tokenReads: [], specPartReads: [] })
-	assert.equal(fromStoredValue(themeClearableValue, stored.value, readsOf(stored, ids)), null)
+	assert.deepEqual(readStoredValue(themeClearableValue, stored.value, readsOf(stored, ids)), {
+		value: null,
+	})
 })
 
 test('a part the theme has not is refused', () => {
@@ -85,18 +91,25 @@ test('a part the theme has not is refused', () => {
 	assert.throws(() => toStoredValue({ parentPart: 'fill' }, findPart), /parent's part fill/)
 })
 
-test('a number with no read row fails with a message', () => {
+test('a number with no read row is a fault, said and not thrown', () => {
 	const none = { parts: new Map(), tokens: new Map(), specParts: new Map() }
-	assert.throws(
-		() => fromStoredValue(themeValue, '{"part":1}', none),
+	assert.match(
+		readStoredValue(themeValue, '{"part":1}', none).fault,
 		/part 1, which has no read row/,
 	)
 })
 
-test('a stored value that is not a theme file value fails with the schema saying why', () => {
+test('a stored value that is not a theme file value is a fault, with the schema saying why', () => {
 	const none = { parts: new Map(), tokens: new Map(), specParts: new Map() }
-	assert.throws(
-		() => fromStoredValue(themeValue, '{"nonsense":1}', none),
+	assert.match(
+		readStoredValue(themeValue, '{"nonsense":1}', none).fault,
 		/isn't a theme file's value/,
 	)
+})
+
+test("a name this release hasn't is read back by its shape, as text", () => {
+	const none = { parts: new Map(), tokens: new Map(), specParts: new Map() }
+	assert.deepEqual(readStoredValue(themeValue, '{"value":1,"unit":"furlong"}', none), {
+		value: { value: 1, unit: 'furlong' },
+	})
 })

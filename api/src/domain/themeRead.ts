@@ -1,5 +1,5 @@
-// Themes read from T-185's tables: their rows, in one batch, for themeFilesFromRows (themeRows.ts)
-// to put back together as their theme files, here or in an admin's browser.
+// Themes read from T-185's tables: their rows, in one batch, for themePieces (themePieces.ts) to read
+// into each theme's pieces, here or in an admin's browser.
 import { eq, inArray } from 'drizzle-orm'
 import type { Db } from '../db.js'
 import {
@@ -13,14 +13,6 @@ import {
 	themeSettings,
 	themes,
 } from '../schemas/theme.js'
-import type { ThemeFile } from './themeFile.js'
-import { themeFilesFromRows } from './themeRows.js'
-
-// The themes whose ids are given, whole, as their theme files.
-export async function readThemeFiles(db: Db, themeIds: readonly string[]): Promise<ThemeFile[]> {
-	if (themeIds.length === 0) return []
-	return themeFilesFromRows(await readThemeRows(db, themeIds), themeIds)
-}
 
 /** The rows of the themes whose ids are given: everything their theme files are made from. */
 export type ThemeRows = Awaited<ReturnType<typeof readThemeRows>>

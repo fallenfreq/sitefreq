@@ -22,6 +22,12 @@ export const siteDesign = sqliteTable(
 		// The enabled themes' tokens the stylesheet makes classes from, as JSON, stored with it
 		// (T-201's "What's stored with the stylesheet"); none while no stylesheet is stored.
 		enabledTokens: text('enabled_tokens'),
+		// What its build warned about, as JSON, stored with it and shown on every admin visit (T-206);
+		// none while no stylesheet is stored.
+		stylesheetWarnings: text('stylesheet_warnings'),
+		// Why the build for a release stopped, as JSON (its stamp, the design's version, why), so it
+		// isn't tried again until the design or the release changes (T-206); none when none stopped.
+		buildStop: text('build_stop'),
 	},
 	(table) => [check('site_design_one_row', sql`${table.id} = 1`)],
 )

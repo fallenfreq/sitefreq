@@ -9,7 +9,7 @@
 		<div class="sp-picker sf-divide-y" @mousedown.stop>
 			<ToolbarSizeChips
 				label="Shadow"
-				:options="shadowOptions"
+				:options="choices"
 				:value="selectedToken"
 				@pick="selectToken"
 			/>
@@ -28,8 +28,8 @@
 
 <script setup lang="ts">
 import { useToolbarNodeControl } from '#/composables/editor/useToolbarNodeControl'
-import { useLayoutTokens } from '#/config/editor/layoutTokens'
 import type { ToolbarItemContext } from '#/editor/extensions/floatingToolbar/types'
+import { useThemeTokensStore } from '#/stores/themeTokensStore'
 import { readThemeColor, type ThemeColor, themeColorClasses } from '#/utils/editor/colorPalette'
 import { getStyleProp } from '#/utils/editor/styleString'
 import type { Editor } from '@tiptap/vue-3'
@@ -41,7 +41,7 @@ import ToolbarSizeChips from './ToolbarSizeChips.vue'
 const props = defineProps<{ editor: Editor; context: ToolbarItemContext; tooltip: string }>()
 
 const { open, setOpen, blockClass, blockStyle, updateBlockLook } = useToolbarNodeControl(props)
-const { shadowOptions } = useLayoutTokens()
+const store = useThemeTokensStore()
 
 // Shape lives on `sf-shadow-<size>`; exclude the color/alpha siblings.
 const readShape = (cls: string): string | null => {
@@ -53,11 +53,12 @@ const readShape = (cls: string): string | null => {
 	return null
 }
 
+const shape = computed(() => readShape(blockClass.value))
+const choices = computed(() => store.rangeChoices('shadow', shape.value))
 // The theme size the block wears, or null for none.
-const selectedToken = computed(() => {
-	const shape = readShape(blockClass.value)
-	return shape !== null && shadowOptions.value.includes(shape) ? shape : null
-})
+const selectedToken = computed(() =>
+	choices.value.some(({ name }) => name === shape.value) ? shape.value : null,
+)
 // Read apart, as a block can have both; only a colour picked, or none, replaces a fixed one.
 // The theme colour, or null for the theme's own shadow colour.
 const shadowColor = computed(() =>

@@ -7,6 +7,45 @@ import { test } from 'node:test'
 import { ThemePartsCss } from '../dist/domain/css/themePartsCss.js'
 import { dark, root } from './themeFiles.mjs'
 
+// A ThemePartsCss filled from theme files as the build's pass fills it: the themes, their parts,
+// the theme-wide values, then each default and formula. Gives what each refused, by part.
+function partsOf(files) {
+	const parts = new ThemePartsCss()
+	const themeOf = new Map(
+		files.map((file) => [
+			file.id,
+			{ id: file.id, name: file.name, class: file.class, parent: file.parent ?? null },
+		]),
+	)
+	for (const theme of themeOf.values()) parts.addTheme(theme)
+	for (const file of files)
+		for (const [name, part] of Object.entries(file.parts ?? {}))
+			parts.addPart(
+				themeOf.get(file.id),
+				{
+					name,
+					passesDown: part.passesDown === true,
+					workedOut: part.formula !== undefined,
+				},
+				part.formula ?? part.default,
+			)
+	const themeWide = new Map(
+		files.map((file) => [
+			file.id,
+			Object.entries(file.parentParts ?? {}).map(([name, { value }]) =>
+				parts.addThemeWide(themeOf.get(file.id), name, value),
+			),
+		]),
+	)
+	const refused = new Map()
+	for (const file of files)
+		for (const name of Object.keys(file.parts ?? {})) {
+			const why = parts.writeDefaultOrFormula(themeOf.get(file.id), name)
+			if (why) refused.set(name, why)
+		}
+	return { parts, themeOf, themeWide, refused }
+}
+
 const parses = (css, at) => {
 	const errors = []
 	parse(css, { context: 'value', onParseError: (error) => errors.push(error.message) })
@@ -36,16 +75,22 @@ function* settings(file) {
 }
 
 test('every value Root and Dark set parses, and reads only parts and steps that are there', () => {
-	const parts = new ThemePartsCss([root, dark])
+	const { parts, themeOf, themeWide: themeWideOf, refused } = partsOf([root, dark])
+	assert.deepEqual([...refused], [])
 	const written = []
 	for (const file of [root, dark])
 		for (const { at, target, value } of settings(file)) {
-			const { css, declarations } = parts.writeValue(file, target, value)
+			const { css, declarations, steps } = parts.writeValue(
+				themeOf.get(file.id),
+				target,
+				value,
+			)
+			parts.keep(steps)
 			parses(css, at)
 			for (const [name, declared] of declarations) parses(declared, `${at}, ${name}`)
 			written.push(css, ...declarations.map(([, declared]) => declared))
 		}
-	const themeWide = parts.themeWideDeclarations(dark)
+	const themeWide = themeWideOf.get(dark.id)
 	const known = new Set([
 		...[...parts.registrations().matchAll(/@property (--[\w-]+)/g)].map(([, name]) => name),
 		...themeWide.map(([name]) => name),
@@ -59,7 +104,7 @@ test('every value Root and Dark set parses, and reads only parts and steps that 
 // A small theme of parts, for the cases.
 const px = (value) => ({ value, unit: 'px' })
 const base = {
-	format: 1,
+	engines: { sitefreq: '>=1.0.0' },
 	id: '00000000-0000-4000-8000-000000000001',
 	name: 'Base',
 	class: 'theme-base',
@@ -77,7 +122,7 @@ const base = {
 	},
 }
 const child = {
-	format: 1,
+	engines: { sitefreq: '>=1.0.0' },
 	id: '00000000-0000-4000-8000-000000000002',
 	name: 'Child',
 	class: 'theme-child',
@@ -85,14 +130,15 @@ const child = {
 	parent: base.id,
 	parentParts: { tint: { value: { token: '--sf-surface-1' } } },
 }
-const parts = new ThemePartsCss([base, child])
+const { parts, themeOf, themeWide } = partsOf([base, child])
 const write = (value, target = { kind: 'property', name: 'padding-top' }, file = base) =>
-	parts.writeValue(file, target, value)
+	parts.writeValue(themeOf.get(file.id), target, value)
 
 test("a read falls back to the part's default, written in full where it's read", () => {
 	assert.deepEqual(write({ part: 'edge' }), {
 		css: 'var(--sfp-theme-base_edge, 1px)',
 		declarations: [],
+		steps: [],
 	})
 	assert.equal(
 		write({ part: 'room' }).css,
@@ -110,10 +156,10 @@ test('a theme-wide value is read before the default, and written where its theme
 		write({ parentPart: 'tint' }, { kind: 'property', name: 'color' }, child).css,
 		'var(--sfp-theme-base_tint, var(--sfp-theme-base_tint--theme-wide, white))',
 	)
-	assert.deepEqual(parts.themeWideDeclarations(child), [
+	assert.deepEqual(themeWide.get(child.id), [
 		['--sfp-theme-base_tint--theme-wide', 'rgb(var(--sf-surface-1))'],
 	])
-	assert.deepEqual(parts.themeWideDeclarations(base), [])
+	assert.deepEqual(themeWide.get(base.id), [])
 })
 
 test('a formula is declared on the shape that reads it, with what it reads', () => {
@@ -125,19 +171,43 @@ test('a formula is declared on the shape that reads it, with what it reads', () 
 				'calc(var(--sfp-theme-base_room, var(--sfp-theme-base_size, 4px)) * 2)',
 			],
 		],
+		steps: [],
 	})
-	const loop = new ThemePartsCss([
+	// A formula that reads itself is refused, and its part with it.
+	const loop = partsOf([
 		{
 			...base,
 			parts: { self: { label: 'Self', type: '<length>', formula: { part: 'self' } } },
 		},
 	])
+	assert.match(String(loop.refused.get('self')), /^BuildRefusal: It reads itself$/)
 	assert.throws(
-		() => loop.writeValue(base, { kind: 'property', name: 'width' }, { part: 'self' }),
-		/part self reads itself/,
+		() =>
+			loop.parts.writeValue(
+				loop.themeOf.get(base.id),
+				{ kind: 'property', name: 'width' },
+				{ part: 'self' },
+			),
+		/^BuildRefusal: It reads its part self, which is left out$/,
 	)
-	// Through defaults as well as formulas.
-	const defaults = new ThemePartsCss([
+	// A formula part refused while an earlier part's default is written: the default is refused for
+	// it, and the formula part, when its own turn comes, still says why it went.
+	const earlier = partsOf([
+		{
+			...base,
+			parts: {
+				first: { label: 'First', type: '<length>', default: { part: 'loopy' } },
+				loopy: { label: 'Loopy', type: '<length>', formula: { part: 'loopy' } },
+			},
+		},
+	])
+	assert.deepEqual(
+		[...earlier.refused].map(([name, why]) => `${name}: ${why.message}`),
+		['first: It reads its part loopy, which is left out', 'loopy: It reads itself'],
+	)
+	// Through defaults as well as formulas: the default that closes the loop is refused, and its
+	// part keeps none.
+	const defaults = partsOf([
 		{
 			...base,
 			parts: {
@@ -146,9 +216,32 @@ test('a formula is declared on the shape that reads it, with what it reads', () 
 			},
 		},
 	])
-	assert.throws(
-		() => defaults.writeValue(base, { kind: 'property', name: 'width' }, { part: 'near' }),
-		/^ValidationError: Base's part near reads itself$/,
+	assert.deepEqual(
+		[...defaults.refused].map(([name, why]) => `${name}: ${why.message}`),
+		['far: It reads its part near, which reads it back'],
+	)
+	// A longer loop is named part by part.
+	const three = partsOf([
+		{
+			...base,
+			parts: {
+				a: { label: 'A', type: '<length>', default: { part: 'b' } },
+				b: { label: 'B', type: '<length>', default: { part: 'c' } },
+				c: { label: 'C', type: '<length>', default: { part: 'a' } },
+			},
+		},
+	])
+	assert.deepEqual(
+		[...three.refused].map(([name, why]) => `${name}: ${why.message}`),
+		['c: It reads its part a, which reads b, which reads it back'],
+	)
+	assert.equal(
+		defaults.parts.writeValue(
+			defaults.themeOf.get(base.id),
+			{ kind: 'property', name: 'width' },
+			{ part: 'near' },
+		).css,
+		'var(--sfp-theme-base_near, var(--sfp-theme-base_far))',
 	)
 })
 
@@ -160,6 +253,7 @@ test('"first that\'s set" falls back through reads; anything else is a step, num
 			['--sfp-theme-base--padding-top-1', 'calc(var(--sfp-theme-base_size) * 2)'],
 			['--sfp-theme-base--padding-top-2', 'calc(var(--sfp-theme-base_size) * 2)'],
 		],
+		steps: ['--sfp-theme-base--padding-top-1', '--sfp-theme-base--padding-top-2'],
 	})
 	// A part's step follows the part's name; a spec part's, the class's.
 	assert.equal(
@@ -179,7 +273,7 @@ test('"first that\'s set" falls back through reads; anything else is a step, num
 })
 
 test("a step in a part's default is named for the default", () => {
-	const withStep = new ThemePartsCss([
+	const withStep = partsOf([
 		{
 			...base,
 			parts: {
@@ -194,39 +288,43 @@ test("a step in a part's default is named for the default", () => {
 			},
 		},
 	])
-	assert.deepEqual(
-		withStep.writeValue(base, { kind: 'property', name: 'gap' }, { part: 'gap' }),
-		{
-			css: 'var(--sfp-theme-base_gap, var(--sfp-theme-base_gap--default-1, 2px))',
-			declarations: [
-				['--sfp-theme-base_gap--default-1', 'calc(var(--sfp-theme-base_size) / 2)'],
-			],
-		},
+	const written = withStep.parts.writeValue(
+		withStep.themeOf.get(base.id),
+		{ kind: 'property', name: 'gap' },
+		{ part: 'gap' },
 	)
-	assert.match(
-		withStep.registrations(),
-		/@property --sfp-theme-base_gap--default-1 \{\n\tsyntax: '\*';\n\tinherits: false;\n\}/,
-	)
+	assert.deepEqual(written, {
+		css: 'var(--sfp-theme-base_gap, var(--sfp-theme-base_gap--default-1, 2px))',
+		declarations: [['--sfp-theme-base_gap--default-1', 'calc(var(--sfp-theme-base_size) / 2)']],
+		steps: ['--sfp-theme-base_gap--default-1'],
+	})
+	// Registered once a piece that names it is kept, never before.
+	const step =
+		/@property --sfp-theme-base_gap--default-1 \{\n\tsyntax: '\*';\n\tinherits: false;\n\}/
+	assert.doesNotMatch(withStep.parts.registrations(), step)
+	withStep.parts.keep(written.steps)
+	assert.match(withStep.parts.registrations(), step)
 })
 
-test('a cleared part is initial; a part not there, or a parent not enabled, is refused', () => {
+test("a cleared part is initial; a part not there, or a parent that isn't on, is refused", () => {
 	assert.deepEqual(write(null, { kind: 'part', whose: 'own', name: 'size' }), {
 		css: 'initial',
 		declarations: [],
+		steps: [],
 	})
 	assert.throws(
 		() => write({ part: 'nothing' }),
-		/Base reads its part nothing, which Base hasn't/,
+		/^BuildRefusal: It reads its part nothing, which Base hasn't$/,
 	)
 	assert.throws(
-		() => new ThemePartsCss([child]),
-		/Child reads a parent's part, but its parent isn't enabled/,
+		() => partsOf([child]),
+		/^BuildRefusal: It reads a parent's part, but its parent isn't on$/,
 	)
 })
 
 test("two themes' parts never share a name, whatever their classes and names", () => {
 	const theme = (id, name, themeClass, part) => ({
-		format: 1,
+		engines: { sitefreq: '>=1.0.0' },
 		id,
 		name,
 		class: themeClass,
@@ -235,11 +333,13 @@ test("two themes' parts never share a name, whatever their classes and names", (
 	})
 	const first = theme('00000000-0000-4000-8000-000000000003', 'First', 'theme-a', 'b-c')
 	const second = theme('00000000-0000-4000-8000-000000000004', 'Second', 'theme-a-b', 'c')
-	const both = new ThemePartsCss([first, second])
+	const both = partsOf([first, second])
 	const target = { kind: 'property', name: 'opacity' }
-	assert.equal(both.writeValue(first, target, { part: 'b-c' }).css, 'var(--sfp-theme-a_b-c)')
-	assert.equal(both.writeValue(second, target, { part: 'c' }).css, 'var(--sfp-theme-a-b_c)')
-	assert.equal(both.keptByTheirBox().length, 2)
+	const writeIn = (file, part) =>
+		both.parts.writeValue(both.themeOf.get(file.id), target, { part }).css
+	assert.equal(writeIn(first, 'b-c'), 'var(--sfp-theme-a_b-c)')
+	assert.equal(writeIn(second, 'c'), 'var(--sfp-theme-a-b_c)')
+	assert.equal(both.parts.keptByTheirBox().length, 2)
 })
 
 test('every part is registered once, passing down as it says', () => {

@@ -6,10 +6,22 @@
 			"description": "The published schema's address, for code editors; never stored",
 			"type": "string"
 		},
-		"format": {
-			"type": "number",
-			"const": 1,
-			"description": "The file format's version"
+		"engines": {
+			"type": "object",
+			"properties": {
+				"sitefreq": {
+					"type": "string",
+					"pattern": "^>=[1-9]\\d*\\.(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)$",
+					"description": "The Sitefreq versions it works on, in npm's form: `>=` the version it was made on, from 1.0.0. Written when it is published",
+					"examples": [
+						">=1.0.0"
+					]
+				}
+			},
+			"required": [
+				"sitefreq"
+			],
+			"additionalProperties": false
 		},
 		"id": {
 			"type": "string",
@@ -2079,7 +2091,7 @@
 		}
 	},
 	"required": [
-		"format",
+		"engines",
 		"id",
 		"name",
 		"version"

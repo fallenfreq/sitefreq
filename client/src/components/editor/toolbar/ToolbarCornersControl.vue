@@ -8,7 +8,7 @@
 	>
 		<ToolbarSizeChips
 			:label="themeSize ? 'Corners' : 'Not a theme size'"
-			:options="radiusOptions"
+			:options="choices"
 			:value="size"
 			:own-size="ownSize"
 			@mousedown.stop
@@ -19,8 +19,8 @@
 
 <script setup lang="ts">
 import { useToolbarNodeControl } from '#/composables/editor/useToolbarNodeControl'
-import { useLayoutTokens } from '#/config/editor/layoutTokens'
 import type { ToolbarItemContext } from '#/editor/extensions/floatingToolbar/types'
+import { useThemeTokensStore } from '#/stores/themeTokensStore'
 import { getClassToken } from '#/utils/editor/classTokens'
 import { getStyleProp } from '#/utils/editor/styleString'
 import { CORNER_PROPERTIES } from '@sitefreq/design-system/corners'
@@ -35,17 +35,20 @@ import ToolbarSizeChips from './ToolbarSizeChips.vue'
 const props = defineProps<{ editor: Editor; context: ToolbarItemContext; tooltip: string }>()
 
 const { open, setOpen, blockClass, blockStyle, updateBlockLook } = useToolbarNodeControl(props)
-const { radiusOptions } = useLayoutTokens()
+const store = useThemeTokensStore()
 
 // The size class the block wears (`sf-radius-2` → '2'), or null for none.
 const size = computed(() => getClassToken(blockClass.value, 'sf-radius-'))
+const choices = computed(() => store.rangeChoices('radius', size.value))
 // The block's own style sets a corner, which shows over the class.
 const ownSize = computed(() =>
 	CORNER_PROPERTIES.some((property) => getStyleProp(blockStyle.value, property)),
 )
 
 const themeSize = computed(
-	() => !ownSize.value && (size.value === null || radiusOptions.value.includes(size.value)),
+	() =>
+		!ownSize.value
+		&& (size.value === null || choices.value.some(({ name }) => name === size.value)),
 )
 
 // A size picked, or none, replaces the block's own corners too.

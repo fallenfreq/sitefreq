@@ -12,20 +12,31 @@
 				@update="(val) => emit('update', attrKey, val)"
 			/>
 			<select
-				v-else-if="specOptions"
+				v-else-if="options"
 				:id="controlId"
 				class="attr-input sf sf-field sf-size-2xs"
-				:value="String(specOptions.indexOf(value))"
+				:value="String(options.findIndex((option) => option.value === value))"
 				@change="
 					emit(
 						'update',
 						attrKey,
-						specOptions[Number(($event.target as HTMLSelectElement).value)],
+						options[Number(($event.target as HTMLSelectElement).value)]?.value,
 					)
 				"
 			>
-				<option v-for="(opt, i) in specOptions" :key="String(opt)" :value="String(i)">
-					{{ opt }}{{ specOptions[i] === specDefault ? ' (default)' : '' }}
+				<!-- Nothing picked yet: blank, and not offered. -->
+				<option
+					v-if="!options.some((option) => option.value === value)"
+					value="-1"
+					disabled
+					hidden
+				/>
+				<option
+					v-for="(option, i) in options"
+					:key="String(option.value)"
+					:value="String(i)"
+				>
+					{{ option.label }}{{ option.value === specDefault ? ' (default)' : '' }}
 				</option>
 			</select>
 			<input
@@ -81,7 +92,8 @@ const props = defineProps<{
 	attrKey: string
 	value: unknown
 	specDefault: unknown
-	specOptions?: readonly unknown[] | undefined
+	/** The row's choices, each with how it's said (a deprecated token is marked). */
+	options?: readonly { value: unknown; label: string }[] | undefined
 	isAtDefault?: boolean
 	pending?: boolean
 }>()

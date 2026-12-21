@@ -182,45 +182,56 @@ export const schemaOfSetting = (setting: {
 			? themeClearableValue
 			: themeValue
 
-// The value in the file's form, checked by the file's schema for what the setting gives a value
-// (`schemaOfSetting`).
-export function fromStoredValue<Schema extends z.ZodType>(
+// A stored value read back: the value in the file's form, or what's wrong with what's stored.
+export type StoredValueRead<Value> = { value: Value } | { fault: string }
+
+// What the stored value holds wrongly, apart from the file's schema's issues.
+class StoredFault extends Error {}
+
+// The value in the file's form, checked by its shape by the file's schema for what the setting
+// gives a value (`schemaOfSetting`): its names are text, whether the release has them or not. A
+// fault in what's stored is said, never thrown, so one damaged value is only that value.
+export function readStoredValue<Schema extends z.ZodType>(
 	schema: Schema,
 	stored: string,
 	reads: ValueReads,
-): z.output<Schema> {
-	const parsed: unknown = JSON.parse(stored)
-	const named = swapReads(parsed, ({ key, of, role }): Json => {
-		if (typeof of !== 'number')
-			throw new Error(`A stored ${key} read holds a number: got ${of}`)
-		const missing = () =>
-			new Error(`The stored value reads ${key} ${of}, which has no read row`)
-		switch (key) {
-			case 'part': {
-				const part = reads.parts.get(of)
-				if (!part) throw missing()
-				return part.whose === 'own' ? { part: part.name } : { parentPart: part.name }
+): StoredValueRead<z.output<Schema>> {
+	let named: Json
+	try {
+		named = swapReads(JSON.parse(stored), ({ key, of, role }): Json => {
+			if (typeof of !== 'number')
+				throw new StoredFault(`A stored ${key} read holds a number: got ${of}`)
+			const missing = () =>
+				new StoredFault(`The stored value reads ${key} ${of}, which has no read row`)
+			switch (key) {
+				case 'part': {
+					const part = reads.parts.get(of)
+					if (!part) throw missing()
+					return part.whose === 'own' ? { part: part.name } : { parentPart: part.name }
+				}
+				case 'token': {
+					const token = reads.tokens.get(of)
+					if (token === undefined) throw missing()
+					return role === undefined ? { token } : { token, role }
+				}
+				case 'specPart': {
+					const specPart = reads.specParts.get(of)
+					if (specPart === undefined) throw missing()
+					return { specPart }
+				}
+				case 'parentPart':
+					throw new StoredFault(
+						'A stored value holds a parent part read, which is stored as a part',
+					)
 			}
-			case 'token': {
-				const token = reads.tokens.get(of)
-				if (token === undefined) throw missing()
-				return role === undefined ? { token } : { token, role }
-			}
-			case 'specPart': {
-				const specPart = reads.specParts.get(of)
-				if (specPart === undefined) throw missing()
-				return { specPart }
-			}
-			case 'parentPart':
-				throw new Error(
-					'A stored value holds a parent part read, which is stored as a part',
-				)
-		}
-	})
+		})
+	} catch (error) {
+		if (error instanceof StoredFault || error instanceof SyntaxError)
+			return { fault: error.message }
+		throw error
+	}
 	const checked = schema.safeParse(named)
-	if (!checked.success)
-		throw new Error(
-			`A stored value isn't a theme file's value:\n${z.prettifyError(checked.error)}`,
-		)
-	return checked.data
+	return checked.success
+		? { value: checked.data }
+		: { fault: `It isn't a theme file's value:\n${z.prettifyError(checked.error)}` }
 }

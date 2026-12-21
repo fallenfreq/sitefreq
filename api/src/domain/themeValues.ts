@@ -5,32 +5,49 @@
 // `var()`, as a file reads tokens and parts through its own reads.
 import { type DSNode, definitionSyntax, lexer } from '@eslint/css-tree'
 import { THEME_PROPERTIES } from '@sitefreq/design-system/themeProperties'
+import type { TokenKind } from '@sitefreq/design-system/tokens'
 import { CONTAINER_UNITS } from '@sitefreq/design-system/validator/rules/noContainerUnits'
 import cssFunctions from 'mdn-data/css/functions.json' with { type: 'json' }
+import { byCodeUnit } from './codeUnits.js'
 
-// The types, keywords and functions the properties' grammar reaches. A browser-prefixed or
-// non-standard type is skipped.
-const reached = {
-	types: new Set<string>(),
-	keywords: new Set<string>(),
-	functions: new Set<string>(),
-}
-const visit = (syntax: DSNode | null | undefined): void => {
+// A type and a property as CSS's notation names them: `<color>`, `<'border-top-style'>`.
+const typeName = (name: string) => `<${name}>`
+const propertyTypeName = (name: string) => `<'${name}'>`
+
+// The grammar a theme's values are checked against: each property themes can use, and each type
+// and property its grammar reaches, by name, with its syntax; a type CSS defines in prose
+// (`<length>`) has none. A browser-prefixed or non-standard type is skipped.
+// The keywords and functions that grammar names are gathered in the same walk.
+const grammar = new Map<string, DSNode | null>()
+const reached = { keywords: new Set<string>(), functions: new Set<string>() }
+const reach = (name: string, syntax: DSNode | null | undefined): void => {
+	if (grammar.has(name)) return
+	grammar.set(name, syntax ?? null)
 	if (!syntax) return
 	definitionSyntax.walk(syntax, (node) => {
-		if (node.type === 'Keyword') reached.keywords.add(node.name.toLowerCase())
+		if (node.type === 'Type' && !node.name.startsWith('-'))
+			reach(typeName(node.name), lexer.types[node.name]?.syntax)
+		else if (node.type === 'Property')
+			reach(propertyTypeName(node.name), lexer.properties[node.name]?.syntax)
+		else if (node.type === 'Keyword') reached.keywords.add(node.name.toLowerCase())
 		else if (node.type === 'Function') reached.functions.add(node.name)
-		else if (
-			node.type === 'Type'
-			&& !node.name.startsWith('-')
-			&& !reached.types.has(node.name)
-		) {
-			reached.types.add(node.name)
-			visit(lexer.types[node.name]?.syntax)
-		} else if (node.type === 'Property') visit(lexer.properties[node.name]?.syntax)
 	})
 }
-for (const { name } of THEME_PROPERTIES) visit(lexer.properties[name]?.syntax)
+for (const { name } of THEME_PROPERTIES)
+	reach(propertyTypeName(name), lexer.properties[name]?.syntax)
+
+// That grammar's rules in CSS's notation, by name in code-unit order, as the release record holds
+// them (releaseRecord.ts): an update of css-tree or mdn-data shows there as the rules it changed.
+export function themeGrammar(): Record<string, string | null> {
+	return Object.fromEntries(
+		[...grammar]
+			.map(
+				([name, syntax]) =>
+					[name, syntax ? definitionSyntax.generate(syntax) : null] as const,
+			)
+			.sort(([a], [b]) => byCodeUnit(a, b)),
+	)
+}
 
 const mdnFunctions: Record<string, { status: string }> = cssFunctions
 function functionOutByRule(name: string): boolean {
@@ -64,25 +81,46 @@ export const THEME_UNITS: readonly string[] = [
 	'%',
 ].sort()
 
-// Whether text is a type in CSS's value definition syntax, the notation the specs write each
+// What a part's type may name, as CSS's notation writes each: CSS's types but browser-prefixed or
+// non-standard ones (`<color>`), and its properties (`<'border-top-style'>`).
+export const CSS_TYPE_NAMES: readonly string[] = [
+	...Object.keys(lexer.types)
+		.filter((name) => !name.startsWith('-'))
+		.map(typeName),
+	...Object.keys(lexer.properties).map(propertyTypeName),
+].sort()
+
+// A part's type is written in CSS's value definition syntax, the notation the specs write each
 // property's grammar in and `@property`'s `syntax` is part of (`<color>`, `<shadow>#`,
-// `<integer [0,1]>`, `<'border-top-style'>`), naming only types and properties CSS has: a part's
-// type. Values are matched against it at install.
-export function isCssType(text: string): boolean {
-	let syntax: DSNode
+// `<integer [0,1]>`, `<'border-top-style'>`). Values are matched against it at install. Checked in
+// two steps, as every name is: that it's written in the notation, then the types and properties it
+// names (CSS_TYPE_NAMES).
+const parsedCssType = (text: string): DSNode | undefined => {
 	try {
-		syntax = definitionSyntax.parse(text)
+		return definitionSyntax.parse(text)
 	} catch {
-		return false
+		return undefined
 	}
-	let known = true
-	definitionSyntax.walk(syntax, (node) => {
-		if (node.type === 'Type' && (node.name.startsWith('-') || !lexer.types[node.name]))
-			known = false
-		else if (node.type === 'Property' && !lexer.properties[node.name]) known = false
-	})
-	return known
 }
+// The types and properties a part's type names, as CSS's notation writes each, or undefined when
+// it isn't written in the notation.
+export function namesInCssType(text: string): string[] | undefined {
+	const syntax = parsedCssType(text)
+	if (!syntax) return undefined
+	const names: string[] = []
+	definitionSyntax.walk(syntax, (node) => {
+		if (node.type === 'Type') names.push(typeName(node.name))
+		else if (node.type === 'Property') names.push(propertyTypeName(node.name))
+	})
+	return names
+}
+
+// A composite token's parts, by the kind of token that holds it: the W3C design tokens format's
+// names, which a token read's role names and the stylesheet writes one by one. The theme file's
+// shape for each is made to have exactly these keys (themeFile.ts).
+export const COMPOSITE_PARTS = {
+	shadow: ['color', 'offsetX', 'offsetY', 'blur', 'spread', 'inset'],
+} as const satisfies Partial<Record<TokenKind, readonly string[]>>
 
 // The keywords and functions one of the grammar's types takes, through the types it names.
 function namedBy(type: string): { keywords: string[]; functions: string[] } {

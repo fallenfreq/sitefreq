@@ -26,7 +26,9 @@ options come from every enabled theme's tokens, one a name (`enabledTokensOf` in
 theme sets has them too. The list is
 replaced whole, in one batch (`setEnabledThemes` in `api/src/domain/themes.ts`), which refuses a
 theme with no class and two enabled themes with one class: the class names the theme, not the
-release, so installed themes may share one.
+release, so installed themes may share one. It also refuses a child theme before its parent: a
+child's look is mostly its parent's rules, which apply only inside the parent's area, so the main
+theme never has a parent.
 
 **The `sl-` classes' CSS** (layout.md) is fixed, written by the generator after the themes'
 rules, which still win a tie with it, being scoped: what each class does (`api/src/domain/css/slLayout.ts`), image fit

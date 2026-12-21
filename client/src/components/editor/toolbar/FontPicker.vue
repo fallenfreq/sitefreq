@@ -18,7 +18,7 @@
 					size="xs"
 					:selected="activeFamily === f.name"
 					:style="{ fontFamily: f.value }"
-					:title="f.name"
+					:title="f.label"
 					@mousedown.prevent
 					@click="pickFamily(f.name)"
 				>
@@ -48,7 +48,7 @@
 					@mousedown.prevent
 					@click="pickSize(s.name)"
 				>
-					{{ s.name }}
+					{{ s.label }}
 				</SfChip>
 			</div>
 		</div>
@@ -74,7 +74,7 @@
 					@mousedown.prevent
 					@click="pickLeading(l.name)"
 				>
-					{{ l.name }}
+					{{ l.label }}
 				</SfChip>
 			</div>
 		</div>
@@ -100,7 +100,7 @@
 					@mousedown.prevent
 					@click="pickTracking(t.name)"
 				>
-					{{ t.name }}
+					{{ t.label }}
 				</SfChip>
 			</div>
 		</div>
@@ -109,11 +109,10 @@
 
 <script setup lang="ts">
 import SfChip from '#/components/SfChip.vue'
+import { useThemeTokensStore } from '#/stores/themeTokensStore'
 import { SIZE_TO_LEADING, useFontPalette, type FontLooks } from '#/utils/editor/fontPalette'
 import { LOOKS, SIZES, type LookSetting } from '@sitefreq/design-system/textLooks'
 import { ref, watch } from 'vue'
-
-const { families, sizes, leading, tracking } = useFontPalette()
 
 // Each section is named as the validator's messages name its look ("Line height").
 const sectionName = (setting: LookSetting) => {
@@ -128,6 +127,9 @@ const props = defineProps<{
 	lineHeight: string | null
 	letterSpacing: string | null
 }>()
+
+const store = useThemeTokensStore()
+const { families, sizes, leading, tracking } = useFontPalette(() => props)
 
 // A pick sends only what it changes: a size, with its paired line height.
 const emit = defineEmits<{ commit: [looks: Partial<FontLooks>] }>()
@@ -155,9 +157,12 @@ const pickFamily = (name: string | null) => {
 
 const pickSize = (name: string | null) => {
 	activeSize.value = name
-	// Auto-pair leading when a size is chosen; clear leading when size is cleared.
+	// A size brings its line height when that is offered (not deprecated); else, as with no size,
+	// none.
 	const size = SIZES.find((s) => s === name)
-	activeLeading.value = size ? SIZE_TO_LEADING[size] : null
+	const paired = size && SIZE_TO_LEADING[size]
+	const offered = store.rangeChoices('leading', null).some((choice) => choice.name === paired)
+	activeLeading.value = paired && offered ? paired : null
 	emit('commit', { fontSize: name, lineHeight: activeLeading.value })
 }
 

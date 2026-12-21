@@ -142,7 +142,7 @@ test("a value the theme file's schema refuses", async () => {
 	assert.match(
 		faults[0],
 		new RegExp(
-			`^Setting ${settingId}: its value can't be read back \\(A stored value isn't a theme file's value`,
+			`^Setting ${settingId}: its value can't be read back \\(It isn't a theme file's value`,
 		),
 	)
 })

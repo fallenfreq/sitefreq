@@ -8,6 +8,7 @@ client/src/assets/generated-tokens.css
 client/src/assets/generated-classes.css
 client/src/assets/generated-editor-classes.css
 api/themes/theme.schema.json
+api/last-release.json
 # Generated locally, ignored by git: Playwright's output and the built component preview.
 test-results/
 playwright-report/

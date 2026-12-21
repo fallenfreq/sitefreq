@@ -589,6 +589,18 @@ export const PROPERTY_FAMILIES = {
 	},
 } as const satisfies Record<string, PropertyFamily>
 
+type Families = typeof PROPERTY_FAMILIES
+// A property a theme may set: one of a family whose place isn't `never`.
+type ThemePropertyName = {
+	[F in keyof Families]: Families[F]['place'] extends 'never'
+		? never
+		: Families[F]['properties'][number]
+}[keyof Families]
+
+// The properties a theme may set on their way out: each still works, until a later release removes
+// it (docs/design-system/changing-the-vocabulary.md, "Removing or changing a name").
+export const DEPRECATED_PROPERTIES: readonly ThemePropertyName[] = []
+
 // Out by rule, read from the data: a browser-prefixed or non-standard property, as a theme is
 // written in standard CSS; and a shorthand, as it resets longhands other rules on the element set.
 export function outByRule(name: CssPropertyName): boolean {
@@ -633,3 +645,7 @@ export const SPEC_PARTS: readonly `--${string}`[] = [
 	'--sfx-ring-alpha',
 	'--sf-divider',
 ]
+
+// The spec's parts on their way out, as the properties' above. The list above is put together from
+// others, so its names aren't known to the type checker: the release's tests check each is one.
+export const DEPRECATED_SPEC_PARTS: readonly (typeof SPEC_PARTS)[number][] = []

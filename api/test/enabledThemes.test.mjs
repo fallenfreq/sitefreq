@@ -4,11 +4,10 @@ import { drizzle } from 'drizzle-orm/d1'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { emitStylesheet } from '../dist/domain/generateCss.js'
 import { seed } from '../dist/domain/seed.js'
 import { readSiteDesign } from '../dist/domain/siteDesign.js'
+import { buildStylesheet } from '../dist/domain/stylesheetBuilder.js'
 import { loadThemeFile } from '../dist/domain/themeLoad.js'
-import { enabledTokensOf } from '../dist/domain/themeTokens.js'
 import { deleteTheme, listEnabledThemes, setEnabledThemes } from '../dist/domain/themes.js'
 import { themeSettings, themes } from '../dist/schemas/theme.js'
 import { createMemoryD1 } from '../scripts/d1Memory.mjs'
@@ -22,11 +21,14 @@ async function seeded() {
 }
 
 const enabledIds = async (db) => (await listEnabledThemes(db)).map((t) => t.id)
+// The stylesheet and its token list, built as every caller builds them.
+const built = async (db) => buildStylesheet(await readSiteDesign(db))
+const stylesheet = async (db) => (await built(db)).css
 
 // A theme with one token, so the stylesheet writes a block for it.
 async function addTheme(db, name, activationClass) {
 	const theme = {
-		format: 1,
+		engines: { sitefreq: '>=1.0.0' },
 		id: crypto.randomUUID(),
 		name,
 		class: activationClass,
@@ -54,7 +56,7 @@ test('a new theme is installed, not enabled, and writes no CSS', async () => {
 	const { db } = await seeded()
 	await addTheme(db, 'Sea', 'theme-sea')
 	assert.equal((await listEnabledThemes(db)).length, 2)
-	assert.doesNotMatch(emitStylesheet(await readSiteDesign(db)), /theme-sea/)
+	assert.doesNotMatch(await stylesheet(db), /theme-sea/)
 })
 
 test('the stylesheet follows the list: the first for the whole page, the rest in order', async () => {
@@ -62,7 +64,7 @@ test('the stylesheet follows the list: the first for the whole page, the rest in
 	const sea = await addTheme(db, 'Sea', 'theme-sea')
 
 	await setEnabledThemes(db, [root.id, sea.id, dark.id])
-	const css = emitStylesheet(await readSiteDesign(db))
+	const css = await stylesheet(db)
 	// Each theme's first scope is its tokens.
 	const at = (theme) => css.search(new RegExp(`@scope \\(${theme}\\)`))
 	assert.ok(at(':root, \\.theme-root') >= 0)
@@ -70,22 +72,23 @@ test('the stylesheet follows the list: the first for the whole page, the rest in
 	assert.ok(at('\\.theme-sea') < at('\\.theme-dark'))
 
 	await setEnabledThemes(db, [root.id])
-	const fewer = emitStylesheet(await readSiteDesign(db))
+	const fewer = await stylesheet(db)
 	assert.doesNotMatch(fewer, /theme-dark|theme-sea/)
 })
 
-test('the main theme applies to the whole page and inside its class; any theme can be it', async () => {
+test('the main theme applies to the whole page and inside its class; any theme without a parent can be it', async () => {
 	const { db, root, dark } = await seeded()
-	const css = emitStylesheet(await readSiteDesign(db))
+	const css = await stylesheet(db)
 	assert.match(css, /@scope \(:root, \.theme-root\) \{/)
 	// The main theme's class starts afresh: the others stop there.
 	assert.match(css, /@scope \(\.theme-dark\) to \(\.theme-root\) \{/)
 
-	await setEnabledThemes(db, [dark.id, root.id])
-	const darkFirst = emitStylesheet(await readSiteDesign(db))
-	assert.match(darkFirst, /@scope \(:root, \.theme-dark\) \{/)
-	assert.match(darkFirst, /@scope \(\.theme-root\) to \(\.theme-dark\) \{/)
-	assert.doesNotMatch(darkFirst, /@scope \(:root, \.theme-root\)/)
+	const sea = await addTheme(db, 'Sea', 'theme-sea')
+	await setEnabledThemes(db, [sea.id, root.id, dark.id])
+	const seaFirst = await stylesheet(db)
+	assert.match(seaFirst, /@scope \(:root, \.theme-sea\) \{/)
+	assert.match(seaFirst, /@scope \(\.theme-root\) to \(\.theme-sea\) \{/)
+	assert.doesNotMatch(seaFirst, /@scope \(:root, \.theme-root\)/)
 })
 
 test('a token only a later theme sets makes classes and editor options, once', async () => {
@@ -96,7 +99,7 @@ test('a token only a later theme sets makes classes and editor options, once', a
 		.where(
 			and(eq(themeSettings.themeId, root.id), eq(themeSettings.tokenName, '--sf-spacing-xl')),
 		)
-	assert.doesNotMatch(emitStylesheet(await readSiteDesign(db)), /\.sf-gap-xl /)
+	assert.doesNotMatch(await stylesheet(db), /\.sf-gap-xl /)
 
 	await db.insert(themeSettings).values({
 		id: crypto.randomUUID(),
@@ -104,13 +107,11 @@ test('a token only a later theme sets makes classes and editor options, once', a
 		tokenName: '--sf-spacing-xl',
 		value: JSON.stringify({ value: 3, unit: 'rem' }),
 	})
-	const design = await readSiteDesign(db)
-	const css = emitStylesheet(design)
+	const { css, enabledTokens: tokens } = await built(db)
 	assert.equal(css.match(/\.sf-gap-xl \{/g)?.length, 1)
 	// The main theme unsets it, so the main theme's class starts afresh.
 	const main = css.slice(css.indexOf('@scope (:root, .theme-root) {\n\t:where(:scope'))
 	assert.match(main.slice(0, main.indexOf('\n}')), /--sf-spacing-xl: initial;/)
-	const tokens = enabledTokensOf(design.themes)
 	assert.equal(tokens.find((t) => t.name === '--sf-spacing-xl')?.value, '3rem')
 	// One a name: the first theme in the list that sets it gives the value.
 	assert.equal(new Set(tokens.map((t) => t.name)).size, tokens.length)
@@ -135,7 +136,12 @@ test('the list refuses empty, repeated, unknown and shared-class lists, and chan
 		/Two enabled themes have the class "theme-dark"/,
 	)
 	// The column allows a theme with no class; the list doesn't, even as the main theme.
-	await db.insert(themes).values({ id: 'classless', name: 'Classless', activationClass: null })
+	await db.insert(themes).values({
+		id: 'classless',
+		name: 'Classless',
+		sitefreqRange: '>=1.0.0',
+		activationClass: null,
+	})
 	await assert.rejects(setEnabledThemes(db, ['classless']), /has no class/)
 	assert.deepEqual(await enabledIds(db), before)
 
@@ -144,14 +150,19 @@ test('the list refuses empty, repeated, unknown and shared-class lists, and chan
 	assert.deepEqual(await enabledIds(db), [root.id, darkAgain.id])
 })
 
-test('a child theme is refused without its parent, and nothing changes', async () => {
+test('a child theme is refused without its parent before it, and nothing changes', async () => {
 	const { db, root, dark } = await seeded()
 	const before = await enabledIds(db)
-	await assert.rejects(setEnabledThemes(db, [dark.id]), /Dark needs its parent, Root, enabled/)
+	for (const list of [[dark.id], [dark.id, root.id]])
+		await assert.rejects(
+			setEnabledThemes(db, list),
+			/Dark needs its parent, Root, enabled before it/,
+		)
 	assert.deepEqual(await enabledIds(db), before)
-	// Anywhere in the list will do.
-	await setEnabledThemes(db, [dark.id, root.id])
-	assert.deepEqual(await enabledIds(db), [dark.id, root.id])
+	// Anywhere before it will do.
+	const sea = await addTheme(db, 'Sea', 'theme-sea')
+	await setEnabledThemes(db, [root.id, sea.id, dark.id])
+	assert.deepEqual(await enabledIds(db), [root.id, sea.id, dark.id])
 })
 
 test('an enabled theme cannot be deleted; once off, it can', async () => {
@@ -214,4 +225,30 @@ test('the migration gives Root its class, and keeps one a site gave it', async (
 		const row = await d1.prepare('SELECT activation_class FROM themes').first()
 		assert.equal(row.activation_class, after)
 	}
+})
+
+test('the migration gives the themes already stored the Sitefreq versions from 1.0.0, as a design save', async () => {
+	const migrations = platformMigrations()
+	const at = migrations.findIndex((m) => m.path.includes('_themes_sitefreq_range/'))
+	const d1 = createMemoryD1(migrations.slice(0, at))
+	await d1
+		.prepare(
+			'INSERT INTO themes (id, name, activation_class, created_at, updated_at) VALUES (?, ?, ?, 0, 0)',
+		)
+		.bind('01000000-0000-7000-8000-000000000000', 'Root', 'theme-root')
+		.run()
+	const before = await d1.prepare('SELECT version FROM site_design').first('version')
+	await d1.exec(readFileSync(migrations[at].file, 'utf8'))
+	assert.equal(
+		await d1.prepare('SELECT sitefreq_range FROM themes').first('sitefreq_range'),
+		'>=1.0.0',
+	)
+	assert.deepEqual(
+		{
+			...(await d1
+				.prepare('SELECT version, made_from_version, stylesheet_stamp FROM site_design')
+				.first()),
+		},
+		{ version: before + 1, made_from_version: before, stylesheet_stamp: null },
+	)
 })

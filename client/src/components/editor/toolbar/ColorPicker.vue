@@ -18,7 +18,7 @@
 				class="cp-chip sf-swatch sf-size-2xs sf-on-hover"
 				:class="{ 'sf-on-selected': picked && familyKey === family.key }"
 				:style="chipStyle(family)"
-				:title="family.key"
+				:title="familyLabel(family)"
 				@mousedown.prevent
 				@click="pickFamily(family.key)"
 			/>
@@ -31,7 +31,7 @@
 				class="cp-chip sf-swatch sf-size-2xs sf-on-hover"
 				:class="{ 'sf-on-selected': picked && shadeIndex === idx }"
 				:style="{ background: swatchColor({ color: shade.name, alpha: null }) }"
-				:title="shade.key"
+				:title="choiceLabel(shade.key, shade.deprecated)"
 				@mousedown.prevent
 				@click="pickShade(idx)"
 			/>
@@ -54,6 +54,7 @@
 </template>
 
 <script setup lang="ts">
+import { choiceLabel } from '#/stores/themeTokensStore'
 import {
 	swatchColor,
 	useColorPalette,
@@ -61,8 +62,6 @@ import {
 	type ThemeColor,
 } from '#/utils/editor/colorPalette'
 import { computed, ref, watch } from 'vue'
-
-const { families, alphaSteps, findShade } = useColorPalette()
 
 // Set on the element, as the other swatches set their colour, so a theme's background for a
 // swatch (under the pointer) can't replace it. Inside the edge, so it doesn't show through it.
@@ -83,6 +82,12 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{ commit: [value: ThemeColor]; remove: [] }>()
+
+const { families, alphaSteps, findShade } = useColorPalette(() => props.value)
+
+// A family of one colour is that colour, so it says when that is deprecated.
+const familyLabel = ({ key, shades: [only, ...more] }: PaletteFamily) =>
+	only && more.length === 0 ? choiceLabel(key, only.deprecated) : key
 
 // Whether a theme colour is picked; the slider shows once one is.
 const picked = ref(false)
@@ -112,8 +117,9 @@ const headerLabel = computed(() => {
 	if (props.fixed || (props.value && !picked.value)) return 'Not a theme colour'
 	if (!picked.value) return props.noneLabel
 	if (!activeShade.value) return ''
-	// The colour's name in the theme: a step (`primary-5`), or one of its own (`primary`).
-	return activeShade.value.name
+	// The colour's name in the theme: a step (`primary-5`), or one of its own (`primary`), marked
+	// when it's deprecated.
+	return choiceLabel(activeShade.value.name, activeShade.value.deprecated)
 })
 
 // Pick a representative chip color: the middle step for a scale, the only shade otherwise.

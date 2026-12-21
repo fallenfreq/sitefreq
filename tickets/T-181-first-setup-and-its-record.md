@@ -20,7 +20,9 @@ was set up, so nothing stops a reset of a live site's design.
 
 From T-206: the release's migration adds its names to the database's copy and removes none, as a
 theme made on an older platform keeps what it can still write, a property since removed included.
-Only migrations write the copy, the class list included; the reset leaves it alone.
+Only migrations write the copy, the class list included; the reset leaves it alone. The tests
+fail when a release forgets its migration; `pnpm release` could write that migration itself, from
+the names the release record adds.
 The first admin visit after a deploy installs the platform's new theme releases: it checks whether
 this release's Root and Dark are installed, installs only those, off, then rebuilds (T-201). So
 every site gets them the same way, however it was updated (a command, the admin screens, where the

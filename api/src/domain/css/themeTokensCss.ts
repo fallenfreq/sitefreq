@@ -3,9 +3,11 @@
 // and a read of one where a colour goes is `rgb(var(--sf-…))`. A composite token (a shadow) is
 // written whole, colour included, and each piece of its shape as the token's name then the piece
 // (`--sf-shadow-md-color`), which a read naming that role reads (T-185, owner item 4).
-import { findToken } from '@sitefreq/design-system/tokens'
-import { ValidationError } from '../errors.js'
-import { compositeShapeOf, type ThemeFile, type ThemeTokenValue } from '../themeFile.js'
+import { DEPRECATED_SPEC_PARTS, SPEC_PARTS } from '@sitefreq/design-system/themeProperties'
+import { findToken, TOKENS_IN_FULL } from '@sitefreq/design-system/tokens'
+import { BuildRefusal } from '../buildErrors.js'
+import { byCodeUnit } from '../codeUnits.js'
+import { compositeShapeOf, piecesOfToken, type ThemeTokenValue } from '../themeFile.js'
 import {
 	cssOfSrgbChannels,
 	cssOfThemeValue,
@@ -18,6 +20,25 @@ export const isColourToken = (name: string) => findToken(name)?.kind === 'color-
 
 // A token's role as its own custom property.
 export const tokenRoleName = (token: string, role: string) => `${token}-${role}`
+
+// Every custom property the spec gives a name, and whether it's deprecated: its tokens, each
+// composite token's parts (deprecated with their token), its parts.
+const SPEC_CUSTOM_PROPERTIES = new Map<string, boolean>([
+	...TOKENS_IN_FULL.flatMap(({ name, deprecated }) =>
+		[name, ...piecesOfToken(name).map((part) => tokenRoleName(name, part))].map(
+			(property): [string, boolean] => [property, deprecated],
+		),
+	),
+	...SPEC_PARTS.map((part): [string, boolean] => [part, DEPRECATED_SPEC_PARTS.includes(part)]),
+])
+
+/** A custom property's standing in the spec, for what the platform's own CSS may read: the
+ * stylesheet no unknown name, and the app's own code no deprecated one either, as it moves off a
+ * name in the release that deprecates it (the classes made from a token keep reading it). */
+export const specStandingOf = (name: string): 'current' | 'deprecated' | 'unknown' => {
+	const deprecated = SPEC_CUSTOM_PROPERTIES.get(name)
+	return deprecated === undefined ? 'unknown' : deprecated ? 'deprecated' : 'current'
+}
 
 // The custom property a token read reads: a role's own, or the token's.
 export const propertyOfTokenRead = ({ token, role }: TokenRead) =>
@@ -33,23 +54,22 @@ export function cssOfTokenRead(read: TokenRead): string {
 	return readsColourTriplet(read) ? `rgb(${property})` : property
 }
 
-// What a token's value may read: only tokens. A part's value differs between boxes; a token's is
-// the theme's.
-const readsOnlyTokens = (token: string): ReadWriters => {
-	const refused = () => {
-		throw new ValidationError(`${token} reads something other than a token`)
-	}
-	return {
-		token: cssOfTokenRead,
-		part: refused,
-		parentPart: refused,
-		specPart: refused,
-		firstSet: refused,
-	}
+const refusedAsNoToken = () => {
+	throw new BuildRefusal('It reads something other than a token')
+}
+
+/** The writers for a value that may read only tokens: a token's, and a child's theme-wide value
+ * (T-185's limits). A part's value differs between boxes; a token's is the theme's. */
+export const TOKEN_ONLY_WRITERS: ReadWriters = {
+	token: cssOfTokenRead,
+	part: refusedAsNoToken,
+	parentPart: refusedAsNoToken,
+	specPart: refusedAsNoToken,
+	firstSet: refusedAsNoToken,
 }
 
 // A colour token's value, bare: an sRGB colour at full alpha, or another colour token.
-function cssOfColourToken(name: string, value: ThemeTokenValue): string {
+function cssOfColourToken(value: ThemeTokenValue): string {
 	if (
 		typeof value === 'object'
 		&& 'colorSpace' in value
@@ -64,12 +84,10 @@ function cssOfColourToken(name: string, value: ThemeTokenValue): string {
 		&& isColourToken(value.token)
 	)
 		return `var(${value.token})`
-	throw new ValidationError(
-		`${name} is a colour token: it holds an sRGB colour at full alpha or another colour token, until whole colours come`,
+	throw new BuildRefusal(
+		'A colour token holds an sRGB colour at full alpha or another colour token, until whole colours come',
 	)
 }
-
-const byCodeUnit = ([a]: [string, string], [b]: [string, string]) => (a < b ? -1 : a > b ? 1 : 0)
 
 // A composite token's pieces, each as its own custom property. Every piece is written each time,
 // one the value hasn't (or all, for a value that isn't one composite) cleared, so none passes down
@@ -96,20 +114,15 @@ function pieceDeclarations(
 	})
 }
 
-// The custom properties a theme's tokens write, sorted by name: each token, and each piece of a
-// composite token.
-export function tokenDeclarations(file: ThemeFile): [string, string][] {
-	const declarations: [string, string][] = []
-	for (const [name, setting] of Object.entries(file.tokens ?? {})) {
-		if (setting === undefined) continue
-		const { value } = setting
-		const writers = readsOnlyTokens(name)
-		if (isColourToken(name)) {
-			declarations.push([name, cssOfColourToken(name, value)])
-			continue
-		}
-		declarations.push([name, cssOfTokenValue(value, writers)])
-		declarations.push(...pieceDeclarations(name, value, writers))
-	}
-	return declarations.toSorted(byCodeUnit)
+// The custom properties one token writes: the token, and each piece of a composite token. A value
+// it can't write is refused (BuildRefusal), and the token is left out.
+export function tokenDeclarations(name: string, value: ThemeTokenValue): [string, string][] {
+	if (isColourToken(name)) return [[name, cssOfColourToken(value)]]
+	return [
+		[name, cssOfTokenValue(value, TOKEN_ONLY_WRITERS)],
+		...pieceDeclarations(name, value, TOKEN_ONLY_WRITERS),
+	]
 }
+
+// A theme's token declarations in the order its block writes them: by name, in code units.
+export const byTokenName = ([a]: [string, string], [b]: [string, string]) => byCodeUnit(a, b)

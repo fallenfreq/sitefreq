@@ -46,3 +46,49 @@ Why: each theme names its parts freely, and themes stack, so two themes may both
 parent's parts by their plain names. The underscore is there because neither a class nor a part's
 name can hold one: with a hyphen, `theme-root` and `fill-alpha` would meet `theme-root-fill` and
 `alpha`.
+
+## Checks, and what a platform update promises
+
+A theme file states the Sitefreq versions it works on, as npm's `engines` does:
+`"engines": { "sitefreq": ">=1.4.0" }`, `>=` the version it was made on. Whether a theme works with
+a release is decided by checking what it holds, never its version: the version is read only to
+advise after a rollback.
+
+| When              | What's checked                                                                                                                 | If it fails                                                                                                                                          |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Writing the file  | The published schema, in a code editor: the file's shape, and each name against this release's (a deprecated one is marked so) | The editor marks it, and says why on hover                                                                                                           |
+| Install           | The same schema: each name's shape, then whether this release has it                                                           | The file is refused whole, each fault said at its place                                                                                              |
+| A platform update | Nothing of its own: the first admin page opened after it rebuilds the stylesheet, and that build checks every theme that's on  | As for every build                                                                                                                                   |
+| Every build       | Each piece of each theme that's on, on its own: each name against this release, and whether a value would load from elsewhere  | The piece is kept as stored, left out, or never written, each with a warning naming it; every admin page shows the warnings until the design changes |
+
+A piece this release doesn't support is kept as stored when Sitefreq can still write it, as a
+browser keeps the CSS it can read and drops the rest: a property, an element, a unit, a function or
+a colour space. It's left out when Sitefreq writes it from what the spec says of a name it no longer
+has: a class, a [token](glossary.md#token), a spec part, a decoration or a part of a composite token. A rule naming such
+a class or decoration goes whole, never the class alone, which would widen it; a setting goes alone.
+A theme that isn't the main theme goes whole, with its children, only when its class can't be read
+or its parent isn't on before it. A token the main theme doesn't set, or whose value is left out,
+takes its default where it has one.
+
+Promised: the stylesheet always builds, unless the main theme's class can't be read, the stylesheet
+is over the most that's stored, or Sitefreq itself has a bug. Then nothing is rebuilt, visitors
+keep the stylesheet stored before, and admins are told why. Nothing is kept unsupported or left out
+without a warning naming it, and nothing that would load from elsewhere (`url()`, `src()`, an
+address as text in `image()` or `image-set()`, or a read there, which could hold one) is ever
+written. Not promised: that a theme looks as
+its author meant after an update. A name is deprecated for at least one release before a later one
+removes it (changing-the-vocabulary.md, "Removing or changing a name"), so its theme's author has
+that long to change it.
+
+The detailed rules are the published schema's (`api/themes/theme.schema.json`), shown on hover in a
+code editor.
+
+**For maintainers.** A release is made by `pnpm release`, which keeps a record of what themes can
+use (`api/last-release.json`); `pnpm test` fails until a change to it is released. The last version
+that changed what themes can use rises with a name of any kind removed, or an update of css-tree or
+mdn-data that takes something away from a property themes can use; that rise is a major of the
+platform and the spec. After such an update the record's test lists the rules that changed: read
+them, decide whether any takes something away, and release with `--grammar takes-away` or
+`--grammar adds`. If one removes a name themes may use, deprecate the name in a release first
+(its mark in the design system's lists, or the platform's list in `api/src/domain/releaseNames.ts`)
+and update after.

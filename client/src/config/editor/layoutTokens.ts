@@ -23,42 +23,15 @@ export const SPLIT_TEMPLATES: Record<string, string> = {
 	'3/4': '3fr 1fr',
 }
 
-// Reactive options derived from the token store — change when themes do.
+// Reactive options derived from the token store — change when themes do. A token's choices are
+// the store's (rangeChoices).
 export function useLayoutTokens() {
 	const store = useThemeTokensStore()
-
-	const keysWithPrefix = (prefix: string): string[] =>
-		store.tokens
-			.filter((t) => t.name.startsWith(prefix))
-			.map((t) => t.name.slice(prefix.length))
-
-	const radiusOptions = computed(() => keysWithPrefix('--sf-radius-'))
-	const radius = computed<Record<string, string>>(() =>
-		Object.fromEntries(radiusOptions.value.map((k) => [k, `var(--sf-radius-${k})`])),
-	)
-
-	// '--sf-shadow-opacity' is a theme-character knob, not a shape — exclude.
-	const shadowOptions = computed(() =>
-		keysWithPrefix('--sf-shadow-').filter((k) => k !== 'opacity'),
-	)
-
-	const spacingOptions = computed(() => keysWithPrefix('--sf-spacing-'))
-	const spacing = computed<Record<string, string>>(() =>
-		Object.fromEntries(spacingOptions.value.map((k) => [k, `var(--sf-spacing-${k})`])),
-	)
 
 	const breakpointOptions = computed(() => store.collapseThresholds.map((t) => t.name))
 	// 'never' is a sentinel meaning do not collapse; followed by collapse threshold names
 	// in DB order (which the seed inserts ascending).
 	const collapseOptions = computed(() => ['never', ...breakpointOptions.value])
 
-	return {
-		radiusOptions,
-		radius,
-		shadowOptions,
-		spacingOptions,
-		spacing,
-		breakpointOptions,
-		collapseOptions,
-	}
+	return { breakpointOptions, collapseOptions }
 }

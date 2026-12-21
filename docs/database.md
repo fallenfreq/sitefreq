@@ -83,7 +83,9 @@ How the API talks to D1. The code that follows it is the example for anything ne
       refuses a site's.
     - A migration that changes the design's rows (themes, the enabled list, the collapse widths)
       ends as a design save (T-201's "How a design save is guarded"):
-      `UPDATE site_design SET made_from_version = version, version = version + 1, saved_from = NULL, stylesheet_stamp = NULL`.
+      `UPDATE site_design SET made_from_version = version, version = version + 1, saved_from = NULL, stylesheet_stamp = NULL`,
+      with `WHERE EXISTS (SELECT 1 FROM themes)` when it changes only theme rows, as a new site
+      has none to save.
       The stored stylesheet isn't rebuilt by a migration: with its stamp cleared, the next admin
       to open the site rebuilds it from the migrated rows, and a rebuild read before the
       migration is refused.

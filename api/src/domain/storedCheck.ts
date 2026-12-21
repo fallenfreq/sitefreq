@@ -1,10 +1,11 @@
 // The one check of what the theme tables store (T-185's "Limits and checks the app holds"). Each
 // part of it makes the stored thing again with the one function that writes it and compares:
 //   - a setting's value is read back into the theme file's form (each number's name from its read
-//     row, the result checked by the file's own schema) and written again by the one writer; it
-//     must come out as stored, read rows included. So a number with no read row, a read row the
-//     value doesn't read, numbers out of their one order and a value the file's schema refuses
-//     all show, with no rule stated twice;
+//     row, the result checked by the file's own schema, by its shape) and written again by the one
+//     writer; it must come out as stored, read rows included. So a number with no read row, a read
+//     row the value doesn't read, numbers out of their one order and a value of the wrong shape all
+//     show, with no rule stated twice. A name this release hasn't isn't damage: a build keeps or
+//     leaves it out, with a warning (T-206);
 //   - a shape's key is made again from its columns and classes.
 // The database's own keys hold the rest (a read row's setting, a class row's rule).
 import { eq } from 'drizzle-orm'
@@ -22,7 +23,7 @@ import { shapeKey } from './shapeKey.js'
 import {
 	type StoredValue,
 	type ValueReads,
-	fromStoredValue,
+	readStoredValue,
 	readsOfSettings,
 	schemaOfSetting,
 	toStoredValue,
@@ -73,23 +74,21 @@ export async function storedThemeFaults(db: Db): Promise<string[]> {
 	for (const setting of settings) {
 		const reads = readsOf(setting)
 		const stored = storedWith(setting.value, reads)
-		try {
-			const value = fromStoredValue(schemaOfSetting(setting), setting.value, reads)
-			const again = toStoredValue(
-				value,
-				(whose, name) =>
-					[...reads.parts.values()].find(
-						(part) => part.whose === whose && part.name === name,
-					)?.id,
-			)
-			if (asText(again) !== asText(stored))
-				faults.push(
-					`Setting ${setting.id}: stored as ${asText(stored)}, but written again it is ${asText(again)}.`,
-				)
-		} catch (error) {
-			const why = error instanceof Error ? error.message : String(error)
-			faults.push(`Setting ${setting.id}: its value can't be read back (${why}).`)
+		const read = readStoredValue(schemaOfSetting(setting), setting.value, reads)
+		if ('fault' in read) {
+			faults.push(`Setting ${setting.id}: its value can't be read back (${read.fault}).`)
+			continue
 		}
+		const again = toStoredValue(
+			read.value,
+			(whose, name) =>
+				[...reads.parts.values()].find((part) => part.whose === whose && part.name === name)
+					?.id,
+		)
+		if (asText(again) !== asText(stored))
+			faults.push(
+				`Setting ${setting.id}: stored as ${asText(stored)}, but written again it is ${asText(again)}.`,
+			)
 	}
 
 	// ─── Shapes ──────────────────────────────────────────────────────────

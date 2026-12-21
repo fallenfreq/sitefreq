@@ -85,11 +85,23 @@ test('an index has a line for each name in full, citing its list, and fails for 
 	const spec = {
 		classes: [{ name: 'sf-a', kind: 'bundle', description: 'A <span> holding text' }],
 		tokensInFull: [
-			{ name: '--sf-b-1', listedAs: '--sf-b-*', description: 'Two', step: '1' },
-			{ name: '--sf-c', listedAs: '--sf-c', description: 'Three' },
+			{
+				name: '--sf-b-1',
+				listedAs: '--sf-b-*',
+				description: 'Two',
+				step: '1',
+				deprecated: true,
+			},
+			{ name: '--sf-c', listedAs: '--sf-c', description: 'Three', deprecated: false },
 		],
 		madeClasses: [
-			{ name: 'sf-b-1', words: 'font size', token: '--sf-b-1', listedAs: '--sf-b-*' },
+			{
+				name: 'sf-b-1',
+				words: 'font size',
+				token: '--sf-b-1',
+				listedAs: '--sf-b-*',
+				deprecated: true,
+			},
 		],
 	}
 	const places = listPlaces(
@@ -111,15 +123,15 @@ test('an index has a line for each name in full, citing its list, and fails for 
 	)
 	assert.equal(
 		body(made('made class')),
-		'- **`sf-b-1`**: font size, from `--sf-b-1` (docs/<one>/<page>.md, "Part")',
+		'- **`sf-b-1`** (deprecated: a later release removes it): font size, from `--sf-b-1` (docs/<one>/<page>.md, "Part")',
 	)
 	assert.equal(
 		body(made('token')),
-		'- **`--sf-b-1`** (step 1): Two (docs/<one>/<page>.md, "Part")\n- **`--sf-c`**: Three (docs/<one>/<page>.md, "Part")',
+		'- **`--sf-b-1`** (step 1, deprecated: a later release removes it): Two (docs/<one>/<page>.md, "Part")\n- **`--sf-c`**: Three (docs/<one>/<page>.md, "Part")',
 	)
 	assert.equal(
 		body(makeIndexes(index('token'), spec, places, ['docs/<one>/<page>.md']).made),
-		'- **`--sf-b-1`** (step 1): Two (<page>.md, "Part")\n- **`--sf-c`**: Three (<page>.md, "Part")',
+		'- **`--sf-b-1`** (step 1, deprecated: a later release removes it): Two (<page>.md, "Part")\n- **`--sf-c`**: Three (<page>.md, "Part")',
 	)
 	for (const kind of ['class', 'made class', 'token'])
 		assert.equal(await format(made(kind), { ...CONFIG, parser: 'markdown' }), made(kind))
@@ -169,19 +181,29 @@ test("a token list gives a range's steps and the classes a token makes under its
 	const spec = {
 		classes: [],
 		tokens: [
-			{ name: '--sf-a-*', description: 'A range', steps: ['1', '2'], classes: ['sf-a-*'] },
-			{ name: '--sf-b', description: 'One value', classes: [] },
+			{
+				name: '--sf-a-*',
+				description: 'A range',
+				steps: ['1', '2'],
+				deprecatedSteps: ['2'],
+				classes: ['sf-a-*'],
+			},
+			{ name: '--sf-b', description: 'One value', deprecated: false, classes: [] },
+			{ name: '--sf-c', description: 'Going', deprecated: true, classes: [] },
 		],
 	}
-	const { made } = makeLists(page('token', '--sf-a-* --sf-b'), spec)
+	const { made } = makeLists(page('token', '--sf-a-* --sf-b --sf-c'), spec)
 	assert.deepEqual(block(made), [
 		'--sf-a-*   A range',
 		'           steps: 1, 2',
 		'           classes: sf-a-*',
+		'           deprecated steps: 2',
 		'--sf-b     One value',
+		'--sf-c     Going',
+		'           deprecated: a later release removes it',
 	])
-	assert.deepEqual(checkPage('a page', page('token', '--sf-c'), spec), [
-		"a page: a token list names --sf-c, which design-system/tokens.ts hasn't",
+	assert.deepEqual(checkPage('a page', page('token', '--sf-d'), spec), [
+		"a page: a token list names --sf-d, which design-system/tokens.ts hasn't",
 	])
 })
 
