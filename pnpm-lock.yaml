@@ -429,9 +429,6 @@ importers:
       '@tanstack/vue-query':
         specifier: ^5.79.0
         version: 5.87.1(vue@3.5.43(typescript@6.0.3))
-      '@trpc/client':
-        specifier: 11.28.0
-        version: 11.28.0(@trpc/server@11.28.0(@types/ws@8.5.10)(typescript@6.0.3))(typescript@6.0.3)
       '@trpc/server':
         specifier: 11.28.0
         version: 11.28.0(@types/ws@8.5.10)(typescript@6.0.3)

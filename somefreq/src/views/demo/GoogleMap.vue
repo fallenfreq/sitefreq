@@ -12,7 +12,6 @@ import {
 	useDarkModeStore,
 } from '@sitefreq/client'
 import { useMutation } from '@tanstack/vue-query'
-import { TRPCClientError } from '@trpc/client'
 import { storeToRefs } from 'pinia'
 import { nextTick, onMounted, ref, useCssModule, watch } from 'vue'
 import AddMarkerSwitch, { type MapMarkerItem } from '../../components/map/AddMarkerSwitch.vue'
@@ -54,8 +53,9 @@ const mapContainer = ref<HTMLDivElement | null>(null)
 const googleAutocomplete = ref<typeof GoogleAutocomplete | null>(null)
 const addMarkerSwitch = ref<typeof AddMarkerSwitch | null>(null)
 
-// The map can't show, said the same way whatever the cause: its key isn't set (in the server's
-// words), Google refused it, or Google Maps couldn't load. The map and its controls go.
+// The map can't show because of Google: it refused the key, or its script couldn't load. The map
+// and its controls go. A key that isn't set is the server's refusal, which the app's own error
+// handling words (docs/sites.md, "Its calls").
 const showMapCantShow = (why: string) => {
 	mapStore.setMap(null)
 	notify({ message: why, variant: 'danger' })
@@ -123,17 +123,8 @@ onMounted(async () => {
 		showMapCantShow(refusedByGoogleMessage)
 	}
 
-	let apiKey: string
-	try {
-		apiKey = await trpc.somefreq.keys.googleMapsApiKey.query()
-	} catch (error) {
-		// The server's refusal when the key isn't set (server/calls.ts); anything else is the app's.
-		if (error instanceof TRPCClientError && error.data?.code === 'PRECONDITION_FAILED')
-			return showMapCantShow(error.message)
-		throw error
-	}
 	const loaderOptions: LoaderOptions = {
-		apiKey,
+		apiKey: await trpc.somefreq.keys.googleMapsApiKey.query(),
 		version: 'weekly',
 		libraries: ['places', 'marker'],
 	}
