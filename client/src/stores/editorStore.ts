@@ -218,21 +218,16 @@ export const useEditorStore = defineStore('editor', () => {
 			scrollLineTo(from.view, selection.from, top)
 			return
 		}
-		try {
-			const top = lineOnScreen(from.view, from.state.selection.from)
-			const { code: written, cursor } = await codeWithCursor(from.state)
-			// Another page opened meanwhile.
-			if (editor.value !== from) return
-			code.value = written
-			pageCode.value = written
-			codeOpens = { cursor, top }
-			isCodeView.value = true
-		} catch (err) {
-			notify({
-				variant: 'danger',
-				message: `Code view failed: ${err instanceof Error ? err.message : String(err)}`,
-			})
-		}
+		// Writing the page's own HTML fails only by a bug, which the app's error handling shows
+		// (createSiteApp.ts).
+		const top = lineOnScreen(from.view, from.state.selection.from)
+		const { code: written, cursor } = await codeWithCursor(from.state)
+		// Another page opened meanwhile.
+		if (editor.value !== from) return
+		code.value = written
+		pageCode.value = written
+		codeOpens = { cursor, top }
+		isCodeView.value = true
 	}
 
 	// The stored page at an address, for the view to open in a new editor; null if there's none.
