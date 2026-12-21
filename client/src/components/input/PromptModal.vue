@@ -36,7 +36,7 @@
 					:autocorrect="request.transform ? 'off' : undefined"
 					autofocus
 				/>
-				<div class="button-group sl-cluster sl-align-x-end sf-gap-xs">
+				<div class="sl-cluster sl-align-x-end sf-gap-xs">
 					<SfButton
 						type="submit"
 						:loudness="3"
