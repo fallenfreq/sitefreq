@@ -429,9 +429,6 @@ importers:
       '@tanstack/vue-query':
         specifier: ^5.79.0
         version: 5.87.1(vue@3.5.43(typescript@6.0.3))
-      '@trpc/server':
-        specifier: 11.28.0
-        version: 11.28.0(@types/ws@8.5.10)(typescript@6.0.3)
       drizzle-orm:
         specifier: 1.0.0-rc.4
         version: 1.0.0-rc.4(@cloudflare/workers-types@4.20250906.0)(zod@4.6.5)

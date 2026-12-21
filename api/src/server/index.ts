@@ -71,4 +71,7 @@ export {
 } from '../config/trpc.js'
 export { newestId, writeTogether, type Db } from '../db.js'
 export { ConflictError, NotFoundError, ValidationError } from '../domain/errors.js'
+// For a refusal none of those says (Somefreq's map without its key): the error of the builders
+// above, so a site needs no tRPC of its own.
+export { TRPCError } from '@trpc/server'
 export { definedFields, mustExist, nameRule } from '../lib/index.js'
