@@ -18,12 +18,11 @@ floor rises: T-189.
 - `src/components/`: the platform's parts, and the editor's (`editor/`).
 - `src/editor/extensions/`: what the editor (TipTap) adds to its blocks and marks.
 - `src/services/`: the API's data as the pages use it, who's signed in, toasts and prompts, and
-  what an error says (`errors.ts`, the one place a failed call to the server is put into words).
+  what an error says (`errors.ts`; how failures are worded and shown: `docs/errors.md`).
 - `src/stores/`, `src/composables/`: shared state and behaviour.
 - `src/trpc.ts`: the API's client, typed from `api/src/routes/appRouter.ts`. Writes go through
-  `useMutation`, so one that fails says why, as a read through `useQuery` does
-  (`src/config/queryClient.ts`); so does an error a component's code didn't catch, or a promise
-  of ours that failed with nothing waiting on it (`src/createSiteApp.ts`).
+  `useMutation`, so one that fails says why, as a read through `useQuery` does (docs/errors.md,
+  "In the browser").
 - `src/assets/`: the base styles and the icon font.
 - `e2e/`: the layout checks. `test/`: the quick tests. `preview/`: the component preview.
 
@@ -83,9 +82,4 @@ Running it and its checks, from the root: `README.md`, "Developing" and "Command
   the one person editing is the one deploying (2026-11-12). Once others edit: a change to a
   call keeps its old form working for a while, and the editor could keep unsaved edits in the
   browser for a refresh to bring back.
-- Problems in the browser never reach us: an error shows its message and goes to the console
-  (`services/errors.ts`), and the server's logs are followed live, not kept (`docs/hosting.md`).
-  A way for the browser to report them, kept somewhere (an error tracker, or Cloudflare's own
-  logs: which fits isn't checked), would cover crashes, failed saves, and a paste whose check
-  read it differently from the editor. A report leaves out what was written: a paste can be
-  someone's private writing.
+- Problems in the browser never reach us (docs/errors.md, "Known issues").

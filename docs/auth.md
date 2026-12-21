@@ -149,7 +149,8 @@ Written for the strictest case, which is Zitadel's: refresh tokens are single-us
 For every call that needs sign-in (not `session.get`), at most every 10 minutes: user info with
 the access token. Success
 updates roles, name and email; a 401 ends the session. If the provider can't be reached, keep the
-cached identity, but refuse admin calls once the last good check is over an hour old. (Refreshing
+cached identity, but refuse every call that needs sign-in once the last good check is over an
+hour old, asking the person to try again (docs/errors.md, "On the server"). (Refreshing
 alone wouldn't notice with Zitadel: an ended Zitadel session still lets refreshes through, as
 issue #12637 reports.)
 
