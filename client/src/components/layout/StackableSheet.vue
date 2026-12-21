@@ -17,7 +17,7 @@
 		>
 			<!-- Top row stays put while the body scrolls, so the close control never
 			     scrolls away or covers content. -->
-			<div class="sheet-bar sl-cluster sf-gap-sm">
+			<div class="sheet-bar sl-cluster sl-align-x-end sf-gap-sm">
 				<p v-if="label" :id="titleId" class="sheet-title sf-text-sm sf-loudness-1">
 					{{ label }}
 				</p>
@@ -127,12 +127,8 @@ onMounted(() => {
 		grid-template-rows: auto minmax(0, 1fr);
 	}
 
-	/* Flex rows right-align with justify-content (sl-align-x-* is grid-only). */
-	.sheet-bar {
-		justify-content: end;
-	}
-
-	/* The title takes the row's free space, keeping the close button on the right. */
+	/* The title takes the row's free space; with no title, sl-align-x-end still keeps the close
+	   button at the row's end. */
 	.sheet-title {
 		flex: 1;
 		min-width: 0;

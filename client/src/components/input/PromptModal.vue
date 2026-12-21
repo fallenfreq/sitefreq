@@ -36,7 +36,7 @@
 					:autocorrect="request.transform ? 'off' : undefined"
 					autofocus
 				/>
-				<div class="button-group sl-cluster sf-gap-xs">
+				<div class="button-group sl-cluster sl-align-x-end sf-gap-xs">
 					<SfButton
 						type="submit"
 						:loudness="3"
@@ -137,11 +137,6 @@ const submit = () => {
 	/* Messages may hold line breaks. */
 	.prompt-message {
 		white-space: pre-line;
-	}
-
-	/* Flex rows right-align with justify-content (sl-align-x-* is grid-only). */
-	.button-group {
-		justify-content: end;
 	}
 }
 </style>

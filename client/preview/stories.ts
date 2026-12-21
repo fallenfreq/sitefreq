@@ -689,7 +689,10 @@ export const stories: Story[] = [
 									field,
 									h(
 										'div',
-										{ ...scope, class: 'button-group sl-cluster sf-gap-xs' },
+										{
+											...scope,
+											class: 'button-group sl-cluster sl-align-x-end sf-gap-xs',
+										},
 										[
 											h(
 												SfButton,
