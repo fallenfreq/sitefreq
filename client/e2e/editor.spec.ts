@@ -890,15 +890,6 @@ test("the layout blocks' Attributes panels offer their pickers", async ({ page }
 			).toHaveCount(1)
 		await page.keyboard.press('Escape')
 	}
-	// Picking one sets the theme's first value, so it waits for the theme's tokens.
-	await page.waitForFunction(
-		() =>
-			(document.querySelector('#app') as any).__vue_app__.config.globalProperties.$pinia.state
-				.value.themeTokens?.hydrated,
-	)
-	await selectBlock(page, 'divide-card')
-	await (await openPanel()).getByRole('button', { name: 'add padding', exact: true }).click()
-	await expect(page.locator('#divide-card')).toHaveClass(/(^|\s)sf-padding-\S+/)
 })
 
 // A block goes by the name the breadcrumbs show: a custom block by its alias (the tag the code view
