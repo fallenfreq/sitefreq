@@ -2,6 +2,7 @@
 import EditorExitButton from '#/components/editor/EditorExitButton.vue'
 import TiptapEditor from '#/components/editor/TiptapEditor.vue'
 import SfStatusDisplay from '#/components/ui/SfStatusDisplay.vue'
+import { notifyError } from '#/services/errors'
 import { cancelModal, showConfirm } from '#/services/promptModal'
 import { useEditorStore } from '#/stores/editorStore'
 import { paramString } from '#/utils/router'
@@ -148,8 +149,9 @@ async function open(at: number) {
 		if (typeof next === 'string') problem.value = next
 		else opening.value = next
 	} catch (error) {
-		// Only fetching throws: the page didn't arrive.
-		console.error(error)
+		// Only fetching throws: the page didn't arrive. The page says so, the toast why
+		// (docs/errors.md, "In the browser").
+		notifyError(error)
 		if (opened.value === at) problem.value = "This page couldn't be loaded."
 	}
 }

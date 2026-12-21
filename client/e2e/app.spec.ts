@@ -1677,13 +1677,14 @@ test('a call the server never answers fails after 30 seconds', async ({ page, th
 	await question.getByRole('button', { name: 'Leave' }).click()
 	await expect(page).toHaveURL(/\/about$/)
 
-	// A page that never arrives can't be loaded.
+	// A page that never arrives can't be loaded, and says why.
 	await never(page, 'adminPages.getBySlug')
 	const fetching = sent(page, 'adminPages.getBySlug')
 	await moveTo(page, '/editor/stored')
 	await fetching
 	await page.clock.fastForward(31_000)
 	await expect(page.getByText("This page couldn't be loaded.")).toBeVisible()
+	await expect(noAnswer, 'why').toHaveCount(1)
 })
 
 // Reads were asked again three more times whatever went wrong: a collection whose read got no
