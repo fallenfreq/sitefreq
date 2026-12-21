@@ -222,6 +222,26 @@ for (const [kind, start] of [
 	})
 }
 
+// As in Corners (docs/editor.md, "Shadow"): kept until a size picked replaces it.
+test('a shadow size class the theme has no size for is not a theme size, and keeps a colour', async ({
+	page,
+}) => {
+	await setPage(page, '<p id="block" class="sf-shadow-9">A block</p>')
+	await selectBlock(page, 'block')
+	await toolbar(page).getByRole('button', { name: 'Shadow', exact: true }).click()
+	await expect(panel(page)).toContainText('Not a theme size')
+
+	await panel(page).getByRole('button', { name: 'danger', exact: true }).click()
+	const block = page.locator('#block')
+	await expect(block).toHaveClass(/\bsf-shadow-9\b/)
+	await expect(block).toHaveClass(/\bsf-shadow-color-danger\b/)
+
+	await panel(page).getByRole('button', { name: 'md', exact: true }).click()
+	await expect(block).not.toHaveClass(/\bsf-shadow-9\b/)
+	await expect(block).toHaveClass(/\bsf-shadow-md\b/)
+	await expect(panel(page)).not.toContainText('Not a theme size')
+})
+
 test('text with a theme colour and a fixed one shows the fixed one, which is what the page shows', async ({
 	page,
 }) => {

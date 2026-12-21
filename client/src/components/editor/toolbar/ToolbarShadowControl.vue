@@ -10,12 +10,12 @@
 			<ToolbarSizeChips
 				label="Shadow"
 				:options="choices"
-				:value="selectedToken"
+				:value="shape"
 				@pick="selectToken"
 			/>
 
 			<ColorPicker
-				v-if="selectedToken !== null"
+				v-if="shape !== null"
 				:value="shadowColor"
 				:fixed="fixedColor !== null"
 				none-label="Theme shadow"
@@ -53,12 +53,10 @@ const readShape = (cls: string): string | null => {
 	return null
 }
 
+// The size class the block wears (`sf-shadow-md` → 'md'), or null for none. One the theme has no
+// size for is kept, as the colour tools keep a colour class, until a size picked replaces it.
 const shape = computed(() => readShape(blockClass.value))
 const choices = computed(() => store.rangeChoices('shadow', shape.value))
-// The theme size the block wears, or null for none.
-const selectedToken = computed(() =>
-	choices.value.some(({ name }) => name === shape.value) ? shape.value : null,
-)
 // Read apart, as a block can have both; only a colour picked, or none, replaces a fixed one.
 // The theme colour, or null for the theme's own shadow colour.
 const shadowColor = computed(() =>
@@ -69,7 +67,7 @@ const fixedColor = computed(() => getStyleProp(blockStyle.value, '--sf-shadow-co
 
 const selectToken = (token: string | null) => commit(token, shadowColor.value, fixedColor.value)
 // A theme colour picked, or none, replaces a fixed one.
-const onColorCommit = (color: ThemeColor | null) => commit(selectedToken.value, color, null)
+const onColorCommit = (color: ThemeColor | null) => commit(shape.value, color, null)
 
 // Every sf-shadow-* class gives way to the picks; a fixed colour goes with the size.
 const commit = (token: string | null, color: ThemeColor | null, fixed: string | null) =>

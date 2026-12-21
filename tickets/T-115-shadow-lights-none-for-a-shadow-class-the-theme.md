@@ -3,10 +3,10 @@ id: T-115
 name: 'Shadow lights "none" for a shadow class the theme has no size for'
 epic: Small clean-ups
 type: chore
-state: unstarted
+state: done
 priority:
 created: 2026-11-14
-completed:
+completed: 2026-12-21
 related: []
 ---
 

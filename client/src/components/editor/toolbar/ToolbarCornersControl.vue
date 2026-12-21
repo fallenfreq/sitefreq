@@ -7,7 +7,7 @@
 		@update:open="setOpen"
 	>
 		<ToolbarSizeChips
-			:label="themeSize ? 'Corners' : 'Not a theme size'"
+			label="Corners"
 			:options="choices"
 			:value="size"
 			:own-size="ownSize"
@@ -43,12 +43,6 @@ const choices = computed(() => store.rangeChoices('radius', size.value))
 // The block's own style sets a corner, which shows over the class.
 const ownSize = computed(() =>
 	CORNER_PROPERTIES.some((property) => getStyleProp(blockStyle.value, property)),
-)
-
-const themeSize = computed(
-	() =>
-		!ownSize.value
-		&& (size.value === null || choices.value.some(({ name }) => name === size.value)),
 )
 
 // A size picked, or none, replaces the block's own corners too.

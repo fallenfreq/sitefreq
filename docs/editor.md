@@ -123,6 +123,9 @@ Every tool takes its values from one place (`themeTokensStore.ts`), which decide
   the size's value, so any way of writing one (a single corner, logical corners, oval corners) is
   kept whole, and `0` or a theme size written in the inline style says "Not a theme size" too, as
   the colour tools say of a colour in a block's inline style.
+- **Shadow**: the row is "none", then the [theme](glossary.md#theme)'s sizes, and a colour once
+  a size is set. A size class the theme doesn't have says "Not a theme size", as in Corners, and
+  is kept, with a colour selected for it, until a size selected or none replaces it.
 
 **The editor** runs every validator rule a page can break, on its blocks, their
 [inline styles](glossary.md#inline-style) and the inline styles their text and
