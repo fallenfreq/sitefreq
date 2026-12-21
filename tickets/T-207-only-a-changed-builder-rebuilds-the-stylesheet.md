@@ -3,7 +3,7 @@ id: T-207
 name: Only a deploy that changes the stylesheet's builder rebuilds the stylesheet
 epic: 'Split: safe setup and themes'
 type: feature
-state: unstarted
+state: started
 priority:
 created: 2026-12-20
 completed:
@@ -27,3 +27,19 @@ Raised by the owner, 2026-12-20.
   may serve as the fingerprint: check first that it changes when anything the builder imports
   changes, and only then.
 - Whatever T-206's warnings and T-203's push-deploy rebuild need from the stamp still holds.
+
+## Found so far (2026-12-21, not yet a reviewed plan)
+
+- **Vite's file name can't be the fingerprint.** The builder's file imports the app's entry file,
+  so an unrelated change (to the toasts) renamed it.
+- **A hash of the builder's module tree works** (prototype: `~/cfp-stack-parked/
+t207-builder-fingerprint-prototype.patch`, outside the repo). In the build, walk the modules
+  from `api/dist/domain/stylesheetBuilder.js` through `importedIds` (dynamic imports too), and hash
+  each one's path and code in sorted order: 308 modules (the API's builder files, the design
+  system's, css-tree, semver, mdn-data). Measured: an unrelated change keeps the hash, a change
+  to a builder file changes it, and reverting brings the first hash back.
+- **To settle in the plan:** compute it in `buildEnd`, so the page's stamp meta tag sees it. The
+  server's reading of the design (`api/src/domain/themeRead.ts`) is outside the tree, so a change
+  there alone wouldn't rebuild; proposed as a written limit with a comment, as a migration that
+  changes it already clears the stamp. Next: the owner's go-ahead to write this as the plan, then
+  a plan review.

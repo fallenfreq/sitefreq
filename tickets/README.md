@@ -21,7 +21,9 @@ and T-180; its plan's text is in T-159. T-179's format and Root and Dark as file
 T-190 is done and live (themes stored in T-185's tables, the old ones dropped), and so is T-201's
 core (the stored stylesheet). T-204 (theme versions) is designed, and T-206 (an update keeps what
 still works) is done and live; next T-207 (only a deploy that changes the stylesheet's builder
-rebuilds it), then T-180.
+rebuilds it: measured and prototyped, its plan next, in the ticket), then T-180. Beside it,
+T-117 is decided and waits to be built again (one pick-one row for the editor's chips and colour
+swatches).
 Each later stage is one placeholder ticket holding its part of the plan (T-160 to T-164),
 cut into tickets when it starts.
 
