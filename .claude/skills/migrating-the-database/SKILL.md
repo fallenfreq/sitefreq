@@ -17,7 +17,7 @@ live". Claude's part:
    (`pnpm exec wrangler d1 migrations apply DB --local --persist-to <copy>`, gathered already) and check every row it should keep is kept.
 3. **Apply it locally:** `pnpm migrate:push:local`, then the checks of the procedure's last
    step.
-4. **Live:** the procedure, step by step. Auto mode lets only `migrations list --remote` through (not yet tried as `pnpm migrate:list`);
-   the other checks (`d1 execute --remote`) and every change need manual mode, so ask the owner
-   for it first. Before each command that changes live, show what it will change or delete, and
-   run it only with their go-ahead.
+4. **Live:** the procedure, step by step. Before each command that changes live, show what it
+   will change or delete, and run it only with the owner's go-ahead in chat: with it, auto mode
+   ran the read-only checks (`d1 execute --remote`, `time-travel info`) and `pnpm migrate:push:live`
+   (2026-12-21), so there's no need to ask for manual mode.

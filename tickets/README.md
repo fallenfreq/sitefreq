@@ -20,8 +20,8 @@ with T-185 (the theme data shape, agreed) before T-179, and T-190 (the new table
 and T-180; its plan's text is in T-159. T-179's format and Root and Dark as files are done, and
 T-190 is done and live (themes stored in T-185's tables, the old ones dropped), and so is T-201's
 core (the stored stylesheet). T-204 (theme versions) is designed, and T-206 (an update keeps what
-still works) is built and its code review's fixes are in, uncommitted (its Progress section says
-what's next: a review of the fixes, the commit, three migrations on live, the push); then T-180.
+still works) is done and live; next T-207 (only a deploy that changes the stylesheet's builder
+rebuilds it), then T-180.
 Each later stage is one placeholder ticket holding its part of the plan (T-160 to T-164),
 cut into tickets when it starts.
 

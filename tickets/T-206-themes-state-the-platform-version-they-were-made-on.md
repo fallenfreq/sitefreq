@@ -3,10 +3,10 @@ id: T-206
 name: Themes state the platform version they were made on, and an update keeps what still works
 epic: 'Split: safe setup and themes'
 type: feature
-state: started
+state: done
 priority:
 created: 2026-12-19
-completed:
+completed: 2026-12-21
 related: [T-162, T-177, T-179, T-180, T-181, T-201, T-204, T-208, T-209]
 ---
 
@@ -204,8 +204,12 @@ each spec entry or, for a list of plain names, in a list beside it that names on
 it's read, so a list stored by the release before still reads. Review 6 (the fixes) is acted on.
 Every editor tool takes its choices from the token store, which shows a deprecated token only
 where it's worn, marked (owner, 2026-12-21); review 7 of that is settled, and T-209 (their order)
-is done. Next: the commit, the three migrations on live, then the push. Handover:
-`~/cfp-stack-parked/t206-build/HANDOVER.md`.
+is done. A last review (8) of everything since review 5's state is settled.
+
+2026-12-21: live. The three migrations were applied on live before the push (row counts unchanged,
+foreign keys and the theme tables clean), then the push deployed it; the first admin visit
+installed Root and Dark and rebuilt the stylesheet with no warnings, the same lines as before with
+4 rules reordered. Handover: `~/cfp-stack-parked/t206-build/HANDOVER.md`.
 
 ## Plan
 
