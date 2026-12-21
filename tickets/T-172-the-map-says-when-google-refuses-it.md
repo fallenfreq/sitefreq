@@ -3,10 +3,10 @@ id: T-172
 name: 'The map says when Google refuses it, not "Something went wrong"'
 epic: Small clean-ups
 type: bug
-state: unstarted
+state: done
 priority:
 created: 2026-12-14
-completed:
+completed: 2026-12-21
 related: [T-166]
 ---
 

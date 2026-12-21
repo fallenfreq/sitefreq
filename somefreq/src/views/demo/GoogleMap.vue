@@ -12,6 +12,7 @@ import {
 	useDarkModeStore,
 } from '@sitefreq/client'
 import { useMutation } from '@tanstack/vue-query'
+import { TRPCClientError } from '@trpc/client'
 import { storeToRefs } from 'pinia'
 import { nextTick, onMounted, ref, useCssModule, watch } from 'vue'
 import AddMarkerSwitch, { type MapMarkerItem } from '../../components/map/AddMarkerSwitch.vue'
@@ -53,13 +54,29 @@ const mapContainer = ref<HTMLDivElement | null>(null)
 const googleAutocomplete = ref<typeof GoogleAutocomplete | null>(null)
 const addMarkerSwitch = ref<typeof AddMarkerSwitch | null>(null)
 
+// The map can't show, said the same way whatever the cause: its key isn't set (in the server's
+// words), Google refused it, or Google Maps couldn't load. The map and its controls go.
+const showMapCantShow = (why: string) => {
+	mapStore.setMap(null)
+	notify({ message: why, variant: 'danger' })
+}
+const refusedByGoogleMessage = "The map isn't set up: Google Maps refused its key."
+
 const renderMap = async (loader: Loader) => {
 	if (!mapContainer.value) {
 		console.error('Map container ref not found')
 		throw new Error('Map container ref not found')
 	}
 
-	const { Map } = await loader.importLibrary('maps')
+	let mapsLibrary: google.maps.MapsLibrary
+	try {
+		mapsLibrary = await loader.importLibrary('maps')
+	} catch (error) {
+		// Its script didn't load (the network, a blocker): a refresh tries again.
+		console.error(error)
+		return showMapCantShow("The map couldn't load Google Maps. Refresh to try again.")
+	}
+	const { Map } = mapsLibrary
 
 	// https://developers.google.com/maps/documentation/javascript/reference/control
 	const mapControls = {
@@ -94,24 +111,45 @@ const renderMap = async (loader: Loader) => {
 	mapStore.setMap(new Map(mapContainer.value, mapOptions))
 }
 
-let loader: Loader
+// None until the server has given the key.
+let loader: Loader | null = null
 
 onMounted(async () => {
+	if (mapStore.refusedByGoogle) return showMapCantShow(refusedByGoogleMessage)
+	// Google calls it when it refuses the key, after drawing its own notice in the map (its docs,
+	// "Error messages").
+	window.gm_authFailure = () => {
+		mapStore.refusedByGoogle = true
+		showMapCantShow(refusedByGoogleMessage)
+	}
+
+	let apiKey: string
+	try {
+		apiKey = await trpc.somefreq.keys.googleMapsApiKey.query()
+	} catch (error) {
+		// The server's refusal when the key isn't set (server/calls.ts); anything else is the app's.
+		if (error instanceof TRPCClientError && error.data?.code === 'PRECONDITION_FAILED')
+			return showMapCantShow(error.message)
+		throw error
+	}
 	const loaderOptions: LoaderOptions = {
-		apiKey: await trpc.somefreq.keys.googleMapsApiKey.query(),
+		apiKey,
 		version: 'weekly',
 		libraries: ['places', 'marker'],
 	}
 	loader = new Loader(loaderOptions)
-	renderMap(loader)
+	await renderMap(loader)
 })
 
 watch(isSheetOpen, (open) => {
 	if (!open) deleteMode.value = false
 })
+// Redrawn in the new colour scheme, once there's a key and Google hasn't refused it.
 watch(
 	() => darkModeStore.isDarkMode,
-	() => renderMap(loader),
+	() => {
+		if (loader && !mapStore.refusedByGoogle) void renderMap(loader)
+	},
 )
 watch(
 	() => mapStore.map,

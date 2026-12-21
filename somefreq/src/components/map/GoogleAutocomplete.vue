@@ -11,8 +11,6 @@ defineExpose({
 	root,
 })
 
-let token: google.maps.places.AutocompleteSessionToken | null = null
-
 const input = ref('')
 const results = ref<{ text: string; place: google.maps.places.Place }[]>([])
 const showDropdown = ref(false)
@@ -26,11 +24,6 @@ const request: google.maps.places.AutocompleteRequest = {
 	includedPrimaryTypes: ['(regions)'],
 }
 
-async function init() {
-	token = new google.maps.places.AutocompleteSessionToken()
-	refreshToken()
-}
-
 async function makeAcRequest() {
 	if (!input.value.trim()) {
 		results.value = []
@@ -41,8 +34,8 @@ async function makeAcRequest() {
 	request.input = input.value
 
 	try {
-		const { suggestions } =
-			await google.maps.places.AutocompleteSuggestion.fetchAutocompleteSuggestions(request)
+		const { AutocompleteSuggestion } = await google.maps.importLibrary('places')
+		const { suggestions } = await AutocompleteSuggestion.fetchAutocompleteSuggestions(request)
 
 		results.value = suggestions.map((suggestion) => ({
 			text: suggestion.placePrediction!.text.toString(),
@@ -76,14 +69,14 @@ async function onPlaceSelected(place: google.maps.places.Place) {
 	}
 }
 
+// The places library's classes are there once Google has loaded it, which the map's own drawing
+// doesn't wait for: each use asks for it.
 async function refreshToken() {
-	token = new google.maps.places.AutocompleteSessionToken()
-	request.sessionToken = token
+	const { AutocompleteSessionToken } = await google.maps.importLibrary('places')
+	request.sessionToken = new AutocompleteSessionToken()
 }
 
-onMounted(() => {
-	init()
-})
+onMounted(refreshToken)
 </script>
 
 <template>

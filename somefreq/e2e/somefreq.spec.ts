@@ -2,19 +2,26 @@ import { expect, test, type Page } from '@playwright/test'
 
 // What Somefreq adds to the platform: its menu, its brand, its keys and its addresses.
 
+/** A call's answer as tRPC writes it: its data. */
+const answer = (data: unknown) => ({ result: { data: { json: data } } })
+
 /** Signed in, with no role (an admin's reads would reach the server, which knows no one), whatever
- * the server says. */
-const signedIn = (page: Page) =>
+ * the server says; and these calls (by name) answered as given. */
+const signedIn = (page: Page, answers: Record<string, unknown> = {}) =>
 	page.route('**/trpc/**', async (route) => {
-		const calls = new URL(route.request().url()).pathname.replace('/trpc/', '').split(',')
-		if (!calls.includes('session.get')) return route.fallback()
-		const answers: unknown[] = calls.length === 1 ? [] : await (await route.fetch()).json()
-		answers[calls.indexOf('session.get')] = {
-			result: {
-				data: { json: { name: 'Ada', email: 'ada@example.test', roles: [] } },
-			},
+		const given: Record<string, unknown> = {
+			'session.get': answer({ name: 'Ada', email: 'ada@example.test', roles: [] }),
+			...answers,
 		}
-		return route.fulfill({ json: answers })
+		const calls = new URL(route.request().url()).pathname.replace('/trpc/', '').split(',')
+		if (!calls.some((call) => call in given)) return route.fallback()
+		const replies: unknown[] = calls.every((call) => call in given)
+			? []
+			: await (await route.fetch()).json()
+		calls.forEach((call, at) => {
+			if (call in given) replies[at] = given[call]
+		})
+		return route.fulfill({ json: replies })
 	})
 
 const nav = (page: Page) => page.getByRole('navigation', { name: 'Main' })
@@ -95,4 +102,99 @@ test('signing in comes back to the address the page used', async ({ page, baseUR
 	expect(toProvider.status()).toBe(302)
 	const provider = new URL(toProvider.headers()['location'] ?? '')
 	expect(provider.searchParams.get('redirect_uri')).toBe(`${baseURL}/auth/callback`)
+})
+
+// The map, with no call to Google: Google Maps is faked or its address refused. When the map can't
+// show, for any reason, it says why, the same way, and nothing else goes wrong.
+test.describe("the map says when it can't show", () => {
+	const mapAnswers = {
+		'somefreq.keys.googleMapsApiKey': answer('test-key'),
+		'somefreq.mapMarker.select': answer([]),
+	}
+	const alert = (page: Page, text: string) => page.getByRole('alert').filter({ hasText: text })
+	const placeSearch = (page: Page) => page.getByRole('searchbox', { name: 'Go to a place' })
+
+	// Google Maps as it acts when it refuses the key: the map draws, its other libraries never
+	// arrive, and it calls gm_authFailure (which the test does, once the map's controls are on it).
+	// Given before the page starts, so the loader uses it and asks Google for nothing (as it does
+	// when google.maps.importLibrary is already there); only what the page reads.
+	const refusingGoogle = `
+		class Map {
+			constructor(box) {
+				this.controls = { TOP_LEFT: { push: (control) => box.append(control) } }
+			}
+			getCenter() {}
+			getZoom() {}
+		}
+		const libraries = { maps: { Map }, core: { ColorScheme: {} } }
+		window.google = {
+			maps: {
+				ControlPosition: { TOP_LEFT: 'TOP_LEFT' },
+				MapTypeControlStyle: {},
+				importLibrary: (name) => (name in libraries ? Promise.resolve(libraries[name]) : new Promise(() => {})),
+			},
+		}
+	`
+
+	test('when Google refuses its key, then on a later visit', async ({ page }) => {
+		await signedIn(page, mapAnswers)
+		await page.addInitScript(refusingGoogle)
+		let googleAsked = false
+		await page.route('https://maps.googleapis.com/**', (route) => {
+			googleAsked = true
+			return route.abort()
+		})
+		await page.goto('/demo/map')
+		await expect(placeSearch(page)).toBeVisible()
+		await page.evaluate('gm_authFailure()')
+		await expect(
+			alert(page, "The map isn't set up: Google Maps refused its key."),
+		).toBeVisible()
+		await expect(placeSearch(page)).toHaveCount(0)
+
+		// Google says so once a page: the map remembers, and says so again (counted on the toast).
+		await nav(page).getByRole('link', { name: 'Contact', exact: true }).click()
+		await nav(page).getByRole('button', { name: 'Demo' }).click()
+		await nav(page).getByRole('link', { name: 'Map' }).click()
+		await expect(
+			alert(page, "The map isn't set up: Google Maps refused its key."),
+		).toContainText('×2')
+		await expect(placeSearch(page)).toHaveCount(0)
+		await expect(alert(page, 'Something went wrong')).toHaveCount(0)
+		expect(googleAsked).toBe(false)
+	})
+
+	test("when Google Maps can't load", async ({ page }) => {
+		await signedIn(page, mapAnswers)
+		await page.route('https://maps.googleapis.com/**', (route) => route.abort())
+		await page.goto('/demo/map')
+		await expect(
+			alert(page, "The map couldn't load Google Maps. Refresh to try again."),
+		).toBeVisible()
+		await expect(alert(page, 'Something went wrong')).toHaveCount(0)
+	})
+
+	test('when its key is not set', async ({ page }) => {
+		await signedIn(page, {
+			...mapAnswers,
+			'somefreq.keys.googleMapsApiKey': {
+				error: {
+					json: {
+						message: "The map isn't set up: it has no Google Maps key.",
+						code: -32000,
+						data: { code: 'PRECONDITION_FAILED' },
+					},
+				},
+			},
+		})
+		let googleAsked = false
+		await page.route('https://maps.googleapis.com/**', (route) => {
+			googleAsked = true
+			return route.abort()
+		})
+		await page.goto('/demo/map')
+		await expect(alert(page, "The map isn't set up: it has no Google Maps key.")).toBeVisible()
+		await expect(alert(page, 'Something went wrong')).toHaveCount(0)
+		expect(googleAsked).toBe(false)
+	})
 })

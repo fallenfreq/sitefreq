@@ -25,5 +25,17 @@ export const useMapStore = defineStore('somefreqMap', () => {
 		}
 	}
 
-	return { map, setMap, userLocation, setUserLocation, centerMapOnUser, defaultCenter }
+	// Google Maps refused the map's key (billing off, an address the key doesn't allow). It says so
+	// once, as it loads, and it loads once a page: kept so a later visit to the map knows too.
+	const refusedByGoogle = ref(false)
+
+	return {
+		map,
+		setMap,
+		userLocation,
+		setUserLocation,
+		centerMapOnUser,
+		defaultCenter,
+		refusedByGoogle,
+	}
 })
