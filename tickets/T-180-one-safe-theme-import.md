@@ -7,7 +7,26 @@ state: unstarted
 priority:
 created: 2026-12-15
 completed:
-related: [T-159, T-163, T-177, T-179, T-181, T-185, T-190, T-196, T-201, T-204, T-206]
+related:
+    [
+        T-159,
+        T-160,
+        T-163,
+        T-177,
+        T-179,
+        T-181,
+        T-185,
+        T-190,
+        T-196,
+        T-201,
+        T-204,
+        T-206,
+        T-213,
+        T-214,
+        T-215,
+        T-216,
+        T-221,
+    ]
 ---
 
 ## Who it's for and the problem
@@ -76,7 +95,7 @@ themes, a site's own and later downloads:
   saying a rule's `box-shadow` can stack them: the size classes draw one shadow from the token's
   parts, so a stacked one would draw nothing (T-190). Stacked size tokens are T-196's idea.
 
-## Plan (draft, 2026-12-22; not yet seen by the owner)
+## Plan (draft, 2026-12-22; the owner's questions answered the same day)
 
 Written overnight from the code as it is and from T-159, T-185, T-201, T-204 and T-206, then
 reviewed twice by separate agents and revised each time ("Plan review", at the end). A fresh review
@@ -140,52 +159,28 @@ visit beside the Root that's on, which a key on the ID alone can't hold.
    form, stored with the release, rather than reading Root's rows back to compare).
 3. **The install** (Part 3), on those tables. Then T-181.
 
-### Part 1: one reading of a theme, and the checks
+### Part 1: the checks, in every build, one ticket each
 
-**One reading.** "Install and every build agree" needs the install to see what a build would
-find, through the build's own code, not a second reader. So the install's first half is built
-now: one plain function makes a file's rows, with no database (split out of `loadThemeFile`, given
-its parent's rows rather than reading them), and its rows go through the build's own reading
-(`themePieces`) and pass, in memory, with the parent's first; the findings that name the file's
-theme are the install's. Part 3's "one plain function checks a file and makes its rows" is this
-one, and the seed's load, Part 3's install and a draft's publish (T-204) all use it.
+Every build's pass gains the checks, as warnings, so they're useful before any install exists and
+the install later reads the same findings; in a build, T-206's rule decides each outcome (kept if
+Sitefreq can still write it). No storage change and no install code: how the install reads a file
+is Part 3's. Two reviews of Part 1 as one plan each found foundational problems, two of them in
+my own revisions, because each check has its own unsettled question. So each is a ticket of its
+own, planned and reviewed alone, smallest first:
 
-- **The file's schema stays as T-206 left it.** A file made on or after the last change to what
-  themes can use is checked whole, both steps, and refused on any issue, every issue listed with
-  its place in the file, as today. A file made before it is read by shape alone (the step a build
-  reads stored rows with), so what this release hasn't is a build's finding, not a refusal
-  (T-206: such a theme installs once the admin confirms). That list gives one cause per piece left
-  out, as a build's report does; the admin is choosing whether to install, not fixing the theme.
-- How the schema's shape-only step reads a whole file is settled in code, keeping T-206's rule:
-  no second, looser copy of the schema.
+1. T-213: the safety limit, at the database edge and on a file's raw JSON.
+2. T-214: T-185's limits, a theme three levels deep among them.
+3. T-215: a main theme's missing token values, as advice.
+4. T-216: each property a theme sets checked against what's known about it (where it may be set,
+   its pair, which values fit), with the release record keeping those facts; four tickets merged
+   (owner, 2026-12-22).
+5. A stacked shadow on a size token: already decided (2026-12-17, T-190's review item 4), the
+   install refuses it; stacking is T-196's idea. Not a ticket of its own.
+6. T-221: "Invalid input" names the form meant.
 
-**The checks.** Each goes into the one walk over a value or the per-piece pass. In a build, T-206's
-rule decides the outcome: kept if Sitefreq can still write it, left out only if it can't.
-
-| Check                                         | Its source                                                                                                                                                                                                                                                                                                                                             | In a build                                                                                                               |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| A value fits its property                     | css-tree's lexer against the property's syntax; each read replaced by a sample of its token's or part's type; each distinct property and value once a build                                                                                                                                                                                            | Kept, as T-206 says                                                                                                      |
-| A property only where it may be set           | The design system's `place` for each property                                                                                                                                                                                                                                                                                                          | Kept: it can still be written                                                                                            |
-| ... a box's own content                       | Markers' `holdsBlocks`; for elements, a list made by a command from the editor's node types into the shared package, with a test that fails when it's out of date; component-only elements follow HTML (T-185's "Values" 3). The validator's rules that read CSS read the same list, so they stop flagging such a box (same item)                      | Kept                                                                                                                     |
-| Made from parts or set plainly, never both    | T-185: per longhand, a side's logical and physical names as one; per target (the element, or its `::before`/`::after`); across a theme and its children. The pairs from the CSS Logical Properties spec's "logical property groups": W3C's own data of its specs (webref) may list them, to check; otherwise a list checked both ways against the spec | Kept: both are written, and the cascade picks one                                                                        |
-| A stacked shadow on a size token              | The token's kind                                                                                                                                                                                                                                                                                                                                       | Kept, as it's written whole; the warning says the size classes draw one shadow, and a rule's `box-shadow` can stack them |
-| A main theme sets every token with no default | The design system's tokens and their defaults                                                                                                                                                                                                                                                                                                          | Advice, naming the tokens: without a value its classes are missing                                                       |
-
-- **What the release record holds grows**: each property's place, and which boxes hold blocks
-  (the markers' `holdsBlocks` and the elements' list), join the names and grammar in the record of
-  the last release (T-206). A narrowing raises the last change to what themes can use, worked out
-  by the release command as a removed name is: a property allowed in fewer places, or a box that
-  comes to hold blocks (it loses what a theme may set on a box's own content). Otherwise a
-  narrowing would make every older theme a broken file, refused whole. Nothing is left out after
-  one, only warned about, so it needs no deprecation first. As the elements' list is made from the
-  editor's node types, a change to the editor's schema can make a platform major.
-- **Messages**: a value that fits none of the file's forms names the form meant, told by the key
-  only it has (`unit`, `colorSpace`, `function`, `token`, `part`…), and gives that form's reason
-  alone, as better-ajv-errors does for JSON Schema (owner, 2026-12-16). It's the file's shape, so
-  it's the file's check, not the pass's.
-- Root and Dark must still build with no warnings; a check they trip is a fault in them, fixed in
-  their files in the same change (they're the platform's own, edited in the repo).
-- **Measure:** the value check on Root in the browser, as every rebuild after an update runs it.
+Root and Dark must still build with no warnings; a check they trip is a fault in them, fixed in
+their files in the same change. The file's check is both steps, always, as today; reading an
+older file by shape alone has no caller until the install, so it's Part 3's.
 
 ### Part 3: the install
 
@@ -197,7 +192,7 @@ What it does, in this order:
    schema refuses before it reaches `engines`.
 2. **Already there**: the same ID and version installed with the same contents is "already
    installed", and nothing is written. The same ID and version with other contents is refused.
-   Earlier releases of the ID installed: see "For the owner", 2.
+   Earlier releases of the ID installed: T-204's "A theme file's version is checked too".
 3. **Its parent**: a child installs only when a release of its parent in the child's range is
    installed, and is checked against the newest such release, on or off, as the value check needs
    its parent's part types and "never both" runs across a theme and its children (T-159:
@@ -232,6 +227,40 @@ What it does, in this order:
   and it keeps one rule for every design save.
 - **Who starts it for a site owner** stays stage 6 (T-163); T-181 is its next caller.
 
+**To settle in Part 3** (review 3), on T-204's tables, before its plan review:
+
+- **The one reading.** The install's check is the build's own: one plain function makes a
+  file's rows, with no database, and they go through `themePieces` and the pass in memory. The
+  database's read and the file's must share one join in plain code (`readThemeRows` selecting
+  plain table rows), or it's a second reading and invites casts. The function reports findings
+  in the pass's form, never throws: a read of a part the theme lacks, `makes` with no maker and
+  the same rule shape twice can't become rows, so they refuse the file whatever its version, as
+  the safety checks do. The seed's load moves onto it.
+- **The pass's results for an install**: every finding, not the build's capped summary, and a
+  stop (a main theme with no class, CSS over 1 MB) as a refusal with its message. Findings that
+  come from a piece of the installed parent being left out don't count against the child.
+- **Reading a release that's off**: the parent's newest release in range and the release the
+  version check compares with aren't sent today (the rebuild sends only themes that are on). One
+  read returns a release's rows and its hash; measured with the install, and covered by the
+  owner's acceptance of going over 10 ms only once measured and told.
+- **Names with no key**: decorations and the words in a value (units, colour spaces, functions,
+  part types, composite parts) have no database key, so an older file's made-up one is stored
+  and handled by each build, as for any installed theme. A missing keyed name fails the batch with
+  SQLite's bare "FOREIGN KEY constraint failed", so naming it takes a read of which of the file's
+  names the copy lacks.
+- **The version check** is T-204's ("A theme file's version is checked too"). Tests: the same ID
+  and version with other contents, a version claiming a smaller change, a skipped release (2.3.0
+  then 2.5.0), a file older than an installed release. Installing out of order (2.5.0 after
+  2.6.0) is compared downward only, so it can leave a gap; only files moved by hand can do it:
+  an accepted limit, or a second comparison with the release above.
+- **Reading an older file by shape alone**: today's file check is both steps, and there's no
+  shape-only reading of a whole file yet (T-206 built neither).
+- **A draft's publish** (T-204) checks only what the draft changed, so the caller says which
+  pieces are new input, never the file. A release published keeping unsupported values (T-206)
+  carries the running platform's `engines`, so the same file installed on another site would be
+  refused whole: a conflict between agreed tickets for the owner when releases can travel (the
+  store, T-160).
+
 **Measure first** (a throwaway D1 database on the account, with the owner's go-ahead): Root's
 install as one batch. The rows and statements, the writes Cloudflare counts (T-204's "Costs"), the
 time, and the Worker's CPU to read the request and make the statements (sending the design to
@@ -241,29 +270,38 @@ doesn't fit D1's limits, the file is refused with a message; a theme is never sp
 
 ### Steps
 
-1. Part 1: the function that makes a file's rows, the seed's load moved onto it, and the
-   install's reading through the build's pass; then each check, each with its tests; then the
-   release record's new lists.
+1. Part 1: T-213, T-214, T-215, T-216 and T-221, each planned, reviewed and built in turn.
 2. A ticket for T-204's storage; its plan and review.
 3. The measurement (go-ahead).
-4. Part 3, with tests: a repeat of the same release, a lost answer, a late failure leaving
-   nothing, a newer platform refused, a child without its parent refused, an older theme's
-   findings, and the seed through the same function.
+4. Part 3's plan, from "To settle in Part 3", and its review; then Part 3, with tests: a repeat
+   of the same release, a lost answer, a late failure leaving nothing, a newer platform refused, a
+   child without its parent refused, an older theme's findings, the version cases, and the seed
+   through the same function.
 5. Install's refusals in `docs/errors.md`'s terms; the authors' doc T-204 asks for.
 
 ### For the owner
 
-1. **The order**: T-204's storage between Part 1 and the install (recommended above).
+1. **The order**: T-204's storage between Part 1 and the install (recommended above). Agreed by
+   the owner, 2026-12-22.
 2. **A file's version against earlier releases**: T-204 says the file's version must be the one
    worked out from the earlier release installed. A site with 2.3.0 installing 2.5.0 would then
    be refused, as 2.3.0 works out to 2.4.0. Recommended: compare with the newest installed release
    below the file's version, and require at least the level of change the comparison finds, not
    the exact number. A file older than what's installed is compared with the newest release below
-   it the same way. A change to T-204's agreed text.
+   it the same way. A change to T-204's agreed text. Agreed by the owner, 2026-12-22, and written
+   into T-204.
 3. **CPU on the free plan**: if the install's request measures over 10 ms, accept it as T-201
-   accepted the 83 ms rebuild send (an admin's act, rare), or not.
-4. Each check's outcome in a build (the table).
-5. A change to the editor's node types can make a platform major (Part 1, the release record).
+   accepted the 83 ms rebuild send (an admin's act, rare), or not. Accepted by the owner,
+   2026-12-22: measured first; if Cloudflare refuses one, the admin is told, and a theme is never
+   split.
+4. Each check's outcome in a build (the table): not a question. It's T-206's agreed rule (kept if
+   Sitefreq can still write it) applied to each check; only the value check's outcome was written
+   before.
+5. A change to the editor's node types can make a platform major, and so a spec major, as T-206
+   ties them (Part 1, the release record):
+   not a question. It follows from T-206's agreed rule that a file made after the last change to
+   what themes can use is refused on any finding, and from the elements' list being made from the
+   editor's node types (T-185).
 
 ### Plan review
 
@@ -284,3 +322,21 @@ a name no release has had refused by the database's key with a message, as only 
 knows them all; T-204's file keys and version comparison put in the storage ticket; the release
 record's narrowing worked out by the release command, for markers too. Raised for the owner: the
 editor's node types and platform majors (5).
+
+A third review, of the revision with the owner's answers (2026-12-22,
+`~/cfp-stack-parked/t180-review/review-3-plan-2026-12-22.md`). Its main claims about the code were
+checked and hold. Taken: Part 1 is the checks in every build only, and the install's reading of a
+file moves to Part 3, as a reader built now would be rebuilt by T-204 and has open points (what
+can't become rows, one join, the pass's results); the agreed checks the plan missed (types that
+match, the safety limit, T-185's limits); the validator told, not reading the list; the logical
+pairs and the checks in the release record; a narrowing outside the design system leaving its
+version alone; a marker coming to hold blocks refused; Part 1's release raising the last change;
+the install's open points listed in "To settle in Part 3", with the conflict over a published
+release's `engines` for the owner then.
+
+A fourth review, of Part 1 alone (2026-12-22,
+`~/cfp-stack-parked/t180-review/review-4-part1-2026-12-22.md`), found four foundational problems:
+no type to sample for a spec part, the safety limit placed where it can't run, no way for the
+release command to see a new check, and an exception to T-206's version rule I'd added unflagged.
+As the reviews kept finding foundational problems, Part 1 is split into a ticket per check
+(above), and the exception is dropped: T-206's rule stands.

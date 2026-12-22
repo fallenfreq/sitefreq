@@ -58,8 +58,11 @@ Agreed with the owner, 2026-12-19. Research with sources:
 - **A theme file's version is checked too.** The platform's own files are edited in the repo, not
   published in the app: a command works out a file's version from the last released file, and the
   tests fail when a committed file's version isn't the worked-out one. At install, when an earlier
-  release of the same theme is installed, the same comparison checks the file's version, and a
-  mismatch is refused with a message. A file with the same ID and version as an installed release
+  release of the same theme is installed, the file is compared with the newest installed release
+  below its version, and its version must have risen by at least the level of change found
+  (additions: the middle number or the first; a removal: the first), not by an exact number, as a
+  site may have skipped releases: one on 2.3.0 can install 2.5.0. A version that claims a smaller
+  change is refused with a message (owner, 2026-12-22, T-180). A file with the same ID and version as an installed release
   but other contents is refused too, never kept silently (review 1, items 6 and 8).
 - **A child names its parent's ID and the versions it works with** (`^2.3.0`, npm's ranges). The
   app writes it at publish, `^` the parent's version that's on, so it isn't typed and can't be

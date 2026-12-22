@@ -22,11 +22,11 @@ T-190 is done and live (themes stored in T-185's tables, the old ones dropped), 
 core (the stored stylesheet). T-204 (theme versions) is designed, and T-206 (an update keeps what
 still works) is done and live. T-207 is done (a push of only tickets doesn't deploy, by a
 Cloudflare setting; every deploy still rebuilds the stylesheet once), and T-212
-(visitors downloaded the build warnings' storage rules) is done; next T-180, whose plan is drafted
-and reviewed, waiting on the owner (its checks first, then T-204's storage, then the install).
-Beside it,
-T-117 is decided and waits to be built again (one pick-one row for the editor's chips and colour
-swatches).
+(visitors downloaded the build warnings' storage rules) is done. T-180 is next, its order agreed:
+its checks (T-213 to T-216 and T-221) are done, in every build, with the 2.0.0 release they make;
+then T-204's storage, then the install. T-222 (shorthands on the property list) waits for after.
+Beside it, T-117 is decided, its plan drafted and under review (one pick-one row for the editor's
+chips and colour swatches).
 Each later stage is one placeholder ticket holding its part of the plan (T-160 to T-164),
 cut into tickets when it starts.
 
