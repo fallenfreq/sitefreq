@@ -16,6 +16,7 @@ export interface ReadWriters {
 	part: (name: string) => string
 	parentPart: (name: string) => string
 	specPart: (name: string) => string
+	// Its choices flat: a choice that is itself "first that's set" is its own choices in its place.
 	firstSet: (choices: readonly ThemeValue[]) => string
 }
 
@@ -46,7 +47,13 @@ function cssOfPiece(piece: Piece, writers: ReadWriters): string {
 	if ('specPart' in piece) return writers.specPart(piece.specPart)
 	if ('function' in piece) return `${piece.function}(${cssOfRun(piece.args, writers)})`
 	if ('group' in piece) return `(${cssOfRun(piece.group, writers)})`
-	return writers.firstSet(piece.firstSet)
+	return writers.firstSet(
+		piece.firstSet.flatMap((choice) =>
+			typeof choice === 'object' && !Array.isArray(choice) && 'firstSet' in choice
+				? choice.firstSet
+				: [choice],
+		),
+	)
 }
 
 // A colour by its space's own function: sRGB as `rgb()`, its components times 255 as today's

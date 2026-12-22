@@ -215,16 +215,10 @@ export class ThemePartsCss {
 			parentPart: (name) => readWith({ parentPart: name }),
 			specPart: (name) => `var(${name})`,
 			firstSet: (choices) => {
-				// A choice that is itself "first that's set" is its own choices in its place.
-				const flat = choices.flatMap((choice) =>
-					typeof choice === 'object' && !Array.isArray(choice) && 'firstSet' in choice
-						? choice.firstSet
-						: [choice],
-				)
-				const last = flat.at(-1)
+				const last = choices.at(-1)
 				if (last === undefined) throw new BuildRefusal('"First that\'s set" has no choices')
 				// Named in the order the steps appear, so written first to last.
-				const named = flat.slice(0, -1).map((choice) => {
+				const named = choices.slice(0, -1).map((choice) => {
 					if (isPlainRead(choice)) return { read: choice }
 					const step = nextStep()
 					out.steps.push(step)

@@ -1,6 +1,6 @@
 {
 	"name": "sitefreq",
-	"version": "1.0.0",
+	"version": "2.0.0",
 	"private": true,
 	"type": "module",
 	"engines": {},
@@ -23,6 +23,8 @@
 		"typecheck": "node scripts/typecheck.mjs",
 		"docs:lists": "node scripts/docLists.mjs",
 		"themes:schema": "pnpm --filter @sitefreq/api themes:schema",
+		"elements:blocks": "pnpm --filter @sitefreq/client elements:blocks",
+		"properties:longhands": "pnpm --filter @sitefreq/design-system properties:longhands",
 		"release": "pnpm --filter @sitefreq/api release",
 		"tickets": "node .claude/skills/updating-tickets/scripts/tickets.mjs",
 		"test": "node --test 'test/*.test.mjs' && pnpm --filter @sitefreq/design-system test && pnpm --filter @sitefreq/client test && pnpm --filter @sitefreq/api test && pnpm --filter somefreq test",

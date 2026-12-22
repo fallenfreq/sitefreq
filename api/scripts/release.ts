@@ -1,9 +1,9 @@
 // `pnpm release <major|minor|patch> [--grammar adds|takes-away]`: makes a release (T-206), from the
 // built API. It works out the next versions from the last release's record (last-release.json)
 // and what themes can use now: a name removed without being deprecated in the last release is
-// refused; a removal, or a change to css-tree's rules that takes something away, is a major of the
-// platform and the spec; anything else that changes for themes is at least a minor of both. Then it
-// writes the record, the platform's version (src/version.ts), the spec's (design-system/version.ts)
+// refused; a removal, a change to css-tree's rules that takes something away, or a property's
+// place made stricter, is a major of the platform and the spec; anything else that changes for
+// themes is at least a minor of both. Then it writes the record, the platform's version (src/version.ts), the spec's (design-system/version.ts)
 // and the version in each platform package's package.json: the root's and every `@sitefreq/` one's
 // but the design system's, which states the spec's. With no record yet, it records this release as
 // it is. test/releaseRecord.test.mjs checks all of them against this release.
@@ -68,9 +68,12 @@ function withConstants(file: string, values: Record<string, string>): string {
 }
 
 // The workspace's packages, as pnpm lists them, and a package's manifest, of which only the version
-// is changed.
+// is changed. A record keeps the keys in the file's order, where an object schema would put the
+// version first.
 const workspacePackages = z.array(z.object({ name: z.string(), path: z.string() }))
-const manifestOf = z.looseObject({ version: z.string() })
+const manifestOf = z
+	.record(z.string(), z.unknown())
+	.refine(({ version }) => typeof version === 'string', 'A package.json states its version')
 
 const packages = workspacePackages.parse(
 	JSON.parse(
@@ -95,14 +98,9 @@ const manifests = packages
 	.filter(({ name, path: folder }) => folder === root || name.startsWith('@sitefreq/'))
 	.map(({ name, path: folder }) => {
 		const file = path.join(folder, 'package.json')
-		const manifest = manifestOf.parse(JSON.parse(fs.readFileSync(file, 'utf8')))
-		return {
-			file,
-			manifest: {
-				...manifest,
-				version: name === DESIGN_SYSTEM ? record.spec : record.platform,
-			},
-		}
+		const raw = manifestOf.parse(JSON.parse(fs.readFileSync(file, 'utf8')))
+		const version = name === DESIGN_SYSTEM ? record.spec : record.platform
+		return { file, manifest: { ...raw, version } }
 	})
 
 fs.writeFileSync(RECORD, `${JSON.stringify(record, null, '\t')}\n`)

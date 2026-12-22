@@ -1,7 +1,7 @@
-// What a theme's rule styles, its shape (T-185's "Shapes don't change"), and the shape written as
-// text: its key, unique per theme, so the database refuses the same shape twice. The key describes
-// the shape, never the CSS selector the stylesheet writes for it: a stored key never changes, and
-// how selectors are written will.
+// What a theme's rule styles, its shape (T-185's "Shapes don't change"), the shape as warnings name
+// it, and the shape written as text: its key, unique per theme, so the database refuses the same
+// shape twice. The key describes the shape, never the CSS selector the stylesheet writes for it: a
+// stored key never changes, and how selectors are written will.
 import { SHAPE_RELATIONS } from '../schemas/theme.js'
 import { byCodeUnit } from './codeUnits.js'
 import type { ThemeFile } from './themeFile.js'
@@ -46,4 +46,19 @@ export function shapeKey(shape: Shape): string {
 		styled: [...shape.styled].sort(byCodeUnit),
 		...(shape.related.length === 0 ? {} : { related: [...shape.related].sort(byCodeUnit) }),
 	})
+}
+
+// A rule as the author would know it: its classes, element, decoration and relation.
+export function ruleLabel({
+	element,
+	styled,
+	decoration,
+	keyboardFocus,
+	relation,
+	related,
+}: Shape) {
+	const classes = (names: readonly string[]) => names.map((name) => `.${name}`).join('')
+	const own = `${element ?? ''}${classes(styled)}${keyboardFocus ? ':focus-visible' : ''}${decoration === null ? '' : `::${decoration}`}`
+	const words = { inside: 'inside', hasChild: 'with a child', has: 'with' } as const
+	return `the rule for ${own}${relation === null ? '' : ` ${words[relation]} ${classes(related)}`}`
 }

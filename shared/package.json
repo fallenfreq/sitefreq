@@ -1,10 +1,11 @@
 {
 	"name": "@sitefreq/shared",
 	"private": true,
-	"version": "1.0.0",
+	"version": "2.0.0",
 	"type": "module",
 	"exports": {
 		"./docs": "./docs.ts",
+		"./elementsHoldingBlocks": "./elementsHoldingBlocks.ts",
 		"./slug": "./slug.ts",
 		"./stamp": "./stamp.ts",
 		"./stylesheet": "./stylesheet.ts"

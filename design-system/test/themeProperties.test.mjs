@@ -1,8 +1,16 @@
 // From the package: node --test 'test/*.test.mjs'
+import { definitionSyntax, lexer } from '@eslint/css-tree'
 import cssProperties from 'mdn-data/css/properties.json' with { type: 'json' }
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { outByRule, PROPERTY_FAMILIES, THEME_PROPERTIES } from '../themeProperties.ts'
+import {
+	outByRule,
+	PROPERTY_FAMILIES,
+	SPEC_PART_TYPES,
+	SPEC_PARTS,
+	THEME_PROPERTIES,
+} from '../themeProperties.ts'
+import { COMPOSITE_PART_TYPES, COMPOSITE_PARTS, TOKEN_KIND_TYPES } from '../tokens.ts'
 
 const families = Object.entries(PROPERTY_FAMILIES)
 
@@ -43,4 +51,63 @@ test("a property's passing down is the data's", () => {
 		THEME_PROPERTIES.find((property) => property.name === name)?.passesDown
 	assert.equal(passesDown('color'), true)
 	assert.equal(passesDown('background-color'), false)
+})
+
+// ─── What each spec part and token holds ─────────────────────────────────
+
+const namedIn = (type) => {
+	const names = []
+	definitionSyntax.walk(definitionSyntax.parse(type), (node) => {
+		if (node.type === 'Type') names.push(lexer.types[node.name] ? null : `<${node.name}>`)
+		else if (node.type === 'Property')
+			names.push(lexer.properties[node.name] ? null : node.name)
+	})
+	return names.filter((name) => name !== null)
+}
+
+test('every spec part has exactly one type, and every type is a spec part', () => {
+	const typed = SPEC_PART_TYPES.map(([part]) => part)
+	assert.deepEqual(typed.toSorted(), [...SPEC_PARTS].toSorted())
+	assert.equal(new Set(typed).size, typed.length)
+})
+
+test("a spec part's type is worked out from what its classes set, or the spec's words", () => {
+	assert.deepEqual(Object.fromEntries(SPEC_PART_TYPES), {
+		'--sf-gap': '<length>',
+		'--sf-padding': '<length>',
+		'--sf-shadow-color': '<color>',
+		'--sf-bg-alpha': '<number>',
+		'--sf-color-alpha': '<number>',
+		'--sf-border-alpha': '<number>',
+		'--sf-shadow-alpha': '<number>',
+		'--sfx-line-width': '<length>',
+		'--sfx-line-gap': '<length>',
+		'--sfx-ring-alpha': '<number [0,1]>',
+		'--sf-divider': "<'border'>",
+	})
+})
+
+test("every spec part's, token kind's and composite part's type is CSS's notation, naming what CSS has", () => {
+	const types = [
+		...SPEC_PART_TYPES.map(([, type]) => type),
+		...Object.values(TOKEN_KIND_TYPES),
+		...Object.values(COMPOSITE_PART_TYPES).flatMap((parts) =>
+			Object.values(parts).filter((type) => type !== null),
+		),
+	]
+	for (const type of types) assert.deepEqual(namedIn(type), [], type)
+})
+
+test("a composite token's parts are typed one for one, its flag holding no value", () => {
+	for (const [kind, parts] of Object.entries(COMPOSITE_PARTS))
+		assert.deepEqual(Object.keys(COMPOSITE_PART_TYPES[kind]).toSorted(), [...parts].toSorted())
+	assert.equal(COMPOSITE_PART_TYPES.shadow.inset, null)
+})
+
+// A text token is read as a font list: CSS's own `<'font-family'>` is one item of it.
+test("a text token's type is font-family's grammar", () => {
+	const fontList = '"Source Sans Pro", "Inter", system-ui, sans-serif'
+	assert.ok(lexer.match(TOKEN_KIND_TYPES.text, fontList).matched)
+	assert.ok(lexer.matchProperty('font-family', fontList).matched)
+	assert.equal(lexer.match("<'font-family'>", fontList).matched, null)
 })

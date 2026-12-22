@@ -17,7 +17,7 @@
 //
 // A piece is reported once its fate is known: kept, with each of its issues; left out, with only
 // why it went, as its other issues show once it's back (the theme file's check lists them all).
-import { TOKEN_DEFAULTS } from '@sitefreq/design-system/tokens'
+import { TOKENS_IN_FULL, TOKEN_DEFAULTS } from '@sitefreq/design-system/tokens'
 import semver from 'semver'
 import type { CollapseThreshold } from '../schemas/layout.js'
 import { PLATFORM_VERSION } from '../version.js'
@@ -28,14 +28,17 @@ import { type PartsTheme, ThemePartsCss, type WrittenValue } from './css/themePa
 import { type ShapeCss, placeOfRule } from './css/themeShapesCss.js'
 import { byTokenName, tokenDeclarations } from './css/themeTokensCss.js'
 import { CLASS_FACTS, componentBlocksSelector, emitStylesheet } from './generateCss.js'
+import { type MadeAndPlainClashes, madeAndPlainClashes, propertiesMeet } from './madeOrPlain.js'
+import { outOfPlace } from './propertyPlaces.js'
 import { type NameKind, OUTCOME_OF_A_NAME_THE_RELEASE_HASNT, nameIssue } from './releaseNames.js'
-import type { Shape } from './shapeKey.js'
+import { type Shape, ruleLabel } from './shapeKey.js'
 import type { StoredValueRead } from './storedValue.js'
 import { tooLargeToStore } from './stylesheetLimit.js'
 import {
 	CLASS_AND_PART_NAME,
 	type ReleaseIssue,
 	THEME_NAME_SHAPES,
+	type ThemeValue,
 	type ValueFinding,
 	findingIssue,
 	partTypeIssues,
@@ -52,6 +55,7 @@ import {
 } from './themePieces.js'
 import type { ThemeRows } from './themeRead.js'
 import { type EnabledToken, enabledTokensOf } from './themeTokens.js'
+import { type FitTarget, ValueFit, specPartType } from './valueFit.js'
 
 // What a caller catches: the build's stops.
 export { BuildStop } from './buildErrors.js'
@@ -96,6 +100,17 @@ function issueOf(found: ReleaseIssue): Issue {
 					: 'keep'
 	return { effect, cause: found.message }
 }
+
+// A property set where a theme may not set it: kept, as Sitefreq can still write it (T-206).
+const placeIssues = (shape: Shape, property: string): Issue[] => {
+	const cause = outOfPlace(shape, property)
+	return cause === undefined ? [] : [{ effect: 'keep', cause }]
+}
+
+// A property made from parts and set plainly on one target, or a value that doesn't fit what it's
+// set for: kept, as Sitefreq can still write it (T-206).
+const keptIssues = (causes: readonly (string | undefined)[]): Issue[] =>
+	causes.flatMap((cause) => (cause === undefined ? [] : [{ effect: 'keep', cause }]))
 
 // The issues of the names a piece uses of one kind.
 const nameIssues = (kind: NameKind, names: readonly string[]): Issue[] =>
@@ -154,6 +169,8 @@ interface WaitingPart {
 	partIssues: Issue[]
 	setIssues: Issue[]
 	key: string
+	// Its default or formula.
+	given: ThemeValue | undefined
 }
 
 // The defaults a build fills the main theme's tokens from: the spec's, unless a test gives its own.
@@ -212,9 +229,23 @@ export function buildStylesheet(
 
 	const partsCss = new ThemePartsCss()
 	const on = themesOn(themePieces(input.themeRows, input.themeIds), partsCss, findings)
+	// The parts of the themes that are on, as declared: their types, for whether each value fits what
+	// it's set for, and whether each is a formula part.
+	const partsByKey = new Map(
+		on.flatMap(({ pieces, theme }) =>
+			pieces.parts.map((part) => [partKey(theme.id, part.name), part] as const),
+		),
+	)
+	const partOf = (theme: PartsTheme, whose: 'own' | 'parent', name: string) => {
+		const owner = whose === 'own' ? theme.id : theme.parent
+		return owner === null ? undefined : partsByKey.get(partKey(owner, name))
+	}
+	const fit = new ValueFit((themeId, name) => partsByKey.get(partKey(themeId, name))?.type)
+	const parentPartType = (theme: PartsTheme, name: string) => partOf(theme, 'parent', name)?.type
 
-	// Tokens.
-	const tokens = on.map(({ pieces, theme }) => {
+	// Tokens, and the names each theme's written values are for.
+	const tokensSet = on.map(() => new Set<string>())
+	const tokens = on.map(({ pieces, theme }, at) => {
 		const declared: [string, string][] = []
 		for (const token of pieces.tokens) {
 			const { issues, value } = valueRead(token.value, tokenValueFindings)
@@ -222,7 +253,12 @@ export function buildStylesheet(
 			const written = attempt(issues, () =>
 				value === undefined ? undefined : tokenDeclarations(token.name, value),
 			)
-			if (written) declared.push(...written)
+			if (written) {
+				declared.push(...written)
+				tokensSet[at]?.add(token.name)
+			}
+			if (written && value !== undefined)
+				issues.push(...keptIssues(fit.ofToken(theme, token.name, value)))
 			report(theme, `the token ${token.name}`, issues, written !== undefined)
 		}
 		return declared.toSorted(byTokenName)
@@ -230,14 +266,30 @@ export function buildStylesheet(
 	// Defaults fill the main theme's tokens it doesn't set or whose value is left out, so each
 	// token's classes exist and the editor offers them. Never into the theme itself.
 	const [mainTokens] = tokens
-	if (mainTokens) {
-		const set = new Set(mainTokens.map(([name]) => name))
+	const mainSet = tokensSet[0]
+	if (mainTokens && mainSet) {
 		for (const [name, given] of Object.entries(tokenDefaults)) {
-			if (set.has(name) || given === undefined) continue
+			if (mainSet.has(name) || given === undefined) continue
 			// The spec's own defaults: one that can't be written is a bug, as its tests show.
 			mainTokens.push(...tokenDeclarations(name, themeTokenValue.parse(given)))
 		}
 		mainTokens.sort(byTokenName)
+	}
+	// A main theme sets every token with no default (T-206), or the classes made from that token are
+	// missing: advice, as nothing is left out of what it set (T-215).
+	const [main] = on
+	if (main && mainSet) {
+		const unset = TOKENS_IN_FULL.flatMap(({ name }) =>
+			mainSet.has(name) || tokenDefaults[name] !== undefined ? [] : [name],
+		)
+		if (unset.length > 0)
+			findings.push({
+				themeId: main.theme.id,
+				theme: main.theme.name,
+				piece: 'the theme',
+				outcome: 'advice',
+				cause: `As the main theme, it sets no value for ${namedAndCounted(unset)}, with no default, so what reads ${unset.length === 1 ? 'it' : 'them'} has no value, and any class made from ${unset.length === 1 ? 'it' : 'them'} is missing`,
+			})
 	}
 	const enabledTokens = enabledTokensOf(tokens)
 
@@ -283,6 +335,7 @@ export function buildStylesheet(
 					partIssues: part.workedOut ? issues : [],
 					setIssues: toWrite.issues,
 					key,
+					given: toWrite.value,
 				})
 		}
 
@@ -291,10 +344,27 @@ export function buildStylesheet(
 		const declared: [string, string][] = []
 		for (const given of pieces.themeWide) {
 			const { issues, value } = valueRead(given.value, valueFindings)
+			// Nothing would read it: a formula part is worked out on each element reading it, and
+			// a value for the whole theme is written where the theme starts (T-185).
+			if (partOf(theme, 'parent', given.part)?.workedOut)
+				issues.unshift({
+					effect: 'leaveOut',
+					cause: "It's a formula part, worked out from its formula on each element that reads it, so it takes no value for the whole theme",
+				})
 			const written = attempt(issues, () =>
 				value === undefined ? undefined : partsCss.addThemeWide(theme, given.part, value),
 			)
 			if (written) declared.push(written)
+			const type = parentPartType(theme, given.part)
+			if (written && value !== undefined && type !== undefined)
+				issues.push(
+					...keptIssues([
+						fit.ofValue(theme, value, {
+							type,
+							words: `its parent's part ${given.part}'s type`,
+						}),
+					]),
+				)
 			report(
 				theme,
 				`its value for its parent's part ${given.part}`,
@@ -307,7 +377,7 @@ export function buildStylesheet(
 
 	// Part defaults and formulas, each written once, what it reads first, whichever piece reads it
 	// first; then each is reported, with a formula part's own issues.
-	for (const { themeOn, part, piece, setPiece, partIssues, setIssues, key } of waiting) {
+	for (const { themeOn, part, piece, setPiece, partIssues, setIssues, key, given } of waiting) {
 		const { theme } = themeOn
 		const why = partsCss.writeDefaultOrFormula(theme, part.name)
 		if (why) {
@@ -315,32 +385,69 @@ export function buildStylesheet(
 			report(theme, setPiece, part.workedOut ? takesThePart(refused) : refused, false, key)
 			continue
 		}
+		if (given !== undefined)
+			setIssues.push(
+				...keptIssues([
+					fit.ofValue(theme, given, { type: part.type, words: "the part's type" }),
+				]),
+			)
 		if (part.workedOut) report(theme, piece, partIssues, true, key)
 		report(theme, setPiece, setIssues, true, key)
 	}
 
-	// Made properties' formulas, each written once.
+	// Made properties' formulas, each written once. A property is made in one place, which a theme's
+	// rules and its children's join, and a made property has rules joining it (T-185): a formula
+	// that breaks either is still written, so it's kept with a warning.
+	const joined = new Set(
+		on.flatMap((themeOn) =>
+			themeOn.pieces.rules.flatMap((rule) =>
+				rule.makes.flatMap((property) => {
+					const maker = makerOf(themeOn, property, on)
+					return maker ? [madeKey(maker.id, property)] : []
+				}),
+			),
+		),
+	)
 	const madeBy = new Map<string, Map<string, WrittenValue>>()
 	for (const { pieces, theme } of on) {
 		const made = new Map<string, WrittenValue>()
 		madeBy.set(theme.id, made)
+		const parentOn = on.find((themeOn) => themeOn.theme.id === theme.parent)
 		for (const given of pieces.madeProperties) {
 			const key = madeKey(theme.id, given.property)
 			const { issues, value, found } = valueRead(given.value, valueFindings)
 			readsOf.set(key, readKeys(theme, found))
 			issues.unshift(...nameIssues('property', [given.property]))
+			const above = parentOn && makerMeeting(parentOn, given.property, on)
+			if (above)
+				issues.push({
+					effect: 'keep',
+					cause: `${above.theme.name}, a theme it's built on, makes ${above.property} too${above.why}, and a property is made from parts in one place: its rules can use that formula`,
+				})
+			if (!joined.has(key))
+				issues.push({
+					effect: 'keep',
+					cause: `No rule of this theme, or of a theme built on it that's on, makes ${given.property} with this formula, so it styles nothing`,
+				})
 			const written = attempt(issues, () =>
 				value === undefined
 					? undefined
 					: partsCss.writeValue(theme, { kind: 'property', name: given.property }, value),
 			)
 			if (written) made.set(given.property, written)
+			if (written && value !== undefined)
+				issues.push(
+					...keptIssues([fit.ofValue(theme, value, { property: given.property })]),
+				)
 			report(theme, `its formula for ${given.property}`, issues, written !== undefined, key)
 		}
 	}
 
 	// Rules.
 	const rewriteForComponentBlocks = componentBlocksSelector(input.collapseThresholds)
+	const clashes = madeAndPlainClashes(
+		on.map(({ pieces, theme }) => ({ ...theme, rules: pieces.rules })),
+	)
 	const shapes = on.map((themeOn) => {
 		const kept: ShapeCss[] = []
 		const selectors = new Set<string>()
@@ -353,9 +460,29 @@ export function buildStylesheet(
 				on,
 				selectors,
 				rewriteForComponentBlocks,
+				clashes,
 				report,
 				attempt,
 				reads: (key) => reads.add(key),
+				partOf,
+				fitOf: (theme, value, target) => {
+					const type =
+						target.kind === 'property'
+							? undefined
+							: target.kind === 'specPart'
+								? specPartType(target.name)
+								: partOf(theme, target.whose, target.name)?.type
+					const of: FitTarget | undefined =
+						target.kind === 'property'
+							? { property: target.name }
+							: type === undefined
+								? undefined
+								: {
+										type,
+										words: `${target.kind === 'specPart' ? 'the' : 'its'} ${settingWords(target)}'s type`,
+									}
+					return of && fit.ofValue(theme, value, of)
+				},
 			})
 			if (shape) {
 				kept.push(shape)
@@ -471,8 +598,19 @@ function themesOn(
 			class: classOf,
 			parent: record.parent,
 		}
+		// Themes are two levels deep (T-185). One built on a child is written as any child is: its
+		// own class to the main theme's, reading its parent's parts. So it's kept (T-206).
+		const parentOn = on.find(({ theme: { id } }) => id === record.parent)
 		partsCss.addTheme(theme)
 		on.push({ pieces: themePieces, theme })
+		if (parentOn && parentOn.theme.parent !== null)
+			findings.push({
+				themeId: record.id,
+				theme: record.name,
+				piece: 'the theme',
+				outcome: 'kept',
+				cause: `It's built on ${parentOn.theme.name}, which is itself built on another theme: themes are two levels deep, a main theme and the themes built on it`,
+			})
 		const advice = rollbackAdvice(record.sitefreqRange)
 		if (advice)
 			findings.push({
@@ -513,19 +651,24 @@ interface RuleContext {
 	// The selectors this theme's rules before it kept.
 	selectors: ReadonlySet<string>
 	rewriteForComponentBlocks: (selector: string) => string | null
+	clashes: MadeAndPlainClashes
 	report: (theme: PartsTheme, piece: string, issues: readonly Issue[], kept: boolean) => void
 	attempt: <T>(issues: Issue[], write: () => T) => T | undefined
 	// Counts the rule as reading a part or joining a made property (partKey, madeKey).
 	reads: (key: string) => void
+	// A part of a theme that's on, as declared: the theme's own or its parent's.
+	partOf: (theme: PartsTheme, whose: 'own' | 'parent', name: string) => PartPiece | undefined
+	// Why a setting's value doesn't fit what it sets, if it doesn't.
+	fitOf: (theme: PartsTheme, value: ThemeValue, target: SettingTarget) => string | undefined
 }
 
-// A rule as the author would know it: its classes, element, decoration and relation.
-function ruleLabel({ element, styled, decoration, keyboardFocus, relation, related }: Shape) {
-	const classes = (names: readonly string[]) => names.map((name) => `.${name}`).join('')
-	const own = `${element ?? ''}${classes(styled)}${keyboardFocus ? ':focus-visible' : ''}${decoration === null ? '' : `::${decoration}`}`
-	const words = { inside: 'inside', hasChild: 'with a child', has: 'with' } as const
-	return `the rule for ${own}${relation === null ? '' : ` ${words[relation]} ${classes(related)}`}`
-}
+// What a rule's setting sets, in its warnings' words.
+const settingWords = (target: SettingTarget) =>
+	target.kind === 'property'
+		? target.name
+		: target.kind === 'specPart'
+			? `spec part ${target.name}`
+			: `${target.whose === 'own' ? '' : "parent's "}part ${target.name}`
 
 // A made mask is a list of layers that each hide, as a scroll area's two fades are: the fixed CSS
 // shows only what every layer shows.
@@ -586,16 +729,23 @@ function ruleShape(themeOn: ThemeOn, rule: RulePiece, context: RuleContext): Sha
 	)
 	let positionedAbsolutely = false
 	for (const { target, value } of settings) {
-		const words =
-			target.kind === 'property'
-				? target.name
-				: target.kind === 'specPart'
-					? `spec part ${target.name}`
-					: `${target.whose === 'own' ? '' : "parent's "}part ${target.name}`
+		const words = settingWords(target)
 		const read = valueRead(value, (given) => (given === null ? [] : valueFindings(given)))
 		const settingIssues = read.issues
 		if (target.kind === 'property' || target.kind === 'specPart')
 			settingIssues.unshift(...nameIssues(target.kind, [target.name]))
+		if (target.kind === 'property')
+			settingIssues.push(
+				...placeIssues(shape, target.name),
+				...keptIssues(context.clashes(rule, false, target.name)),
+			)
+		// Sitefreq still writes it, on the rule's elements in place of the formula where the rule
+		// wins, so it's kept (T-206).
+		if (target.kind === 'part' && context.partOf(theme, target.whose, target.name)?.workedOut)
+			settingIssues.push({
+				effect: 'keep',
+				cause: "It's a formula part, which no rule sets: it's worked out from its formula on each element that reads it",
+			})
 		for (const key of readKeys(theme, read.found)) context.reads(key)
 		const given = read.value
 		const written = attempt(settingIssues, () => {
@@ -603,6 +753,8 @@ function ruleShape(themeOn: ThemeOn, rule: RulePiece, context: RuleContext): Sha
 			const cssName = target.kind === 'part' ? partsCss.partName(theme, target) : target.name
 			return { cssName, value: partsCss.writeValue(theme, target, given) }
 		})
+		if (written !== undefined && given !== undefined && given !== null)
+			settingIssues.push(...keptIssues([context.fitOf(theme, given, target)]))
 		const kept =
 			written !== undefined
 			&& declare(settingIssues, [
@@ -619,8 +771,12 @@ function ruleShape(themeOn: ThemeOn, rule: RulePiece, context: RuleContext): Sha
 
 	// The made properties it joins: each its own theme's formula, else its nearest parent's.
 	for (const property of rule.makes) {
-		const makeIssues = nameIssues('property', [property])
-		const maker = makerOf(themeOn, property, context)
+		const makeIssues = [
+			...nameIssues('property', [property]),
+			...placeIssues(shape, property),
+			...keptIssues(context.clashes(rule, true, property)),
+		]
+		const maker = makerOf(themeOn, property, context.on)
 		if (maker) context.reads(madeKey(maker.id, property))
 		const formula = maker && context.madeBy.get(maker.id)?.get(property)
 		if (!formula)
@@ -664,13 +820,45 @@ function ruleShape(themeOn: ThemeOn, rule: RulePiece, context: RuleContext): Sha
 	}
 }
 
-// The theme whose formula a rule joins for a made property: its own theme, else its nearest parent
-// that has one, whether or not the formula could be written.
-function makerOf(themeOn: ThemeOn, property: string, { on }: RuleContext): PartsTheme | undefined {
+// The nearest theme from this one up that makes a property meeting this one (the same, or one
+// setting a longhand it sets: madeOrPlain.ts), and that property.
+function makerMeeting(
+	themeOn: ThemeOn,
+	property: string,
+	on: readonly ThemeOn[],
+): { theme: PartsTheme; property: string; why: string } | undefined {
+	for (const at of themesUp(themeOn, on))
+		for (const made of at.pieces.madeProperties) {
+			const met = propertiesMeet(property, made.property)
+			if (met) return { theme: at.theme, property: made.property, why: met.why }
+		}
+	return undefined
+}
+
+// A theme that's on, then each theme it's built on that's on, nearest first.
+function* themesUp(themeOn: ThemeOn, on: readonly ThemeOn[]): Generator<ThemeOn> {
 	for (let at: ThemeOn | undefined = themeOn; at !== undefined;) {
-		if (at.pieces.madeProperties.some((made) => made.property === property)) return at.theme
+		yield at
 		const parent: string | null = at.theme.parent
 		at = parent === null ? undefined : on.find(({ theme }) => theme.id === parent)
 	}
+}
+
+// Names for a message that fits a warning's length: the first three, and how many more.
+function namedAndCounted(names: readonly string[]): string {
+	const shown = names.slice(0, 3).join(', ')
+	const more = names.length - 3
+	return more <= 0 ? shown : `${shown} and ${more} more ${more === 1 ? 'token' : 'tokens'}`
+}
+
+// The theme whose formula a rule joins for a made property: its own theme, else its nearest parent
+// that has one, whether or not the formula could be written.
+function makerOf(
+	themeOn: ThemeOn,
+	property: string,
+	on: readonly ThemeOn[],
+): PartsTheme | undefined {
+	for (const at of themesUp(themeOn, on))
+		if (at.pieces.madeProperties.some((made) => made.property === property)) return at.theme
 	return undefined
 }

@@ -2,6 +2,7 @@
 // command (`pnpm release`) writes it, as api/last-release.json; the tests check it equals this
 // release's, so any change to what themes can use is a release, made in the same change, and a theme
 // published between releases never states a version that lacks a name it uses.
+import { THEME_PROPERTIES, THEME_PROPERTY_PLACES } from '@sitefreq/design-system/themeProperties'
 import { TOKEN_DEFAULTS } from '@sitefreq/design-system/tokens'
 import { SPEC_VERSION } from '@sitefreq/design-system/version'
 import semver from 'semver'
@@ -35,6 +36,9 @@ export const releaseRecord = z.strictObject({
 	grammar: z.record(z.string(), z.string().nullable()),
 	// The tokens with a default (TOKEN_DEFAULTS), which a main theme needn't set.
 	tokenDefaults: z.array(z.string()).readonly(),
+	// Where a theme may set each property (T-216): a stricter place takes something away from every
+	// theme setting it elsewhere, with no name changing to show it.
+	places: z.record(z.string(), z.enum(THEME_PROPERTY_PLACES)),
 })
 export type ReleaseRecord = z.infer<typeof releaseRecord>
 
@@ -44,6 +48,7 @@ const namesByKindAndGrammar = releaseRecord.pick({
 	deprecated: true,
 	grammar: true,
 	tokenDefaults: true,
+	places: true,
 })
 export type ThemesCanUse = z.infer<typeof namesByKindAndGrammar>
 
@@ -62,6 +67,14 @@ export function themesCanUse(): ThemesCanUse {
 		deprecated: sortedByKind(DEPRECATED_NAMES),
 		grammar: themeGrammar(),
 		tokenDefaults: Object.keys(TOKEN_DEFAULTS).toSorted(),
+		places: Object.fromEntries(
+			THEME_PROPERTIES.toSorted((a, b) => byCodeUnit(a.name, b.name)).map(
+				({ name, place }) => [
+					name,
+					place,
+				],
+			),
+		),
 	})
 }
 
@@ -86,6 +99,9 @@ export interface ChangesForThemes {
 	grammar: string[]
 	defaultsAdded: string[]
 	defaultsRemoved: string[]
+	// The properties in both whose place is stricter, or looser, than in the last release.
+	placesStricter: string[]
+	placesLooser: string[]
 }
 
 // Names in `from` that `to` hasn't, by kind; kinds with none left out.
@@ -99,6 +115,25 @@ function missing(from: ReleaseRecord['names'], to: ReleaseRecord['names']): Name
 	return out
 }
 
+// How strict each place is: each one's boxes are among the one before's (any rule; a box that holds
+// no blocks or a decoration; only the theme's own decorations), so the design system's order is it.
+const strictness = (place: (typeof THEME_PROPERTY_PLACES)[number]) =>
+	THEME_PROPERTY_PLACES.indexOf(place)
+
+// The properties in both records whose place moved the way `moved` says.
+function placesMoved(
+	last: ThemesCanUse['places'],
+	now: ThemesCanUse['places'],
+	moved: (from: number, to: number) => boolean,
+): string[] {
+	return Object.entries(now)
+		.flatMap(([name, place]) => {
+			const was = last[name]
+			return was !== undefined && moved(strictness(was), strictness(place)) ? [name] : []
+		})
+		.sort(byCodeUnit)
+}
+
 export function changesForThemes(last: ThemesCanUse, now: ThemesCanUse): ChangesForThemes {
 	const ruleNames = new Set([...Object.keys(last.grammar), ...Object.keys(now.grammar)])
 	return {
@@ -109,6 +144,8 @@ export function changesForThemes(last: ThemesCanUse, now: ThemesCanUse): Changes
 		grammar: [...ruleNames].filter((name) => last.grammar[name] !== now.grammar[name]).sort(),
 		defaultsAdded: now.tokenDefaults.filter((name) => !last.tokenDefaults.includes(name)),
 		defaultsRemoved: last.tokenDefaults.filter((name) => !now.tokenDefaults.includes(name)),
+		placesStricter: placesMoved(last.places, now.places, (from, to) => to > from),
+		placesLooser: placesMoved(last.places, now.places, (from, to) => to < from),
 	}
 }
 
@@ -124,9 +161,10 @@ const BUMPS: readonly Bump[] = ['patch', 'minor', 'major']
 const atLeast = (a: Bump, b: Bump): Bump => (BUMPS.indexOf(a) >= BUMPS.indexOf(b) ? a : b)
 
 /** The next release's record from the last's and what themes can use now, or why there can't be
- * one. A name removed must have been deprecated in the last release; removing one, or a grammar
- * change that takes something away, is a major of the platform and the spec and raises the last
- * change for themes; anything else that changes for themes is at least a minor of both. */
+ * one. A name removed must have been deprecated in the last release; removing one, a grammar
+ * change that takes something away, or a property's place made stricter, is a major of the
+ * platform and the spec and raises the last change for themes; anything else that changes for
+ * themes is at least a minor of both. */
 export function nextRelease(
 	last: ReleaseRecord,
 	now: ThemesCanUse,
@@ -162,7 +200,8 @@ export function nextRelease(
 		)
 	if (refused.length > 0) return { refused }
 
-	const takesAway = anyNames(changes.removed) || grammar === 'takes-away'
+	const takesAway =
+		anyNames(changes.removed) || grammar === 'takes-away' || changes.placesStricter.length > 0
 	const changesThemes =
 		takesAway
 		|| anyNames(changes.added)
@@ -170,6 +209,7 @@ export function nextRelease(
 		|| anyNames(changes.undeprecated)
 		|| changes.grammar.length > 0
 		|| changes.defaultsAdded.length > 0
+		|| changes.placesLooser.length > 0
 	const forThemes: Bump | undefined = takesAway ? 'major' : changesThemes ? 'minor' : undefined
 	const raise = (from: string, by: Bump) => {
 		const raised = semver.inc(from, by)
@@ -203,6 +243,12 @@ export function describeChanges(changes: ChangesForThemes): string[] {
 			: []),
 		...(changes.defaultsRemoved.length > 0
 			? [`Defaults removed: ${changes.defaultsRemoved.join(', ')}`]
+			: []),
+		...(changes.placesStricter.length > 0
+			? [`Set in fewer places: ${changes.placesStricter.join(', ')}`]
+			: []),
+		...(changes.placesLooser.length > 0
+			? [`Set in more places: ${changes.placesLooser.join(', ')}`]
 			: []),
 	]
 }

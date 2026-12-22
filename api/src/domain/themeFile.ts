@@ -2,7 +2,7 @@
 // files", its format). This checks its shape and the names it uses; the install checks the rest
 // (T-180): references that resolve, each value against its property's grammar, types that match,
 // the same shape twice. The published JSON Schema and the code's types are made from it.
-import { findToken } from '@sitefreq/design-system/tokens'
+import { COMPOSITE_PARTS, findToken } from '@sitefreq/design-system/tokens'
 import { z } from 'zod'
 import {
 	DEPRECATED_NAMES,
@@ -14,13 +14,7 @@ import {
 	releaseHasNo,
 	releaseSays,
 } from './releaseNames.js'
-import {
-	COLOUR_FUNCTIONS,
-	COMPOSITE_PARTS,
-	NAMED_COLOURS,
-	THEME_KEYWORDS,
-	namesInCssType,
-} from './themeValues.js'
+import { COLOUR_FUNCTIONS, NAMED_COLOURS, THEME_KEYWORDS, namesInCssType } from './themeValues.js'
 
 // ─── Checks JSON Schema can say too ──────────────────────────────────────
 // Each carries JSON Schema's words for it, so the published schema refuses what this does and a
@@ -166,6 +160,80 @@ const releaseKeyed = <Entry extends z.ZodType>(kind: TextNameKind, entry: Entry)
 
 const NUMBERS_ONLY = 'A colour made only of numbers is written as a colour object'
 
+// ─── A value in no form ──────────────────────────────────────────────────
+// A value that fits none of a union's forms is told the form it meant and that form's reasons alone,
+// as better-ajv-errors does for JSON Schema (owner, 2026-12-16), not zod's bare "Invalid input":
+// the forms that take its kind (a list, an object, or a word or number); of those, the one whose
+// own key it has (`function`, `unit`, `colorSpace`: keys no other of them has); or else the one
+// that isn't itself an object or a list of objects (a token's plain value beside a shadow). Read
+// off the forms themselves, so a new form needs nothing here. With no one form meant, zod's own
+// message stays. A limit: zod lets a union's message say only what, not where, so a reason inside
+// the value says its place within it (`args.0: …`) at the value's own place.
+
+type InputKind = 'list' | 'object' | 'other'
+const kindOf = (input: unknown): InputKind =>
+	Array.isArray(input) ? 'list' : typeof input === 'object' && input !== null ? 'object' : 'other'
+
+function takes(form: z.core.$ZodType, kind: InputKind): boolean {
+	if (form instanceof z.ZodUnion) return form.options.some((option) => takes(option, kind))
+	if (form instanceof z.ZodArray) return kind === 'list'
+	if (form instanceof z.ZodObject) return kind === 'object'
+	return kind === 'other'
+}
+
+// The keys of an object form, or of a list form's objects.
+function keysOf(form: z.core.$ZodType, kind: InputKind): string[] {
+	const object = kind === 'list' && form instanceof z.ZodArray ? form.element : form
+	return object instanceof z.ZodObject ? Object.keys(object.shape) : []
+}
+
+// The keys of what was given: an object's, or those of a list's objects.
+function keysGiven(input: unknown): Set<string> {
+	const objects = Array.isArray(input) ? input : [input]
+	return new Set(
+		objects.flatMap((item: unknown) =>
+			typeof item === 'object' && item !== null ? Object.keys(item) : [],
+		),
+	)
+}
+
+function formMeant(
+	forms: readonly z.core.$ZodType[],
+	input: unknown,
+): { at: number; key?: string } | undefined {
+	const kind = kindOf(input)
+	const taking = [...forms.entries()].filter(([, form]) => takes(form, kind))
+	const [only] = taking
+	if (taking.length === 1 && only) return { at: only[0] }
+	const given = keysGiven(input)
+	const ownKeyGiven = taking.flatMap(([at, form]) => {
+		const others = new Set(
+			taking.filter(([other]) => other !== at).flatMap(([, other]) => keysOf(other, kind)),
+		)
+		const key = keysOf(form, kind).find((name) => !others.has(name) && given.has(name))
+		return key === undefined ? [] : [{ at, key }]
+	})
+	if (ownKeyGiven.length > 0) return ownKeyGiven.length === 1 ? ownKeyGiven[0] : undefined
+	const keyless = taking.filter(([, form]) => keysOf(form, kind).length === 0)
+	const [onlyKeyless] = keyless
+	return keyless.length === 1 && onlyKeyless ? { at: onlyKeyless[0] } : undefined
+}
+
+// zod's message for a union, given as its `error`: the union's own forms are read off the issue.
+const sayFormMeant = (issue: z.core.$ZodRawIssue): string | undefined => {
+	if (issue.code !== 'invalid_union' || !(issue.inst instanceof z.ZodUnion)) return undefined
+	// A key the form needs, left out: zod's wording for any other.
+	if (issue.input === undefined) return 'Invalid input: expected a value, received undefined'
+	const forms = issue.inst.options
+	const meant = formMeant(forms, issue.input)
+	const reasons = meant && issue.errors[meant.at]
+	if (!meant || !reasons || reasons.length === 0) return undefined
+	const said = reasons
+		.map(({ path, message }) => (path.length ? `${path.join('.')}: ${message}` : message))
+		.join('; ')
+	return meant.key === undefined ? said : `Read by its "${meant.key}" key: ${said}`
+}
+
 const number = z.number()
 const withUnit = z.strictObject({
 	value: z.number(),
@@ -237,23 +305,26 @@ const firstSet = z.strictObject({
 })
 
 const piece = z
-	.union([
-		number,
-		withUnit,
-		colour,
-		text,
-		keyword,
-		separator,
-		readsToken,
-		readsPart,
-		readsParentPart,
-		readsSpecPart,
-		callsFunction,
-		group,
-		firstSet,
-	])
+	.union(
+		[
+			number,
+			withUnit,
+			colour,
+			text,
+			keyword,
+			separator,
+			readsToken,
+			readsPart,
+			readsParentPart,
+			readsSpecPart,
+			callsFunction,
+			group,
+			firstSet,
+		],
+		{ error: sayFormMeant },
+	)
 	.meta({ id: 'piece' })
-const value = z.union([piece, z.array(piece).min(2)]).meta({ id: 'value' })
+const value = z.union([piece, z.array(piece).min(2)], { error: sayFormMeant }).meta({ id: 'value' })
 
 // A shadow token's value: the W3C format's shadow, or a list of them.
 const shadow = z.strictObject({
@@ -264,7 +335,7 @@ const shadow = z.strictObject({
 	spread: value,
 	inset: z.literal(true).optional(),
 } satisfies Record<(typeof COMPOSITE_PARTS.shadow)[number], z.ZodType>)
-const tokenValue = z.union([value, shadow, z.array(shadow).min(2)])
+const tokenValue = z.union([value, shadow, z.array(shadow).min(2)], { error: sayFormMeant })
 
 // A composite value's shape, by the kind of token that holds it: its pieces are the shape's keys,
 // which a token read's role names and the stylesheet writes one by one. A new composite shape
@@ -526,6 +597,61 @@ const refuseIn = (context: z.core.$RefinementCtx, at: Path, findings: Iterable<V
 		context.addIssue({ code: 'custom', message, path: [...at, ...path] })
 }
 
+// ─── The safety limit ────────────────────────────────────────────────────
+// Against broken or hostile files, not a design rule (T-185): Root's deepest value has 5 levels,
+// its largest 73. Every word, number, separator, read and function is a piece; a function's
+// arguments, brackets and each "first that's set" choice are a level deeper. Counted in a loop
+// before the value's schema reads it, as that schema and every walk of a value recurse, so a deep
+// enough value would stop them before any check could say so. It goes where the schema goes: into
+// arguments, brackets, choices and a shadow's pieces (the schema refuses a list inside a list
+// without reading it).
+
+const VALUE_SAFETY_LIMIT = { levels: 8, pieces: 300 }
+const NESTS = ['args', 'group', 'firstSet']
+
+// The value's levels and pieces, as far as needed to say it's over the limit.
+function valueSize(given: unknown): { levels: number; pieces: number } {
+	let levels = 0
+	let pieces = 0
+	const left: { at: unknown; level: number }[] = [{ at: given, level: 1 }]
+	for (let next = left.pop(); next; next = left.pop()) {
+		const { at, level } = next
+		levels = Math.max(levels, level)
+		if (levels > VALUE_SAFETY_LIMIT.levels || pieces > VALUE_SAFETY_LIMIT.pieces) break
+		if (Array.isArray(at)) {
+			for (const item of at) left.push({ at: item, level })
+			continue
+		}
+		if (typeof at !== 'object' || at === null) {
+			pieces++
+			continue
+		}
+		const fields = new Map<string, unknown>(Object.entries(at))
+		const shadowPieces = COMPOSITE_PARTS.shadow.filter((name) => fields.has(name))
+		// Brackets, choices and a shadow hold pieces; they aren't pieces themselves.
+		if (shadowPieces.length === 0 && !fields.has('group') && !fields.has('firstSet')) pieces++
+		for (const name of shadowPieces) left.push({ at: fields.get(name), level })
+		for (const name of NESTS) {
+			const inner = fields.get(name)
+			if (Array.isArray(inner))
+				for (const item of inner) left.push({ at: item, level: level + 1 })
+		}
+	}
+	return { levels, pieces }
+}
+
+// The value's schema, run only on a value within the limit.
+const withinSafetyLimit = <V extends z.ZodType>(of: V) =>
+	z.preprocess((given, context) => {
+		const { levels, pieces } = valueSize(given)
+		if (levels > VALUE_SAFETY_LIMIT.levels || pieces > VALUE_SAFETY_LIMIT.pieces)
+			context.addIssue({
+				code: 'custom',
+				message: `A value has at most ${VALUE_SAFETY_LIMIT.levels} levels (functions, brackets and choices inside each other) and ${VALUE_SAFETY_LIMIT.pieces} pieces: this has more`,
+			})
+		return given
+	}, of)
+
 // ─── Settings ────────────────────────────────────────────────────────────
 
 // The value's description is here, not on its shared definition (see "A value", above). Each kind
@@ -533,7 +659,7 @@ const refuseIn = (context: z.core.$RefinementCtx, at: Path, findings: Iterable<V
 // written out again in the published schema.
 const setting = <V extends z.ZodType>(of: V) =>
 	z.strictObject({
-		value: of.meta({
+		value: withinSafetyLimit(of).meta({
 			description:
 				"CSS's own value: one piece, or a run of pieces in order, with commas, slashes and maths signs as pieces. Keywords are in lower case (`transparent`, `currentcolor` and the system colours are keywords); a yes-or-no value is 1 or 0",
 		}),
@@ -595,8 +721,10 @@ const part = withKeysRules(
 				.literal(true)
 				.optional()
 				.meta({ description: 'Whether boxes inside take it on' }),
-			default: value.optional().meta({ description: 'Its value where no rule sets it' }),
-			formula: value.optional().meta({
+			default: withinSafetyLimit(value)
+				.optional()
+				.meta({ description: 'Its value where no rule sets it' }),
+			formula: withinSafetyLimit(value).optional().meta({
 				description: 'What it is worked out from, for a part no rule sets',
 			}),
 			note: note.optional(),
@@ -634,7 +762,10 @@ const rule = withKeysRules(
 		properties: notEmpty(releaseKeyed('property', valueSetting)).optional(),
 		makes: eachOnce(z.array(releaseName('property')).min(1), 'Each property is named once')
 			.optional()
-			.meta({ description: 'The properties made from parts that are written on it' }),
+			.meta({
+				description:
+					'The properties made from parts that are written on it: a property is made from parts or set plainly, never both',
+			}),
 		note: note.optional(),
 	}),
 	[

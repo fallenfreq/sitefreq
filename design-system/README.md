@@ -14,7 +14,8 @@ nothing builds it and none waits on its build. A file imports another by its `.t
   and the design system pages' class lists (`pnpm docs:lists`).
 - `tokens.ts`: the SF system's tokens, each range or semantic token with its kind, its meaning and
   the classes it makes, for the seed's values, the generator, the editor's swatches and the theme
-  system pages' token lists (`pnpm docs:lists`).
+  system pages' token lists (`pnpm docs:lists`); and what each kind of token, and each part of a
+  composite token, holds as a CSS type, for the build's check that a value fits what it's set for.
 - `layouts.ts`: the `sl-` layout classes as lists, for the fixed CSS and the validator.
 - `headings.ts`: what a heading's prominence class looks like, for the heading block and the
   validator.
@@ -23,6 +24,10 @@ nothing builds it and none waits on its build. A file imports another by its `.t
 - `textLooks.ts`: the looks text can take (a colour, a font, a size…) as the theme's fixed slots,
   whether a class is one, and whether a span is text's looks or a span block, for the text style
   mark, the Font tool, the code view's check and the validator.
+- `themePropertyLonghands.ts`: the longhands each property a theme may set sets, and the logical
+  property groups they're in, from W3C's data of the specs, for the build's check that a property
+  is made from parts or set plainly, never both. Made by `pnpm properties:longhands`
+  (`scripts/themePropertyLonghands.mjs`); its test checks it's current.
 - `glossary.ts`: each word a reader of the docs might not know, defined once, from which
   `docs/glossary.md` is made (`pnpm docs:lists`).
 - `docs.ts`: how the docs are written: who a doc is for, its title, how a citation names a doc

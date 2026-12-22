@@ -2,7 +2,7 @@
 // each tied to its block, and each block's own style as CSS, with the styles its text is written
 // with.
 import { readStyle } from '@sitefreq/design-system/validator'
-import type { Node as PMNode } from '@tiptap/pm/model'
+import type { NodeType, Node as PMNode } from '@tiptap/pm/model'
 import type { Element, ElementContent, Root } from 'hast'
 import { h } from 'hastscript'
 
@@ -40,6 +40,12 @@ export interface PageForRules {
 	 */
 	styles: readonly BlockStyle[]
 }
+
+/**
+ * Whether a block of this type holds blocks, as ProseMirror says: not a leaf, and not holding text.
+ * The page check reads it per block; the elements' list (`pnpm elements:blocks`) per element.
+ */
+export const holdsBlocks = (type: NodeType) => !type.isLeaf && !type.inlineContent
 
 // An attribute list in ProseMirror's description of HTML: an object, not a child or a DOM node.
 const isAttributes = (part: unknown): part is object =>
@@ -124,7 +130,7 @@ export function readPage(doc: PMNode, wears: Wears): PageForRules {
 			styles.push({
 				block: pos,
 				css: readStyle(style),
-				holdsBlocks: !node.isLeaf && !node.inlineContent,
+				holdsBlocks: holdsBlocks(node.type),
 			})
 		return built
 	}

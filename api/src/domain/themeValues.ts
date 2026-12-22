@@ -1,11 +1,10 @@
 // What a value in a theme file may hold (T-179, "Theme files", its format): CSS's own grammar, as
-// css-tree checks each value against its property's at install, reached from the properties the
-// spec lets a theme set. The format narrows it to one written form: standard CSS, no image from an
-// address (another site would see every visitor, until themes carry their own files) and no
-// `var()`, as a file reads tokens and parts through its own reads.
+// css-tree checks each value against its property's in every build (valueFit.ts), reached from the
+// properties the spec lets a theme set. The format narrows it to one written form: standard CSS, no
+// image from an address (another site would see every visitor, until themes carry their own files)
+// and no `var()`, as a file reads tokens and parts through its own reads.
 import { type DSNode, definitionSyntax, lexer } from '@eslint/css-tree'
 import { THEME_PROPERTIES } from '@sitefreq/design-system/themeProperties'
-import type { TokenKind } from '@sitefreq/design-system/tokens'
 import { CONTAINER_UNITS } from '@sitefreq/design-system/validator/rules/noContainerUnits'
 import cssFunctions from 'mdn-data/css/functions.json' with { type: 'json' }
 import { byCodeUnit } from './codeUnits.js'
@@ -92,10 +91,10 @@ export const CSS_TYPE_NAMES: readonly string[] = [
 
 // A part's type is written in CSS's value definition syntax, the notation the specs write each
 // property's grammar in and `@property`'s `syntax` is part of (`<color>`, `<shadow>#`,
-// `<integer [0,1]>`, `<'border-top-style'>`). Values are matched against it at install. Checked in
-// two steps, as every name is: that it's written in the notation, then the types and properties it
-// names (CSS_TYPE_NAMES).
-const parsedCssType = (text: string): DSNode | undefined => {
+// `<integer [0,1]>`, `<'border-top-style'>`). Values are matched against it in every build. Checked
+// in two steps, as every name is: that it's written in the notation, then the types and properties
+// it names (CSS_TYPE_NAMES).
+export const parsedCssType = (text: string): DSNode | undefined => {
 	try {
 		return definitionSyntax.parse(text)
 	} catch {
@@ -114,13 +113,6 @@ export function namesInCssType(text: string): string[] | undefined {
 	})
 	return names
 }
-
-// A composite token's parts, by the kind of token that holds it: the W3C design tokens format's
-// names, which a token read's role names and the stylesheet writes one by one. The theme file's
-// shape for each is made to have exactly these keys (themeFile.ts).
-export const COMPOSITE_PARTS = {
-	shadow: ['color', 'offsetX', 'offsetY', 'blur', 'spread', 'inset'],
-} as const satisfies Partial<Record<TokenKind, readonly string[]>>
 
 // The keywords and functions one of the grammar's types takes, through the types it names.
 function namedBy(type: string): { keywords: string[]; functions: string[] } {

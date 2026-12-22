@@ -7,6 +7,39 @@
 export const TOKEN_KINDS = ['color-triplet', 'length', 'number', 'text', 'shadow'] as const
 export type TokenKind = (typeof TOKEN_KINDS)[number]
 
+// What a token of each kind holds, in CSS's value definition syntax, as its value and every read
+// of it are checked against. A colour token is read where a colour goes; a text token is a font
+// list, which `<'font-family'>#` is by CSS's own definition (one item of the property, as a list);
+// a shadow token is one shadow or several, as the W3C design tokens format has it.
+export const TOKEN_KIND_TYPES = {
+	'color-triplet': '<color>',
+	length: '<length>',
+	number: '<number>',
+	text: "<'font-family'>#",
+	shadow: '<shadow>#',
+} as const satisfies Record<TokenKind, string>
+
+// A composite token's parts, by the kind of token that holds it: the W3C design tokens format's
+// names, which a token read's role names and the stylesheet writes one by one.
+export const COMPOSITE_PARTS = {
+	shadow: ['color', 'offsetX', 'offsetY', 'blur', 'spread', 'inset'],
+} as const satisfies Partial<Record<TokenKind, readonly string[]>>
+
+// What each part of a composite token holds, as its kinds' types above: the W3C format's shadow
+// gives a colour and four dimensions; `inset` is a flag, holding no value.
+export const COMPOSITE_PART_TYPES = {
+	shadow: {
+		color: '<color>',
+		offsetX: '<length>',
+		offsetY: '<length>',
+		blur: '<length>',
+		spread: '<length>',
+		inset: null,
+	},
+} as const satisfies {
+	[K in keyof typeof COMPOSITE_PARTS]: Record<(typeof COMPOSITE_PARTS)[K][number], string | null>
+}
+
 // A class a family makes: its prefix, and what it sets in the usual CSS or design term, as the
 // Reference lists it. A `property` or `themeColour` class sets the property its setting names, so
 // its words are that property's (PROPERTY_WORDS).

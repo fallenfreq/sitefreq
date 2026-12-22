@@ -1,7 +1,7 @@
 {
 	"name": "@sitefreq/design-system",
 	"private": true,
-	"version": "1.0.0",
+	"version": "2.0.0",
 	"type": "module",
 	"exports": {
 		"./corners": "./corners.ts",
@@ -12,6 +12,7 @@
 		"./layouts": "./layouts.ts",
 		"./textLooks": "./textLooks.ts",
 		"./themeProperties": "./themeProperties.ts",
+		"./themePropertyLonghands": "./themePropertyLonghands.ts",
 		"./tokens": "./tokens.ts",
 		"./version": "./version.ts",
 		"./vocabulary": "./vocabulary.ts",
@@ -22,7 +23,8 @@
 		"./validator/test/readCssExample": "./validator/test/readCssExample.mjs"
 	},
 	"scripts": {
-		"test": "node --test 'test/*.test.mjs' 'validator/test/*.test.mjs'"
+		"test": "node --test 'test/*.test.mjs' 'validator/test/*.test.mjs'",
+		"properties:longhands": "node scripts/themePropertyLonghands.mjs"
 	},
 	"dependencies": {
 		"@eslint/css-tree": "^4.1.2",
@@ -32,6 +34,8 @@
 		"unist-util-visit-parents": "^6.1.0"
 	},
 	"devDependencies": {
-		"hast-util-from-html": "^2.1.0"
+		"@webref/css": "^8.8.4",
+		"hast-util-from-html": "^2.1.0",
+		"prettier": "^3.10.2"
 	}
 }

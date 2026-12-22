@@ -23,6 +23,7 @@ import {
 } from '../dist/domain/themeFile.js'
 import { loadThemeFile } from '../dist/domain/themeLoad.js'
 import { setEnabledThemes } from '../dist/domain/themes.js'
+import { PLATFORM_VERSION } from '../dist/version.js'
 import { createMemoryD1 } from '../scripts/d1Memory.mjs'
 import { dark, root } from './themeFiles.mjs'
 
@@ -31,14 +32,14 @@ const KID = '00000000-0000-4000-8000-0000000000a2'
 const px = (value) => ({ value, unit: 'px' })
 const red = { colorSpace: 'srgb', components: [1, 0, 0], alpha: 1 }
 
-// A theme built on Root, as small as the cases need.
+// A theme on after Root, as small as the cases need, built on none, so its child is two levels
+// deep, as themes are (T-185).
 const trial = {
 	engines: { sitefreq: '>=1.0.0' },
 	id: TRIAL,
 	name: 'Trial',
 	class: 'theme-trial',
 	version: '1.0.0',
-	parent: root.id,
 	tokens: {
 		'--sf-text-xl': { value: { value: 2, unit: 'rem' } },
 		'--sf-primary': { value: red },
@@ -56,14 +57,16 @@ const trial = {
 			classes: ['sf-chip'],
 			properties: {
 				opacity: { value: 0.5 },
-				color: { value: red },
-				'box-shadow': { value: { token: '--sf-shadow-md', role: 'color' } },
+				'caret-color': { value: red },
+				'box-shadow': {
+					value: [px(0), px(1), { token: '--sf-shadow-md', role: 'color' }],
+				},
 			},
 		},
 		{
 			classes: ['sf-depth-1'],
 			specParts: { '--sf-gap': { value: px(4) } },
-			properties: { 'outline-width': { value: { part: 'twice' } } },
+			properties: { 'border-top-width': { value: { part: 'twice' } } },
 		},
 	],
 }
@@ -79,11 +82,11 @@ const kid = {
 	rules: [{ classes: ['sf-chip'], parentParts: { glow: { value: px(5) } } }],
 }
 
-async function site() {
+async function site(trialFile = trial, kidFile = kid) {
 	const d1 = createMemoryD1()
 	const db = drizzle(d1)
 	await seed(db)
-	for (const file of [trial, kid]) await loadThemeFile(db, themeFile.parse(file))
+	for (const file of [trialFile, kidFile]) await loadThemeFile(db, themeFile.parse(file))
 	await setEnabledThemes(db, [root.id, dark.id, TRIAL, KID])
 	const rows = async (query, ...binds) =>
 		(
@@ -120,8 +123,14 @@ const foundFor = (built, themeId = TRIAL) =>
 		.filter((warning) => warning.themeId === themeId)
 		.flatMap(({ pieces, outcome, cause }) => pieces.map((piece) => ({ piece, outcome, cause })))
 const hasNo = (kind, name) => `This release of Sitefreq has no ${kind} ${name}`
+// A value that doesn't fit what it's set for by CSS's own definitions: a property, or something
+// holding a type.
+const doesntFit = (property, when = '') =>
+	`Its value doesn't fit ${property} by CSS's own definitions${when}, so a browser drops it`
+const doesntFitType = (what, type, { subject = 'Its value' } = {}) =>
+	`${subject} doesn't fit ${what} (${type}) by CSS's own definitions, so a browser drops what reads it`
 
-test('Root, Dark and a theme built on Root build with nothing to warn about', async () => {
+test('Root, Dark, another theme and its child build with nothing to warn about', async () => {
 	const { db } = await site()
 	const built = await build(db)
 	assert.deepEqual(built.warnings, { list: [], more: 0 })
@@ -245,7 +254,7 @@ const KIND_CASES = {
 		outcome: 'kept',
 		async breakIt({ run, ruleOf, settingOf }) {
 			const setting = await settingOf(
-				`rule_id = ? AND property = 'color'`,
+				`rule_id = ? AND property = 'caret-color'`,
 				await ruleOf(TRIAL, 'sf-chip'),
 			)
 			await run(
@@ -254,7 +263,7 @@ const KIND_CASES = {
 				setting.id,
 			)
 		},
-		piece: 'the rule for .sf-chip: its color',
+		piece: 'the rule for .sf-chip: its caret-color',
 		cause: hasNo('colour space', 'cmyk'),
 		shows: /color: color\(cmyk 1 0 0\);/,
 	},
@@ -340,7 +349,7 @@ test('a read in image-set() is never written, as its text could be an address', 
 	const { db, run, ruleOf, settingOf } = await site()
 	// The setting reading the part twice, its read put inside image-set().
 	const setting = await settingOf(
-		`rule_id = ? AND property = 'outline-width'`,
+		`rule_id = ? AND property = 'border-top-width'`,
 		await ruleOf(TRIAL, 'sf-depth-1'),
 	)
 	await run(
@@ -399,7 +408,7 @@ test('a formula that is never written takes its part, and what reads the part, w
 			cause: 'A theme loads nothing from elsewhere: url(), so the part is left out',
 		},
 		{
-			piece: 'the rule for .sf-depth-1: its outline-width',
+			piece: 'the rule for .sf-depth-1: its border-top-width',
 			outcome: 'leftOut',
 			cause: 'It reads its part twice, which is left out',
 		},
@@ -522,7 +531,7 @@ test("a theme made on a newer Sitefreq gets the advice after a rollback, and not
 		{
 			piece: 'the theme',
 			outcome: 'advice',
-			cause: 'It was made on Sitefreq 9.0.0, newer than this one (1.0.0): update Sitefreq again, or switch to an older release of the theme',
+			cause: `It was made on Sitefreq 9.0.0, newer than this one (${PLATFORM_VERSION}): update Sitefreq again, or switch to an older release of the theme`,
 		},
 	])
 })
@@ -612,4 +621,558 @@ test("a token's default fills a main theme that doesn't set it, or whose value i
 		),
 		[],
 	)
+})
+
+test('a main theme that leaves a token with no default unset, or its value out, is advised, naming it', async () => {
+	const { db, run } = await site()
+	const unsetAdvice = (names) => ({
+		piece: 'the theme',
+		outcome: 'advice',
+		cause: `As the main theme, it sets no value for ${names.join(', ')}, with no default, so what reads ${names.length === 1 ? 'it' : 'them'} has no value, and any class made from ${names.length === 1 ? 'it' : 'them'} is missing`,
+	})
+	await run(
+		`DELETE FROM theme_settings WHERE theme_id = ? AND token_name = '--sf-spacing-xl'`,
+		root.id,
+	)
+	assert.deepEqual(foundFor(await build(db), root.id), [unsetAdvice(['--sf-spacing-xl'])])
+	// A default fills it: nothing to advise.
+	const tokenDefaults = { '--sf-spacing-xl': { value: 3, unit: 'rem' } }
+	const filled = buildStylesheet(await readSiteDesign(db), { tokenDefaults })
+	assert.deepEqual(foundFor(filled, root.id), [])
+	// A value left out counts as unset.
+	await run(
+		`UPDATE theme_settings SET value = '{"nonsense":1}' WHERE theme_id = ? AND token_name = '--sf-spacing-lg'`,
+		root.id,
+	)
+	assert.deepEqual(
+		foundFor(await build(db), root.id).filter(({ outcome }) => outcome === 'advice'),
+		[unsetAdvice(['--sf-spacing-lg', '--sf-spacing-xl'])],
+	)
+	// Past three, the rest are counted, so the warning fits its length.
+	await run(`DELETE FROM theme_settings WHERE theme_id = ? AND token_name IS NOT NULL`, root.id)
+	const [advice] = foundFor(await build(db), root.id).filter(
+		({ outcome }) => outcome === 'advice',
+	)
+	assert.match(
+		advice.cause,
+		/^As the main theme, it sets no value for --sf-[^,]+, --sf-[^,]+, --sf-[^,]+ and \d+ more tokens, with no default/,
+	)
+	assert.match(advice.cause, /and any class made from them is missing$/)
+})
+
+// ─── Where a property may be set ─────────────────────────────────────────
+// What places a box, only on the theme's own ::before and ::after; what arranges and sizes a box's
+// own content, only on a box that holds no blocks, or on a decoration (T-185's Properties). Set
+// elsewhere, it's kept with a warning, as Sitefreq can still write it (T-206).
+
+const decorationsOnly = (property) =>
+	`A theme may set ${property} only on its own decorations (::before and ::after), as it places a box, and where boxes sit is the page's layout`
+const noBlocksOnly = (property) =>
+	`A theme may set ${property} only on a box that holds no blocks, or on a decoration, as it arranges or sizes a box's content: nothing in this rule's element or classes says its box holds no blocks, and arranging an author's blocks is the page's layout`
+
+test('a property set where a theme may not set it is kept, with a warning saying where it may', async () => {
+	const flex = { display: { value: 'flex' } }
+	const { db } = await site({
+		...trial,
+		madeProperties: { 'margin-top': { value: px(2) } },
+		rules: [
+			...trial.rules,
+			// Placing: only on ::before and ::after, never on a box or a field's hint text.
+			{ classes: ['sf-depth-2'], properties: { 'margin-bottom': { value: px(4) } } },
+			{
+				element: 'input',
+				classes: ['sf'],
+				decoration: 'placeholder',
+				properties: { position: { value: 'relative' } },
+			},
+			{
+				classes: ['sf-depth-2'],
+				decoration: 'before',
+				properties: { top: { value: px(0) } },
+			},
+			{ classes: ['sf-size-lg'], makes: ['margin-top'] },
+			// Arranging its own content: a box that may hold blocks, whatever its relation's classes
+			// say of the other box.
+			{ classes: ['sf-depth-3'], properties: flex },
+			{ classes: ['sf-depth-1'], hasChild: ['sf-chip'], properties: flex },
+			// A box that holds none, by its marker or its element (`sf` says what its element
+			// says), and a decoration.
+			{ classes: ['sf-chip', 'sf-on-selected'], properties: flex },
+			{ element: 'p', classes: ['sf'], properties: flex },
+			{ element: 'button', classes: ['sf-loudness-3'], properties: flex },
+			{ element: 'li', classes: ['sf-badge'], properties: flex },
+			{ classes: ['sf-depth-3'], decoration: 'after', properties: flex },
+		],
+	})
+	const built = await build(db)
+	const byPiece = (a, b) => a.piece.localeCompare(b.piece)
+	assert.deepEqual(
+		foundFor(built).toSorted(byPiece),
+		[
+			{
+				piece: 'the rule for .sf-depth-2: its margin-bottom',
+				outcome: 'kept',
+				cause: decorationsOnly('margin-bottom'),
+			},
+			{
+				piece: 'the rule for input.sf::placeholder: its position',
+				outcome: 'kept',
+				cause: decorationsOnly('position'),
+			},
+			{
+				piece: 'the rule for .sf-size-lg: making margin-top',
+				outcome: 'kept',
+				cause: decorationsOnly('margin-top'),
+			},
+			{
+				piece: 'the rule for .sf-depth-3: its display',
+				outcome: 'kept',
+				cause: noBlocksOnly('display'),
+			},
+			{
+				piece: 'the rule for .sf-depth-1 with a child .sf-chip: its display',
+				outcome: 'kept',
+				cause: noBlocksOnly('display'),
+			},
+		].toSorted(byPiece),
+	)
+	assert.match(built.css, /margin-bottom: 4px;/)
+	assert.match(built.css, /margin-top: 2px;/)
+})
+
+// ─── Made from parts or set plainly, never both ──────────────────────────
+// Per longhand, a group's logical and physical names as one; per decoration; within a theme, on the
+// plain setting, and between a theme and its parent, on the child's piece (T-185's Parts). Kept with
+// a warning, as Sitefreq can still write both (T-206).
+
+const neverBoth = (who, does, why = '') =>
+	`${who} ${does}, and a property is made from parts or set plainly, never both${why}`
+const countAsOne = (a, b) => ` (${a} and ${b} count as one: a logical and a physical side)`
+
+test('a property made from parts and set plainly on one target is kept, with a warning on one piece', async () => {
+	const { db } = await site(
+		{
+			...trial,
+			madeProperties: {
+				'corner-top-left-shape': { value: 'bevel' },
+				'text-wrap': { value: 'balance' },
+				'overflow-block': { value: 'hidden' },
+				'word-spacing': { value: px(1) },
+			},
+			rules: [
+				...trial.rules,
+				{ classes: ['sf-size-sm'], makes: ['corner-top-left-shape', 'text-wrap'] },
+				{ classes: ['sf-size-xs'], makes: ['text-wrap'] },
+				// The same longhand, or one a shorthand sets; two physical sides never clash.
+				{
+					classes: ['sf-size-lg'],
+					properties: {
+						'corner-top-left-shape': { value: 'notch' },
+						'corner-top-right-shape': { value: 'notch' },
+						'white-space': { value: 'pre' },
+						'border-right-color': { value: red },
+					},
+				},
+				// Within one rule: a logical and a physical name of a group; the same name is the
+				// rule's own clash.
+				{
+					classes: ['sf-chip', 'sf-size-md'],
+					properties: { 'overflow-x': { value: 'clip' } },
+					makes: ['overflow-block'],
+				},
+				{
+					classes: ['sf-badge'],
+					properties: { 'word-spacing': { value: px(2) } },
+					makes: ['word-spacing'],
+				},
+				// Another target.
+				{
+					classes: ['sf-size-lg'],
+					decoration: 'after',
+					properties: { 'corner-top-left-shape': { value: 'notch' } },
+				},
+			],
+		},
+		{
+			...kid,
+			madeProperties: { 'border-inline-end-color': { value: red } },
+			rules: [
+				...kid.rules,
+				{ classes: ['sf-size-sm'], properties: { 'text-wrap': { value: 'stable' } } },
+				{ classes: ['sf-depth-2'], makes: ['border-inline-end-color'] },
+			],
+		},
+	)
+	const built = await build(db)
+	const byPiece = (a, b) => a.piece.localeCompare(b.piece)
+	assert.deepEqual(
+		foundFor(built).toSorted(byPiece),
+		[
+			{
+				piece: 'the rule for .sf-size-lg: its corner-top-left-shape',
+				outcome: 'kept',
+				cause: neverBoth(
+					'The rule for .sf-size-sm',
+					'makes corner-top-left-shape from parts',
+				),
+			},
+			{
+				piece: 'the rule for .sf-size-lg: its white-space',
+				outcome: 'kept',
+				cause: neverBoth(
+					'The rule for .sf-size-sm and 1 other rule',
+					'make text-wrap from parts',
+					' (white-space and text-wrap both set text-wrap-mode)',
+				),
+			},
+			{
+				piece: 'the rule for .sf-chip.sf-size-md: its overflow-x',
+				outcome: 'kept',
+				cause: neverBoth(
+					'This rule',
+					'makes overflow-block from parts',
+					countAsOne('overflow-x', 'overflow-block'),
+				),
+			},
+			{
+				piece: 'the rule for .sf-badge: making word-spacing',
+				outcome: 'leftOut',
+				cause: 'Another setting of the rule already sets what it sets, to something else',
+			},
+		].toSorted(byPiece),
+	)
+	// A child's conflict warns on the child, never on its parent.
+	assert.deepEqual(foundFor(built, KID).toSorted(byPiece), [
+		{
+			piece: 'the rule for .sf-depth-2: making border-inline-end-color',
+			outcome: 'kept',
+			cause: neverBoth(
+				'The rule for .sf-size-lg in Trial',
+				'sets border-right-color plainly',
+				countAsOne('border-inline-end-color', 'border-right-color'),
+			),
+		},
+		{
+			piece: 'the rule for .sf-size-sm: its text-wrap',
+			outcome: 'kept',
+			cause: neverBoth(
+				'The rule for .sf-size-sm in Trial and 1 other rule',
+				'make text-wrap from parts',
+			),
+		},
+	])
+	assert.deepEqual(foundFor(built, root.id), [])
+	assert.match(built.css, /white-space: pre;/)
+	assert.match(built.css, /text-wrap: balance;/)
+})
+
+test("two children of one parent don't meet: one making a property and the other setting it plainly warns of nothing", async () => {
+	const { db } = await site(trial, {
+		...kid,
+		madeProperties: { 'word-spacing': { value: px(1) } },
+		rules: [...kid.rules, { classes: ['sf-size-sm'], makes: ['word-spacing'] }],
+	})
+	const sibling = '00000000-0000-4000-8000-0000000000a4'
+	await loadThemeFile(
+		db,
+		themeFile.parse({
+			engines: { sitefreq: '>=1.0.0' },
+			id: sibling,
+			name: 'Sibling',
+			class: 'theme-sibling',
+			version: '1.0.0',
+			parent: TRIAL,
+			rules: [{ classes: ['sf-size-sm'], properties: { 'word-spacing': { value: px(2) } } }],
+		}),
+	)
+	await setEnabledThemes(db, [root.id, dark.id, TRIAL, KID, sibling])
+	const built = await build(db)
+	assert.deepEqual(built.warnings, { list: [], more: 0 })
+	assert.match(built.css, /@scope \(\.theme-sibling\)[^@]*word-spacing: 2px/)
+})
+
+// ─── A value fits what it's set for ──────────────────────────────────────
+// By CSS's own definitions: a property's grammar, or the type of the part, spec part or token it's
+// set for, each read in it written as a sample of its type, each decision varied one at a time
+// (T-216's Values). Kept with a warning, as Sitefreq can still write it (T-206).
+
+test("a value that doesn't fit what it's set for is kept, with a warning saying what it doesn't fit", async () => {
+	const shadow = { color: red, offsetX: px(0), offsetY: px(1), blur: px(2), spread: px(0) }
+	const { db } = await site(
+		{
+			...trial,
+			tokens: {
+				...trial.tokens,
+				'--sf-text-base': { value: 'bold' },
+				'--sf-shadow-sm': { value: { ...shadow, offsetX: red } },
+				// A font list fits a text token, and a number token fits a font weight.
+				'--sf-font-2': { value: [{ text: 'Lora' }, ',', 'serif'] },
+				'--sf-weight-3': { value: 600 },
+			},
+			parts: {
+				...trial.parts,
+				tint: { label: 'Tint', type: '<color> | none', default: red },
+				nc: { label: 'No colour', type: 'none | <color>', default: red },
+				pad: { label: 'Pad', type: '<length>?', default: px(1) },
+				fonts: {
+					label: 'Fonts',
+					type: "<'font-family'>#",
+					default: [{ text: 'Lora' }, ',', 'serif'],
+				},
+				wide: { label: 'Wide', type: '<length>', default: 'bold' },
+			},
+			madeProperties: { 'word-spacing': { value: red } },
+			rules: [
+				...trial.rules,
+				// Fits as red, not as none.
+				{
+					classes: ['sf-depth-2'],
+					properties: { 'text-decoration-color': { value: { part: 'tint' } } },
+				},
+				{
+					classes: ['sf-depth-3'],
+					properties: {
+						'font-family': { value: { part: 'fonts' } },
+						'font-weight': { value: { token: '--sf-weight-3' } },
+					},
+				},
+				// Fits as red, not as none, its first reading.
+				{ classes: ['sf-size-xs'], properties: { color: { value: { part: 'nc' } } } },
+				// Fits in no reading: the warning names the one tried first.
+				{
+					classes: ['sf-badge'],
+					properties: { 'background-color': { value: [{ part: 'nc' }, 'bold'] } },
+				},
+				// A part's value is never empty, so it fits as a length.
+				{
+					classes: ['sf-loudness-3'],
+					properties: { 'padding-top': { value: { part: 'pad' } } },
+				},
+				// Fits as its first choice, not as its second.
+				{
+					classes: ['sf-size-sm'],
+					properties: {
+						'font-size': { value: { firstSet: [{ part: 'glow' }, 'bold'] } },
+					},
+				},
+				{ classes: ['sf-size-md'], specParts: { '--sf-gap': { value: red } } },
+				{ classes: ['sf-size-lg'], parts: { glow: { value: red } } },
+				{ classes: ['sf-size-xl'], makes: ['word-spacing'] },
+			],
+		},
+		{
+			...kid,
+			parentParts: { glow: { value: red } },
+			rules: [{ classes: ['sf-chip'], parentParts: { glow: { value: 'bold' } } }],
+		},
+	)
+	const built = await build(db)
+	const byPiece = (a, b) => a.piece.localeCompare(b.piece)
+	const kept = (piece, cause) => ({ piece, outcome: 'kept', cause })
+	assert.deepEqual(
+		foundFor(built).toSorted(byPiece),
+		[
+			kept('the token --sf-text-base', doesntFitType('what this token holds', '<length>')),
+			kept(
+				'the token --sf-shadow-sm',
+				doesntFitType("what a shadow token's offsetX holds", '<length>', {
+					subject: 'Its offsetX',
+				}),
+			),
+			kept(
+				"the part wide's default (0 rules read it)",
+				doesntFitType("the part's type", '<length>'),
+			),
+			kept('its formula for word-spacing (1 rule reads it)', doesntFit('word-spacing')),
+			kept(
+				'the rule for .sf-depth-2: its text-decoration-color',
+				doesntFit('text-decoration-color', ' when its part tint is none'),
+			),
+			kept(
+				'the rule for .sf-size-xs: its color',
+				doesntFit('color', ' when its part nc is none'),
+			),
+			kept(
+				'the rule for .sf-badge: its background-color',
+				doesntFit('background-color', ' when its part nc is none'),
+			),
+			kept(
+				'the rule for .sf-size-sm: its font-size',
+				doesntFit('font-size', ` when "first that's set" gives its 2nd choice`),
+			),
+			kept(
+				'the rule for .sf-size-md: its spec part --sf-gap',
+				doesntFitType("the spec part --sf-gap's type", '<length>'),
+			),
+			kept(
+				'the rule for .sf-size-lg: its part glow',
+				doesntFitType("its part glow's type", '<length>'),
+			),
+		].toSorted(byPiece),
+	)
+	assert.deepEqual(foundFor(built, KID).toSorted(byPiece), [
+		kept(
+			"its value for its parent's part glow",
+			doesntFitType("its parent's part glow's type", '<length>'),
+		),
+		kept(
+			"the rule for .sf-chip: its parent's part glow",
+			doesntFitType("its parent's part glow's type", '<length>'),
+		),
+	])
+	assert.deepEqual(foundFor(built, root.id), [])
+	// Each is written as it's stored.
+	assert.match(built.css, /--sf-text-base: bold;/)
+	assert.match(built.css, /word-spacing: rgb\(255 0 0\);/)
+})
+
+// ─── T-185's limits ──────────────────────────────────────────────────────
+// What T-185 says the app holds, not the tables, where a file can say otherwise and the pass didn't
+// catch it (T-214): kept with a warning where Sitefreq can still write it, else left out (T-206).
+
+test('a theme built on a child is kept, with a warning that themes are two levels deep', async () => {
+	const { db } = await site()
+	const grand = '00000000-0000-4000-8000-0000000000a3'
+	await loadThemeFile(
+		db,
+		themeFile.parse({
+			engines: { sitefreq: '>=1.0.0' },
+			id: grand,
+			name: 'Grand',
+			class: 'theme-grand',
+			version: '1.0.0',
+			parent: KID,
+			rules: [{ classes: ['sf-chip'], properties: { opacity: { value: 0.25 } } }],
+		}),
+	)
+	await setEnabledThemes(db, [root.id, dark.id, TRIAL, KID, grand])
+	const built = await build(db)
+	assert.deepEqual(foundFor(built, grand), [
+		{
+			piece: 'the theme',
+			outcome: 'kept',
+			cause: "It's built on Kid, which is itself built on another theme: themes are two levels deep, a main theme and the themes built on it",
+		},
+	])
+	assert.deepEqual(foundFor(built, KID), [])
+	assert.match(built.css, /@scope \(\.theme-grand\) to \(\.theme-root\)[^@]*opacity: 0\.25/)
+})
+
+test('a rule setting a formula part is kept, with a warning that no rule sets one', async () => {
+	const { db } = await site(
+		{
+			...trial,
+			rules: [
+				...trial.rules,
+				{ classes: ['sf-size-sm'], parts: { twice: { value: px(9) } } },
+			],
+		},
+		{
+			...kid,
+			rules: [
+				...kid.rules,
+				{ classes: ['sf-size-md'], parentParts: { twice: { value: null } } },
+			],
+		},
+	)
+	const built = await build(db)
+	const cause =
+		"It's a formula part, which no rule sets: it's worked out from its formula on each element that reads it"
+	assert.deepEqual(foundFor(built), [
+		{ piece: 'the rule for .sf-size-sm: its part twice', outcome: 'kept', cause },
+	])
+	assert.deepEqual(foundFor(built, KID), [
+		{ piece: "the rule for .sf-size-md: its parent's part twice", outcome: 'kept', cause },
+	])
+	assert.match(built.css, /--sfp-theme-trial_twice: 9px;/)
+	assert.match(built.css, /--sfp-theme-trial_twice: initial;/)
+})
+
+test("a child's value for the whole theme for its parent's formula part is left out", async () => {
+	const { db } = await site(trial, {
+		...kid,
+		parentParts: { ...kid.parentParts, twice: { value: px(9) } },
+	})
+	const built = await build(db)
+	assert.deepEqual(foundFor(built, KID), [
+		{
+			piece: "its value for its parent's part twice",
+			outcome: 'leftOut',
+			cause: "It's a formula part, worked out from its formula on each element that reads it, so it takes no value for the whole theme",
+		},
+	])
+	assert.doesNotMatch(built.css, /--sfp-theme-trial_twice--theme-wide/)
+	// Its other value for the whole theme stays.
+	assert.match(built.css, /--sfp-theme-trial_glow--theme-wide: 3px;/)
+})
+
+test('a child making a property its parent makes is kept, with a warning on its formula', async () => {
+	const { db } = await site(
+		{
+			...trial,
+			madeProperties: { 'word-spacing': { value: px(1) } },
+			rules: [...trial.rules, { classes: ['sf-size-sm'], makes: ['word-spacing'] }],
+		},
+		{
+			...kid,
+			madeProperties: { 'word-spacing': { value: px(2) } },
+			rules: [...kid.rules, { classes: ['sf-size-md'], makes: ['word-spacing'] }],
+		},
+	)
+	const built = await build(db)
+	assert.deepEqual(foundFor(built, KID), [
+		{
+			piece: 'its formula for word-spacing (1 rule reads it)',
+			outcome: 'kept',
+			cause: "Trial, a theme it's built on, makes word-spacing too, and a property is made from parts in one place: its rules can use that formula",
+		},
+	])
+	assert.deepEqual(foundFor(built), [])
+	assert.match(built.css, /word-spacing: 1px;/)
+	assert.match(built.css, /word-spacing: 2px;/)
+})
+
+test("a child making a side its parent makes under the side's other name is warned the same way", async () => {
+	const { db } = await site(
+		{
+			...trial,
+			madeProperties: { 'padding-inline-start': { value: px(1) } },
+			rules: [...trial.rules, { classes: ['sf-size-sm'], makes: ['padding-inline-start'] }],
+		},
+		{
+			...kid,
+			madeProperties: { 'padding-left': { value: px(2) } },
+			rules: [...kid.rules, { classes: ['sf-size-md'], makes: ['padding-left'] }],
+		},
+	)
+	assert.deepEqual(foundFor(await build(db), KID), [
+		{
+			piece: 'its formula for padding-left (1 rule reads it)',
+			outcome: 'kept',
+			cause: "Trial, a theme it's built on, makes padding-inline-start too (padding-left and padding-inline-start count as one: a logical and a physical side), and a property is made from parts in one place: its rules can use that formula",
+		},
+	])
+})
+
+test('a made property no rule makes is kept, with a warning that it styles nothing', async () => {
+	const making = { ...trial, madeProperties: { 'word-spacing': { value: px(1) } } }
+	const alone = await build((await site(making)).db)
+	assert.deepEqual(foundFor(alone), [
+		{
+			piece: 'its formula for word-spacing (0 rules read it)',
+			outcome: 'kept',
+			cause: "No rule of this theme, or of a theme built on it that's on, makes word-spacing with this formula, so it styles nothing",
+		},
+	])
+	// A child's rule making it with its parent's formula is enough.
+	const joined = await build(
+		(
+			await site(making, {
+				...kid,
+				rules: [...kid.rules, { classes: ['sf-size-md'], makes: ['word-spacing'] }],
+			})
+		).db,
+	)
+	assert.deepEqual(foundFor(joined), [])
+	assert.match(joined.css, /word-spacing: 1px;/)
 })

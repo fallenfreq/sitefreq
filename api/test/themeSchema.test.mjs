@@ -284,3 +284,113 @@ test('a deprecated name is listed apart in the published schema, marked deprecat
 	file.rules[0].classes = ['sf-gone']
 	assert.ok(!accepts(file))
 })
+
+// A value nested `levels` deep: calc() inside calc(), a number at the bottom.
+const nested = (levels) => {
+	let value = 1
+	for (let level = 1; level < levels; level++) value = { function: 'calc', args: [value] }
+	return value
+}
+// A run of `pieces` pieces: numbers and commas.
+const run = (pieces) => Array.from({ length: pieces }, (_, at) => (at % 2 === 0 ? 1 : ','))
+const LIMIT =
+	'A value has at most 8 levels (functions, brackets and choices inside each other) and 300 pieces: this has more'
+const refusal = (file) => {
+	const parsed = themeFile.safeParse(file)
+	assert.ok(!parsed.success)
+	return parsed.error.issues.map(({ path, message }) => ({ path, message }))
+}
+
+test("the safety limit: a value's levels and pieces up to it are taken", () => {
+	for (const value of [nested(8), run(300)]) {
+		const file = sample()
+		file.rules[0].properties = { width: { value } }
+		file.parts['fill-alpha'].default = value
+		assert.ok(themeFile.safeParse(file).success)
+	}
+	for (const name of ['root.json', 'dark.json'])
+		assert.ok(
+			themeFile.safeParse(JSON.parse(readFileSync(new URL(name, THEMES), 'utf8'))).success,
+		)
+})
+
+test('the safety limit: one level or piece over it is refused at the value, wherever the value is', () => {
+	for (const value of [nested(9), run(301)]) {
+		const file = sample()
+		file.rules[0].properties = { width: { value } }
+		file.parts['fill-alpha'].default = value
+		file.parts.ring = { label: 'Ring', type: '<length>', formula: value }
+		file.tokens = { '--sf-text-base': { value } }
+		assert.deepEqual(refusal(file), [
+			{ path: ['tokens', '--sf-text-base', 'value'], message: LIMIT },
+			{ path: ['parts', 'fill-alpha', 'default'], message: LIMIT },
+			{ path: ['parts', 'ring', 'formula'], message: LIMIT },
+			{ path: ['rules', 0, 'properties', 'width', 'value'], message: LIMIT },
+		])
+	}
+})
+
+test('the safety limit: a value nested 100,000 deep is refused, not a crash', () => {
+	const deepShadow = { color: nested(100_000), offsetX: 0, offsetY: 0, blur: 0, spread: 0 }
+	const deepChoice = (levels) => {
+		let value = 1
+		for (let level = 1; level < levels; level++) value = { firstSet: [value, 0] }
+		return value
+	}
+	for (const value of [nested(100_000), deepChoice(100_000)]) {
+		const file = sample()
+		file.rules[0].properties = { width: { value } }
+		assert.deepEqual(refusal(file), [
+			{ path: ['rules', 0, 'properties', 'width', 'value'], message: LIMIT },
+		])
+	}
+	const file = sample()
+	file.tokens = { '--sf-shadow-md': { value: deepShadow } }
+	assert.deepEqual(refusal(file), [
+		{ path: ['tokens', '--sf-shadow-md', 'value'], message: LIMIT },
+	])
+})
+
+// What the file's schema says of one value: each issue's path within the value and its message.
+const saysOf = (value, where = 'property') => {
+	const file = sample()
+	if (where === 'token') file.tokens = { '--sf-shadow-md': { value } }
+	else file.rules[0].properties = { width: { value } }
+	const parsed = themeFile.safeParse(file)
+	assert.ok(!parsed.success)
+	const at = where === 'token' ? 3 : 5
+	return parsed.error.issues.map(({ path, message }) => [path.slice(at).join('.'), message])
+}
+
+test('a value in no form is told the form its own key says it meant, and only that reason', () => {
+	assert.deepEqual(saysOf({ function: 'calc' }), [
+		['', 'Read by its "function" key: args: Invalid input: expected array, received undefined'],
+	])
+	assert.deepEqual(saysOf({ colorSpace: 'srgb', components: [1, 0.5], alpha: 1 }), [
+		[
+			'',
+			'Read by its "colorSpace" key: components: Too small: expected array to have >=3 items',
+		],
+	])
+	assert.deepEqual(saysOf([1, { unit: 'px' }]), [
+		[
+			'',
+			'1: Read by its "unit" key: value: Invalid input: expected number, received undefined',
+		],
+	])
+	const shadow = { color: 0, offsetX: 0, offsetY: 0, blur: 0 }
+	assert.deepEqual(saysOf(shadow, 'token'), [
+		[
+			'',
+			'Read by its "color" key: spread: Invalid input: expected a value, received undefined',
+		],
+	])
+	assert.deepEqual(saysOf({ function: 'calc' }, 'token'), [
+		['', 'Read by its "function" key: args: Invalid input: expected array, received undefined'],
+	])
+})
+
+test("a value whose keys name no one form keeps zod's own message", () => {
+	assert.deepEqual(saysOf({}), [['', 'Invalid input']])
+	assert.deepEqual(saysOf({ function: 'calc', unit: 'px' }), [['', 'Invalid input']])
+})

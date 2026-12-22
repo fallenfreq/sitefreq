@@ -8,6 +8,9 @@ on another's build. Keep it free of dependencies but the design system.
 - `docs.ts`: which docs the site shows everyone and which only admins, and which files are /docs
   pages, for the client's build and the API's. How the docs are written is the design system's
   (`design-system/docs.ts`).
+- `elementsHoldingBlocks.ts`: whether each element with a theme look may hold blocks, which says
+  where a theme may arrange and size a box's own content. Made by `pnpm elements:blocks` from the
+  editor's blocks and HTML's content model; the client's tests check it's current.
 - `stamp.ts`: where the build writes its stamp, for the server and the page.
 - `stylesheet.ts`: the stylesheet's address.
 - `tsconfig.json` (`pnpm typecheck`): the repo's shared strict settings.

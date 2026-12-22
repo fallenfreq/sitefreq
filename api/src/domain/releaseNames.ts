@@ -5,9 +5,8 @@
 import {
 	DEPRECATED_ELEMENTS,
 	DEPRECATED_PSEUDO_ELEMENTS,
-	ELEMENTS_WITH_A_THEME_LOOK,
-	GENERIC_BOXES,
 	PSEUDO_ELEMENTS_WITH_A_THEME_LOOK,
+	RULE_ELEMENTS,
 } from '@sitefreq/design-system/elements'
 import {
 	DEPRECATED_PROPERTIES,
@@ -15,15 +14,9 @@ import {
 	SPEC_PARTS,
 	THEME_PROPERTIES,
 } from '@sitefreq/design-system/themeProperties'
-import { TOKENS_IN_FULL } from '@sitefreq/design-system/tokens'
+import { COMPOSITE_PARTS, TOKENS_IN_FULL } from '@sitefreq/design-system/tokens'
 import { VOCABULARY } from '@sitefreq/design-system/vocabulary'
-import {
-	COLOUR_SPACES,
-	COMPOSITE_PARTS,
-	CSS_TYPE_NAMES,
-	THEME_FUNCTIONS,
-	THEME_UNITS,
-} from './themeValues.js'
+import { COLOUR_SPACES, CSS_TYPE_NAMES, THEME_FUNCTIONS, THEME_UNITS } from './themeValues.js'
 
 // The kinds of the spec's names, one for each of its lists.
 const SPEC_NAME_KINDS = [
@@ -57,7 +50,7 @@ export const RELEASE_NAMES: Readonly<Record<NameKind, readonly string[]>> = {
 	class: VOCABULARY.map(({ name }) => name),
 	token: TOKENS_IN_FULL.map(({ name }) => name),
 	property: THEME_PROPERTIES.map(({ name }) => name),
-	element: [...ELEMENTS_WITH_A_THEME_LOOK, ...GENERIC_BOXES],
+	element: RULE_ELEMENTS,
 	specPart: SPEC_PARTS,
 	decoration: PSEUDO_ELEMENTS_WITH_A_THEME_LOOK,
 	compositePart: Object.entries(COMPOSITE_PARTS).flatMap(([kind, parts]) =>

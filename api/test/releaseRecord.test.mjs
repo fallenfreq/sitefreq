@@ -10,6 +10,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import semver from 'semver'
 import { specStandingOf } from '../dist/domain/css/themeTokensCss.js'
 import { DEPRECATED_NAMES, NAME_KINDS, RELEASE_NAMES } from '../dist/domain/releaseNames.js'
 import {
@@ -22,7 +23,7 @@ import {
 import { seed } from '../dist/domain/seed.js'
 import { readSiteDesign } from '../dist/domain/siteDesign.js'
 import { buildStylesheet } from '../dist/domain/stylesheetBuilder.js'
-import { PLATFORM_VERSION } from '../dist/version.js'
+import { LAST_CHANGE_FOR_THEMES, PLATFORM_VERSION } from '../dist/version.js'
 import { createMemoryD1 } from '../scripts/d1Memory.mjs'
 
 const RECORD = new URL('../last-release.json', import.meta.url)
@@ -75,10 +76,27 @@ test("the platform's packages state its version, the design system the spec's", 
 		)
 })
 
+test("the platform's own themes state at least the last change to what themes can use", () => {
+	for (const name of ['root.json', 'dark.json']) {
+		const file = JSON.parse(readFileSync(new URL(`../themes/${name}`, import.meta.url), 'utf8'))
+		const made = semver.minVersion(file.engines.sitefreq)?.version
+		assert.ok(
+			made !== undefined && semver.gte(made, LAST_CHANGE_FOR_THEMES),
+			`${name} states ${file.engines.sitefreq}: raise it to >=${LAST_CHANGE_FOR_THEMES} by hand`,
+		)
+	}
+})
+
 // ─── The release's rules, on made-up records ─────────────────────────────
 
 const noNames = () => Object.fromEntries(NAME_KINDS.map((kind) => [kind, []]))
-const record = ({ names = {}, deprecated = {}, grammar = {}, tokenDefaults = [] } = {}) => ({
+const record = ({
+	names = {},
+	deprecated = {},
+	grammar = {},
+	tokenDefaults = [],
+	places = {},
+} = {}) => ({
 	platform: '1.4.2',
 	spec: '1.2.0',
 	lastChangeForThemes: '1.0.0',
@@ -86,12 +104,14 @@ const record = ({ names = {}, deprecated = {}, grammar = {}, tokenDefaults = [] 
 	deprecated: { ...noNames(), ...deprecated },
 	grammar: { "<'color'>": '<color>', ...grammar },
 	tokenDefaults,
+	places: { color: 'anyRule', display: 'ownContent', margin: 'decorations', ...places },
 })
-const canUse = ({ names, deprecated, grammar, tokenDefaults }) => ({
+const canUse = ({ names, deprecated, grammar, tokenDefaults, places }) => ({
 	names,
 	deprecated,
 	grammar,
 	tokenDefaults,
+	places,
 })
 const released = (last, now, choices) => {
 	const next = nextRelease(last, canUse(now), choices)
@@ -174,7 +194,35 @@ test('the changes say exactly which names and rules differ, both ways', () => {
 		grammar: ['<gone>', '<new>'],
 		defaultsAdded: [],
 		defaultsRemoved: [],
+		placesStricter: [],
+		placesLooser: [],
 	})
+})
+
+test("a property's place made stricter is a major of both and the last change; looser, at least a minor", () => {
+	for (const places of [{ color: 'ownContent' }, { display: 'decorations' }])
+		assert.deepEqual(released(record(), record({ places }), { bump: 'patch' }), {
+			platform: '2.0.0',
+			spec: '2.0.0',
+			lastChangeForThemes: '2.0.0',
+		})
+	for (const places of [{ margin: 'ownContent' }, { display: 'anyRule' }])
+		assert.deepEqual(released(record(), record({ places }), { bump: 'patch' }), {
+			platform: '1.5.0',
+			spec: '1.3.0',
+			lastChangeForThemes: '1.0.0',
+		})
+	const changes = changesForThemes(
+		record(),
+		canUse(
+			record({ places: { color: 'decorations', margin: 'anyRule', width: 'ownContent' } }),
+		),
+	)
+	assert.deepEqual([changes.placesStricter, changes.placesLooser], [['color'], ['margin']])
+	assert.deepEqual(describeChanges(changes), [
+		'Set in fewer places: color',
+		'Set in more places: margin',
+	])
 })
 
 // ─── The platform's own fixed CSS ────────────────────────────────────────

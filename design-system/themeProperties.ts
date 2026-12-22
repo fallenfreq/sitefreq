@@ -4,8 +4,15 @@
 // below; the design system's tests hold both ways, so a property new to CSS waits to be sorted
 // rather than slipping in or out.
 import cssProperties from 'mdn-data/css/properties.json' with { type: 'json' }
+import type { PSEUDO_ELEMENTS_WITH_A_THEME_LOOK } from './elements.ts'
 import { CHANNELS } from './layouts.ts'
-import { PAIR_PROPERTIES } from './tokens.ts'
+import {
+	CLASS_FAMILIES,
+	findToken,
+	PAIR_PROPERTIES,
+	TOKEN_KIND_TYPES,
+	TOKENS_IN_FULL,
+} from './tokens.ts'
 
 export type CssPropertyName = keyof typeof cssProperties
 
@@ -17,6 +24,13 @@ export type CssPropertyName = keyof typeof cssProperties
 // - never.
 export const THEME_PROPERTY_PLACES = ['anyRule', 'ownContent', 'decorations'] as const
 export const PROPERTY_PLACES = [...THEME_PROPERTY_PLACES, 'never'] as const
+
+// The theme's own decorations: a field's hint text (`::placeholder`) is the field's, which a theme
+// only styles.
+export const THEMES_OWN_DECORATIONS = [
+	'before',
+	'after',
+] as const satisfies readonly (typeof PSEUDO_ELEMENTS_WITH_A_THEME_LOOK)[number][]
 export type PropertyPlace = (typeof PROPERTY_PLACES)[number]
 
 export interface PropertyFamily {
@@ -591,7 +605,7 @@ export const PROPERTY_FAMILIES = {
 
 type Families = typeof PROPERTY_FAMILIES
 // A property a theme may set: one of a family whose place isn't `never`.
-type ThemePropertyName = {
+export type ThemePropertyName = {
 	[F in keyof Families]: Families[F]['place'] extends 'never'
 		? never
 		: Families[F]['properties'][number]
@@ -637,14 +651,57 @@ export const THEME_PROPERTIES: readonly ThemeProperty[] = Object.values(PROPERTY
 // The parts every theme shares by fixed names, read and set without declaring them: the layout
 // channels, the colour pairs' properties, the three the app reads (docs/design-system/themes/README.md,
 // "Parts the app reads"), and the divider line, which the fixed CSS between children and rows reads.
+// The spec's parts it describes only in words, each with what it holds as those words say, in CSS's
+// value definition syntax: a line's width and the gap beside it are lengths, the ring's alpha a
+// number from 0 to 1, and the divider "a line as `border` writes it".
+const SPEC_PARTS_IN_WORDS = [
+	['--sfx-line-width', '<length>'],
+	['--sfx-line-gap', '<length>'],
+	['--sfx-ring-alpha', '<number [0,1]>'],
+	['--sf-divider', "<'border'>"],
+] as const
+
 export const SPEC_PARTS: readonly `--${string}`[] = [
 	...CHANNELS,
 	...PAIR_PROPERTIES,
-	'--sfx-line-width',
-	'--sfx-line-gap',
-	'--sfx-ring-alpha',
-	'--sf-divider',
+	...SPEC_PARTS_IN_WORDS.map(([part]) => part),
 ]
+
+// What a family's classes set a spec part to: a value of the kind of the tokens it's made from,
+// which share one kind.
+function typeOfWhatFamilySets(family: string): string {
+	const kinds = new Set(
+		TOKENS_IN_FULL.flatMap(({ name }) => {
+			const token = findToken(name)
+			return token?.makes.some((made) => made.family === family) ? [token.kind] : []
+		}),
+	)
+	const [kind, ...others] = kinds
+	if (kind === undefined || others.length > 0)
+		throw new Error(`The tokens the ${family} classes are made from have ${kinds.size} kinds`)
+	return TOKEN_KIND_TYPES[kind]
+}
+
+// What each spec part holds, in CSS's value definition syntax, as a value set for it and every read
+// of it are checked against: a layout channel what the room classes set it to (spacing steps), a
+// pair property what its class sets it to (a colour, or an alpha step), and the rest as the spec's
+// words say.
+export const SPEC_PART_TYPES: readonly (readonly [`--${string}`, string])[] = [
+	...CHANNELS.map((channel) => [channel, typeOfWhatFamilySets('room')] as const),
+	...PAIR_PROPERTIES.map((pair) => [pair, typeOfWhatFamilySets(familySetting(pair))] as const),
+	...SPEC_PARTS_IN_WORDS,
+]
+
+// The family whose class sets a pair property.
+function familySetting(pair: string): string {
+	const found = Object.entries(CLASS_FAMILIES).find(([, { classes }]) =>
+		Object.values<object>(classes).some(
+			(kind) => 'pairProperty' in kind && kind.pairProperty === pair,
+		),
+	)
+	if (!found) throw new Error(`No class sets ${pair}`)
+	return found[0]
+}
 
 // The spec's parts on their way out, as the properties' above. The list above is put together from
 // others, so its names aren't known to the type checker: the release's tests check each is one.

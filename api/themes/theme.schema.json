@@ -176,6 +176,7 @@
 				"type": "object",
 				"properties": {
 					"value": {
+						"description": "CSS's own value: one piece, or a run of pieces in order, with commas, slashes and maths signs as pieces. Keywords are in lower case (`transparent`, `currentcolor` and the system colours are keywords); a yes-or-no value is 1 or 0",
 						"anyOf": [
 							{
 								"$ref": "#/$defs/value"
@@ -248,8 +249,7 @@
 									"additionalProperties": false
 								}
 							}
-						],
-						"description": "CSS's own value: one piece, or a run of pieces in order, with commas, slashes and maths signs as pieces. Keywords are in lower case (`transparent`, `currentcolor` and the system colours are keywords); a yes-or-no value is 1 or 0"
+						]
 					},
 					"note": {
 						"type": "string",
@@ -1312,6 +1312,7 @@
 							"type": "object",
 							"properties": {
 								"value": {
+									"description": "CSS's own value: one piece, or a run of pieces in order, with commas, slashes and maths signs as pieces. Keywords are in lower case (`transparent`, `currentcolor` and the system colours are keywords); a yes-or-no value is 1 or 0",
 									"anyOf": [
 										{
 											"$ref": "#/$defs/value"
@@ -1319,8 +1320,7 @@
 										{
 											"type": "null"
 										}
-									],
-									"description": "CSS's own value: one piece, or a run of pieces in order, with commas, slashes and maths signs as pieces. Keywords are in lower case (`transparent`, `currentcolor` and the system colours are keywords); a yes-or-no value is 1 or 0"
+									]
 								},
 								"note": {
 									"type": "string",
@@ -1346,6 +1346,7 @@
 							"type": "object",
 							"properties": {
 								"value": {
+									"description": "CSS's own value: one piece, or a run of pieces in order, with commas, slashes and maths signs as pieces. Keywords are in lower case (`transparent`, `currentcolor` and the system colours are keywords); a yes-or-no value is 1 or 0",
 									"anyOf": [
 										{
 											"$ref": "#/$defs/value"
@@ -1353,8 +1354,7 @@
 										{
 											"type": "null"
 										}
-									],
-									"description": "CSS's own value: one piece, or a run of pieces in order, with commas, slashes and maths signs as pieces. Keywords are in lower case (`transparent`, `currentcolor` and the system colours are keywords); a yes-or-no value is 1 or 0"
+									]
 								},
 								"note": {
 									"type": "string",
@@ -1391,6 +1391,7 @@
 							"type": "object",
 							"properties": {
 								"value": {
+									"description": "CSS's own value: one piece, or a run of pieces in order, with commas, slashes and maths signs as pieces. Keywords are in lower case (`transparent`, `currentcolor` and the system colours are keywords); a yes-or-no value is 1 or 0",
 									"anyOf": [
 										{
 											"$ref": "#/$defs/value"
@@ -1398,8 +1399,7 @@
 										{
 											"type": "null"
 										}
-									],
-									"description": "CSS's own value: one piece, or a run of pieces in order, with commas, slashes and maths signs as pieces. Keywords are in lower case (`transparent`, `currentcolor` and the system colours are keywords); a yes-or-no value is 1 or 0"
+									]
 								},
 								"note": {
 									"type": "string",
@@ -1727,7 +1727,7 @@
 						"minProperties": 1
 					},
 					"makes": {
-						"description": "The properties made from parts that are written on it",
+						"description": "The properties made from parts that are written on it: a property is made from parts or set plainly, never both",
 						"minItems": 1,
 						"type": "array",
 						"items": {

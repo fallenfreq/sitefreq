@@ -68,28 +68,30 @@ The layout checks build their own from the code as it is.
 
 ## Commands
 
-| Command                   | What it does                                                                                                                                                                                   |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm dev`                | Build the site and API as you edit; serve the site at 8788                                                                                                                                     |
-| `pnpm dev:vite:site`      | Vite at 5173, with hot reload, passing API calls to 8788                                                                                                                                       |
-| `pnpm build`              | Build site + API side by side, no type check. Cloudflare's build                                                                                                                               |
-| `pnpm typecheck`          | Type-check staged packages (`--all`: every package). Pre-commit runs it                                                                                                                        |
-| `pnpm test`               | Tests: `test`, `design-system/`, `client/`, `api/` (builds the API first), `somefreq/`                                                                                                         |
-| `pnpm test:ui`            | Browser checks (Playwright): the platform's, in Chrome and WebKit, against the test site (`client/e2e`); then Somefreq's, in Chrome (`somefreq/e2e`)                                           |
-| `pnpm docs:lists`         | Make the design system pages' class, token, rule and name lists from `design-system/vocabulary.ts`, `design-system/tokens.ts`, `design-system/validator/rules/` and `design-system/layouts.ts` |
-| `pnpm themes:schema`      | Make the published JSON Schema for theme files (`api/themes/theme.schema.json`) from the theme file schema; `pnpm test` checks it's current                                                    |
-| `pnpm release`            | Make a release (`major`, `minor` or `patch`, raised as far as what themes can use needs) and its record, `api/last-release.json`, which `pnpm test` checks is current                          |
-| `pnpm tickets`            | List the open tickets and check them (`--all`: the done ones too; `--epic Editor`: one epic's); `tickets/README.md`                                                                            |
-| `pnpm preview:components` | Build the component preview (`--serve`: at http://localhost:4173)                                                                                                                              |
-| `pnpm migrate:api`        | Generate Drizzle migration files                                                                                                                                                               |
-| `pnpm migrate:push:local` | Gather the platform's and Somefreq's migrations; apply them to local D1                                                                                                                        |
-| `pnpm migrate:push:live`  | Apply migrations to production D1                                                                                                                                                              |
-| `pnpm seed:local`         | Replace local D1's design with the seed's, and store the stylesheet built from it                                                                                                              |
-| `pnpm seed:live`          | The same for production D1: says what it replaces and asks first                                                                                                                               |
-| `pnpm seed:site:local`    | Add Somefreq's own seed (`somefreq/seed.sql`, its menu's collections) to local D1 where missing                                                                                                |
-| `pnpm seed:site:live`     | The same for production D1                                                                                                                                                                     |
-| `pnpm lint`               | ESLint with auto-fix                                                                                                                                                                           |
-| `pnpm format`             | Prettier                                                                                                                                                                                       |
+| Command                     | What it does                                                                                                                                                                                   |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                  | Build the site and API as you edit; serve the site at 8788                                                                                                                                     |
+| `pnpm dev:vite:site`        | Vite at 5173, with hot reload, passing API calls to 8788                                                                                                                                       |
+| `pnpm build`                | Build site + API side by side, no type check. Cloudflare's build                                                                                                                               |
+| `pnpm typecheck`            | Type-check staged packages (`--all`: every package). Pre-commit runs it                                                                                                                        |
+| `pnpm test`                 | Tests: `test`, `design-system/`, `client/`, `api/` (builds the API first), `somefreq/`                                                                                                         |
+| `pnpm test:ui`              | Browser checks (Playwright): the platform's, in Chrome and WebKit, against the test site (`client/e2e`); then Somefreq's, in Chrome (`somefreq/e2e`)                                           |
+| `pnpm docs:lists`           | Make the design system pages' class, token, rule and name lists from `design-system/vocabulary.ts`, `design-system/tokens.ts`, `design-system/validator/rules/` and `design-system/layouts.ts` |
+| `pnpm elements:blocks`      | Make the list of which elements may hold blocks (`shared/elementsHoldingBlocks.ts`) from the editor's blocks and HTML; `pnpm test` checks it's current                                         |
+| `pnpm properties:longhands` | Make the list of each theme property's longhands and logical groups (`design-system/themePropertyLonghands.ts`) from W3C's data; `pnpm test` checks it's current                               |
+| `pnpm themes:schema`        | Make the published JSON Schema for theme files (`api/themes/theme.schema.json`) from the theme file schema; `pnpm test` checks it's current                                                    |
+| `pnpm release`              | Make a release (`major`, `minor` or `patch`, raised as far as what themes can use needs) and its record, `api/last-release.json`, which `pnpm test` checks is current                          |
+| `pnpm tickets`              | List the open tickets and check them (`--all`: the done ones too; `--epic Editor`: one epic's); `tickets/README.md`                                                                            |
+| `pnpm preview:components`   | Build the component preview (`--serve`: at http://localhost:4173)                                                                                                                              |
+| `pnpm migrate:api`          | Generate Drizzle migration files                                                                                                                                                               |
+| `pnpm migrate:push:local`   | Gather the platform's and Somefreq's migrations; apply them to local D1                                                                                                                        |
+| `pnpm migrate:push:live`    | Apply migrations to production D1                                                                                                                                                              |
+| `pnpm seed:local`           | Replace local D1's design with the seed's, and store the stylesheet built from it                                                                                                              |
+| `pnpm seed:live`            | The same for production D1: says what it replaces and asks first                                                                                                                               |
+| `pnpm seed:site:local`      | Add Somefreq's own seed (`somefreq/seed.sql`, its menu's collections) to local D1 where missing                                                                                                |
+| `pnpm seed:site:live`       | The same for production D1                                                                                                                                                                     |
+| `pnpm lint`                 | ESLint with auto-fix                                                                                                                                                                           |
+| `pnpm format`               | Prettier                                                                                                                                                                                       |
 
 ## Checks
 
