@@ -21,7 +21,9 @@ run from `somefreq/` as `pnpm exec wrangler …`.
 - **Built by Cloudflare** (Workers Builds) from GitHub's `fallenfreq/sitefreq` on every push to
   `main`: root directory `/somefreq`, build command `pnpm -w run build`, deploy command
   `pnpm exec wrangler deploy` (the repo's own wrangler). Node comes from `somefreq/.node-version`,
-  pnpm from the root `package.json`. Preview builds are off.
+  pnpm from the root `package.json`. Preview builds are off. Build watch paths: include `*`,
+  exclude `tickets/*`, so a push of only tickets doesn't deploy (nothing the site builds reads
+  them; it does read `docs/` and the root's Markdown files).
 - **Its address:** somefreq.com, from `somefreq/wrangler.toml`'s `routes` (a custom domain:
   Cloudflare makes its DNS record and certificate). With a route set, the workers.dev address
   is off.
