@@ -159,3 +159,9 @@ Each ticket gets a line pointing here when this is built; done ones keep their t
 
 Before the first release others can install (T-160), Root and Dark change under their IDs and
 versions as today (T-179).
+
+## Progress
+
+- Next (2026-12-22): its storage, as T-180's Part 2 sets out (tables, the file's new keys shown
+  to the owner first, the comparison that works a version out, a hash of the file in a fixed
+  form). Nothing built yet; the plan is to write.

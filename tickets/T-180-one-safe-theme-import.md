@@ -340,3 +340,9 @@ no type to sample for a spec part, the safety limit placed where it can't run, n
 release command to see a new check, and an exception to T-206's version rule I'd added unflagged.
 As the reviews kept finding foundational problems, Part 1 is split into a ticket per check
 (above), and the exception is dropped: T-206's rule stands.
+
+## Progress
+
+- Part 1 done and pushed, 2026-12-22: T-213 to T-216 and T-221, released as 2.0.0. Next, Part 2:
+  T-204's storage, its plan built from T-204's "What it should do" and Part 2 above, reviewed by
+  a separate agent before the owner sees it.
