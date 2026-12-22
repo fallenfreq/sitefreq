@@ -14,6 +14,12 @@
 			>
 				Manage tags
 			</RouterLink>
+			<RouterLink
+				class="sf sf-button sf-loudness-3 sf-variant-primary sf-on-hover"
+				:to="{ name: 'admin-theme-states' }"
+			>
+				Theme states
+			</RouterLink>
 		</div>
 	</SfPageShell>
 </template>

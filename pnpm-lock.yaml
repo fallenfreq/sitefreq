@@ -268,6 +268,9 @@ importers:
       ast-types:
         specifier: ^0.14.2
         version: 0.14.2
+      axe-core:
+        specifier: ^4.14.1
+        version: 4.14.1
       github-slugger:
         specifier: ^2.0.0
         version: 2.0.0
@@ -2291,6 +2294,10 @@ packages:
 
   asynckit@0.4.0:
     resolution: {integrity: sha512-Oei9OH4tRh0YqU3GxhX79dM/mwVgvbZJaSNaRk+bshkj0S5cfHcgYakreBjrHwatXKbz+IoIdYLxrKim2MjW0Q==}
+
+  axe-core@4.14.1:
+    resolution: {integrity: sha512-FHfa+lmNjQZfJz1q8wKqIDwC6DExcHt/pkjNQb09a3NPjCKg2rhu5qb2S4r76ASyFNNtuFooJpZe37OgudVGtQ==}
+    engines: {node: '>=4'}
 
   bail@2.0.2:
     resolution: {integrity: sha512-0xO6mYd7JB2YesxDKplafRpsiOzPt9V02ddPCLbY1xYGPOX24NTyN50qnUxgCPcSoYMhKpAuBTjQoRZCAkUDRw==}
@@ -6282,6 +6289,8 @@ snapshots:
       ast-kit: 3.0.0
 
   asynckit@0.4.0: {}
+
+  axe-core@4.14.1: {}
 
   bail@2.0.2: {}
 
