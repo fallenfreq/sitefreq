@@ -59,7 +59,7 @@ run('pnpm', ['run', 'compile'], { cwd: apiDir, quiet: true })
 const { seed } = await import('../dist/domain/seed.js')
 const { readSiteDesign } = await import('../dist/domain/siteDesign.js')
 const { buildStylesheet } = await import('../dist/domain/stylesheetBuilder.js')
-const { warningLine } = await import('../dist/domain/buildWarnings.js')
+const { buildWarningMessage } = await import('../dist/domain/buildWarningMessage.js')
 const { cutIntoPieces, stylesheetHash } = await import('../dist/domain/storedStylesheet.js')
 
 const d1 = createMemoryD1()
@@ -74,7 +74,7 @@ await seed(drizzle(d1))
 const built = buildStylesheet(await readSiteDesign(drizzle(d1)))
 // The seed's themes are the platform's own: anything a build would warn about is a fault here.
 if (built.warnings.list.length > 0) {
-	for (const warning of built.warnings.list) console.error(warningLine(warning))
+	for (const warning of built.warnings.list) console.error(buildWarningMessage(warning))
 	if (built.warnings.more > 0) console.error(`And ${built.warnings.more} more`)
 	console.error("The seed's themes don't build cleanly: nothing was seeded")
 	process.exit(1)

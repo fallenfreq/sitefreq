@@ -2,7 +2,8 @@ import { errorMessage } from '#/services/errors'
 import { notify } from '#/services/toast'
 import { useThemeTokensStore } from '#/stores/themeTokensStore'
 import { trpc } from '#/trpc'
-import { type StoredWarnings, warningLine } from '@sitefreq/api/buildWarnings'
+import { buildWarningMessage } from '@sitefreq/api/buildWarningMessage'
+import type { StoredWarnings } from '@sitefreq/api/buildWarnings'
 import { STAMP_META } from '@sitefreq/shared/stamp'
 import { STYLESHEET_PATH } from '@sitefreq/shared/stylesheet'
 import { TRPCClientError } from '@trpc/client'
@@ -79,7 +80,7 @@ function showWarnings({ list, more: notStored }: StoredWarnings): void {
 	if (!first) return
 	const more = list.length - 1 + notStored
 	notify({
-		message: `The site's themes have warnings. ${warningLine(first)}${more > 0 ? ` (and ${more} more ${more === 1 ? 'warning' : 'warnings'})` : ''}`,
+		message: `The site's themes have warnings. ${buildWarningMessage(first)}${more > 0 ? ` (and ${more} more ${more === 1 ? 'warning' : 'warnings'})` : ''}`,
 		variant: 'warning',
 		duration: 0,
 	})

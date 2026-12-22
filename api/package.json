@@ -22,6 +22,10 @@
 			"types": "./dist/domain/buildWarnings.d.ts",
 			"default": "./dist/domain/buildWarnings.js"
 		},
+		"./buildWarningMessage": {
+			"types": "./dist/domain/buildWarningMessage.d.ts",
+			"default": "./dist/domain/buildWarningMessage.js"
+		},
 		"./collapseThresholdDefaults": "./src/domain/collapseThresholdDefaults.ts"
 	},
 	"bin": {

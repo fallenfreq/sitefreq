@@ -97,20 +97,6 @@ export function warningsOf(findings: readonly Finding[]): StoredWarnings {
 	return { list, more: 0 }
 }
 
-const DONE: Record<Outcome, string> = {
-	kept: 'kept as stored',
-	deprecated: 'kept, deprecated',
-	leftOut: 'left out',
-	neverWritten: 'never written',
-	advice: 'advice',
-}
-
-/** A warning as one line of text: "Trial, the token --sf-text-xl: left out. This release…". */
-export function warningLine({ theme, outcome, cause, pieces, more }: StoredWarning): string {
-	const named = `${pieces.join(', ')}${more > 0 ? ` and ${more} more` : ''}`
-	return `${theme}, ${named}: ${DONE[outcome]}. ${cause}`
-}
-
 /** Why the build for a release stopped: its own stops (BuildStop), or a bug in Sitefreq. */
 export const STOP_KINDS = [...BUILD_STOP_KINDS, 'bug'] as const
 

@@ -3,7 +3,8 @@
 // pieces and how many rules read a part; bounded whatever the themes hold.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { storedWarnings, warningLine, warningsOf } from '../dist/domain/buildWarnings.js'
+import { buildWarningMessage } from '../dist/domain/buildWarningMessage.js'
+import { storedWarnings, warningsOf } from '../dist/domain/buildWarnings.js'
 
 const finding = (piece, cause = 'This release of Sitefreq has no unit furlong', more = {}) => ({
 	themeId: 'trial',
@@ -43,7 +44,7 @@ test('pieces with one cause are one warning, naming a few and counting the rest'
 		},
 	])
 	assert.equal(
-		warningLine(warnings.list[0]),
+		buildWarningMessage(warnings.list[0]),
 		'Trial, the rule for .r0: its padding, the rule for .r1: its padding, the rule for .r2: its padding and 9 more: kept as stored. This release of Sitefreq has no unit furlong',
 	)
 })
