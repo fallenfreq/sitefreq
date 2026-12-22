@@ -36,8 +36,9 @@ The setting is made (2026-12-22). Cloudflare's docs don't say whether the paths 
 repo's root or from the Worker's root directory (`/somefreq`); if from the latter, the exclusion
 matches nothing and every push still builds, which the check below shows.
 
-To do: add it to `docs/hosting.md`'s "The Worker" and step 3 of "Setting it up again", then push
-a commit of only a ticket and check that no build starts (Workers → somefreq → Deployments).
+`docs/hosting.md` has it ("The Worker", which "Setting it up again" follows). Last step: the
+commit that wrote this paragraph changes only tickets, so pushing it is the check that no build
+starts (Workers → somefreq → Deployments).
 
 ## Why not a fingerprint of the builder
 
