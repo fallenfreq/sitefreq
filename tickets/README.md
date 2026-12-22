@@ -20,8 +20,8 @@ with T-185 (the theme data shape, agreed) before T-179, and T-190 (the new table
 and T-180; its plan's text is in T-159. T-179's format and Root and Dark as files are done, and
 T-190 is done and live (themes stored in T-185's tables, the old ones dropped), and so is T-201's
 core (the stored stylesheet). T-204 (theme versions) is designed, and T-206 (an update keeps what
-still works) is done and live. T-207 is decided (a push of only tickets doesn't deploy, by a
-Cloudflare setting, now made; still to check with a push; every deploy still rebuilds the stylesheet once), and T-212
+still works) is done and live. T-207 is done (a push of only tickets doesn't deploy, by a
+Cloudflare setting; every deploy still rebuilds the stylesheet once), and T-212
 (visitors downloaded the build warnings' storage rules) is done; next T-180, whose plan is drafted
 and reviewed, waiting on the owner (its checks first, then T-204's storage, then the install).
 Beside it,

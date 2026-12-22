@@ -3,10 +3,10 @@ id: T-207
 name: A push that changes only tickets doesn't deploy
 epic: 'Split: safe setup and themes'
 type: feature
-state: started
+state: done
 priority:
 created: 2026-12-20
-completed:
+completed: 2026-12-22
 related: [T-201, T-203, T-206, T-212]
 ---
 
@@ -32,13 +32,10 @@ Decided with the owner, 2026-12-22:
 - **Every deploy still rebuilds the stylesheet once**, as T-201 decided ("The stamp": one way,
   predictable). That's one admin page load per code deploy, which T-201 accepts as a limit.
 
-The setting is made (2026-12-22). Cloudflare's docs don't say whether the paths count from the
-repo's root or from the Worker's root directory (`/somefreq`); if from the latter, the exclusion
-matches nothing and every push still builds, which the check below shows.
-
-`docs/hosting.md` has it ("The Worker", which "Setting it up again" follows). Last step: the
-commit that wrote this paragraph changes only tickets, so pushing it is the check that no build
-starts (Workers → somefreq → Deployments).
+Done 2026-12-22: the setting is made and `docs/hosting.md` has it ("The Worker", which "Setting
+it up again" follows). The paths count from the repo's root, not the Worker's root directory
+(`/somefreq`), which Cloudflare's docs don't say: a push of only this ticket (df39b3b6) started no
+build, where the code push before it was queued within seconds.
 
 ## Why not a fingerprint of the builder
 
