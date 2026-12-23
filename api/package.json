@@ -12,6 +12,7 @@
 			"default": "./dist/server/index.js"
 		},
 		"./d1Memory": "./scripts/d1Memory.mjs",
+		"./themeFileBuild": "./scripts/themeFileBuild.mjs",
 		"./migrations": "./scripts/migrations.mjs",
 		"./themeTokensCss": "./dist/domain/css/themeTokensCss.js",
 		"./stylesheetBuilder": {

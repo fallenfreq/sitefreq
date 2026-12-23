@@ -220,6 +220,8 @@ the root theme's value can still show:
   parts").
 - Focus shown another way: set the ring's [alpha](../../../glossary.md#alpha) part to 0, never
   `outline` (parts.md, "Keyboard focus").
+- A shadow on an element, such as a lift under the pointer: set `own-shadow`, never `box-shadow`,
+  or the focus ring past a line takes its place (parts.md, "Keyboard focus").
 
 Some of the root theme's [tokens](../../../glossary.md#token) are set from others, such as the
 brand's fill from one of the brand's shades, so a theme that changes one token can move others with

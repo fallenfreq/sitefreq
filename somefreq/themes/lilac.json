@@ -1,0 +1,733 @@
+{
+	"$schema": "../node_modules/@sitefreq/api/themes/theme.schema.json",
+	"engines": {
+		"sitefreq": ">=2.0.0"
+	},
+	"id": "171c1d60-c8a6-4bd2-a8f4-8dfa824d16f1",
+	"name": "Lilac",
+	"class": "theme-lilac",
+	"version": "0.1.0",
+	"parent": "01000000-0000-7000-8000-000000000000",
+	"note": "Somefreq's own theme: the brand lilac is the page, as white is Root's, with deep purple text and borders, and lime as a second colour. Flat at rest; what can be pressed lifts on a hard shadow under the pointer and goes lime and flat when pressed.",
+	"tokens": {
+		"--sf-border_alpha": {
+			"value": 1,
+			"note": "Borders separate boxes the same lilac as the page, so they're drawn at full strength."
+		},
+		"--sf-danger_ink": {
+			"value": {
+				"colorSpace": "srgb",
+				"components": [
+					0.5411764705882353,
+					0.08235294117647059,
+					0.18823529411764706
+				],
+				"alpha": 1
+			},
+			"note": "Root's crimson is 2.8:1 on lilac; this is 4.61:1."
+		},
+		"--sf-fg_inverted": {
+			"value": {
+				"token": "--sf-surface-0"
+			},
+			"note": "The text on a fill in the text colour is the page's lilac."
+		},
+		"--sf-fg_on_primary": {
+			"value": {
+				"colorSpace": "srgb",
+				"components": [
+					1.0,
+					1.0,
+					1.0
+				],
+				"alpha": 1
+			},
+			"note": "7.78:1 on the violet."
+		},
+		"--sf-fg_primary": {
+			"value": {
+				"colorSpace": "srgb",
+				"components": [
+					0.10196078431372549,
+					0.058823529411764705,
+					0.1803921568627451
+				],
+				"alpha": 1
+			},
+			"note": "Deep purple: 8.93:1 on lilac."
+		},
+		"--sf-info_ink": {
+			"value": {
+				"colorSpace": "srgb",
+				"components": [
+					0.12156862745098039,
+					0.30980392156862746,
+					0.6901960784313725
+				],
+				"alpha": 1
+			},
+			"note": "Root's blue is 2.42:1 on lilac; this is 3.67:1."
+		},
+		"--sf-primary": {
+			"value": {
+				"colorSpace": "srgb",
+				"components": [
+					0.3254901960784314,
+					0.09411764705882353,
+					0.9215686274509803
+				],
+				"alpha": 1
+			},
+			"note": "A vivid violet, not the text's deep purple, so links and current items keep a colour of their own: 3.81:1 on lilac, 2.34:1 to the text."
+		},
+		"--sf-primary_ink": {
+			"value": {
+				"token": "--sf-primary"
+			},
+			"note": "The violet already reaches 3:1 on lilac."
+		},
+		"--sf-success_ink": {
+			"value": {
+				"colorSpace": "srgb",
+				"components": [
+					0.09019607843137255,
+					0.3764705882352941,
+					0.22745098039215686
+				],
+				"alpha": 1
+			},
+			"note": "Root's green is 1.68:1 on lilac; this is 3.71:1."
+		},
+		"--sf-surface-0": {
+			"value": {
+				"colorSpace": "srgb",
+				"components": [
+					0.7843137254901961,
+					0.6470588235294118,
+					1.0
+				],
+				"alpha": 1
+			},
+			"note": "The brand lilac is what white is in Root: raised boxes, fields and tints are lilac too."
+		},
+		"--sf-surface_page": {
+			"value": {
+				"token": "--sf-surface-0"
+			},
+			"note": "The page is the brand lilac."
+		},
+		"--sf-warning_ink": {
+			"value": {
+				"colorSpace": "srgb",
+				"components": [
+					0.4196078431372549,
+					0.26666666666666666,
+					0.0
+				],
+				"alpha": 1
+			},
+			"note": "Root's amber is 1.7:1 on lilac; this is 4.19:1."
+		}
+	},
+	"parts": {
+		"second-color": {
+			"label": "Second colour",
+			"type": "<color>",
+			"default": {
+				"colorSpace": "srgb",
+				"components": [
+					0.6588235294117647,
+					0.8627450980392157,
+					0.4235294117647059
+				],
+				"alpha": 1
+			},
+			"note": "Lime, beside the brand's violet: what's pressed, and featured things. It's the theme's own, as the spec has no second colour."
+		}
+	},
+	"parentParts": {
+		"text-mix": {
+			"value": {
+				"value": 35,
+				"unit": "%"
+			},
+			"note": "A colour's text takes about a third of the colour, not Root's half: the violet's on its current and selected tint was 4.1:1."
+		}
+	},
+	"rules": [
+		{
+			"classes": [
+				"sf-depth-1"
+			],
+			"parentParts": {
+				"depth-shadow": {
+					"value": [
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						"transparent"
+					]
+				}
+			},
+			"properties": {
+				"border-top-color": {
+					"value": {
+						"function": "rgb",
+						"args": [
+							"from",
+							{
+								"token": "--sf-border_color"
+							},
+							"r",
+							"g",
+							"b",
+							"/",
+							{
+								"token": "--sf-border_alpha"
+							}
+						]
+					}
+				},
+				"border-top-style": {
+					"value": "solid"
+				},
+				"border-top-width": {
+					"value": {
+						"token": "--sf-stroke-2"
+					}
+				},
+				"border-right-color": {
+					"value": {
+						"function": "rgb",
+						"args": [
+							"from",
+							{
+								"token": "--sf-border_color"
+							},
+							"r",
+							"g",
+							"b",
+							"/",
+							{
+								"token": "--sf-border_alpha"
+							}
+						]
+					}
+				},
+				"border-right-style": {
+					"value": "solid"
+				},
+				"border-right-width": {
+					"value": {
+						"token": "--sf-stroke-2"
+					}
+				},
+				"border-bottom-color": {
+					"value": {
+						"function": "rgb",
+						"args": [
+							"from",
+							{
+								"token": "--sf-border_color"
+							},
+							"r",
+							"g",
+							"b",
+							"/",
+							{
+								"token": "--sf-border_alpha"
+							}
+						]
+					}
+				},
+				"border-bottom-style": {
+					"value": "solid"
+				},
+				"border-bottom-width": {
+					"value": {
+						"token": "--sf-stroke-2"
+					}
+				},
+				"border-left-color": {
+					"value": {
+						"function": "rgb",
+						"args": [
+							"from",
+							{
+								"token": "--sf-border_color"
+							},
+							"r",
+							"g",
+							"b",
+							"/",
+							{
+								"token": "--sf-border_alpha"
+							}
+						]
+					}
+				},
+				"border-left-style": {
+					"value": "solid"
+				},
+				"border-left-width": {
+					"value": {
+						"token": "--sf-stroke-2"
+					}
+				}
+			},
+			"note": "Flat at rest, set apart by its border, as white boxes on white are: the lift is for what can be pressed."
+		},
+		{
+			"classes": [
+				"sf-depth-2"
+			],
+			"parentParts": {
+				"depth-shadow": {
+					"value": [
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						"transparent"
+					]
+				}
+			},
+			"properties": {
+				"border-top-color": {
+					"value": {
+						"function": "rgb",
+						"args": [
+							"from",
+							{
+								"token": "--sf-border_color"
+							},
+							"r",
+							"g",
+							"b",
+							"/",
+							{
+								"token": "--sf-border_alpha"
+							}
+						]
+					}
+				},
+				"border-top-style": {
+					"value": "solid"
+				},
+				"border-top-width": {
+					"value": {
+						"token": "--sf-stroke-2"
+					}
+				},
+				"border-right-color": {
+					"value": {
+						"function": "rgb",
+						"args": [
+							"from",
+							{
+								"token": "--sf-border_color"
+							},
+							"r",
+							"g",
+							"b",
+							"/",
+							{
+								"token": "--sf-border_alpha"
+							}
+						]
+					}
+				},
+				"border-right-style": {
+					"value": "solid"
+				},
+				"border-right-width": {
+					"value": {
+						"token": "--sf-stroke-2"
+					}
+				},
+				"border-bottom-color": {
+					"value": {
+						"function": "rgb",
+						"args": [
+							"from",
+							{
+								"token": "--sf-border_color"
+							},
+							"r",
+							"g",
+							"b",
+							"/",
+							{
+								"token": "--sf-border_alpha"
+							}
+						]
+					}
+				},
+				"border-bottom-style": {
+					"value": "solid"
+				},
+				"border-bottom-width": {
+					"value": {
+						"token": "--sf-stroke-2"
+					}
+				},
+				"border-left-color": {
+					"value": {
+						"function": "rgb",
+						"args": [
+							"from",
+							{
+								"token": "--sf-border_color"
+							},
+							"r",
+							"g",
+							"b",
+							"/",
+							{
+								"token": "--sf-border_alpha"
+							}
+						]
+					}
+				},
+				"border-left-style": {
+					"value": "solid"
+				},
+				"border-left-width": {
+					"value": {
+						"token": "--sf-stroke-2"
+					}
+				}
+			},
+			"note": "Flat at rest, set apart by its border, as white boxes on white are: the lift is for what can be pressed."
+		},
+		{
+			"classes": [
+				"sf-depth-3"
+			],
+			"parentParts": {
+				"depth-shadow": {
+					"value": [
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						"transparent"
+					]
+				}
+			},
+			"properties": {
+				"border-top-color": {
+					"value": {
+						"function": "rgb",
+						"args": [
+							"from",
+							{
+								"token": "--sf-border_color"
+							},
+							"r",
+							"g",
+							"b",
+							"/",
+							{
+								"token": "--sf-border_alpha"
+							}
+						]
+					}
+				},
+				"border-top-style": {
+					"value": "solid"
+				},
+				"border-top-width": {
+					"value": {
+						"token": "--sf-stroke-2"
+					}
+				},
+				"border-right-color": {
+					"value": {
+						"function": "rgb",
+						"args": [
+							"from",
+							{
+								"token": "--sf-border_color"
+							},
+							"r",
+							"g",
+							"b",
+							"/",
+							{
+								"token": "--sf-border_alpha"
+							}
+						]
+					}
+				},
+				"border-right-style": {
+					"value": "solid"
+				},
+				"border-right-width": {
+					"value": {
+						"token": "--sf-stroke-2"
+					}
+				},
+				"border-bottom-color": {
+					"value": {
+						"function": "rgb",
+						"args": [
+							"from",
+							{
+								"token": "--sf-border_color"
+							},
+							"r",
+							"g",
+							"b",
+							"/",
+							{
+								"token": "--sf-border_alpha"
+							}
+						]
+					}
+				},
+				"border-bottom-style": {
+					"value": "solid"
+				},
+				"border-bottom-width": {
+					"value": {
+						"token": "--sf-stroke-2"
+					}
+				},
+				"border-left-color": {
+					"value": {
+						"function": "rgb",
+						"args": [
+							"from",
+							{
+								"token": "--sf-border_color"
+							},
+							"r",
+							"g",
+							"b",
+							"/",
+							{
+								"token": "--sf-border_alpha"
+							}
+						]
+					}
+				},
+				"border-left-style": {
+					"value": "solid"
+				},
+				"border-left-width": {
+					"value": {
+						"token": "--sf-stroke-2"
+					}
+				}
+			},
+			"note": "Flat at rest, set apart by its border, as white boxes on white are: the lift is for what can be pressed."
+		},
+		{
+			"classes": [
+				"sf-on-hover"
+			],
+			"parentParts": {
+				"own-shadow": {
+					"value": [
+						{
+							"value": 4,
+							"unit": "px"
+						},
+						{
+							"value": 4,
+							"unit": "px"
+						},
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						{
+							"token": "--sf-fg_primary"
+						}
+					]
+				}
+			},
+			"makes": [
+				"box-shadow"
+			],
+			"note": "Lifts under the pointer on a hard shadow in the text colour."
+		},
+		{
+			"classes": [
+				"sf-on-active"
+			],
+			"parentParts": {
+				"fill-color": {
+					"value": {
+						"part": "second-color"
+					}
+				},
+				"own-shadow": {
+					"value": [
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						"transparent"
+					]
+				},
+				"text-color": {
+					"value": {
+						"token": "--sf-fg_primary"
+					}
+				}
+			},
+			"makes": [
+				"background-color",
+				"box-shadow",
+				"color"
+			],
+			"note": "Pressed goes flat and lime, so a tap shows on a phone; its text deep purple, 11.4:1 on lime (white is 1.28:1)."
+		},
+		{
+			"classes": [
+				"sf-loudness-3",
+				"sf-on-active"
+			],
+			"parentParts": {
+				"fill-alpha": {
+					"value": 1
+				}
+			},
+			"note": "Root fades a loud fill when pressed; here pressed is a fill of its own, so it stays solid."
+		},
+		{
+			"classes": [
+				"sf-on-disabled",
+				"sf-on-hover"
+			],
+			"parentParts": {
+				"own-shadow": {
+					"value": [
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						"transparent"
+					]
+				}
+			},
+			"makes": [
+				"box-shadow"
+			],
+			"note": "Turned off, it doesn't lift."
+		},
+		{
+			"classes": [
+				"sf-is-disabled",
+				"sf-on-hover"
+			],
+			"parentParts": {
+				"own-shadow": {
+					"value": [
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						"transparent"
+					]
+				}
+			},
+			"makes": [
+				"box-shadow"
+			],
+			"note": "Turned off, it doesn't lift."
+		},
+		{
+			"classes": [
+				"sf-variant-featured"
+			],
+			"parentParts": {
+				"color": {
+					"value": {
+						"part": "second-color"
+					}
+				},
+				"ink-color": {
+					"value": {
+						"token": "--sf-fg_primary"
+					}
+				},
+				"text-color": {
+					"value": {
+						"token": "--sf-fg_primary"
+					}
+				}
+			},
+			"note": "Featured things are lime, the theme's second colour, in their fills and tints; their text and edges deep purple, as lime can't be text (mixed with the text colour it was 4.16:1) and is 1.28:1 on lilac."
+		},
+		{
+			"classes": [
+				"sf-on-ancestor",
+				"sf-variant-featured"
+			],
+			"parentParts": {
+				"shown-text-color": {
+					"value": {
+						"token": "--sf-fg_primary"
+					}
+				}
+			},
+			"note": "A featured parent item's text is deep purple too, as lime can't be text: it's told apart from a plain item by its lime, not its text."
+		},
+		{
+			"classes": [
+				"sf-variant-success"
+			],
+			"parentParts": {
+				"text-mix": {
+					"value": {
+						"value": 30,
+						"unit": "%"
+					}
+				}
+			},
+			"note": "Green text takes less green: half was 3.04:1 on lilac."
+		},
+		{
+			"classes": [
+				"sf-variant-warning"
+			],
+			"parentParts": {
+				"text-mix": {
+					"value": {
+						"value": 30,
+						"unit": "%"
+					}
+				}
+			},
+			"note": "Amber text takes less amber: half was 3.29:1 on lilac."
+		}
+	]
+}

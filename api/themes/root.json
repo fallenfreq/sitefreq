@@ -6,7 +6,7 @@
 	"id": "01000000-0000-7000-8000-000000000000",
 	"name": "Root",
 	"class": "theme-root",
-	"version": "2.131.0",
+	"version": "2.132.0",
 	"note": "Sitefreq's own main theme: a soft lilac brand on a light grey page, with what's raised off it white and lifted by its shadow.",
 	"tokens": {
 		"--sf-alpha-1": {
@@ -1151,6 +1151,22 @@
 			"default": 0,
 			"note": "Its content is one icon or picture, or it is a switch, so its padding stays even."
 		},
+		"own-shadow": {
+			"label": "Own shadow",
+			"type": "<shadow>#",
+			"default": [
+				{
+					"value": 0,
+					"unit": "px"
+				},
+				{
+					"value": 0,
+					"unit": "px"
+				},
+				"transparent"
+			],
+			"note": "An element's own shadow: a depth's, a stuck bar's, a theme's on a state. The ring past a line is drawn with it, not in its place, so both show. A shadow list can't hold none, so none is a shadow that draws nothing."
+		},
 		"right-arrow-shown": {
 			"label": "Right arrow shown",
 			"type": "<integer [0,1]>",
@@ -1168,6 +1184,22 @@
 			"type": "<integer [0,1]>",
 			"default": 0,
 			"note": "The frame holds a pinned element on this side, which drops the arrow as it drops the fade. A pinned element in a nested scroll area drops it too, a known limit."
+		},
+		"ring-shadow": {
+			"label": "Ring shadow",
+			"type": "<shadow>#",
+			"default": [
+				{
+					"value": 0,
+					"unit": "px"
+				},
+				{
+					"value": 0,
+					"unit": "px"
+				},
+				"transparent"
+			],
+			"note": "The focus ring past a line, set by each class that draws the line, with focus: drawn before the element's own shadow."
 		},
 		"shown-text-color": {
 			"label": "Shown text colour",
@@ -1384,6 +1416,18 @@
 				]
 			},
 			"note": "A fill first, at its alpha; else the state's fill; else the wash over the box's own surface. A floating box keeps its surface under the wash, as what it floats over would show through the wash alone."
+		},
+		"box-shadow": {
+			"value": [
+				{
+					"part": "ring-shadow"
+				},
+				",",
+				{
+					"part": "own-shadow"
+				}
+			],
+			"note": "The ring past a line, then the element's own shadow: focus never takes a shadow away."
 		},
 		"color": {
 			"value": {
@@ -2812,6 +2856,11 @@
 						}
 					]
 				},
+				"own-shadow": {
+					"value": {
+						"part": "depth-shadow"
+					}
+				},
 				"surface-color": {
 					"value": {
 						"token": "--sf-surface-0"
@@ -2845,15 +2894,11 @@
 					"value": {
 						"part": "depth-radius"
 					}
-				},
-				"box-shadow": {
-					"value": {
-						"part": "depth-shadow"
-					}
 				}
 			},
 			"makes": [
 				"background-color",
+				"box-shadow",
 				"color",
 				"padding-block-end",
 				"padding-block-start",
@@ -2913,6 +2958,11 @@
 						}
 					]
 				},
+				"own-shadow": {
+					"value": {
+						"part": "depth-shadow"
+					}
+				},
 				"surface-color": {
 					"value": {
 						"token": "--sf-surface-0"
@@ -2946,15 +2996,11 @@
 					"value": {
 						"part": "depth-radius"
 					}
-				},
-				"box-shadow": {
-					"value": {
-						"part": "depth-shadow"
-					}
 				}
 			},
 			"makes": [
 				"background-color",
+				"box-shadow",
 				"color",
 				"padding-block-end",
 				"padding-block-start",
@@ -3014,6 +3060,11 @@
 						}
 					]
 				},
+				"own-shadow": {
+					"value": {
+						"part": "depth-shadow"
+					}
+				},
 				"surface-color": {
 					"value": {
 						"token": "--sf-surface-0"
@@ -3047,15 +3098,11 @@
 					"value": {
 						"part": "depth-radius"
 					}
-				},
-				"box-shadow": {
-					"value": {
-						"part": "depth-shadow"
-					}
 				}
 			},
 			"makes": [
 				"background-color",
+				"box-shadow",
 				"color",
 				"padding-block-end",
 				"padding-block-start",
@@ -3177,12 +3224,27 @@
 						"value": 1,
 						"unit": "px"
 					}
-				},
-				"box-shadow": {
-					"value": "none"
 				}
 			},
-			"note": "A quiet card is flat, with an edge."
+			"note": "A quiet card is flat, with an edge.",
+			"parts": {
+				"own-shadow": {
+					"value": [
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						"transparent"
+					]
+				}
+			},
+			"makes": [
+				"box-shadow"
+			]
 		},
 		{
 			"classes": [
@@ -3297,8 +3359,11 @@
 						"value": 1,
 						"unit": "px"
 					}
-				},
-				"box-shadow": {
+				}
+			},
+			"note": "A loud card: a stronger shadow and an edge.",
+			"parts": {
+				"own-shadow": {
 					"value": [
 						{
 							"token": "--sf-shadow-lg",
@@ -3330,7 +3395,9 @@
 					]
 				}
 			},
-			"note": "A loud card: a stronger shadow and an edge."
+			"makes": [
+				"box-shadow"
+			]
 		},
 		{
 			"classes": [
@@ -3445,12 +3512,27 @@
 						"value": 1,
 						"unit": "px"
 					}
-				},
-				"box-shadow": {
-					"value": "none"
 				}
 			},
-			"note": "Flat with an edge: set apart from the raised card without claiming attention."
+			"note": "Flat with an edge: set apart from the raised card without claiming attention.",
+			"parts": {
+				"own-shadow": {
+					"value": [
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						"transparent"
+					]
+				}
+			},
+			"makes": [
+				"box-shadow"
+			]
 		},
 		{
 			"classes": [
@@ -4974,6 +5056,19 @@
 						"token": "--sf-primary_ink"
 					}
 				},
+				"own-shadow": {
+					"value": [
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						"transparent"
+					]
+				},
 				"shown-text-color": {
 					"value": "currentcolor"
 				},
@@ -5040,13 +5135,11 @@
 						"value": 1,
 						"unit": "px"
 					}
-				},
-				"box-shadow": {
-					"value": "none"
 				}
 			},
 			"makes": [
 				"background-color",
+				"box-shadow",
 				"color"
 			],
 			"note": "A tint, with an edge in the colour's ink, which reaches 3:1 on the page, and no shadow. The text stays the text around it: the tint and edge say the colour, so a featured card's copy or a warning's message reads well past 4.5:1, where coloured text on a tint fell short. Current and selected give it its colour's text. Featured is a step stronger, so a featured card stands out on the grey page as on white."
@@ -5080,19 +5173,32 @@
 				"sf-loudness-2",
 				"sf-variant-featured"
 			],
-			"properties": {
-				"box-shadow": {
+			"note": "A floating tint gets its depth's shadow back: a tinted box in a card is flat, a floating one isn't.",
+			"parts": {
+				"own-shadow": {
 					"value": {
 						"firstSet": [
 							{
 								"part": "depth-shadow"
 							},
-							"none"
+							[
+								{
+									"value": 0,
+									"unit": "px"
+								},
+								{
+									"value": 0,
+									"unit": "px"
+								},
+								"transparent"
+							]
 						]
 					}
 				}
 			},
-			"note": "A floating tint gets its depth's shadow back: a tinted box in a card is flat, a floating one isn't."
+			"makes": [
+				"box-shadow"
+			]
 		},
 		{
 			"classes": [
@@ -5136,6 +5242,19 @@
 						"token": "--sf-primary_ink"
 					}
 				},
+				"own-shadow": {
+					"value": [
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						"transparent"
+					]
+				},
 				"shown-text-color": {
 					"value": "currentcolor"
 				}
@@ -5196,13 +5315,11 @@
 						"value": 1,
 						"unit": "px"
 					}
-				},
-				"box-shadow": {
-					"value": "none"
 				}
 			},
 			"makes": [
 				"background-color",
+				"box-shadow",
 				"color"
 			],
 			"note": "A tint, with an edge in the colour's ink, which reaches 3:1 on the page, and no shadow. The text stays the text around it: the tint and edge say the colour, so a featured card's copy or a warning's message reads well past 4.5:1, where coloured text on a tint fell short. Current and selected give it its colour's text."
@@ -5236,19 +5353,32 @@
 				"sf-loudness-2",
 				"sf-variant-primary"
 			],
-			"properties": {
-				"box-shadow": {
+			"note": "A floating tint gets its depth's shadow back: a tinted box in a card is flat, a floating one isn't.",
+			"parts": {
+				"own-shadow": {
 					"value": {
 						"firstSet": [
 							{
 								"part": "depth-shadow"
 							},
-							"none"
+							[
+								{
+									"value": 0,
+									"unit": "px"
+								},
+								{
+									"value": 0,
+									"unit": "px"
+								},
+								"transparent"
+							]
 						]
 					}
 				}
 			},
-			"note": "A floating tint gets its depth's shadow back: a tinted box in a card is flat, a floating one isn't."
+			"makes": [
+				"box-shadow"
+			]
 		},
 		{
 			"classes": [
@@ -5292,6 +5422,19 @@
 						"token": "--sf-danger_ink"
 					}
 				},
+				"own-shadow": {
+					"value": [
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						"transparent"
+					]
+				},
 				"shown-text-color": {
 					"value": "currentcolor"
 				}
@@ -5352,13 +5495,11 @@
 						"value": 1,
 						"unit": "px"
 					}
-				},
-				"box-shadow": {
-					"value": "none"
 				}
 			},
 			"makes": [
 				"background-color",
+				"box-shadow",
 				"color"
 			],
 			"note": "A tint, with an edge in the colour's ink, which reaches 3:1 on the page, and no shadow. The text stays the text around it: the tint and edge say the colour, so a featured card's copy or a warning's message reads well past 4.5:1, where coloured text on a tint fell short. Current and selected give it its colour's text."
@@ -5392,19 +5533,32 @@
 				"sf-loudness-2",
 				"sf-variant-danger"
 			],
-			"properties": {
-				"box-shadow": {
+			"note": "A floating tint gets its depth's shadow back: a tinted box in a card is flat, a floating one isn't.",
+			"parts": {
+				"own-shadow": {
 					"value": {
 						"firstSet": [
 							{
 								"part": "depth-shadow"
 							},
-							"none"
+							[
+								{
+									"value": 0,
+									"unit": "px"
+								},
+								{
+									"value": 0,
+									"unit": "px"
+								},
+								"transparent"
+							]
 						]
 					}
 				}
 			},
-			"note": "A floating tint gets its depth's shadow back: a tinted box in a card is flat, a floating one isn't."
+			"makes": [
+				"box-shadow"
+			]
 		},
 		{
 			"classes": [
@@ -5448,6 +5602,19 @@
 						"token": "--sf-warning_ink"
 					}
 				},
+				"own-shadow": {
+					"value": [
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						"transparent"
+					]
+				},
 				"shown-text-color": {
 					"value": "currentcolor"
 				}
@@ -5508,13 +5675,11 @@
 						"value": 1,
 						"unit": "px"
 					}
-				},
-				"box-shadow": {
-					"value": "none"
 				}
 			},
 			"makes": [
 				"background-color",
+				"box-shadow",
 				"color"
 			],
 			"note": "A tint, with an edge in the colour's ink, which reaches 3:1 on the page, and no shadow. The text stays the text around it: the tint and edge say the colour, so a featured card's copy or a warning's message reads well past 4.5:1, where coloured text on a tint fell short. Current and selected give it its colour's text."
@@ -5548,19 +5713,32 @@
 				"sf-loudness-2",
 				"sf-variant-warning"
 			],
-			"properties": {
-				"box-shadow": {
+			"note": "A floating tint gets its depth's shadow back: a tinted box in a card is flat, a floating one isn't.",
+			"parts": {
+				"own-shadow": {
 					"value": {
 						"firstSet": [
 							{
 								"part": "depth-shadow"
 							},
-							"none"
+							[
+								{
+									"value": 0,
+									"unit": "px"
+								},
+								{
+									"value": 0,
+									"unit": "px"
+								},
+								"transparent"
+							]
 						]
 					}
 				}
 			},
-			"note": "A floating tint gets its depth's shadow back: a tinted box in a card is flat, a floating one isn't."
+			"makes": [
+				"box-shadow"
+			]
 		},
 		{
 			"classes": [
@@ -5604,6 +5782,19 @@
 						"token": "--sf-success_ink"
 					}
 				},
+				"own-shadow": {
+					"value": [
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						"transparent"
+					]
+				},
 				"shown-text-color": {
 					"value": "currentcolor"
 				}
@@ -5664,13 +5855,11 @@
 						"value": 1,
 						"unit": "px"
 					}
-				},
-				"box-shadow": {
-					"value": "none"
 				}
 			},
 			"makes": [
 				"background-color",
+				"box-shadow",
 				"color"
 			],
 			"note": "A tint, with an edge in the colour's ink, which reaches 3:1 on the page, and no shadow. The text stays the text around it: the tint and edge say the colour, so a featured card's copy or a warning's message reads well past 4.5:1, where coloured text on a tint fell short. Current and selected give it its colour's text."
@@ -5704,19 +5893,32 @@
 				"sf-loudness-2",
 				"sf-variant-success"
 			],
-			"properties": {
-				"box-shadow": {
+			"note": "A floating tint gets its depth's shadow back: a tinted box in a card is flat, a floating one isn't.",
+			"parts": {
+				"own-shadow": {
 					"value": {
 						"firstSet": [
 							{
 								"part": "depth-shadow"
 							},
-							"none"
+							[
+								{
+									"value": 0,
+									"unit": "px"
+								},
+								{
+									"value": 0,
+									"unit": "px"
+								},
+								"transparent"
+							]
 						]
 					}
 				}
 			},
-			"note": "A floating tint gets its depth's shadow back: a tinted box in a card is flat, a floating one isn't."
+			"makes": [
+				"box-shadow"
+			]
 		},
 		{
 			"classes": [
@@ -5760,6 +5962,19 @@
 						"token": "--sf-info_ink"
 					}
 				},
+				"own-shadow": {
+					"value": [
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						"transparent"
+					]
+				},
 				"shown-text-color": {
 					"value": "currentcolor"
 				}
@@ -5820,13 +6035,11 @@
 						"value": 1,
 						"unit": "px"
 					}
-				},
-				"box-shadow": {
-					"value": "none"
 				}
 			},
 			"makes": [
 				"background-color",
+				"box-shadow",
 				"color"
 			],
 			"note": "A tint, with an edge in the colour's ink, which reaches 3:1 on the page, and no shadow. The text stays the text around it: the tint and edge say the colour, so a featured card's copy or a warning's message reads well past 4.5:1, where coloured text on a tint fell short. Current and selected give it its colour's text."
@@ -5860,19 +6073,32 @@
 				"sf-loudness-2",
 				"sf-variant-info"
 			],
-			"properties": {
-				"box-shadow": {
+			"note": "A floating tint gets its depth's shadow back: a tinted box in a card is flat, a floating one isn't.",
+			"parts": {
+				"own-shadow": {
 					"value": {
 						"firstSet": [
 							{
 								"part": "depth-shadow"
 							},
-							"none"
+							[
+								{
+									"value": 0,
+									"unit": "px"
+								},
+								{
+									"value": 0,
+									"unit": "px"
+								},
+								"transparent"
+							]
 						]
 					}
 				}
 			},
-			"note": "A floating tint gets its depth's shadow back: a tinted box in a card is flat, a floating one isn't."
+			"makes": [
+				"box-shadow"
+			]
 		},
 		{
 			"classes": [
@@ -6611,8 +6837,8 @@
 				"sf-on-targeted"
 			],
 			"keyboardFocus": true,
-			"properties": {
-				"box-shadow": {
+			"parts": {
+				"ring-shadow": {
 					"value": [
 						{
 							"value": 0,
@@ -6742,7 +6968,10 @@
 					],
 					"note": "With keyboard focus the line takes the place of the focus outline, so it draws the ring just outside the line. A shadow can't leave a hole, so under the line it takes the surface the box sits on: a dashed or faint line's gaps look as they do unfocused."
 				}
-			}
+			},
+			"makes": [
+				"box-shadow"
+			]
 		},
 		{
 			"classes": [
@@ -6795,8 +7024,8 @@
 				"sf-is-error"
 			],
 			"keyboardFocus": true,
-			"properties": {
-				"box-shadow": {
+			"parts": {
+				"ring-shadow": {
 					"value": [
 						{
 							"value": 0,
@@ -6926,7 +7155,10 @@
 					],
 					"note": "With keyboard focus the line takes the place of the focus outline, so it draws the ring just outside the line. A shadow can't leave a hole, so under the line it takes the surface the box sits on: a dashed or faint line's gaps look as they do unfocused."
 				}
-			}
+			},
+			"makes": [
+				"box-shadow"
+			]
 		},
 		{
 			"classes": [
@@ -7000,8 +7232,8 @@
 				"sf-is-warning"
 			],
 			"keyboardFocus": true,
-			"properties": {
-				"box-shadow": {
+			"parts": {
+				"ring-shadow": {
 					"value": [
 						{
 							"value": 0,
@@ -7131,7 +7363,10 @@
 					],
 					"note": "With keyboard focus the line takes the place of the focus outline, so it draws the ring just outside the line. A shadow can't leave a hole, so under the line it takes the surface the box sits on: a dashed or faint line's gaps look as they do unfocused."
 				}
-			}
+			},
+			"makes": [
+				"box-shadow"
+			]
 		},
 		{
 			"classes": [
@@ -7320,8 +7555,11 @@
 						"value": 1,
 						"unit": "px"
 					}
-				},
-				"box-shadow": {
+				}
+			},
+			"note": "A stuck bar's edge is a line under it and a soft shadow below, in place of the depth's all-round shadow, so it lifts off what scrolls under it.",
+			"parts": {
+				"own-shadow": {
 					"value": [
 						{
 							"value": 0,
@@ -7365,19 +7603,34 @@
 					]
 				}
 			},
-			"note": "A stuck bar's edge is a line under it and a soft shadow below, in place of the depth's all-round shadow, so it lifts off what scrolls under it."
+			"makes": [
+				"box-shadow"
+			]
 		},
 		{
 			"classes": [
 				"sf-is-edge-left",
 				"sf-is-edge-right"
 			],
-			"properties": {
-				"box-shadow": {
-					"value": "none"
+			"note": "Flush with the screen on both sides, a box is part of the page's surface, not lifted off it, so it has no shadow; one flush on one side (a side panel) keeps its open side's.",
+			"parts": {
+				"own-shadow": {
+					"value": [
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						"transparent"
+					]
 				}
 			},
-			"note": "Flush with the screen on both sides, a box is part of the page's surface, not lifted off it, so it has no shadow; one flush on one side (a side panel) keeps its open side's."
+			"makes": [
+				"box-shadow"
+			]
 		},
 		{
 			"classes": [
@@ -7385,8 +7638,9 @@
 				"sf-is-edge-right",
 				"sf-is-sticky"
 			],
-			"properties": {
-				"box-shadow": {
+			"note": "A stuck bar keeps its shadow, as it lifts off what scrolls under it.",
+			"parts": {
+				"own-shadow": {
 					"value": [
 						{
 							"value": 0,
@@ -7430,7 +7684,9 @@
 					]
 				}
 			},
-			"note": "A stuck bar keeps its shadow, as it lifts off what scrolls under it."
+			"makes": [
+				"box-shadow"
+			]
 		},
 		{
 			"classes": [
@@ -9159,12 +9415,27 @@
 						"value": 0,
 						"unit": "px"
 					}
-				},
-				"box-shadow": {
-					"value": "none"
 				}
 			},
-			"note": "In a toolbar's slot: no shadow, its corners round on the toolbar's outside and square at its end, against the slot's dividing line."
+			"note": "In a toolbar's slot: no shadow, its corners round on the toolbar's outside and square at its end, against the slot's dividing line.",
+			"parts": {
+				"own-shadow": {
+					"value": [
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						"transparent"
+					]
+				}
+			},
+			"makes": [
+				"box-shadow"
+			]
 		},
 		{
 			"classes": [
@@ -11088,8 +11359,8 @@
 				"sf-swatch"
 			],
 			"keyboardFocus": true,
-			"properties": {
-				"box-shadow": {
+			"parts": {
+				"ring-shadow": {
 					"value": [
 						{
 							"value": 0,
@@ -11219,7 +11490,10 @@
 					],
 					"note": "With keyboard focus the line takes the place of the focus outline, so it draws the ring just outside the line. A shadow can't leave a hole, so under the line it takes the surface the box sits on: a dashed or faint line's gaps look as they do unfocused."
 				}
-			}
+			},
+			"makes": [
+				"box-shadow"
+			]
 		},
 		{
 			"classes": [

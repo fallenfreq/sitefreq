@@ -157,9 +157,28 @@ the line it takes the colour of the [surface](../../../glossary.md#surface) the 
 (`surface-color`): a dashed or faint line's gaps look as they do unfocused. On a
 [fill](../../../glossary.md#fill) that isn't a surface (a [loud](../../../glossary.md#loudness)
 button, a hover wash), or round an element that is itself a surface, the gaps show the surface's
-colour instead of what is under them: 1px, an accepted limit. The element's own shadow, an
-`sf-shadow-*` utility's included, gives way while it's focused, as focus is drawn in the state
-layer.
+colour instead of what is under them: 1px, an accepted limit.
+
+The ring is drawn with the element's own shadow, not in its place: a shadow holds a list, so the
+element's shadow is the ring, then its own shadow, each a part of its own. Every rule that gives an
+element a shadow sets `own-shadow` (a depth's, a [stuck](../../../glossary.md#stuck) bar's, a
+theme's on a state, such as a lift
+under the pointer), and every class that draws the line sets `ring-shadow` with focus, so whichever
+rule wins draws both. A shadow utility's (`sf-shadow-*`) isn't one of these parts, as the
+[fixed CSS](../../../glossary.md#fixed-css) draws it under every root theme, so it still gives way
+to the ring: an accepted limit.
+
+<!-- begin part list: own-shadow ring-shadow -->
+
+```text
+own-shadow    An element's own shadow: a depth's, a stuck bar's, a theme's on a state. The ring past
+              a line is drawn with it, not in its place, so both show. A shadow list can't hold
+              none, so none is a shadow that draws nothing.
+ring-shadow   The focus ring past a line, set by each class that draws the line, with focus: drawn
+              before the element's own shadow.
+```
+
+<!-- end part list -->
 
 A dropdown is no different: with focus alone it shows the default outline, with an error the
 dashed line and the ring outside it. A field typed into shows its cursor instead (below). In
