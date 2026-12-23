@@ -1,0 +1,65 @@
+// What a theme's children and pages rely on in a release (T-204): its class, its parts and the
+// properties it makes. A change to it is a major or a minor of the theme's version; any other
+// change to the file is a patch.
+//
+// Plain code, so an admin's browser runs it too.
+import { z } from 'zod'
+import { byCodeUnit } from './codeUnits.js'
+import type { Bump } from './releaseRecord.js'
+import type { ThemePieces } from './themePieces.js'
+
+export const themeInterface = z.strictObject({
+	class: z.string().optional(),
+	parts: z.record(
+		z.string(),
+		z.strictObject({
+			type: z.string(),
+			passesDown: z.boolean(),
+			// A formula part, which no rule sets, rather than one with a default or none.
+			workedOut: z.boolean(),
+		}),
+	),
+	madeProperties: z.array(z.string()).readonly(),
+})
+export type ThemeInterface = z.infer<typeof themeInterface>
+
+/** A release's interface, from its pieces; parts and made properties by name. */
+export function themeInterfaceOf({ record, parts, madeProperties }: ThemePieces): ThemeInterface {
+	return {
+		...(record.class === null ? {} : { class: record.class }),
+		parts: Object.fromEntries(
+			parts
+				.toSorted((a, b) => byCodeUnit(a.name, b.name))
+				.map(({ name, type, passesDown, workedOut }) => [
+					name,
+					{ type, passesDown, workedOut },
+				]),
+		),
+		madeProperties: madeProperties.map(({ property }) => property).sort(byCodeUnit),
+	}
+}
+
+type Compared = { fileHash: string; interface: ThemeInterface }
+
+/** How far a release's version rises from the one before (T-204): a major when anything relied on
+ * goes or changes (a rename is a removal and an addition), a minor when something is added, a patch
+ * when only the file hash differs, none when it's the same. */
+export function releaseLevel(before: Compared, after: Compared): Bump | 'none' {
+	const was = before.interface
+	const is = after.interface
+	const partChanged = Object.entries(was.parts).some(([name, part]) => {
+		const now = is.parts[name]
+		return (
+			now === undefined
+			|| now.type !== part.type
+			|| now.passesDown !== part.passesDown
+			|| now.workedOut !== part.workedOut
+		)
+	})
+	const madeGone = was.madeProperties.some((property) => !is.madeProperties.includes(property))
+	if (was.class !== is.class || partChanged || madeGone) return 'major'
+	const partAdded = Object.keys(is.parts).some((name) => !(name in was.parts))
+	const madeAdded = is.madeProperties.some((property) => !was.madeProperties.includes(property))
+	if (partAdded || madeAdded) return 'minor'
+	return before.fileHash === after.fileHash ? 'none' : 'patch'
+}

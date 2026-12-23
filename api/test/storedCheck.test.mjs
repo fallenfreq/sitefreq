@@ -31,10 +31,10 @@ async function seeded() {
 
 test('the seeded Root and Dark store what the check expects', async () => {
 	const db = await seeded()
-	const [{ themes }] = await db.rows(
-		"SELECT count(*) AS themes FROM themes WHERE name IN ('Root', 'Dark')",
+	const [{ releases }] = await db.rows(
+		"SELECT count(*) AS releases FROM theme_releases WHERE name IN ('Root', 'Dark')",
 	)
-	assert.equal(themes, 2)
+	assert.equal(releases, 2)
 	for (const table of [
 		'theme_settings',
 		'setting_part_reads',
@@ -90,15 +90,27 @@ function assertWrittenOtherwise(faults, settingId) {
 
 // One setting given a value of part reads and read rows of its own, each row a different part.
 async function partReadsOnly(db, value, rowNumbers) {
-	const [{ settingId }] = await db.rows('SELECT id AS settingId FROM theme_settings LIMIT 1')
-	for (const table of ['setting_part_reads', 'setting_token_reads', 'setting_spec_part_reads'])
+	// A setting of a release with parts of its own (Root's: Dark has none).
+	const [{ settingId }] = await db.rows(
+		'SELECT id AS settingId FROM theme_settings WHERE release_id IN (SELECT release_id FROM parts) LIMIT 1',
+	)
+	for (const table of [
+		'setting_part_reads',
+		'setting_parent_part_reads',
+		'setting_token_reads',
+		'setting_spec_part_reads',
+	])
 		await db.run(`DELETE FROM ${table} WHERE setting_id = ?`, settingId)
 	await db.run(
 		'UPDATE theme_settings SET value = ? WHERE id = ?',
 		JSON.stringify(value),
 		settingId,
 	)
-	const partIds = await db.rows('SELECT id FROM parts LIMIT ?', rowNumbers.length)
+	const partIds = await db.rows(
+		'SELECT id FROM parts WHERE release_id = (SELECT release_id FROM theme_settings WHERE id = ?) LIMIT ?',
+		settingId,
+		rowNumbers.length,
+	)
 	for (const [index, number] of rowNumbers.entries())
 		await db.run(
 			'INSERT INTO setting_part_reads (setting_id, number, part_id) VALUES (?, ?, ?)',
@@ -174,4 +186,72 @@ test('a class row taken from a shape', async () => {
 	const faults = await db.faults()
 	assert.equal(faults.length, 1)
 	assert.match(faults[0], new RegExp(`^Rule ${ruleId}: its shape key is .*${className}.*, but`))
+})
+
+// ─── What no key can hold ────────────────────────────────────────────────
+
+// A setting of Dark's and a part of Root's, as read rows have no release column.
+async function darkSettingAndRootPart(db) {
+	const [{ settingId }] = await db.rows(
+		`SELECT theme_settings.id AS settingId FROM theme_settings
+		 JOIN theme_releases ON theme_releases.id = release_id
+		 WHERE name = 'Dark' AND theme_settings.id NOT IN (SELECT setting_id FROM setting_part_reads)
+		 LIMIT 1`,
+	)
+	const [{ partId }] = await db.rows(
+		`SELECT parts.id AS partId FROM parts JOIN theme_releases ON theme_releases.id = release_id
+		 WHERE theme_releases.name = 'Root' LIMIT 1`,
+	)
+	return { settingId, partId }
+}
+
+test("a part read of another release's part", async () => {
+	const db = await seeded()
+	const { settingId, partId } = await darkSettingAndRootPart(db)
+	await db.run(`UPDATE theme_settings SET value = '{"part":1}' WHERE id = ?`, settingId)
+	for (const table of ['setting_token_reads', 'setting_spec_part_reads'])
+		await db.run(`DELETE FROM ${table} WHERE setting_id = ?`, settingId)
+	await db.run(
+		'INSERT INTO setting_part_reads (setting_id, number, part_id) VALUES (?, 1, ?)',
+		settingId,
+		partId,
+	)
+	assert.deepEqual(await db.faults(), [
+		`Setting ${settingId}: its read 1 is of the part ${partId}, another release's.`,
+	])
+})
+
+test("an own made property's shape joining another release's setting", async () => {
+	const db = await seeded()
+	// Root's made background-color, joined by a rule of Dark's.
+	const [{ settingId }] = await db.rows(
+		"SELECT id AS settingId FROM theme_settings WHERE rule_id IS NULL AND property = 'background-color'",
+	)
+	const [{ ruleId }] = await db.rows(
+		`SELECT theme_rules.id AS ruleId FROM theme_rules JOIN theme_releases ON theme_releases.id = release_id
+		 WHERE name = 'Dark' LIMIT 1`,
+	)
+	await db.run(
+		"INSERT INTO made_property_shapes (setting_id, property, rule_id) VALUES (?, 'background-color', ?)",
+		settingId,
+		ruleId,
+	)
+	assert.deepEqual(await db.faults(), [
+		`Rule ${ruleId}: it joins background-color made by the setting ${settingId}, another release's.`,
+	])
+})
+
+test('a property joined in both join tables', async () => {
+	const db = await seeded()
+	const [{ ruleId, property }] = await db.rows(
+		'SELECT rule_id AS ruleId, property FROM made_property_shapes LIMIT 1',
+	)
+	await db.run(
+		'INSERT INTO parent_made_property_shapes (rule_id, property) VALUES (?, ?)',
+		ruleId,
+		property,
+	)
+	assert.deepEqual(await db.faults(), [
+		`Rule ${ruleId}: it joins ${property} both as its own and as its parent's.`,
+	])
 })

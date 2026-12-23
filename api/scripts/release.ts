@@ -1,19 +1,20 @@
-// `pnpm release <major|minor|patch> [--grammar adds|takes-away]`: makes a release (T-206), from the
-// built API. It works out the next versions from the last release's record (last-release.json)
-// and what themes can use now: a name removed without being deprecated in the last release is
-// refused; a removal, a change to css-tree's rules that takes something away, or a property's
-// place made stricter, is a major of the platform and the spec; anything else that changes for
-// themes is at least a minor of both. Then it writes the record, the platform's version (src/version.ts), the spec's (design-system/version.ts)
-// and the version in each platform package's package.json: the root's and every `@sitefreq/` one's
-// but the design system's, which states the spec's. With no record yet, it records this release as
-// it is. test/releaseRecord.test.mjs checks all of them against this release.
+// `pnpm sitefreq:release <major|minor|patch> [--grammar adds|takes-away] [--format adds|takes-away]`:
+// makes a release of Sitefreq (T-206), from the built API. It works out the next versions from the
+// last release's record (last-release.json) and what themes can use now, by nextRelease's rules,
+// and Root's and Dark's, by nextPlatformThemes's (T-224). Then it writes the record, the platform's
+// version (src/version.ts), the spec's (design-system/version.ts), the version in each platform
+// package's package.json (the root's and every `@sitefreq/` one's but the design system's, which
+// states the spec's), and Root's and Dark's files. test/releaseRecord.test.mjs checks all of them
+// against this release.
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
 import { z } from 'zod'
+import { platformThemeFiles } from '../dist/domain/platformThemes.js'
 import {
 	describeChanges,
+	nextPlatformThemes,
 	nextRelease,
 	releaseRecord,
 	themesCanUse,
@@ -21,35 +22,47 @@ import {
 
 const api = path.resolve(import.meta.dirname, '..')
 const RECORD = path.join(api, 'last-release.json')
+const THEMES = path.join(api, 'themes')
 const PLATFORM_VERSION_FILE = path.join(api, 'src/version.ts')
 const DESIGN_SYSTEM = '@sitefreq/design-system'
 
 const { positionals, values } = parseArgs({
 	allowPositionals: true,
-	options: { grammar: { type: 'string' } },
+	options: { grammar: { type: 'string' }, format: { type: 'string' } },
 })
 const [bump] = positionals
-const grammar = values.grammar
+const { grammar, format } = values
 if (
 	(bump !== 'major' && bump !== 'minor' && bump !== 'patch')
 	|| positionals.length !== 1
 	|| (grammar !== undefined && grammar !== 'adds' && grammar !== 'takes-away')
+	|| (format !== undefined && format !== 'adds' && format !== 'takes-away')
 ) {
-	console.error('Usage: pnpm release <major|minor|patch> [--grammar adds|takes-away]')
+	console.error(
+		'Usage: pnpm sitefreq:release <major|minor|patch> [--grammar adds|takes-away] [--format adds|takes-away]',
+	)
 	process.exit(1)
 }
 
 const last = releaseRecord.parse(JSON.parse(fs.readFileSync(RECORD, 'utf8')))
-const next = nextRelease(last, themesCanUse(), {
+const next = nextRelease(last, await themesCanUse(), {
 	bump,
 	...(grammar === undefined ? {} : { grammar }),
+	...(format === undefined ? {} : { format }),
 })
 if ('refused' in next) {
 	console.error(`No release:\n${next.refused.map((line) => `- ${line}`).join('\n')}`)
 	process.exit(1)
 }
-const { record, changes } = next
-for (const line of describeChanges(changes)) console.log(line)
+const { changes } = next
+const files = platformThemeFiles()
+const themes = await nextPlatformThemes(
+	last,
+	next.record,
+	files.map(({ file }) => file),
+)
+const record = { ...next.record, platformThemes: themes.platformThemes }
+for (const line of [...describeChanges(changes), ...themes.changed]) console.log(line)
 
 // ─── Writes ──────────────────────────────────────────────────────────────
 
@@ -93,6 +106,16 @@ const platformVersion = withConstants(PLATFORM_VERSION_FILE, {
 })
 const specVersion = withConstants(SPEC_VERSION_FILE, { SPEC_VERSION: record.spec })
 
+// Each theme file with only the keys the release works out changed, the rest in its own order.
+const themeFiles = files.map(({ name }, at) => {
+	const file = path.join(THEMES, name)
+	const made = themes.files[at]
+	if (!made) throw new Error(`No release worked out for ${name}`)
+	const raw = z.record(z.string(), z.unknown()).parse(JSON.parse(fs.readFileSync(file, 'utf8')))
+	const { engines, version, parent } = made
+	return { file, theme: { ...raw, engines, version, ...(parent ? { parent } : {}) } }
+})
+
 const root = path.dirname(api)
 const manifests = packages
 	.filter(({ name, path: folder }) => folder === root || name.startsWith('@sitefreq/'))
@@ -108,6 +131,8 @@ fs.writeFileSync(PLATFORM_VERSION_FILE, platformVersion)
 fs.writeFileSync(SPEC_VERSION_FILE, specVersion)
 for (const { file, manifest } of manifests)
 	fs.writeFileSync(file, `${JSON.stringify(manifest, null, '\t')}\n`)
+for (const { file, theme } of themeFiles)
+	fs.writeFileSync(file, `${JSON.stringify(theme, null, '\t')}\n`)
 console.log(
 	`Released: Sitefreq ${record.platform}, the spec ${record.spec}; themes last changed in ${record.lastChangeForThemes}.`,
 )

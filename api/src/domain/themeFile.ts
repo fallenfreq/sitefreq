@@ -82,9 +82,16 @@ const withKeysRules = <Shape extends z.core.$ZodShape>(
 // Lower case words joined by hyphens: a theme's class, and its parts' names.
 const NAME = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/
 export { NAME as CLASS_AND_PART_NAME }
-// The one form of the Sitefreq versions a theme works on (T-206): `>=` the version it was made on,
-// a release (no pre-release) from 1.0.0, its numbers as semver writes them.
-const SITEFREQ_RANGE = /^>=[1-9]\d*\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/
+// A release version, as semver writes one: MAJOR.MINOR.PATCH, no pre-release, from 1.0.0.
+const RELEASE_VERSION = String.raw`[1-9]\d*\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)`
+// The one form of the Sitefreq versions a theme works on (T-206): `>=` the version it was made on.
+const SITEFREQ_RANGE = new RegExp(`^>=${RELEASE_VERSION}$`)
+// The one form of the parent's versions a child works with, as the app writes it (T-224): `^` a
+// release of the parent.
+const PARENT_VERSIONS = new RegExp(String.raw`^\^${RELEASE_VERSION}$`)
+// A store account's name, as npm's and VS Code's publisher names: lower-case letters and digits,
+// with hyphens between.
+const AUTHOR = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const note = z
 	.string()
 	.min(1)
@@ -797,15 +804,43 @@ export const themeFile = withKeysRules(
 					examples: ['>=1.0.0'],
 				}),
 		}),
-		id: z.uuid().meta({ description: "The theme's ID: one exact release of it" }),
+		id: z.uuid().meta({ description: "The theme's ID, the same in every release of it" }),
 		name: z.string().min(1),
 		class: z.string().regex(NAME).optional().meta({
 			description: 'Its class; needed when it has parts, as their names are made from it',
 		}),
-		version: z.string().min(1),
-		parent: z.uuid().optional().meta({
-			description: 'The ID of the theme it is built on; left out for a main theme',
-		}),
+		version: z
+			.string()
+			.regex(new RegExp(`^${RELEASE_VERSION}$`))
+			.meta({
+				description:
+					'This release of it: MAJOR.MINOR.PATCH, from 1.0.0. Worked out when it is released, never chosen',
+				examples: ['1.0.0'],
+			}),
+		author: z
+			.string()
+			.max(64)
+			.regex(AUTHOR)
+			.optional()
+			.meta({
+				description:
+					"The store account that releases it: lower-case letters and digits, with hyphens between. Left out for a site's own theme",
+				examples: ['sitefreq'],
+			}),
+		parent: z
+			.strictObject({
+				id: z.uuid().meta({ description: "The parent theme's ID" }),
+				versions: z
+					.string()
+					.regex(PARENT_VERSIONS)
+					.meta({
+						description:
+							"The parent's releases it works with, in npm's form: `^` a release of the parent. Written when it is published",
+						examples: ['^1.0.0'],
+					}),
+			})
+			.optional()
+			.meta({ description: 'The theme it is built on; left out for a main theme' }),
 		note: note.optional(),
 		tokens: notEmpty(releaseKeyed('token', tokenSetting))
 			.optional()
@@ -873,3 +908,22 @@ export const themeFileJsonSchema = (
 			if (kind !== undefined) listNames(jsonSchema, kind, deprecated[kind])
 		},
 	})
+
+// JSON Schema's words that only explain.
+const PROSE = new Set(['description', 'examples'])
+
+// The theme file's format alone, whose hash the release record keeps: the published schema without
+// the lists the record holds in its own right (each kind's names, the composite tokens' roles, the
+// named colours), so a change to a list counts once, as the list's, and without what only explains.
+export const themeFileFormat = (): unknown =>
+	JSON.parse(
+		JSON.stringify(
+			z.toJSONSchema(themeFile, {
+				io: 'input',
+				override: ({ zodSchema, jsonSchema }) => {
+					if (zodSchema === keyword) Reflect.deleteProperty(jsonSchema, 'not')
+				},
+			}),
+			(key, value: unknown) => (PROSE.has(key) ? undefined : value),
+		),
+	)

@@ -1,5 +1,6 @@
 // A setting's value as the database stores it (T-185's "A stored value"): the theme file's form,
-// with each read of a part, token or spec part swapped for a number whose row is in a read table.
+// with each read of a part, its parent's part, a token or a spec part swapped for a number whose
+// row is in a read table.
 // The swap happens only here, at the database's edge, like a query's placeholders and the values
 // bound to them: the rest of the app sees only the file's form. A stored value is read by putting
 // the names back and checking the result against the file's own schema, so there are no rules of
@@ -16,12 +17,14 @@ import {
 	themeTokenValue,
 	themeValue,
 } from './themeFile.js'
+import type { ThemeRows } from './themeRows.js'
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json }
 
 // ─── Reads ───────────────────────────────────────────────────────────────
-// In the file a read names what it reads; stored, it holds a number. A parent's part is stored as
-// a part like the theme's own: the part's row says whose it is.
+// In the file a read names what it reads; stored, it holds a number. A theme's own part is its
+// part's row; its parent's, the part's name, as the child stays on whichever release of its parent
+// is on (T-224).
 
 const READ_KEYS = ['part', 'parentPart', 'token', 'specPart'] as const
 type ReadKey = (typeof READ_KEYS)[number]
@@ -63,12 +66,14 @@ function swapReads(at: unknown, swap: (read: Read) => Json): Json {
 
 export type SettingValue = ThemeValue | ThemeTokenValue | null
 
-// A part read's part id: the setting's theme's own part, or its parent's. Undefined: no such part.
+// What a part read stores: the id of the release's own part, or the name of its parent's.
+// Undefined: no such part, or no parent.
 export type FindPart = (whose: 'own' | 'parent', name: string) => string | undefined
 
 export interface StoredValue {
 	value: string
 	partReads: { number: number; partId: string }[]
+	parentPartReads: { number: number; partName: string }[]
 	tokenReads: { number: number; tokenName: string }[]
 	specPartReads: { number: number; specPart: string }[]
 }
@@ -90,6 +95,7 @@ function numbering() {
 
 export function toStoredValue(value: SettingValue, findPart: FindPart): StoredValue {
 	const parts = numbering()
+	const parentParts = numbering()
 	const tokens = numbering()
 	const specPartsRead = numbering()
 	const stored = swapReads(value, ({ key, of, role }): Json => {
@@ -99,12 +105,14 @@ export function toStoredValue(value: SettingValue, findPart: FindPart): StoredVa
 			case 'part':
 			case 'parentPart': {
 				const whose = key === 'part' ? 'own' : 'parent'
-				const partId = findPart(whose, of)
-				if (partId === undefined)
+				const found = findPart(whose, of)
+				if (found === undefined)
 					throw new Error(
 						`The value reads the ${whose === 'own' ? "theme's" : "parent's"} part ${of}, which it hasn't`,
 					)
-				return { part: parts.numberOf(partId) }
+				return whose === 'own'
+					? { part: parts.numberOf(found) }
+					: { parentPart: parentParts.numberOf(found) }
 			}
 			case 'token':
 				return role === undefined
@@ -117,6 +125,7 @@ export function toStoredValue(value: SettingValue, findPart: FindPart): StoredVa
 	return {
 		value: JSON.stringify(stored),
 		partReads: parts.rows().map(({ of, number }) => ({ number, partId: of })),
+		parentPartReads: parentParts.rows().map(({ of, number }) => ({ number, partName: of })),
 		tokenReads: tokens.rows().map(({ of, number }) => ({ number, tokenName: of })),
 		specPartReads: specPartsRead.rows().map(({ of, number }) => ({ number, specPart: of })),
 	}
@@ -124,41 +133,39 @@ export function toStoredValue(value: SettingValue, findPart: FindPart): StoredVa
 
 // ─── Reading back ────────────────────────────────────────────────────────
 
-// What each number in one setting's value reads, from its read rows.
+// What each number in one setting's value reads, from its read rows: its release's own parts by
+// their rows, its parent's by name.
 export interface ValueReads {
-	parts: ReadonlyMap<number, { id: string; name: string; whose: 'own' | 'parent' }>
+	parts: ReadonlyMap<number, { id: string; name: string }>
+	parentParts: ReadonlyMap<number, string>
 	tokens: ReadonlyMap<number, string>
 	specParts: ReadonlyMap<number, string>
 }
 
-// Read rows as the read tables hold them, for any number of settings; each part read with the
-// part it reads.
-export interface SettingReadRows {
-	partReads: readonly {
-		settingId: string
-		number: number
-		partId: string
-		partName: string
-		partThemeId: string
-	}[]
-	tokenReads: readonly { settingId: string; number: number; tokenName: string }[]
-	specPartReads: readonly { settingId: string; number: number; specPart: string }[]
-}
+/** The rows what a value reads is found in: the read tables', and the parts their part reads
+ * read. */
+export type SettingReadRows = Pick<
+	ThemeRows,
+	'partRows' | 'partReads' | 'parentPartReads' | 'tokenReads' | 'specPartReads'
+>
 
-// What each setting's numbers read. A part read is the setting's theme's own part, or its
-// parent's.
-export function readsOfSettings(
-	rows: SettingReadRows,
-): (setting: { id: string; themeId: string }) => ValueReads {
+// What each setting's numbers read. A part read whose part isn't among the rows has no name, so
+// reads as missing.
+export function readsOfSettings(rows: SettingReadRows): (setting: { id: string }) => ValueReads {
+	const partNames = new Map(rows.partRows.map(({ id, name }) => [id, name]))
 	const partReads = Map.groupBy(rows.partReads, ({ settingId }) => settingId)
+	const parentPartReads = Map.groupBy(rows.parentPartReads, ({ settingId }) => settingId)
 	const tokenReads = Map.groupBy(rows.tokenReads, ({ settingId }) => settingId)
 	const specPartReads = Map.groupBy(rows.specPartReads, ({ settingId }) => settingId)
-	return ({ id, themeId }) => ({
+	return ({ id }) => ({
 		parts: new Map(
-			(partReads.get(id) ?? []).map(({ number, partId, partName, partThemeId }) => [
-				number,
-				{ id: partId, name: partName, whose: partThemeId === themeId ? 'own' : 'parent' },
-			]),
+			(partReads.get(id) ?? []).flatMap(({ number, partId }) => {
+				const name = partNames.get(partId)
+				return name === undefined ? [] : [[number, { id: partId, name }]]
+			}),
+		),
+		parentParts: new Map(
+			(parentPartReads.get(id) ?? []).map(({ number, partName }) => [number, partName]),
 		),
 		tokens: new Map(
 			(tokenReads.get(id) ?? []).map(({ number, tokenName }) => [number, tokenName]),
@@ -174,11 +181,15 @@ export const schemaOfSetting = (setting: {
 	ruleId: string | null
 	tokenName: string | null
 	partId: string | null
+	parentPart: string | null
 	specPart: string | null
 }) =>
 	setting.tokenName !== null
 		? themeTokenValue
-		: setting.ruleId !== null && (setting.partId !== null || setting.specPart !== null)
+		: setting.ruleId !== null
+			  && (setting.partId !== null
+					|| setting.parentPart !== null
+					|| setting.specPart !== null)
 			? themeClearableValue
 			: themeValue
 
@@ -207,7 +218,12 @@ export function readStoredValue<Schema extends z.ZodType>(
 				case 'part': {
 					const part = reads.parts.get(of)
 					if (!part) throw missing()
-					return part.whose === 'own' ? { part: part.name } : { parentPart: part.name }
+					return { part: part.name }
+				}
+				case 'parentPart': {
+					const partName = reads.parentParts.get(of)
+					if (partName === undefined) throw missing()
+					return { parentPart: partName }
 				}
 				case 'token': {
 					const token = reads.tokens.get(of)
@@ -219,10 +235,6 @@ export function readStoredValue<Schema extends z.ZodType>(
 					if (specPart === undefined) throw missing()
 					return { specPart }
 				}
-				case 'parentPart':
-					throw new StoredFault(
-						'A stored value holds a parent part read, which is stored as a part',
-					)
 			}
 		})
 	} catch (error) {

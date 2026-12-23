@@ -40,8 +40,12 @@ export default async function globalSetup(): Promise<void> {
 		const db = await memoryDatabase()
 		await seed(db)
 
-		const enabled: { id: string; activationClass: string | null }[] =
-			await listEnabledThemes(db)
+		const enabled: {
+			releaseId: string
+			themeId: string
+			version: string
+			activationClass: string | null
+		}[] = await listEnabledThemes(db)
 		const root = enabled.find(({ activationClass }) => activationClass === 'theme-root')
 		if (!root) throw new Error('The seed enables no root theme')
 		const theme = themeFile.parse({
@@ -50,13 +54,13 @@ export default async function globalSetup(): Promise<void> {
 			name: 'Test',
 			class: TEST_THEME_CLASS,
 			version: '1.0.0',
-			parent: root.id,
+			parent: { id: root.themeId, versions: `^${root.version}` },
 			tokens: TEST_THEME_TOKENS,
 			rules: TEST_THEME_RULES,
 		})
-		await loadThemeFile(db, theme)
+		const release: string = await loadThemeFile(db, theme)
 		// Last, after the seed's.
-		await setEnabledThemes(db, [...enabled.map((t) => t.id), theme.id])
+		await setEnabledThemes(db, [...enabled.map((t) => t.releaseId), release])
 
 		mkdirSync(outDir, { recursive: true })
 		const stylesheet = join(outDir, 'sf-system.css')

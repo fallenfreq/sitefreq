@@ -7,18 +7,14 @@
 //     show, with no rule stated twice. A name this release hasn't isn't damage: a build keeps or
 //     leaves it out, with a warning (T-206);
 //   - a shape's key is made again from its columns and classes.
-// The database's own keys hold the rest (a read row's setting, a class row's rule).
-import { eq } from 'drizzle-orm'
+// And it holds two rules that span tables no key can join (T-224):
+//   - an own link is to its own release's row: a part read's part, and the setting an own made
+//     property's shape joins (read and join rows have no release column);
+//   - a shape joins a property once, across the own and the parent's join tables.
+// The database's own keys hold the rest (a read row's setting, a class row's rule). It reads the
+// rows as every reader does (themeRead.ts).
 import type { Db } from '../db.js'
-import {
-	parts,
-	settingPartReads,
-	settingSpecPartReads,
-	settingTokenReads,
-	themeRuleClasses,
-	themeRules,
-	themeSettings,
-} from '../schemas/theme.js'
+import { themeReleases } from '../schemas/theme.js'
 import { shapeKey } from './shapeKey.js'
 import {
 	type StoredValue,
@@ -28,6 +24,7 @@ import {
 	schemaOfSetting,
 	toStoredValue,
 } from './storedValue.js'
+import { readThemeRows } from './themeRead.js'
 
 const byNumber = (a: { number: number }, b: { number: number }) => a.number - b.number
 
@@ -36,6 +33,7 @@ const asText = (stored: StoredValue) =>
 	JSON.stringify({
 		value: stored.value,
 		partReads: [...stored.partReads].sort(byNumber),
+		parentPartReads: [...stored.parentPartReads].sort(byNumber),
 		tokenReads: [...stored.tokenReads].sort(byNumber),
 		specPartReads: [...stored.specPartReads].sort(byNumber),
 	})
@@ -44,34 +42,23 @@ const asText = (stored: StoredValue) =>
 const storedWith = (value: string, reads: ValueReads): StoredValue => ({
 	value,
 	partReads: [...reads.parts].map(([number, { id }]) => ({ number, partId: id })),
+	parentPartReads: [...reads.parentParts].map(([number, partName]) => ({ number, partName })),
 	tokenReads: [...reads.tokens].map(([number, tokenName]) => ({ number, tokenName })),
 	specPartReads: [...reads.specParts].map(([number, specPart]) => ({ number, specPart })),
 })
 
 // What's wrong, each fault naming its setting or rule; none: all is well.
 export async function storedThemeFaults(db: Db): Promise<string[]> {
-	const [settings, partReads, tokenReads, specPartReads, rules, ruleClasses] = await db.batch([
-		db.select().from(themeSettings),
-		db
-			.select({
-				settingId: settingPartReads.settingId,
-				number: settingPartReads.number,
-				partId: settingPartReads.partId,
-				partName: parts.name,
-				partThemeId: parts.themeId,
-			})
-			.from(settingPartReads)
-			.innerJoin(parts, eq(parts.id, settingPartReads.partId)),
-		db.select().from(settingTokenReads),
-		db.select().from(settingSpecPartReads),
-		db.select().from(themeRules),
-		db.select().from(themeRuleClasses),
-	])
+	const releases = await db.select({ id: themeReleases.id }).from(themeReleases)
+	const rows = await readThemeRows(
+		db,
+		releases.map(({ id }) => id),
+	)
 	const faults: string[] = []
 
 	// ─── Values and their reads ──────────────────────────────────────────
-	const readsOf = readsOfSettings({ partReads, tokenReads, specPartReads })
-	for (const setting of settings) {
+	const readsOf = readsOfSettings(rows)
+	for (const setting of rows.settingRows) {
 		const reads = readsOf(setting)
 		const stored = storedWith(setting.value, reads)
 		const read = readStoredValue(schemaOfSetting(setting), setting.value, reads)
@@ -79,11 +66,10 @@ export async function storedThemeFaults(db: Db): Promise<string[]> {
 			faults.push(`Setting ${setting.id}: its value can't be read back (${read.fault}).`)
 			continue
 		}
-		const again = toStoredValue(
-			read.value,
-			(whose, name) =>
-				[...reads.parts.values()].find((part) => part.whose === whose && part.name === name)
-					?.id,
+		const again = toStoredValue(read.value, (whose, name) =>
+			whose === 'own'
+				? [...reads.parts.values()].find((part) => part.name === name)?.id
+				: name,
 		)
 		if (asText(again) !== asText(stored))
 			faults.push(
@@ -91,9 +77,30 @@ export async function storedThemeFaults(db: Db): Promise<string[]> {
 			)
 	}
 
+	// ─── Own links within a release ──────────────────────────────────────
+	const releaseOfPart = new Map(rows.partRows.map(({ id, releaseId }) => [id, releaseId]))
+	const releaseOfSetting = new Map(rows.settingRows.map(({ id, releaseId }) => [id, releaseId]))
+	const releaseOfRule = new Map(rows.ruleRows.map(({ id, releaseId }) => [id, releaseId]))
+	for (const { settingId, number, partId } of rows.partReads)
+		if (releaseOfPart.get(partId) !== releaseOfSetting.get(settingId))
+			faults.push(
+				`Setting ${settingId}: its read ${number} is of the part ${partId}, another release's.`,
+			)
+	for (const { settingId, ruleId, property } of rows.madeRows)
+		if (releaseOfSetting.get(settingId) !== releaseOfRule.get(ruleId))
+			faults.push(
+				`Rule ${ruleId}: it joins ${property} made by the setting ${settingId}, another release's.`,
+			)
+	const ownJoins = new Set(
+		rows.madeRows.map(({ ruleId, property }) => JSON.stringify([ruleId, property])),
+	)
+	for (const { ruleId, property } of rows.parentMadeRows)
+		if (ownJoins.has(JSON.stringify([ruleId, property])))
+			faults.push(`Rule ${ruleId}: it joins ${property} both as its own and as its parent's.`)
+
 	// ─── Shapes ──────────────────────────────────────────────────────────
-	const classesOf = Map.groupBy(ruleClasses, ({ ruleId }) => ruleId)
-	for (const rule of rules) {
+	const classesOf = Map.groupBy(rows.classRows, ({ ruleId }) => ruleId)
+	for (const rule of rows.ruleRows) {
 		const classes = classesOf.get(rule.id) ?? []
 		const made = shapeKey({
 			element: rule.element,

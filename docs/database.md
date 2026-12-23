@@ -32,10 +32,11 @@ How the API talks to D1. The code that follows it is the example for anything ne
   write reads it in the batch: pairs are inserted from a select (a marker and the tags named, so
   a tag inserted earlier in the batch is paired too), and `newestId` gives the row the batch just
   inserted.
-- **A join naming two columns of one name gives one of them its own** with `.as()`
-  (`parts.themeId.as('part_theme_id')`), as SQL's `AS` does. D1's batch gives each row by column
-  name, so otherwise one of them is lost and Drizzle reads the row's columns out of place; a select
-  run alone happens to escape it. The in-memory D1 the tests use does the same.
+- **A join naming two columns of one name gives one of them its own** with `.as()`, as SQL's
+  `AS` does: joining `parts` to `theme_settings`, both with `release_id`, selects
+  `parts.releaseId.as('part_release_id')`. D1's batch gives each row by column name, so otherwise
+  one of them is lost and Drizzle reads the row's columns out of place; a select run alone happens
+  to escape it. The in-memory D1 the tests use does the same.
 - **A write sends only what changed**: the fields changed, or one row added or taken off, never
   a whole set rebuilt from what a screen loaded. A read that failed, or is out of date, would
   otherwise take away what it didn't show (a page's collections were sent whole, and a list that
@@ -76,6 +77,11 @@ How the API talks to D1. The code that follows it is the example for anything ne
     - drizzle-kit 1.0 writes a single-column primary key without `NOT NULL`, even when the
       schema says it, and SQLite then accepts NULL in a key that isn't an integer. A migration
       that creates or rebuilds a table with a text key gets `NOT NULL` added by hand.
+    - drizzle-kit creates a migration's indexes at its end, but D1 refuses a write to a table
+      whose key points at columns with no unique index yet ("foreign key mismatch"), even inside
+      a rebuild. A unique index another table's key points at moves to just after its table is
+      made, as in `…_theme_releases`. The tests' database applies each migration in one
+      transaction, as D1 does, so it checks keys the same way (`scripts/d1Memory.mjs`).
     - A migration's comments have no `;`. Live D1 splits the SQL at each `;` without seeing
       comments, so a `;` in one leaves a piece with no statement, and the migration fails
       ("SQL code did not contain a statement"). Locally wrangler splits it itself, so only live

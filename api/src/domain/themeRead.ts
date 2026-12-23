@@ -1,105 +1,98 @@
-// Themes read from T-185's tables: their rows, in one batch, for themePieces (themePieces.ts) to read
-// into each theme's pieces, here or in an admin's browser.
-import { eq, inArray } from 'drizzle-orm'
+// Releases read from T-185's tables: their plain rows, in one batch, for themePieces
+// (themePieces.ts) to read into each release's pieces, here or in an admin's browser. Each table's
+// rows are picked by release, through the rows they hang off; what a row names is found in code.
+import { getColumns, inArray } from 'drizzle-orm'
 import type { Db } from '../db.js'
 import {
 	madePropertyShapes,
+	parentMadePropertyShapes,
 	parts,
+	settingParentPartReads,
 	settingPartReads,
 	settingSpecPartReads,
 	settingTokenReads,
+	themeReleases,
 	themeRuleClasses,
 	themeRules,
 	themeSettings,
 	themes,
 } from '../schemas/theme.js'
+import type { ThemeRows } from './themeRows.js'
 
-/** The rows of the themes whose ids are given: everything their theme files are made from. */
-export type ThemeRows = Awaited<ReturnType<typeof readThemeRows>>
+// What a theme file isn't made from stays out of the rows.
+const { createdAt: _themeMade, ...themeColumns } = getColumns(themes)
+const { fileHash: _hash, createdAt: _releaseMade, ...releaseColumns } = getColumns(themeReleases)
 
-export async function readThemeRows(db: Db, themeIds: readonly string[]) {
-	const ids = [...themeIds]
+export async function readThemeRows(db: Db, releaseIds: readonly string[]): Promise<ThemeRows> {
+	const ids = [...releaseIds]
+	const rulesOf = () =>
+		db.select({ id: themeRules.id }).from(themeRules).where(inArray(themeRules.releaseId, ids))
+	const settingsOf = () =>
+		db
+			.select({ id: themeSettings.id })
+			.from(themeSettings)
+			.where(inArray(themeSettings.releaseId, ids))
 	const [
 		themeRows,
+		releaseRows,
 		partRows,
 		ruleRows,
 		classRows,
 		settingRows,
 		madeRows,
+		parentMadeRows,
 		partReads,
+		parentPartReads,
 		tokenReads,
 		specPartReads,
 	] = await db.batch([
-		db.select().from(themes).where(inArray(themes.id, ids)),
-		db.select().from(parts).where(inArray(parts.themeId, ids)),
-		db.select().from(themeRules).where(inArray(themeRules.themeId, ids)),
 		db
-			.select({
-				ruleId: themeRuleClasses.ruleId,
-				wornBy: themeRuleClasses.wornBy,
-				className: themeRuleClasses.className,
-			})
-			.from(themeRuleClasses)
-			.innerJoin(themeRules, eq(themeRules.id, themeRuleClasses.ruleId))
-			.where(inArray(themeRules.themeId, ids)),
-		// Each setting with the part it sets, which may be its parent's. The part's theme is
-		// named apart from the setting's (docs/database.md, "How we use it").
+			.select(themeColumns)
+			.from(themes)
+			.where(
+				inArray(
+					themes.id,
+					db
+						.select({ id: themeReleases.themeId })
+						.from(themeReleases)
+						.where(inArray(themeReleases.id, ids)),
+				),
+			),
+		db.select(releaseColumns).from(themeReleases).where(inArray(themeReleases.id, ids)),
+		db.select().from(parts).where(inArray(parts.releaseId, ids)),
+		db.select().from(themeRules).where(inArray(themeRules.releaseId, ids)),
+		db.select().from(themeRuleClasses).where(inArray(themeRuleClasses.ruleId, rulesOf())),
+		db.select().from(themeSettings).where(inArray(themeSettings.releaseId, ids)),
+		db.select().from(madePropertyShapes).where(inArray(madePropertyShapes.ruleId, rulesOf())),
 		db
-			.select({
-				setting: themeSettings,
-				partName: parts.name,
-				partThemeId: parts.themeId.as('part_theme_id'),
-			})
-			.from(themeSettings)
-			.leftJoin(parts, eq(parts.id, themeSettings.partId))
-			.where(inArray(themeSettings.themeId, ids)),
+			.select()
+			.from(parentMadePropertyShapes)
+			.where(inArray(parentMadePropertyShapes.ruleId, rulesOf())),
+		db.select().from(settingPartReads).where(inArray(settingPartReads.settingId, settingsOf())),
 		db
-			.select({
-				ruleId: madePropertyShapes.ruleId,
-				property: madePropertyShapes.property,
-			})
-			.from(madePropertyShapes)
-			.innerJoin(themeRules, eq(themeRules.id, madePropertyShapes.ruleId))
-			.where(inArray(themeRules.themeId, ids)),
+			.select()
+			.from(settingParentPartReads)
+			.where(inArray(settingParentPartReads.settingId, settingsOf())),
 		db
-			.select({
-				settingId: settingPartReads.settingId,
-				number: settingPartReads.number,
-				partId: settingPartReads.partId,
-				partName: parts.name,
-				partThemeId: parts.themeId,
-			})
-			.from(settingPartReads)
-			.innerJoin(parts, eq(parts.id, settingPartReads.partId))
-			.innerJoin(themeSettings, eq(themeSettings.id, settingPartReads.settingId))
-			.where(inArray(themeSettings.themeId, ids)),
-		db
-			.select({
-				settingId: settingTokenReads.settingId,
-				number: settingTokenReads.number,
-				tokenName: settingTokenReads.tokenName,
-			})
+			.select()
 			.from(settingTokenReads)
-			.innerJoin(themeSettings, eq(themeSettings.id, settingTokenReads.settingId))
-			.where(inArray(themeSettings.themeId, ids)),
+			.where(inArray(settingTokenReads.settingId, settingsOf())),
 		db
-			.select({
-				settingId: settingSpecPartReads.settingId,
-				number: settingSpecPartReads.number,
-				specPart: settingSpecPartReads.specPart,
-			})
+			.select()
 			.from(settingSpecPartReads)
-			.innerJoin(themeSettings, eq(themeSettings.id, settingSpecPartReads.settingId))
-			.where(inArray(themeSettings.themeId, ids)),
+			.where(inArray(settingSpecPartReads.settingId, settingsOf())),
 	])
 	return {
 		themeRows,
+		releaseRows,
 		partRows,
 		ruleRows,
 		classRows,
 		settingRows,
 		madeRows,
+		parentMadeRows,
 		partReads,
+		parentPartReads,
 		tokenReads,
 		specPartReads,
 	}

@@ -7,7 +7,9 @@
 //   sitefreq-check-themes live    the live database
 //
 // Prints each fault and exits 1 on any.
+import { getTableName, is } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
+import { SQLiteTable } from 'drizzle-orm/sqlite-core'
 import { spawnSync } from 'node:child_process'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -25,19 +27,6 @@ const siteDir = process.cwd()
 // the database's name.
 const DATABASE = 'DB'
 
-// The tables the check reads. Each is read whole with a plain SELECT and its rows copied as they
-// are into a database in memory, where the check runs exactly as the tests run it. (Not D1's
-// export: it locks the database while it runs, and needs write access.)
-const TABLES = [
-	'theme_settings',
-	'setting_part_reads',
-	'setting_token_reads',
-	'setting_spec_part_reads',
-	'parts',
-	'theme_rules',
-	'theme_rule_classes',
-]
-
 // The command's output is shown only if it fails.
 function run(command, args, options = {}) {
 	const result = spawnSync(command, args, { cwd: siteDir, stdio: 'pipe', ...options })
@@ -54,6 +43,15 @@ function run(command, args, options = {}) {
 // The check is read from dist, so the api's output is made first, as its build and tests make it.
 run('pnpm', ['run', 'compile'], { cwd: apiDir })
 const { storedThemeFaults } = await import('../dist/domain/storedCheck.js')
+const themeSchema = await import('../dist/schemas/theme.js')
+
+// The theme tables (src/schemas/theme.ts), which hold all the check reads. Each is read whole with
+// a plain SELECT and its rows copied as they are into a database in memory, where the check runs
+// exactly as the tests run it. (Not D1's export: it locks the database while it runs, and needs
+// write access.)
+const TABLES = Object.values(themeSchema)
+	.filter((value) => is(value, SQLiteTable))
+	.map((table) => getTableName(table))
 
 const rows = (sql) =>
 	JSON.parse(
@@ -69,7 +67,9 @@ const rows = (sql) =>
 		]),
 	)[0]?.results ?? []
 
-// The platform's tables, empty; only these are filled, so their keys to the rest point at nothing.
+// The platform's tables as its migrations leave them: the theme rows empty, the names filled, so a
+// name copied again is kept once (OR IGNORE). Only these are filled, so their keys to the rest
+// point at nothing.
 const copy = createMemoryD1()
 await copy.exec('PRAGMA foreign_keys = OFF')
 for (const table of TABLES)
@@ -77,7 +77,7 @@ for (const table of TABLES)
 		const columns = Object.keys(row)
 		await copy
 			.prepare(
-				`INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`,
+				`INSERT OR IGNORE INTO ${table} (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`,
 			)
 			.bind(...Object.values(row))
 			.run()

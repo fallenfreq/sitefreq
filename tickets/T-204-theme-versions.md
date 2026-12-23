@@ -7,7 +7,7 @@ state: unstarted
 priority:
 created: 2026-12-19
 completed:
-related: [T-159, T-160, T-177, T-179, T-180, T-185, T-201, T-206]
+related: [T-159, T-160, T-177, T-179, T-180, T-181, T-185, T-201, T-206, T-224]
 ---
 
 ## Who it's for and the problem
@@ -159,6 +159,8 @@ Each ticket gets a line pointing here when this is built; done ones keep their t
 
 Before the first release others can install (T-160), Root and Dark change under their IDs and
 versions as today (T-179).
+From T-224: read that as under their IDs only. Their versions are worked out by each platform
+release, as each deploy installs the Root and Dark it ships by ID and version (T-181).
 
 ## Progress
 
