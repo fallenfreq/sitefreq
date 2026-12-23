@@ -193,4 +193,71 @@ owner or wait on other work.
 
 ## Builds
 
-Being built: T-169 (the API's part). This section is filled in as each build finishes.
+Two builds, not three: the Mac was at 6–7% on battery all night, so the third (T-057, which is
+new behaviour and wants a browser check) was left for a session on mains power.
+
+### T-169, the API's part: `overnight-2026-12-23/T-169`
+
+Commits e6281a95 and 1309b909, from `main`.
+
+- **What changed.** The API now holds to three of the four strict type rules; its lint settings
+  turn off only the method style (`eslint.config.js`).
+    - The in-memory database's `any` (`api/scripts/d1Memory.d.mts`) becomes drizzle's own
+      `DrizzleD1Database`, the same type as the API's `Db`.
+    - `fold` (`nodeViewSelectors.ts`) reads its one alternative by destructuring, not a cast.
+    - `genderOf` (`providers/zitadel.ts`) checks the key is one of `genders`' own
+      (`Object.hasOwn`) instead of casting it.
+    - `definedFields` (`lib/index.ts`, also a site export) builds its object in a loop over its
+      own keys, with its type written as `NonNullable<T[K]> | (T[K] & null)`, which TypeScript can
+      follow in a generic function where `Exclude<T[K], undefined>` needed a cast. Same meaning.
+    - The ticket gets a two-line note of where the API stands; it isn't marked done (the client,
+      the e2e checks and the API's method style are still to do).
+- **Decisions applied.** The ticket's own words: "Each place gets a real type (a narrowing check, a
+  library's own type) rather than a different way round the rule, and each part's exception goes
+  once it holds."
+- **New names.** `isGender` (a local function in `zitadel.ts`, not exported). No other.
+- **Checks.** ESLint on `api/` with the rules on: four breaks before (an `any` and three casts;
+  no `!` was left), none after. `pnpm typecheck --all`: passes. `pnpm test`: passes (67, 68, 47,
+  246 and 4 tests, none failing). `pnpm test:ui`: not run (battery; nothing drawn changes).
+- **Review** (a separate agent, given the ticket and the diff):
+    1. "`definedFields` can't be typed without a cast" was untrue: it gave a cast-free version.
+       Taken, with `NonNullable<…>` in place of its `{}`, which another strict lint rule refuses.
+    2. The casts rule was off for all of `api/`, not just `definedFields`: settled by 1, the rule
+       is on.
+    3. Older than this change: the genders are typed twice by hand (`auth/provider.ts:66`'s
+       `Gender` and `routes/account/router.ts:17`'s `z.enum`). Not taken: outside the ticket.
+       For the owner: one zod enum with `Gender` inferred from it?
+    4. The ticket wasn't updated: taken (the note). The first commit's title names `!`, though none
+       was left to remove: true of the rules, left as it is (pushed; no force-push).
+    - A second look at the follow-up commit: nothing to fix. The one difference it found: a value typed `unknown` now comes out as `{} | null` rather than `unknown`; no caller passes one (their inputs are parsed by zod).
+- **Questions for the owner.** Finding 3 above. Whether the API's method style (about 18 places,
+  interfaces in `auth/`) is next.
+
+### T-032, the style tools' dead checks: `overnight-2026-12-23/T-032`
+
+Commit a9dcc509, from `main`.
+
+- **What changed.** The five selection-count checks in `defaultItemsStyle.ts` go, with their
+  store import, and one comment says why: the toolbar shows only the selection's own tools
+  whenever any block is chosen (`FloatingToolbar.vue`'s `visibleItems`). Behaviour-neutral. The
+  ticket is marked done.
+- **Decisions applied.** The ticket names the fault, and the removal changes nothing a person
+  sees; the reviewer confirmed every path.
+- **New names.** None.
+- **Checks.** `pnpm typecheck --all`: passes. `pnpm test`: passes (same counts as above).
+  `pnpm test:ui`: not run (battery; nothing drawn changes).
+- **Review** (a separate agent): nothing to fix. Only `FloatingToolbar.vue` calls an item's
+  `show`, and with any block chosen it keeps only the `sel-` items before calling it, so the
+  checks never ran with blocks chosen, one included; no other toolbar or menu lists these
+  items.
+- **Questions for the owner.** None.
+
+## Left for the owner, in short
+
+- Merge or drop the two build branches (both from `main`, nothing pushed to `main`).
+- The questions in the table: T-030 (does a new name alone count as unsaved?), T-042 (one
+  warning or one per place?), T-087 (rename a released token?), T-109 (AdminList's smaller text),
+  T-168 (the API scripts' home), T-198 (the layer order's export name), T-073 (SfPopover as a site
+  export), T-023 (how a refusal knows the right form).
+- The "can be done" tickets not built wait for a session on mains power: most need
+  `pnpm test:ui` or a browser (T-026, T-057, T-068, T-072, T-080, T-103, T-108, T-150, T-211).
