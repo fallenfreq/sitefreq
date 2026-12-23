@@ -345,8 +345,8 @@ As the reviews kept finding foundational problems, Part 1 is split into a ticket
 
 Written overnight from "Part 3: the install" and "To settle in Part 3" above, on T-224's tables and
 code as they are on `overnight-2026-12-23/t224-wip` (built, not yet reviewed or live, so a change
-there moves this plan with it). Planning only. Reviewed once by a separate agent ("Review of draft
-1", at the end).
+there moves this plan with it). Planning only. Reviewed once by a separate agent, and revised
+("Review of draft 1", at the end).
 
 ### Where things stand
 
@@ -359,20 +359,25 @@ there moves this plan with it). Planning only. Reviewed once by a separate agent
   that doesn't make the property, a shape twice), and stops at the first.
 - **`loadThemeFile` is the only writer**: the seed (in a database in memory, which `seed.mjs` then
   copies into an SQL file with its own design-record update), the e2e setup's test theme, and the
-  tests. Its batch is the theme row with `onConflictDoNothing`, a plain insert of the release, then
-  the release's rows through `insertsOf`, in the order the keys allow. Its checks are the file's
-  schema and the database's keys. `createTheme`, `setThemeVersion` and `renameTheme` are gone.
+  tests' fixtures, some of them made to have findings. Its batch is the theme row with
+  `onConflictDoNothing`, a plain insert of the release, then the release's rows through
+  `insertsOf`, which splits by D1's 100 bound values, not by its 100 KB a statement. Its checks
+  are the file's schema and the database's keys. `createTheme`, `setThemeVersion` and
+  `renameTheme` are gone. The e2e test theme and several fixtures state `>=1.0.0`.
 - **Nothing routes a theme into a site.** The design's router has the rebuild's three calls, each
   design save carrying `madeFromVersion`, `savedFrom` and the build's `stamp`, and refusing a page
-  of an older release (`refuseAnOlderRelease`). The trigger is the design record's
-  (T-201, "How a design save is guarded").
+  of an older release (`refuseAnOlderRelease`), guarded by the design record's trigger (T-201's
+  "How a design save is guarded").
 - **The pass gives only the capped summary.** `buildStylesheet` keeps every finding inside and
   returns `warningsOf` of them: three pieces a warning, 64 KB in all. Its stops are `BuildStop`'s:
-  `mainThemeDamaged` and `tooLarge`.
-- **A finding doesn't say when another theme's piece caused it.** A read of a part that was left
-  out is told apart only in the text ("…, which is left out" against "…, which X hasn't"), and a
-  rule joining a made property whose formula was left out shares one message with one nobody makes
-  ("Neither it nor a parent that's on makes X, or its formula is left out").
+  `mainThemeDamaged` and `tooLarge`, both about the first theme in its list.
+- **A finding doesn't say when another theme caused it.** A read of a part that was left out is
+  told apart only in the text ("…, which is left out" against "…, which X hasn't"); a rule joining
+  a made property whose formula was left out shares one message with one nobody makes ("Neither it
+  nor a parent that's on makes X, or its formula is left out"); a made property no rule joins is
+  found against the themes built on it that are on ("No rule of this theme, or of a theme built on
+  it that's on, makes X…"); and a child whose parent is left out whole is only named in the
+  parent's finding, with none of its own.
 - **The file's schema is both steps, always.** A name's release check is a refinement, and the
   value walk refuses every finding but a deprecated name, so a file naming something this release
   hasn't gives no data at all. There's no reading by shape alone.
@@ -380,50 +385,63 @@ there moves this plan with it). Planning only. Reviewed once by a separate agent
   the install; nothing refuses or warns of it. Root and Dark don't stack one.
 - **The rebuild reads only releases that are on**; nothing sends a release that's off.
 - **Not measured**: Steps, item 3 is still to do. From the files, Root is about 2,650 rows and
-  Dark 45, about 175 and 6 inserts at D1's 100 bound values each (counted from the files, not
-  from rows written). D1's limits (checked 2026-12-23, developers.cloudflare.com/d1/platform/limits):
-  a batch counts as one query against 50 a request on the free plan; each statement in it is at
+  Dark 45, about 175 and 6 inserts at 100 bound values each (counted from the files, not from rows
+  written). D1's limits (checked 2026-12-23, developers.cloudflare.com/d1/platform/limits): a
+  batch counts as one query against 50 a request on the free plan; each statement in it is at
   most 100 KB with at most 100 bound values; 30 seconds for the whole batch.
 - **Versions on the branch**: Sitefreq 3.0.0, the last change for themes 3.0.0; Root and Dark
   state `>=3.0.0`.
 
 ### What it does, in order
 
-The refusals keep the order agreed above (Part 3, 1 to 6); the work runs in the order each step's
-inputs exist. All of it but the two calls is plain code, run in an admin's browser or a command.
+The work runs in the order each step's inputs exist. All of it but the two calls is plain code,
+run in an admin's browser or a command. The refusals keep the agreed order (Part 3, 1 to 6) but
+one: "already there" needs the file hash, which needs the rows, which need the schema, so a file
+this release's schema refuses is refused even when its ID and version are installed ("For the
+owner", 2).
 
 1. **Made on a newer platform** (1): `engines` read from the raw JSON alone, before the schema, as
    the rollback advice reads it (`semver.minVersion` of the range, one function for both). Newer
    than this platform: refused with T-206's message. Unreadable: on to the schema, which says why.
 2. **The file read whole**: the schema, both steps, as today. A file made on or after the last
    change for themes that fails it is a broken file. A file made before it goes to "An older file"
-   (below).
+   (below). A file naming itself as its parent is refused here (the table's key would take it).
 3. **Its rows and hash**: `themeReleaseOf`. What can't become rows is now reported, not thrown:
    every case, each in the pass's words (its theme, the piece, why), and no rows when there's any.
    They refuse the file whatever its version, as T-224 and "The one reading" agree.
 4. **What's installed**: one admin read (below) gives the design's version (read first, as the
    rebuild's read does), the collapse widths, the theme's author if it's installed, its installed
-   releases' versions and file hashes, and the rows and hash of up to two releases that may be
-   off: the newest of the theme below the file's version, and the parent's newest in the child's
-   range.
+   releases' versions and file hashes, the parent's name if any release of it is installed, and
+   the rows and hash of up to two releases that may be off: the newest of the theme below the
+   file's version, and the parent's newest in the child's range.
 5. **Already there** (2): the same version with the same hash is "already installed", and nothing
    is written. The same version with another hash is refused. An author other than the installed
-   theme's is refused (T-224's item 1, agreed). Then T-204's version check against the newest
-   release below: `releaseLevel` of the two, and the file's rise (`semver.diff`) must be at least
-   that level. None below: nothing to compare.
+   theme's is refused, one of them having none included (T-224's item 1, agreed): giving a site's
+   own theme an author is its first release's, not an install's. Then T-204's version check
+   against the newest release below: `releaseLevel` of the two, and the file's rise
+   (`semver.diff`) must be at least that level. None below: nothing to compare.
 6. **Its parent** (3): no release of the parent in the child's range installed: refused, naming
-   the parent and the range. Else the child is checked against that newest release, on or off.
+   the parent (its ID when none of its releases is installed) and the range. A parent release that
+   has a parent of its own is refused: themes are two levels deep (T-185), and T-214's finding for
+   it fires only when the grandparent is in the pass. Else the child is checked against that
+   newest release, on or off.
 7. **The checks** (4): the pass, run over the theme alone (a main theme, first) or its parent's
    release then it (a child), with the site's collapse widths, giving every finding. Only the
-   file's own findings count. A stop is a refusal with its message.
+   file's own findings count, but for a child: the parent left out whole, or a stop (both about
+   the first theme), refuses it, saying it's the parent's release that can't be built and why. A
+   stop for a main theme is a refusal with its message. A finding that depends on themes outside
+   the pass (a made property only a theme built on it joins) doesn't count ("For the owner", 3).
 8. **The decision** (4): a file made on or after the last change is refused on any finding but a
    deprecated name, advice included (a main theme's missing token values, T-215: T-206 makes it an
    install check). What would load from elsewhere refuses any file.
 9. **Stored as one design save** (5): one admin call, its batch the design record's update first,
    then the theme row, ignoring a repeat as `loadThemeFile` does (its author was checked at the
    version the trigger holds the save to), a plain insert of the release with its hash, then its
-   rows. A failure stores nothing. A batch over D1's limits is refused with a message, never split
-   (T-159). It arrives off: no stylesheet, and the stored one's stamp stays, so nothing rebuilds.
+   rows. A failure stores nothing. D1 refusing the batch for its limits is turned into a message
+   that the theme is too large to install; it's never split (T-159). The measurement says whether
+   the inserts must also split by bytes, as `seed.mjs`'s do. It arrives off: no stylesheet, and
+   the stored one's stamp stays, so nothing rebuilds; a stored stop is due again, as after any
+   design save (one more send of the design).
 10. **After a lost answer** (6): read again (4); the release there with the same hash is
     installed. A retry is a new save from the version just read, which the trigger takes only if
     nothing else saved.
@@ -432,8 +450,7 @@ inputs exist. All of it but the two calls is plain code, run in an admin's brows
 ("For the owner", 1): read by shape alone (below), then 3 to 7. A name no release has had can't
 be stored, so the read (4) also says which of the file's keyed names this release hasn't the
 database's copy holds, and the rest are refused by name. The admin sees the findings and confirms
-before 9. A finding caused by a piece of the parent's release being left out doesn't count against
-the child (below).
+before 9.
 
 ### The layers and callers
 
@@ -446,16 +463,22 @@ As T-201's "Where it runs is the caller's choice" has them:
    for the browser comes with its first browser caller, T-181.
 2. **Reading** (domain code, behind an admin call on the design's router): 4, from
    `readThemeRows`, so a release that's off is read as one that's on.
-3. **Storing** (domain code, behind an admin call): 9. Its input is checked with schemas made from
-   the tables (`drizzle-orm/zod`, as the pages and tags routers do), the stamp is the server's
-   (the checks ran on this release's code), and its inserts are one function the seed shares.
-4. **Callers**: the seed runs 1, 2 and 3 on its database in memory, with no tab, before
-   `seed.mjs` copies the rows, so the seed goes through the same function (Steps, item 4); the e2e
-   setup's test theme likewise. T-181 is the browser's first caller, on the first admin visit after
-   a deploy. Who starts it for a site owner stays stage 6 (T-163). `loadThemeFile` goes.
+3. **Storing** (domain code, behind an admin call): 9, the one way a release is written. Its
+   input is checked with schemas made from the tables (`drizzle-orm/zod`, as the pages and tags
+   routers do), with no `release_id` on the rows that carry one: the server gives them the
+   release's, so a part, rule or setting can't be sent onto another release. The stamp is the
+   server's (the checks ran on this release's code).
+4. **Callers**: the seed runs 1 and 2 and stores through 3's domain function on its database in
+   memory, with no tab, before `seed.mjs` copies the rows (Steps, item 4: the seed through the
+   same function); the e2e setup's test theme likewise, stating `>=` the last change. The tests'
+   fixtures that are meant to have findings are stored through 3's function alone. T-181 is the
+   browser's first caller, on the first admin visit after a deploy. Who starts it for a site owner
+   stays stage 6 (T-163). `loadThemeFile` goes.
 
-The server checks only what T-201 lists ("What the server checks"): the admin, the trigger and
-the stamp, a size limit, the database's keys.
+The server checks what T-201 lists ("What the server checks"): the admin, the trigger and the
+stamp, the database's keys, and a size limit, here on the request (T-201's is on the stylesheet,
+which an install doesn't send), set from the measurement. Reading the input through its schemas
+costs CPU too, so the measurement goes through them.
 
 ### The points to settle, settled
 
@@ -467,10 +490,11 @@ the stamp, a size limit, the database's keys.
   "Findings from a piece of the parent being left out don't count": the pass knows where it
   happens (a read of a part it left out; a made property whose formula it left out), so there the
   finding names the theme whose piece went, and the install leaves such findings out. The two
-  made-property cases get their own messages. Needed only when the parent's release was made
-  before the last change, as one made since has no findings but deprecated names; the seed and
-  T-181 check Dark against the Root they've just installed, so only an outside child meets it,
-  and it goes with the older file ("For the owner", 1).
+  made-property cases get their own messages. The parent left out whole is never one of these
+  (7). Needed only when the parent's release has findings, which one made since the last change
+  can't (but deprecated names); the seed and T-181 check Dark against the Root they've just
+  installed. So only a child from outside meets it, and it's built with the first install of an
+  outside file (T-160 or T-163), whether or not that file is older.
 - **Reading a release that's off**: one admin read (4). The newest release below, for the version
   check, is read whole, as `releaseLevel` takes the interface made from its pieces; it's rare
   enough to cost what Root's rows cost (T-201's rebuild send of all the design was 83 ms), within
@@ -480,52 +504,54 @@ the stamp, a size limit, the database's keys.
   that point at the names tables, found from the schema's keys (as `seed.mjs` finds its order),
   not a typed list. A bare "FOREIGN KEY constraint failed" is then only a bug.
 - **The version check**: `releaseLevel` as T-224 built it; the cases T-180 lists are the tests.
-  Installing out of order (2.5.0 after 2.6.0) compares downward only: an accepted limit
-  ("For the owner", 3).
+  Installing out of order (2.5.0 after 2.6.0) compares downward only, recommended as an accepted
+  limit ("For the owner", 4).
 - **Reading an older file by shape alone**: the schema built from one definition with its
   release step switchable (a name's release check, and the value walk's refusals of what a build
   only keeps or leaves out), so there's one schema and a reading of it; the safety limit and what
-  loads from elsewhere stay refused. The published schema is unchanged. A file in a form today's format
-  no longer has (the parent as a string, before 3.0.0) fails by shape and is refused with the
-  schema's message, never converted, as with the editor's one written form.
+  loads from elsewhere stay refused. The published schema is unchanged. A file in a form today's
+  format no longer has (a child's parent as a string, before 3.0.0) fails by shape and is refused
+  with the schema's message, never converted, as with the editor's one written form.
 - **A draft's publish** isn't the install's caller in this part. The checking function takes what
   it checks, so a publish later says which pieces are new input. The conflict over a published
   release's `engines` stays for T-160, when releases travel.
 - **A stacked shadow on a size token** (Part 1, item 5): a check in the pass, as each of Part 1's
   is, kept with its warning in a build (it's written whole), and so refused by install for a file
-  made since the last change ("For the owner", 2).
+  made since the last change. Its message says a rule's `box-shadow` can stack shadows, as "What
+  it should do" asks ("For the owner", 5).
 
 ### Checks
 
 As Steps, item 4, through the functions a person's install uses:
 
 - A repeat of the same release: "already installed", nothing written. The same version with other
-  contents refused, and another author.
+  contents refused, and another author, or one where the installed theme has none.
 - A lost answer: the read after it finds the release; a retry from the old version is refused by
   the trigger, never written twice.
 - A late failure (a key failing in the last insert) leaves nothing, the design's version included.
 - A newer platform refused before the schema, a file with keys this release doesn't know among them.
 - A child without its parent in range refused; a child checked against its parent's newest
-  release in range while an older one is on.
+  release in range while an older one is on; a parent with a parent refused; a theme naming
+  itself as its parent refused; a parent that can't be built refusing its child with its reason.
 - The version cases: a smaller change claimed; a skipped release (2.3.0 then 2.5.0); a file older
   than an installed release.
 - What can't become rows, each case refused with all of them listed.
 - A stop refused with its message; a finding refused for a file made since the last change; a
-  deprecated name taken.
+  deprecated name taken; a main theme whose made property only a child joins taken.
 - The stacked size shadow: a build's warning, the install's refusal.
 - The seed and the e2e theme through the same function, and Root and Dark built byte for byte as
   before.
-- A page from an older release refused; an install leaving the stored stylesheet's stamp.
-- An older file, if built: its findings to confirm; a name no release has had refused by name; a
-  child's finding from its parent's left-out piece left out.
+- A page from an older release refused; an install leaving the stored stylesheet's stamp; rows
+  sent with another release's id stored under the new release.
+- An older file, if built: its findings to confirm; a name no release has had refused by name. A
+  child's finding from its parent's left-out piece left out, when that's built.
 
 ### Accepted limits
 
 - The file hash is worked out in the admin's browser and stored as sent: the server can't afford
-  to work it out again, and admins are trusted (T-201, "Who may store a stylesheet").
-- A release's rows sent by hand could point at another release's rows the keys don't tie to a
-  release (a class, read or join row), which the check of what the tables store looks for
-  ("For the owner", 4).
+  to work it out again, and admins are trusted (T-201's "Who may store a stylesheet").
+- A class, read or join row sent by hand could point at another release's rule or setting, which
+  the check of what the tables store looks for ("For the owner", 6).
 - Installing a theme is one save; a parent and child are two, so a child refused after its parent
   leaves the parent installed, off (T-159's "Complete-theme import: one transaction": each theme
   on its own).
@@ -537,47 +563,72 @@ As Steps, item 4, through the functions a person's install uses:
 
 1. **An older file's install now, or with its first caller.** Nothing can bring an older file
    before the store (T-160) or a site owner's upload (T-163): the seed and T-181 install only the
-   platform's own files, always made on the running release. And as 3.0.0 changes the format,
-   every file made before it fails by shape anyway. Building it now adds a second reading of the
-   schema, the names lookup and the parent mark with only tests to call them. Recommended: a
-   ticket of its own before T-160 or T-163's first install of an outside file, and until then an
-   older file is refused with a message saying installing one comes later. T-180 and T-206 agree
-   what it does; this is only when it's built, but it changes Steps, item 4's "an older theme's
-   findings".
-2. **The stacked size shadow takes something away**: it refuses at install what 3.0.0's builds
+   platform's own files, always made on the running release. (A child made before 3.0.0 fails by
+   shape anyway, its parent being a string then; a main theme of 2.0.0, Root's included, still
+   reads by shape.) Building it now adds a second reading of the schema and the names lookup with
+   only tests to call them. Recommended: a ticket of its own before T-160 or T-163's first install
+   of an outside file, with the parent's mark (above), and until then an older file is refused
+   with a message saying installing one comes later. T-180 and T-206 agree what it does; this is
+   only when it's built, but it changes Steps, item 4's "an older theme's findings".
+2. **"Already there" after the schema.** The agreed order puts it second; it can't come before
+   the file is read, as the hash is of the rows. So an installed release whose file this release
+   refuses (a name removed since) is refused, not "already installed". Recommended: accept it, as
+   the refusal says what's wrong with the file. Answering "already installed" by ID and version
+   alone would need no hash, but would let other contents through as the same release.
+3. **A finding that depends on themes outside the pass.** A main theme whose made property only
+   its children's rules join gets "…styles nothing" when checked alone, which would refuse a
+   valid theme (Root isn't affected: its own rules join each of its made properties).
+   Recommended: that finding doesn't count at install, as which themes are built on it isn't the
+   file's to know; every build still gives it.
+4. **Out-of-order installs compared downward only.** A hand-moved file installed below an existing
+   release could claim a version the release above doesn't fit. Recommended: an accepted limit, as
+   it can't come from a released theme and every build still reports what a child misses.
+5. **The stacked size shadow takes something away**: it refuses at install what 3.0.0's builds
    take silently, so by T-206's rule the last change for themes rises, as Part 1's checks did for
    2.0.0, and the release command can't see a new check (it compares names, grammar, defaults,
    places and the format's hash). Recommended: add the check to T-224's 3.0.0, which is unpushed
-   and already raises the last change, so no further major is made for it. Otherwise Part 3's
-   release is a major, raised by hand.
-3. **Out-of-order installs compared downward only.** A hand-moved file installed below an existing
-   release could claim a version the release above doesn't fit. Recommended: an accepted limit, as
-   it can't come from a released theme and every build still reports what a child misses.
-4. **Rows pointing outside their release.** T-201's server checks don't catch a sent row joining
-   another installed release's rule or setting, which would edit a release. Recommended: accept it
-   as T-201 accepts a stylesheet sent by hand (an admin's forged request); a cheap check that
-   every row hangs off the sent release would be a fifth server check.
-5. **New names** (each the owner's to approve): for the pass with every finding,
+   and already raises the last change, so no further major is made for it. That widens T-224: the
+   check is planned and reviewed before T-224's push. Otherwise Part 3's release is a major,
+   raised by hand.
+6. **Rows pointing outside their release.** With the server giving rows their release (Layers,
+   3), a class, read or join row sent by hand can still name another release's rule or setting,
+   which would edit that release. Recommended: a fifth server check, cheap as it's a lookup of
+   each such row's rule or setting among the sent ones, so a release is never edited whoever
+   sends it. Otherwise it's accepted as T-201 accepts a stylesheet sent by hand.
+7. **New names** (each the owner's to approve): for the pass with every finding,
    `stylesheetPass`; the finding's mark of the theme whose left-out piece caused it,
    `causedByThemeId`; the checking halves, `prepareThemeInstall` and `decideThemeInstall`, in
    `themeInstall.ts`; the read and store, `readInstallInput` and `storeThemeRelease`, called as
-   `siteDesign.installInput` and `siteDesign.installTheme`; the inserts the seed shares,
-   `releaseInserts`; and, if 1 builds it now, the shape-only schema, `themeFileByShape`.
+   `siteDesign.installInput` and `siteDesign.installTheme`; and, if 1 builds it now, the
+   shape-only schema, `themeFileByShape`.
 
 ### Order
 
 1. The measurement (Steps, item 3; the owner's go-ahead, a throwaway D1 database): Root's install
-   as one batch, through the design's router call as built in step 3 here or a stand-in batch of
-   the same statements, its writes, time and the Worker's CPU for the read and the store.
+   as one batch, through the store's real input schemas, its writes, time, and the Worker's CPU
+   for the read and the store, and the request's size.
 2. The plain code: reporting what can't become rows, the pass with every finding, the stacked
-   size shadow (with T-224's release, if 2 agrees), and the checking halves.
-3. The read, the store and their calls; the seed and the e2e setup onto them; `loadThemeFile`
-   goes.
+   size shadow (before T-224's push, if 5 agrees), and the checking halves.
+3. The read, the store and their calls; the seed, the e2e setup and the fixtures onto them;
+   `loadThemeFile` goes.
 4. Install's refusals in `docs/errors.md`'s terms, and `docs/themes.md`; the authors' doc T-204
    asks for.
-5. The older file, now or as its own ticket (1).
+5. The older file and the parent's mark, now or as their own ticket (1).
 
 Then a plan review by a separate agent, then T-181.
+
+### Review of draft 1
+
+A separate agent reviewed this draft against the tickets and the code (2026-12-23). Its claims
+about the code were checked and hold. Taken: a parent with a parent, a parent left out whole and a
+theme naming itself as its parent refused (the draft let a child through unchecked); a finding
+depending on themes outside the pass raised (3); the refusal order's change stated (2); the
+server giving rows their release; the request's own size limit and the input schemas measured;
+the seed's and the fixtures' ways of storing settled; the e2e theme's `engines`; the author with
+none; D1's limit errors; a missing parent named by ID; a stop raised by the parent; the stacked
+shadow's message and T-224's widening; a stored stop due again after an install; the parent's
+mark tied to the first outside install, not the older file; an untrue claim about older files'
+shape; two citations in the wrong form.
 
 ## Progress
 
