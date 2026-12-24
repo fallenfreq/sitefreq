@@ -57,7 +57,10 @@ platform's own and gives the app's page for the rest. Its dev server is `wrangle
 reloads when the site or the platform's server is rebuilt. Somefreq's is `somefreq/wrangler.toml`
 (`docs/hosting.md`, "The Worker").
 
-The seed is the platform's command, `sitefreq-seed local|live`, run from the site's folder.
+A new site's design is set up by the first admin to open it (docs/themes.md, "A new site's design").
+The seed, `sitefreq-seed local|live`, run from the site's folder, puts the design back to that start:
+it deletes every theme the site has. It's for developing, and for a site with no themes of its own after
+a release that changes Root or Dark, as nothing in the app switches to a newer one yet.
 
 ## Its calls
 

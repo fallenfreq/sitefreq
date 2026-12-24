@@ -454,15 +454,16 @@ export class Refusal {
 	}
 }
 
-/** A faked call's answer: its data, a refusal, or either worked out from the request's address. */
-export type Reply = Json | Refusal | ((address: string) => Json | Refusal)
+/** A faked call's answer: its data, a refusal, or either worked out from the request's address and
+ * what the call was sent. */
+export type Reply = Json | Refusal | ((address: string, input: Json) => Json | Refusal)
 
 /**
  * What an admin's page asks as it starts, answered for every check: the test site's server knows no
  * one, so it would refuse, and the page would say the stylesheet couldn't be updated.
  */
 export const adminStartReplies: Record<string, Json> = {
-	'siteDesign.rebuildInput': { upToDate: true },
+	'siteDesign.rebuildInput': { state: 'built', warnings: { list: [], more: 0 } },
 }
 
 /**
@@ -480,10 +481,15 @@ export async function fakeReplies(page: Page, given: Record<string, Reply>): Pro
 		// A batch with real calls in it goes to the API for their answers; one of faked calls only
 		// never reaches it.
 		const answers: Json[] = faked.every(Boolean) ? [] : await (await route.fetch()).json()
+		// A batch's inputs, by place: in its body, or for a read in its address.
+		const sent =
+			route.request().postData() ?? new URL(address).searchParams.get('input') ?? '{}'
+		const inputs: Record<string, { json?: Json } | undefined> = JSON.parse(sent)
 		faked.forEach((name, at) => {
 			if (!name) return
 			const given = replies[name] ?? null
-			const reply = typeof given === 'function' ? given(address) : given
+			const reply =
+				typeof given === 'function' ? given(address, inputs[at]?.json ?? null) : given
 			answers[at] =
 				reply instanceof Refusal ? reply.answer : { result: { data: { json: reply } } }
 		})

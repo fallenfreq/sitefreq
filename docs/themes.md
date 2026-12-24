@@ -140,6 +140,20 @@ next one. It's one database write, so a theme too large for one isn't installed.
 plan takes 100,000 rows written a day, and a theme the size of Root counts for about 16,500, so
 about six such installs fit in a day.
 
+## A new site's design
+
+A site with no theme on is new. The first admin to open it sets its design up: their page installs
+this Sitefreq's Root and Dark as above, turns them on, Root as the main theme, gives the site the
+default [collapse](glossary.md#collapse) widths if it has none, and builds its stylesheet. It says so while it works, and says
+why if it can't; the next admin visit then carries on from where it stopped. A visitor's page never
+does it, and shows no styles until it's done.
+
+The last theme that's on can't be turned off, so a site is set up once. If a site's themes were all
+removed some other way, by a change to its database, the next admin visit sets it up again.
+
+**For maintainers.** The page's part is `client/src/services/designSetup.ts`; the server's, the "new"
+answer and turning the themes on, is in `api/src/domain/siteDesign.ts`.
+
 ## Checks, and what a platform update promises
 
 A theme file states the Sitefreq versions it works on, as npm's `engines` does:

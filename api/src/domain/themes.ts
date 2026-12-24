@@ -31,6 +31,12 @@ const MAX_ENABLED_THEMES = 33
 // release that's on must be one the child works with (its file's `parent.versions`), as the child
 // reads the parent's parts and made properties by name.
 export async function setEnabledThemes(db: Db, releaseIds: readonly string[]): Promise<void> {
+	const list = await enabledListOf(db, releaseIds)
+	await db.batch([db.delete(enabledThemes), db.insert(enabledThemes).values(list)])
+}
+
+/** The enabled list's rows for these releases, in order, once every rule above holds. */
+export async function enabledListOf(db: Db, releaseIds: readonly string[]) {
 	if (releaseIds.length === 0) throw new ValidationError('At least one theme must be enabled')
 	if (releaseIds.length > MAX_ENABLED_THEMES)
 		throw new ValidationError(`At most ${MAX_ENABLED_THEMES} themes can be enabled`)
@@ -55,7 +61,7 @@ export async function setEnabledThemes(db: Db, releaseIds: readonly string[]): P
 	const classes = new Set<string>()
 	// The release that's on of each theme before this one.
 	const on = new Map<string, (typeof installed)[number]>()
-	const list = releaseIds.map((id, position) => {
+	return releaseIds.map((id, position) => {
 		const release = byId.get(id)
 		if (release === undefined) throw new NotFoundError(`Release ${id} not found`)
 		const { themeId, name, version, activationClass, parentThemeId, parentVersions } = release
@@ -82,6 +88,4 @@ export async function setEnabledThemes(db: Db, releaseIds: readonly string[]): P
 		on.set(themeId, release)
 		return { themeId, releaseId: id, position }
 	})
-
-	await db.batch([db.delete(enabledThemes), db.insert(enabledThemes).values(list)])
 }

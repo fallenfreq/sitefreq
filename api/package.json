@@ -19,6 +19,10 @@
 			"types": "./dist/domain/stylesheetBuilder.d.ts",
 			"default": "./dist/domain/stylesheetBuilder.js"
 		},
+		"./platformInstall": {
+			"types": "./dist/domain/platformInstall.d.ts",
+			"default": "./dist/domain/platformInstall.js"
+		},
 		"./buildWarnings": {
 			"types": "./dist/domain/buildWarnings.d.ts",
 			"default": "./dist/domain/buildWarnings.js"
@@ -37,7 +41,8 @@
 	"files": [
 		"dist",
 		"generated",
-		"src"
+		"src",
+		"themes"
 	],
 	"scripts": {
 		"dev": "concurrently \"npm run build:watch\" \"npm run maintainer-docs:watch\"",

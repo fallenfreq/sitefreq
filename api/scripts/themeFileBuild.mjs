@@ -10,12 +10,14 @@ import { memoryDatabase } from './d1Memory.mjs'
  */
 export async function buildSeedWith(files) {
 	const [
-		{ installThemeFile, seed },
+		{ installCallsOf, seed },
+		{ installOurTheme },
 		{ readSiteDesign },
 		{ buildStylesheet },
 		{ listEnabledThemes, setEnabledThemes },
 	] = await Promise.all([
 		import('../dist/domain/seed.js'),
+		import('../dist/domain/platformInstall.js'),
 		import('../dist/domain/siteDesign.js'),
 		import('../dist/domain/stylesheetBuilder.js'),
 		import('../dist/domain/themes.js'),
@@ -24,7 +26,7 @@ export async function buildSeedWith(files) {
 	await seed(db)
 	const enabled = await listEnabledThemes(db)
 	const releaseIds = enabled.map(({ releaseId }) => releaseId)
-	for (const file of files) releaseIds.push(await installThemeFile(db, file))
+	for (const file of files) releaseIds.push(await installOurTheme(file, installCallsOf(db)))
 	await setEnabledThemes(db, releaseIds)
 	return buildStylesheet(await readSiteDesign(db))
 }

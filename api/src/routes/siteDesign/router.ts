@@ -2,7 +2,12 @@ import { z } from 'zod'
 import { adminProcedure, router } from '../../config/trpc.js'
 import { STOP_KINDS, storedStop, storedWarnings } from '../../domain/buildWarnings.js'
 import { ConflictError } from '../../domain/errors.js'
-import { readDesignForRebuild, storeBuildStop, storeStylesheet } from '../../domain/siteDesign.js'
+import {
+	readDesignForRebuild,
+	startDesign,
+	storeBuildStop,
+	storeStylesheet,
+} from '../../domain/siteDesign.js'
 import { readThemeRows } from '../../domain/themeRead.js'
 import { readInstallState, storeThemeRelease } from '../../domain/themeStore.js'
 import { enabledToken } from '../../domain/themeTokens.js'
@@ -25,12 +30,12 @@ async function refuseAnOlderRelease(ctx: { buildStamp: () => Promise<string> }, 
 }
 
 export const siteDesignRouter = router({
-	// Built by this release, with its warnings; stopped, and why; or due, with the design to build
-	// from and the stamp of the build running here.
+	// Built by this release, with its warnings; stopped, and why; due, with the design to build from;
+	// or new, with no theme on. The last two with the stamp of the build running here.
 	rebuildInput: adminProcedure.query(async ({ ctx }) => {
 		const buildStamp = await ctx.buildStamp()
 		const design = await readDesignForRebuild(ctx.db, buildStamp)
-		return design.state === 'due' ? { ...design, buildStamp } : design
+		return design.state === 'due' || design.state === 'new' ? { ...design, buildStamp } : design
 	}),
 
 	// Stored as a design save, from a page of this release only.
@@ -79,5 +84,13 @@ export const siteDesignRouter = router({
 		.mutation(async ({ ctx, input }) => {
 			await refuseAnOlderRelease(ctx, input.stamp)
 			await storeThemeRelease(ctx.db, input)
+		}),
+
+	// A new site's first themes turned on (T-181), once they're installed, from a page of this release.
+	startDesign: adminProcedure
+		.input(designSave.extend({ releaseIds: z.array(releaseId).min(1).max(10) }))
+		.mutation(async ({ ctx, input }) => {
+			await refuseAnOlderRelease(ctx, input.stamp)
+			await startDesign(ctx.db, input)
 		}),
 })

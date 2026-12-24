@@ -1,3 +1,4 @@
+import { setUpDesign } from '#/services/designSetup'
 import { errorMessage } from '#/services/errors'
 import { notify } from '#/services/toast'
 import { useThemeTokensStore } from '#/stores/themeTokensStore'
@@ -20,10 +21,24 @@ import { TRPCClientError } from '@trpc/client'
 const pageStamp = () =>
 	document.querySelector(`meta[name="${STAMP_META}"]`)?.getAttribute('content')
 
-/** Rebuilds the stylesheet if the release running now didn't build it. Never rejects. */
+/** Rebuilds the stylesheet if the release running now didn't build it, once the design is set up if
+ * the site is new. Never rejects. */
 export async function rebuildStylesheetIfDue(): Promise<void> {
+	// While a new site is set up, until its styles show: closes the notice saying so.
+	let settingUp: (() => void) | undefined
 	try {
-		const answer = await trpc.siteDesign.rebuildInput.query()
+		let answer = await trpc.siteDesign.rebuildInput.query()
+		if (answer.state === 'new') {
+			if (answer.buildStamp !== pageStamp()) return
+			settingUp = notify({
+				message: "Setting up the site's design…",
+				variant: 'info',
+				duration: 0,
+			})
+			await setUpDesign(answer.buildStamp)
+			answer = await trpc.siteDesign.rebuildInput.query()
+			if (answer.state === 'new') return
+		}
 		if (answer.state === 'built') {
 			showWarnings(answer.warnings)
 			return
@@ -63,13 +78,16 @@ export async function rebuildStylesheetIfDue(): Promise<void> {
 		await Promise.all([showStoredStylesheet(), useThemeTokensStore().hydrate()])
 		showWarnings(built.warnings)
 	} catch (error) {
-		// Another admin's page stored it first, or a release came out meanwhile: nothing to say.
+		// Another admin's page stored it first, or is setting the site up, or a release came out
+		// meanwhile: nothing to say.
 		if (error instanceof TRPCClientError && error.data?.code === 'CONFLICT') return
 		console.error(error)
 		notify({
-			message: `The site's stylesheet couldn't be updated for the new release: ${errorMessage(error)}`,
+			message: `${settingUp ? "Setting up the site's design didn't finish" : "The site's stylesheet couldn't be updated"}: ${errorMessage(error)}`,
 			variant: 'danger',
 		})
+	} finally {
+		settingUp?.()
 	}
 }
 

@@ -54,11 +54,18 @@ export interface InstallNote {
 }
 
 /** What the check says: refused, with every reason found; installed already; or ready to store,
- * with its rows, its warnings, and the design's version it was checked against. */
+ * with its rows, its warnings, and the design's version it was checked against. Installed or
+ * ready, its release's id. */
 export type InstallCheck =
 	| { state: 'refused'; reasons: InstallNote[] }
-	| { state: 'alreadyInstalled'; message: string }
-	| { state: 'ready'; rows: ThemeRows; warnings: InstallNote[]; madeFromVersion: number }
+	| { state: 'alreadyInstalled'; releaseId: string; message: string }
+	| {
+			state: 'ready'
+			releaseId: string
+			rows: ThemeRows
+			warnings: InstallNote[]
+			madeFromVersion: number
+	  }
 
 const THE_THEME = 'the theme'
 const refused = (cause: string, piece = THE_THEME): InstallCheck => ({
@@ -71,7 +78,7 @@ const noteOf = ({ piece, cause }: Finding): InstallNote => ({ piece, cause })
 const said = (version: string) => version.replace(/\.0$/, '')
 
 // The file's ID and version, read before its schema.
-const release = z.object({ id: themeId, version: releaseVersion })
+const idAndVersion = z.object({ id: themeId, version: releaseVersion })
 
 /** Checks a theme file, given as its JSON, for installing on the site the reads read. */
 export async function checkThemeInstall(json: unknown, reads: InstallReads): Promise<InstallCheck> {
@@ -82,15 +89,16 @@ export async function checkThemeInstall(json: unknown, reads: InstallReads): Pro
 		)
 
 	// By ID and version alone, as a published version's contents never change (T-204).
-	const named = release.safeParse(json)
+	const named = idAndVersion.safeParse(json)
 	const state = named.success ? await reads.installState(named.data.id) : undefined
-	if (
+	const installed =
 		named.success
-		&& state?.theme?.releases.some(({ version }) => version === named.data.version)
-	)
+		&& state?.theme?.releases.find(({ version }) => version === named.data.version)
+	if (installed)
 		return {
 			state: 'alreadyInstalled',
-			message: `Version ${named.data.version} of this theme is already installed. A changed file needs a new version`,
+			releaseId: installed.id,
+			message: `Version ${installed.version} of this theme is already installed. A changed file needs a new version`,
 		}
 
 	const { madeBeforeLastChange, read } = toTodaysThemeFile(json)
@@ -113,6 +121,8 @@ export async function checkThemeInstall(json: unknown, reads: InstallReads): Pro
 	const madeRows = themeRowsOf(file)
 	if ('findings' in madeRows) return { state: 'refused', reasons: madeRows.findings.map(noteOf) }
 	const { rows } = madeRows
+	const [release] = rows.releaseRows
+	if (!release) throw new Error('A file makes one release')
 
 	const against = state.theme && (await againstInstalled(file, rows, state.theme, reads))
 	if (against && against.length > 0) return { state: 'refused', reasons: against }
@@ -128,6 +138,7 @@ export async function checkThemeInstall(json: unknown, reads: InstallReads): Pro
 	if (errors.length > 0) return { state: 'refused', reasons: errors.map(noteOf) }
 	return {
 		state: 'ready',
+		releaseId: release.id,
 		rows,
 		warnings: found.findings.map(noteOf),
 		madeFromVersion: state.version,

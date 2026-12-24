@@ -69,8 +69,8 @@ somewhere else since the check, a page from an older release, or a theme too lar
 - **Code acts on a refusal's code only where the call refuses that way on purpose.** Any call
   refused for want of sign-in marks the person signed out (`client/src/trpc.ts`); a change of
   email that needs a recent sign-in asks them to sign in again; a save that meets a newer one
-  asks whether to save over it; a stylesheet rebuild another admin's page has already stored
-  says nothing.
+  asks whether to save over it; a stylesheet rebuild or a new site's setup that another admin's page
+  has already stored says nothing.
 - **The editor's tools speak of the author's own content in their own words,** in a toast: the
   code view's refusals (docs/editor.md, "The code view refuses what isn't the page's form"), a
   paste's losses (docs/editor.md, "A paste says what it lost") and the formatter's message on a

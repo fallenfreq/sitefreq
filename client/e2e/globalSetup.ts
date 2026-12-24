@@ -30,7 +30,8 @@ export default async function globalSetup(): Promise<void> {
 	})
 	try {
 		const load = (file: string) => vite.ssrLoadModule(`/@fs${join(apiDir, file)}`)
-		const { installThemeFile, seed } = await load('src/domain/seed.ts')
+		const { installCallsOf, seed } = await load('src/domain/seed.ts')
+		const { installOurTheme } = await load('src/domain/platformInstall.ts')
 		const { readDesignForRebuild, readSiteDesign } = await load('src/domain/siteDesign.ts')
 		const { buildStylesheet } = await load('src/domain/stylesheetBuilder.ts')
 		const { listEnabledThemes, setEnabledThemes } = await load('src/domain/themes.ts')
@@ -47,16 +48,19 @@ export default async function globalSetup(): Promise<void> {
 		}[] = await listEnabledThemes(db)
 		const root = enabled.find(({ activationClass }) => activationClass === 'theme-root')
 		if (!root) throw new Error('The seed enables no root theme')
-		const release: string = await installThemeFile(db, {
-			engines: { sitefreq: `>=${LAST_CHANGE_FOR_THEMES}` },
-			id: crypto.randomUUID(),
-			name: 'Test',
-			class: TEST_THEME_CLASS,
-			version: '1.0.0',
-			parent: { id: root.themeId, versions: `^${root.version}` },
-			tokens: TEST_THEME_TOKENS,
-			rules: TEST_THEME_RULES,
-		})
+		const release: string = await installOurTheme(
+			{
+				engines: { sitefreq: `>=${LAST_CHANGE_FOR_THEMES}` },
+				id: crypto.randomUUID(),
+				name: 'Test',
+				class: TEST_THEME_CLASS,
+				version: '1.0.0',
+				parent: { id: root.themeId, versions: `^${root.version}` },
+				tokens: TEST_THEME_TOKENS,
+				rules: TEST_THEME_RULES,
+			},
+			installCallsOf(db),
+		)
 		// Last, after the seed's.
 		await setEnabledThemes(db, [...enabled.map((t) => t.releaseId), release])
 

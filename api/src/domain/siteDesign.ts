@@ -12,13 +12,14 @@ import {
 	storedStop,
 	storedWarnings,
 } from './buildWarnings.js'
+import { COLLAPSE_THRESHOLDS } from './collapseThresholdDefaults.js'
 import { listCollapseThresholds } from './collapseThresholds.js'
 import { ConflictError } from './errors.js'
 import { cutIntoPieces, stylesheetHash } from './storedStylesheet.js'
 import type { BuiltStylesheet, StylesheetBuildInput } from './stylesheetBuilder.js'
 import { readThemeRows } from './themeRead.js'
 import { type EnabledToken, enabledToken } from './themeTokens.js'
-import { listEnabledThemes } from './themes.js'
+import { enabledListOf, listEnabledThemes } from './themes.js'
 
 // The site's design read from the tables, as the stylesheet is built from it, and the stored
 // stylesheet.
@@ -69,8 +70,10 @@ export async function readStoredStylesheet(db: Db): Promise<{ css: string; hash:
 
 /** Whether a rebuild is due: the stored stylesheet is this build's, with what it warned about;
  * this build's rebuild of the design as it is stopped, and why; or it's due, with the design to
- * build it from and the design's version it was read at. */
+ * build it from and the design's version it was read at. New, before any of them: no theme is on,
+ * so there's nothing to build until the design is started (startDesign). */
 export type DesignForRebuild =
+	| { state: 'new'; version: number }
 	| { state: 'built'; warnings: StoredWarnings }
 	| { state: 'stopped'; stop: Pick<StoredStop, 'kind' | 'why'> }
 	| { state: 'due'; version: number; input: StylesheetBuildInput }
@@ -98,6 +101,7 @@ export async function readDesignForRebuild(db: Db, buildStamp: string): Promise<
 	])
 	const record = records[0]
 	if (!record) throw new Error('The design record is missing')
+	if (enabled.length === 0) return { state: 'new', version: record.version }
 	if (record.stamp === buildStamp)
 		return {
 			state: 'built',
@@ -195,5 +199,40 @@ export async function storeBuildStop(db: Db, stopped: BuildStopSave): Promise<vo
 			savedFrom: stopped.savedFrom,
 			buildStop: JSON.stringify(stop),
 		}),
+	)
+}
+
+// ─── A new site's design ─────────────────────────────────────────────────
+
+/** Turns a new site's first themes on, as a design save, with the default widths where it has none:
+ * some of its own share a unit, which the defaults might not. Its stylesheet is then due, as any
+ * other design's: with the stamp cleared, one left from a list since emptied is built again. */
+export async function startDesign(
+	db: Db,
+	{
+		releaseIds,
+		madeFromVersion,
+		savedFrom,
+	}: { releaseIds: string[] } & Pick<DesignSave, 'madeFromVersion' | 'savedFrom'>,
+): Promise<void> {
+	const [on, widths, list] = await Promise.all([
+		listEnabledThemes(db),
+		listCollapseThresholds(db),
+		enabledListOf(db, releaseIds),
+	])
+	if (on.length > 0) throw new ConflictError('This site is already set up')
+	await saveDesign(() =>
+		db.batch([
+			db.update(siteDesign).set({
+				version: madeFromVersion + 1,
+				madeFromVersion,
+				savedFrom,
+				stylesheetStamp: null,
+			}),
+			db.insert(enabledThemes).values(list),
+			...(widths.length === 0
+				? [db.insert(collapseThresholds).values([...COLLAPSE_THRESHOLDS])]
+				: []),
+		]),
 	)
 }
