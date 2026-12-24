@@ -47,6 +47,38 @@ parent's parts by their plain names. The underscore is there because neither a c
 name can hold one: with a hyphen, `theme-root` and `fill-alpha` would meet `theme-root-fill` and
 `alpha`.
 
+## A theme and its releases
+
+A theme file is one release of a theme. Four of its keys say which:
+
+```json
+"id": "01000000-0000-7000-8000-000000000001",
+"version": "1.0.0",
+"author": "sitefreq",
+"parent": { "id": "01000000-0000-7000-8000-000000000000", "versions": "^2.131.0" }
+```
+
+- `id` names the theme, the same in every release of it.
+- `version` is the release, `MAJOR.MINOR.PATCH` from 1.0.0. It's worked out when the theme is
+  released, from what changed, never chosen.
+- `author` is the store account that releases it: lower-case letters and digits, with hyphens
+  between, as npm's and VS Code's publisher names. It belongs to the theme, not a release, so a
+  fork is a new theme with its own author. A site's own theme leaves it out.
+- `parent`, for a theme built on another, is the parent theme's ID, the same in every release of the
+  theme (one built on another parent is a new theme, with an ID of its own), and the releases of it the
+  theme works with, in npm's form: `^` a release of the parent. It's written when the theme is
+  published.
+
+A site may have several releases of one theme installed side by side, and one of them on. A
+theme built on another reads its parent's parts and made properties by name, so it stays on
+whichever release of its parent is on, as long as that release is within its `parent.versions`;
+the list of themes that are on refuses one that isn't. A part or made property the parent's
+release lacks is the build's to report.
+
+Two files of one release hold the same contents when their file hashes match: the hash of the
+file as Sitefreq makes it again from what it stores, less its `version`, `author` and `$schema`,
+so the order a file is written in never counts and a changed note does.
+
 ## Checks, and what a platform update promises
 
 A theme file states the Sitefreq versions it works on, as npm's `engines` does:
@@ -98,12 +130,24 @@ that long to change it.
 The detailed rules are the published schema's (`api/themes/theme.schema.json`), shown on hover in a
 code editor.
 
-**For maintainers.** A release is made by `pnpm release`, which keeps a record of what themes can
-use (`api/last-release.json`); `pnpm test` fails until a change to it is released. The last version
-that changed what themes can use rises with a name of any kind removed, an update of css-tree or
-mdn-data that takes something away from a property themes can use, or a property's place made
-stricter (where a theme may set it); that rise is a major of the platform and the spec. After such
-an update the record's test lists the rules that changed: read them, decide whether any takes
-something away, and release with `--grammar takes-away` or `--grammar adds`. If one removes a name
-themes may use, deprecate the name in a release first (its mark in the design system's lists, or
-the platform's list in `api/src/domain/releaseNames.ts`) and update after.
+**For maintainers.** A release is made by `pnpm sitefreq:release`, which keeps a record of what
+themes can use (`api/last-release.json`); `pnpm test` fails until a change to it is released. The
+last version that changed what themes can use rises with a name of any kind removed, an update of
+css-tree or mdn-data that takes something away from a property themes can use, a change to the
+theme file's format that takes something away, or a property's place made stricter (where a theme
+may set it); that rise is a major of the platform and the spec. After such an update the record's
+test lists the rules that changed: read them, decide whether any takes something away, and release
+with `--grammar takes-away` or `--grammar adds`. A change to the theme file's format (its published
+schema, less its lists of names, descriptions and examples) is released the same way, with
+`--format takes-away` or `--format adds`. If one removes a name themes may use, deprecate the name
+in a release first (its mark in the design system's lists, or the platform's list in
+`api/src/domain/releaseNames.ts`) and update after.
+
+Root and Dark are versioned by the platform's releases: the record holds each one's version, file
+hash and what its children and pages rely on (its class, its parts and the properties it makes),
+so `pnpm test` fails on any edit to Root or Dark until a release. The release writes each one's
+`engines` when the last change for themes rises, then its version, risen from the record's as a
+published theme's is: a major when something relied on goes or changes, a minor when something is
+added, a patch for anything else. Dark's `parent.versions` is written `^` Root's new version only
+when Dark changes too or Root's leaves its range, as the app writes a child's range when the child
+is published.

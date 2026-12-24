@@ -43,10 +43,18 @@ function statement(db, sql, params = []) {
 	}
 }
 
+/**
+ * Applies a migration file as D1 does, in one transaction: SQLite ignores `PRAGMA foreign_keys`
+ * inside one, so the keys are checked throughout, as on D1 (docs/database.md, "Migrations").
+ * `db`: node:sqlite's database, or the binding below (then await it).
+ */
+export const applyMigration = (db, file) =>
+	db.exec(`BEGIN;\n${readFileSync(file, 'utf8')}\nCOMMIT;`)
+
 // `migrations`: the platform's (platformMigrations) or a site's (siteMigrations), in order.
 export function createMemoryD1(migrations = platformMigrations()) {
 	const db = new DatabaseSync(':memory:')
-	for (const { file } of migrations) db.exec(readFileSync(file, 'utf8'))
+	for (const { file } of migrations) applyMigration(db, file)
 	return {
 		prepare: (sql) => statement(db, sql),
 		// One transaction, as D1 runs a batch: if a statement fails, none of them stays. The

@@ -9,8 +9,9 @@ Which code does what in the design system, and why it's built that way: which th
 written, the fixed `sl-` layout CSS and collapse, a document in an inset and the parts the layout CSS keeps to itself, component
 blocks, high contrast, scroll areas, and a page's form underneath.
 
-**Which themes are written** is the site's list of enabled themes (`enabled_themes`), in its
-order; an installed theme not on it writes nothing, so installing one changes no page. Where
+**Which themes are written** is the site's list of enabled themes (`enabled_themes`), each with
+the release of it that's on, in its order; an installed release not on it writes nothing, so
+installing one changes no page. Where
 themes start is decided in one place (`whereThemesStart` in `api/src/domain/generateCss.ts`):
 each theme is written in list order inside its class (`@scope`), so the order settles two themes'
 classes on one element. The first is the main theme, written for `:root` as well as its class
@@ -24,11 +25,14 @@ element but `<html>`, where it would change what `rem` is. The classes and the e
 options come from every enabled theme's tokens, one a name (`enabledTokensOf` in
 `api/src/domain/themeTokens.ts`, built and stored with the stylesheet), so a token only a later
 theme sets has them too. The list is
-replaced whole, in one batch (`setEnabledThemes` in `api/src/domain/themes.ts`), which refuses a
-theme with no class and two enabled themes with one class: the class names the theme, not the
-release, so installed themes may share one. It also refuses a child theme before its parent: a
-child's look is mostly its parent's rules, which apply only inside the parent's area, so the main
-theme never has a parent.
+replaced whole, in one batch (`setEnabledThemes` in `api/src/domain/themes.ts`), which refuses
+two releases of one theme, a theme with no class and two enabled themes with one class: the class
+names the theme, not the release, so installed themes may share one. It also refuses a child theme
+before its parent: a child's look is mostly its parent's rules, which apply only inside the
+parent's area, so the main theme never has a parent. And it refuses a child whose parent's release
+that's on is outside the versions the child works with (its file's `parent.versions`), naming both
+versions: a child reads its parent's parts and made properties by name, so it stays on whichever
+release of its parent is on, within that range.
 
 **The `sl-` classes' CSS** (layout.md) is fixed, written by the generator after the themes'
 rules, which still win a tie with it, being scoped: what each class does (`api/src/domain/css/slLayout.ts`), image fit

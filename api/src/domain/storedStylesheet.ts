@@ -1,4 +1,5 @@
 import { MAX_PIECE_BYTES } from '../schemas/siteDesign.js'
+import { hexDigest } from './digest.js'
 import { ValidationError } from './errors.js'
 import { tooLargeToStore } from './stylesheetLimit.js'
 
@@ -28,7 +29,4 @@ export function cutIntoPieces(css: string): string[] {
 }
 
 // The stylesheet's SHA-1, in hex: its ETag, so any change to it gives a new one.
-export async function stylesheetHash(css: string): Promise<string> {
-	const digest = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(css))
-	return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
-}
+export const stylesheetHash = (css: string): Promise<string> => hexDigest('SHA-1', css)

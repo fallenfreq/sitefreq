@@ -18,8 +18,9 @@ function file(variable: string): string {
 	if (!path) throw new Error(`No ${variable}: globalSetup.ts sets it`)
 	return readFileSync(path, 'utf8')
 }
-const design = (): { input: { themeRows: { themeRows: Record<string, Json>[] } } } =>
-	JSON.parse(file('SF_TEST_DESIGN'))
+const design = (): {
+	input: { releaseIds: string[]; themeRows: { releaseRows: Record<string, Json>[] } }
+} => JSON.parse(file('SF_TEST_DESIGN'))
 
 // The stamp of the test site's build, as its server reads it.
 const buildStamp = async (page: Page) => (await page.request.get('/sitefreq-stamp.txt')).text()
@@ -211,7 +212,8 @@ test('a build that stops is stored as stopped, says why, and stores no styleshee
 	const { stored, stopped } = watch(page)
 	// The main theme's class can't be read.
 	const { input } = design()
-	const [main] = input.themeRows.themeRows
+	// The main theme's release: the first that's on.
+	const main = input.themeRows.releaseRows.find(({ id }) => id === input.releaseIds[0])
 	if (!main) throw new Error('The design has no theme')
 	main['activationClass'] = null
 	await openAsAdmin(page, {

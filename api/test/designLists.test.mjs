@@ -4,15 +4,16 @@
 // that forgets its migration fails here; and the seed leaves the copy alone, so a name the code no
 // longer has stays for the themes made before.
 import { drizzle } from 'drizzle-orm/d1'
-import { getTableConfig, SQLiteTable } from 'drizzle-orm/sqlite-core'
+import { getTableConfig } from 'drizzle-orm/sqlite-core'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { RELEASE_NAMES } from '../dist/domain/releaseNames.js'
 import { seed } from '../dist/domain/seed.js'
-import * as themeTables from '../dist/schemas/theme.js'
+import * as themeSchema from '../dist/schemas/theme.js'
 import { createMemoryD1 } from '../scripts/d1Memory.mjs'
+import { nameCopyTables, themeTables } from '../scripts/themeTables.mjs'
 
-const { classVocabulary, cssProperties, designTokens, specParts, themeElements } = themeTables
+const { classVocabulary, cssProperties, designTokens, specParts, themeElements } = themeSchema
 
 // Each kind a theme's rows point at, with its table.
 const COPIES = {
@@ -23,20 +24,12 @@ const COPIES = {
 	specPart: specParts,
 }
 
-test("the copies are every table a theme's rows point at by a name", () => {
-	const pointedAt = new Set(
-		Object.values(themeTables)
-			.filter((table) => table instanceof SQLiteTable)
-			.flatMap((table) => getTableConfig(table).foreignKeys)
-			.map((key) => key.reference())
-			.filter(
-				({ foreignColumns }) =>
-					foreignColumns.length === 1 && foreignColumns[0].name === 'name',
-			)
-			.map(({ foreignTable }) => getTableConfig(foreignTable).name),
+test("the copies are every table a theme's rows point at by a name", async () => {
+	const pointedAt = [...nameCopyTables(await themeTables())].map(
+		(table) => getTableConfig(table).name,
 	)
 	const copies = Object.values(COPIES).map((table) => getTableConfig(table).name)
-	assert.deepEqual([...pointedAt].sort(), copies.sort())
+	assert.deepEqual(pointedAt.sort(), copies.sort())
 })
 
 const namesIn = async (db, table) => (await db.select().from(table)).map(({ name }) => name)

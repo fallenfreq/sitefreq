@@ -28,6 +28,8 @@ import { createMemoryD1 } from '../scripts/d1Memory.mjs'
 import { dark, root } from './themeFiles.mjs'
 
 const TRIAL = '00000000-0000-4000-8000-0000000000a1'
+// Rows of a theme's release, in SQL, by the theme's ID.
+const IN_THEME = 'release_id IN (SELECT id FROM theme_releases WHERE theme_id = ?)'
 const KID = '00000000-0000-4000-8000-0000000000a2'
 const px = (value) => ({ value, unit: 'px' })
 const red = { colorSpace: 'srgb', components: [1, 0, 0], alpha: 1 }
@@ -77,7 +79,7 @@ const kid = {
 	name: 'Kid',
 	class: 'theme-kid',
 	version: '1.0.0',
-	parent: TRIAL,
+	parent: { id: TRIAL, versions: '^1.0.0' },
 	parentParts: { glow: { value: px(3) } },
 	rules: [{ classes: ['sf-chip'], parentParts: { glow: { value: px(5) } } }],
 }
@@ -87,7 +89,6 @@ async function site(trialFile = trial, kidFile = kid) {
 	const db = drizzle(d1)
 	await seed(db)
 	for (const file of [trialFile, kidFile]) await loadThemeFile(db, themeFile.parse(file))
-	await setEnabledThemes(db, [root.id, dark.id, TRIAL, KID])
 	const rows = async (query, ...binds) =>
 		(
 			await d1
@@ -95,6 +96,15 @@ async function site(trialFile = trial, kidFile = kid) {
 				.bind(...binds)
 				.all()
 		).results
+	// The themes on, in order, by their IDs: each has one release.
+	const enable = async (themeIds) => {
+		const releases = await rows('SELECT id, theme_id FROM theme_releases')
+		await setEnabledThemes(
+			db,
+			themeIds.map((themeId) => releases.find((release) => release.theme_id === themeId).id),
+		)
+	}
+	await enable([root.id, dark.id, TRIAL, KID])
 	const run = (query, ...binds) =>
 		d1
 			.prepare(query)
@@ -106,14 +116,14 @@ async function site(trialFile = trial, kidFile = kid) {
 			await rows(
 				`SELECT theme_rules.id FROM theme_rules JOIN theme_rule_classes
 				 ON theme_rule_classes.rule_id = theme_rules.id
-				 WHERE theme_rules.theme_id = ? AND class_name = ?`,
+				 WHERE theme_rules.${IN_THEME} AND class_name = ?`,
 				themeId,
 				className,
 			)
 		)[0].id
 	const settingOf = async (where, ...binds) =>
 		(await rows(`SELECT id, value FROM theme_settings WHERE ${where}`, ...binds))[0]
-	return { db, rows, run, ruleOf, settingOf }
+	return { db, rows, run, enable, ruleOf, settingOf }
 }
 
 const build = async (db) => buildStylesheet(await readSiteDesign(db))
@@ -160,7 +170,7 @@ const KIND_CASES = {
 		async breakIt({ run }) {
 			await run(`INSERT INTO design_tokens (name) VALUES ('--sf-gone')`)
 			await run(
-				`UPDATE theme_settings SET token_name = '--sf-gone' WHERE theme_id = ? AND token_name = '--sf-text-xl'`,
+				`UPDATE theme_settings SET token_name = '--sf-gone' WHERE ${IN_THEME} AND token_name = '--sf-text-xl'`,
 				TRIAL,
 			)
 		},
@@ -239,7 +249,7 @@ const KIND_CASES = {
 	unit: {
 		outcome: 'kept',
 		async breakIt({ run, settingOf }) {
-			const setting = await settingOf(`theme_id = ? AND token_name = '--sf-text-xl'`, TRIAL)
+			const setting = await settingOf(`${IN_THEME} AND token_name = '--sf-text-xl'`, TRIAL)
 			await run(
 				`UPDATE theme_settings SET value = ? WHERE id = ?`,
 				setting.value.replace('"rem"', '"furlong"'),
@@ -271,7 +281,7 @@ const KIND_CASES = {
 		outcome: 'kept',
 		async breakIt({ run, settingOf }) {
 			const setting = await settingOf(
-				`theme_id = ? AND rule_id IS NULL AND value LIKE '%calc%'`,
+				`${IN_THEME} AND rule_id IS NULL AND value LIKE '%calc%'`,
 				TRIAL,
 			)
 			await run(
@@ -288,7 +298,7 @@ const KIND_CASES = {
 		outcome: 'kept',
 		async breakIt({ run }) {
 			await run(
-				`UPDATE parts SET value_type = '<gone>' WHERE theme_id = ? AND name = 'glow'`,
+				`UPDATE parts SET value_type = '<gone>' WHERE ${IN_THEME} AND name = 'glow'`,
 				TRIAL,
 			)
 		},
@@ -370,7 +380,10 @@ test('a read in image-set() is never written, as its text could be an address', 
 
 test("a theme whose class can't be read is left out with its children, in one warning", async () => {
 	const { db, run } = await site()
-	await run(`UPDATE themes SET activation_class = 'Not a class!' WHERE id = ?`, TRIAL)
+	await run(
+		`UPDATE theme_releases SET activation_class = 'Not a class!' WHERE theme_id = ?`,
+		TRIAL,
+	)
 	const built = await build(db)
 	assert.deepEqual(foundFor(built), [
 		{
@@ -385,14 +398,14 @@ test("a theme whose class can't be read is left out with its children, in one wa
 
 test("the main theme's class can't be read: the build stops", async () => {
 	const { db, run } = await site()
-	await run(`UPDATE themes SET activation_class = NULL WHERE id = ?`, root.id)
+	await run(`UPDATE theme_releases SET activation_class = NULL WHERE theme_id = ?`, root.id)
 	await assert.rejects(build(db), { name: 'BuildStop', kind: 'mainThemeDamaged' })
 })
 
 test('a formula that is never written takes its part, and what reads the part, with it', async () => {
 	const { db, run, settingOf } = await site()
 	const setting = await settingOf(
-		`theme_id = ? AND rule_id IS NULL AND value LIKE '%calc%'`,
+		`${IN_THEME} AND rule_id IS NULL AND value LIKE '%calc%'`,
 		TRIAL,
 	)
 	await run(
@@ -424,9 +437,9 @@ test('of two rules for the same elements, the later is left out', async () => {
 	const copy = '00000000-0000-4000-8000-0000000000c1'
 	const [rule] = await rows('SELECT * FROM theme_rules WHERE id = ?', id)
 	await run(
-		`INSERT INTO theme_rules (id, theme_id, keyboard_focus, shape_key) VALUES (?, ?, 0, ?)`,
+		`INSERT INTO theme_rules (id, release_id, keyboard_focus, shape_key) VALUES (?, ?, 0, ?)`,
 		copy,
-		TRIAL,
+		rule.release_id,
 		`${rule.shape_key}~`,
 	)
 	await run(
@@ -434,9 +447,9 @@ test('of two rules for the same elements, the later is left out', async () => {
 		copy,
 	)
 	await run(
-		`INSERT INTO theme_settings (id, theme_id, rule_id, property, value) VALUES (?, ?, ?, 'opacity', '0.75')`,
+		`INSERT INTO theme_settings (id, release_id, rule_id, property, value) VALUES (?, ?, ?, 'opacity', '0.75')`,
 		'00000000-0000-4000-8000-0000000000c2',
-		TRIAL,
+		rule.release_id,
 		copy,
 	)
 	const built = await build(db)
@@ -468,10 +481,10 @@ test('a rule left with nothing to write is left out', async () => {
 test("a child's value for a part its parent hasn't is left out", async () => {
 	const { db, run, rows } = await site()
 	// Root's part, which the kid's parent, Trial, hasn't.
-	const [rootPart] = await rows(`SELECT id, name FROM parts WHERE theme_id = ? LIMIT 1`, root.id)
+	const [rootPart] = await rows(`SELECT id, name FROM parts WHERE ${IN_THEME} LIMIT 1`, root.id)
 	await run(
-		`UPDATE theme_settings SET part_id = ? WHERE theme_id = ? AND rule_id IS NULL`,
-		rootPart.id,
+		`UPDATE theme_settings SET parent_part = ? WHERE ${IN_THEME} AND rule_id IS NULL`,
+		rootPart.name,
 		KID,
 	)
 	const built = await build(db)
@@ -486,7 +499,7 @@ test("a child's value for a part its parent hasn't is left out", async () => {
 
 test('a colour token in another form is left out', async () => {
 	const { db, run, settingOf } = await site()
-	const setting = await settingOf(`theme_id = ? AND token_name = '--sf-primary'`, TRIAL)
+	const setting = await settingOf(`${IN_THEME} AND token_name = '--sf-primary'`, TRIAL)
 	await run(
 		`UPDATE theme_settings SET value = ? WHERE id = ?`,
 		JSON.stringify({ ...red, alpha: 0.5 }),
@@ -503,17 +516,12 @@ test('a colour token in another form is left out', async () => {
 })
 
 test("a theme-wide value left out leaves no fallback in its parent's rules", async () => {
-	const { db, run, rows } = await site()
+	const { db, run } = await site()
 	const fallback = /--sfp-theme-root_tint-base-color--theme-wide/
 	assert.match((await build(db)).css, fallback)
-	const [part] = await rows(
-		`SELECT id FROM parts WHERE theme_id = ? AND name = 'tint-base-color'`,
-		root.id,
-	)
 	await run(
-		`UPDATE theme_settings SET value = '{"nonsense":1}' WHERE theme_id = ? AND part_id = ?`,
+		`UPDATE theme_settings SET value = '{"nonsense":1}' WHERE ${IN_THEME} AND parent_part = 'tint-base-color'`,
 		dark.id,
-		part.id,
 	)
 	const built = await build(db)
 	assert.deepEqual(
@@ -525,7 +533,7 @@ test("a theme-wide value left out leaves no fallback in its parent's rules", asy
 
 test("a theme made on a newer Sitefreq gets the advice after a rollback, and nothing's left out", async () => {
 	const { db, run } = await site()
-	await run(`UPDATE themes SET sitefreq_range = '>=9.0.0' WHERE id = ?`, TRIAL)
+	await run(`UPDATE theme_releases SET sitefreq_range = '>=9.0.0' WHERE theme_id = ?`, TRIAL)
 	const built = await build(db)
 	assert.deepEqual(foundFor(built), [
 		{
@@ -595,14 +603,14 @@ test("a token's default fills a main theme that doesn't set it, or whose value i
 	assert.notEqual(own.value, '3rem')
 	// Its value left out: the default.
 	await run(
-		`UPDATE theme_settings SET value = '{"nonsense":1}' WHERE theme_id = ? AND token_name = '--sf-spacing-xl'`,
+		`UPDATE theme_settings SET value = '{"nonsense":1}' WHERE ${IN_THEME} AND token_name = '--sf-spacing-xl'`,
 		root.id,
 	)
 	const leftOut = await withDefault()
 	assert.equal(leftOut.enabledTokens.find(({ name }) => name === '--sf-spacing-xl').value, '3rem')
 	// Not set at all: the default, its classes and the editor's option.
 	await run(
-		`DELETE FROM theme_settings WHERE theme_id = ? AND token_name = '--sf-spacing-xl'`,
+		`DELETE FROM theme_settings WHERE ${IN_THEME} AND token_name = '--sf-spacing-xl'`,
 		root.id,
 	)
 	assert.doesNotMatch((await build(db)).css, /\.sf-gap-xl \{/)
@@ -616,7 +624,7 @@ test("a token's default fills a main theme that doesn't set it, or whose value i
 	// What's stored, and so what opening the theme shows, is the theme's own.
 	assert.deepEqual(
 		await rows(
-			`SELECT id FROM theme_settings WHERE theme_id = ? AND token_name = '--sf-spacing-xl'`,
+			`SELECT id FROM theme_settings WHERE ${IN_THEME} AND token_name = '--sf-spacing-xl'`,
 			root.id,
 		),
 		[],
@@ -631,7 +639,7 @@ test('a main theme that leaves a token with no default unset, or its value out, 
 		cause: `As the main theme, it sets no value for ${names.join(', ')}, with no default, so what reads ${names.length === 1 ? 'it' : 'them'} has no value, and any class made from ${names.length === 1 ? 'it' : 'them'} is missing`,
 	})
 	await run(
-		`DELETE FROM theme_settings WHERE theme_id = ? AND token_name = '--sf-spacing-xl'`,
+		`DELETE FROM theme_settings WHERE ${IN_THEME} AND token_name = '--sf-spacing-xl'`,
 		root.id,
 	)
 	assert.deepEqual(foundFor(await build(db), root.id), [unsetAdvice(['--sf-spacing-xl'])])
@@ -641,7 +649,7 @@ test('a main theme that leaves a token with no default unset, or its value out, 
 	assert.deepEqual(foundFor(filled, root.id), [])
 	// A value left out counts as unset.
 	await run(
-		`UPDATE theme_settings SET value = '{"nonsense":1}' WHERE theme_id = ? AND token_name = '--sf-spacing-lg'`,
+		`UPDATE theme_settings SET value = '{"nonsense":1}' WHERE ${IN_THEME} AND token_name = '--sf-spacing-lg'`,
 		root.id,
 	)
 	assert.deepEqual(
@@ -649,7 +657,7 @@ test('a main theme that leaves a token with no default unset, or its value out, 
 		[unsetAdvice(['--sf-spacing-lg', '--sf-spacing-xl'])],
 	)
 	// Past three, the rest are counted, so the warning fits its length.
-	await run(`DELETE FROM theme_settings WHERE theme_id = ? AND token_name IS NOT NULL`, root.id)
+	await run(`DELETE FROM theme_settings WHERE ${IN_THEME} AND token_name IS NOT NULL`, root.id)
 	const [advice] = foundFor(await build(db), root.id).filter(
 		({ outcome }) => outcome === 'advice',
 	)
@@ -867,7 +875,7 @@ test('a property made from parts and set plainly on one target is kept, with a w
 })
 
 test("two children of one parent don't meet: one making a property and the other setting it plainly warns of nothing", async () => {
-	const { db } = await site(trial, {
+	const { db, enable } = await site(trial, {
 		...kid,
 		madeProperties: { 'word-spacing': { value: px(1) } },
 		rules: [...kid.rules, { classes: ['sf-size-sm'], makes: ['word-spacing'] }],
@@ -881,11 +889,11 @@ test("two children of one parent don't meet: one making a property and the other
 			name: 'Sibling',
 			class: 'theme-sibling',
 			version: '1.0.0',
-			parent: TRIAL,
+			parent: { id: TRIAL, versions: '^1.0.0' },
 			rules: [{ classes: ['sf-size-sm'], properties: { 'word-spacing': { value: px(2) } } }],
 		}),
 	)
-	await setEnabledThemes(db, [root.id, dark.id, TRIAL, KID, sibling])
+	await enable([root.id, dark.id, TRIAL, KID, sibling])
 	const built = await build(db)
 	assert.deepEqual(built.warnings, { list: [], more: 0 })
 	assert.match(built.css, /@scope \(\.theme-sibling\)[^@]*word-spacing: 2px/)
@@ -1031,7 +1039,7 @@ test("a value that doesn't fit what it's set for is kept, with a warning saying 
 // catch it (T-214): kept with a warning where Sitefreq can still write it, else left out (T-206).
 
 test('a theme built on a child is kept, with a warning that themes are two levels deep', async () => {
-	const { db } = await site()
+	const { db, enable } = await site()
 	const grand = '00000000-0000-4000-8000-0000000000a3'
 	await loadThemeFile(
 		db,
@@ -1041,11 +1049,11 @@ test('a theme built on a child is kept, with a warning that themes are two level
 			name: 'Grand',
 			class: 'theme-grand',
 			version: '1.0.0',
-			parent: KID,
+			parent: { id: KID, versions: '^1.0.0' },
 			rules: [{ classes: ['sf-chip'], properties: { opacity: { value: 0.25 } } }],
 		}),
 	)
-	await setEnabledThemes(db, [root.id, dark.id, TRIAL, KID, grand])
+	await enable([root.id, dark.id, TRIAL, KID, grand])
 	const built = await build(db)
 	assert.deepEqual(foundFor(built, grand), [
 		{

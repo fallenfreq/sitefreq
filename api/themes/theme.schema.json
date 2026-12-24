@@ -27,7 +27,7 @@
 			"type": "string",
 			"format": "uuid",
 			"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-			"description": "The theme's ID: one exact release of it"
+			"description": "The theme's ID, the same in every release of it"
 		},
 		"name": {
 			"type": "string",
@@ -40,13 +40,45 @@
 		},
 		"version": {
 			"type": "string",
-			"minLength": 1
+			"pattern": "^[1-9]\\d*\\.(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)$",
+			"description": "This release of it: MAJOR.MINOR.PATCH, from 1.0.0. Worked out when it is released, never chosen",
+			"examples": [
+				"1.0.0"
+			]
+		},
+		"author": {
+			"description": "The store account that releases it: lower-case letters and digits, with hyphens between. Left out for a site's own theme",
+			"examples": [
+				"sitefreq"
+			],
+			"type": "string",
+			"maxLength": 64,
+			"pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
 		},
 		"parent": {
-			"description": "The ID of the theme it is built on; left out for a main theme",
-			"type": "string",
-			"format": "uuid",
-			"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+			"description": "The theme it is built on; left out for a main theme",
+			"type": "object",
+			"properties": {
+				"id": {
+					"type": "string",
+					"format": "uuid",
+					"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+					"description": "The parent theme's ID"
+				},
+				"versions": {
+					"type": "string",
+					"pattern": "^\\^[1-9]\\d*\\.(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)$",
+					"description": "The parent's releases it works with, in npm's form: `^` a release of the parent. Written when it is published",
+					"examples": [
+						"^1.0.0"
+					]
+				}
+			},
+			"required": [
+				"id",
+				"versions"
+			],
+			"additionalProperties": false
 		},
 		"note": {
 			"type": "string",

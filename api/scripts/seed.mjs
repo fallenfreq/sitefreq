@@ -13,13 +13,16 @@
 // The names a theme's rows point at are the migrations', which it leaves alone (T-206). Wrangler
 // applies it in one go: a statement that fails leaves the database as it was (checked locally;
 // wrangler says so for live), so a failed run can be retried.
+import { getTableName } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
+import { getTableConfig } from 'drizzle-orm/sqlite-core'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { createInterface } from 'node:readline/promises'
 import { fileURLToPath } from 'node:url'
 import { createMemoryD1 } from './d1Memory.mjs'
+import { nameCopyTables, themeTables } from './themeTables.mjs'
 
 const target = process.argv[2]
 if (target !== 'local' && target !== 'live') {
@@ -84,7 +87,7 @@ const { css } = built
 const enabledTokens = JSON.stringify(built.enabledTokens)
 
 // A database's themes by name and version, as the seed's are listed and live's are asked for.
-const THEMES_BY_VERSION = 'SELECT name, version FROM themes ORDER BY name, version'
+const THEMES_BY_VERSION = 'SELECT name, version FROM theme_releases ORDER BY name, version'
 const named = (themes) => themes.map(({ name, version }) => `${name} ${version}`).join(', ')
 const seeded = named(await rows(THEMES_BY_VERSION))
 
@@ -119,36 +122,35 @@ function inserts(table, list, { verb = 'INSERT' } = {}) {
 	return statements
 }
 
-const copied = [
-	'themes',
-	'enabled_themes',
-	'parts',
-	'theme_rules',
-	'theme_rule_classes',
-	'theme_settings',
-	'setting_part_reads',
-	'setting_token_reads',
-	'setting_spec_part_reads',
-	'made_property_shapes',
-	'collapse_thresholds',
-]
-// A table the seed writes but this file doesn't copy would be silently missing.
+// The theme tables the seed writes, from the schema (src/schemas/theme.ts): all but the names,
+// which only migrations write. Each comes after the tables it points at.
+const written = new Set()
 for (const { name } of await rows(TABLES))
-	if ((await rowCount(name)) !== migrated.get(name) && !copied.includes(name))
+	if ((await rowCount(name)) !== migrated.get(name)) written.add(name)
+const allThemeTables = await themeTables()
+const names = nameCopyTables(allThemeTables)
+const seededTables = allThemeTables.filter((table) => !names.has(table))
+const themeTablesInOrder = []
+const placeAfterWhatItPointsAt = (table) => {
+	const name = getTableName(table)
+	if (themeTablesInOrder.includes(name)) return
+	for (const key of getTableConfig(table).foreignKeys) {
+		const target = key.reference().foreignTable
+		if (target !== table && seededTables.includes(target)) placeAfterWhatItPointsAt(target)
+	}
+	themeTablesInOrder.push(name)
+}
+for (const table of seededTables) placeAfterWhatItPointsAt(table)
+const copied = themeTablesInOrder.filter((name) => written.has(name))
+// The collapse thresholds it names, which aren't theme data. Any other table the seed writes
+// would be silently missing.
+const THRESHOLDS = 'collapse_thresholds'
+for (const name of written)
+	if (!copied.includes(name) && name !== THRESHOLDS)
 		throw new Error(`The seed writes to ${name}, which scripts/seed.mjs doesn't copy`)
 
-// A theme's rows, each table after what it points at.
 const themeRowInserts = []
-for (const table of [
-	'parts',
-	'theme_rules',
-	'theme_rule_classes',
-	'theme_settings',
-	'setting_part_reads',
-	'setting_token_reads',
-	'setting_spec_part_reads',
-	'made_property_shapes',
-])
+for (const table of copied)
 	themeRowInserts.push(...inserts(table, await rows(`SELECT * FROM ${table}`)))
 
 const statements = [
@@ -162,15 +164,13 @@ const statements = [
 		'stylesheet_pieces',
 		cutIntoPieces(css).map((piece, position) => ({ position, css: piece })),
 	),
-	// The enabled list first: it keeps an enabled theme from being deleted. Themes cascade to
-	// their rows.
+	// The enabled list first: it keeps a release that's on from being deleted. Themes cascade to
+	// their releases, and releases to their rows.
 	'DELETE FROM enabled_themes;',
 	'DELETE FROM themes;',
-	...inserts('themes', await rows('SELECT * FROM themes')),
-	...inserts('enabled_themes', await rows('SELECT * FROM enabled_themes')),
 	...themeRowInserts,
 	// As the seed does: writes the thresholds it names, leaves any others.
-	...inserts('collapse_thresholds', await rows('SELECT * FROM collapse_thresholds'), {
+	...inserts(THRESHOLDS, await rows(`SELECT * FROM ${THRESHOLDS}`), {
 		verb: 'INSERT OR REPLACE',
 	}),
 ]

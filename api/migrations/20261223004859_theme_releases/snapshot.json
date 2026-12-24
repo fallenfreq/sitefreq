@@ -1,0 +1,2639 @@
+{
+	"version": "7",
+	"dialect": "sqlite",
+	"id": "8e200725-2777-4685-bf12-918893ebef1d",
+	"prevIds": [
+		"9f48705f-9c8a-4e63-b6cf-e6eeeca72bce"
+	],
+	"ddl": [
+		{
+			"name": "collection_entries",
+			"entityType": "tables"
+		},
+		{
+			"name": "collapse_thresholds",
+			"entityType": "tables"
+		},
+		{
+			"name": "site_pages",
+			"entityType": "tables"
+		},
+		{
+			"name": "site_page_tags",
+			"entityType": "tables"
+		},
+		{
+			"name": "sessions",
+			"entityType": "tables"
+		},
+		{
+			"name": "site_design",
+			"entityType": "tables"
+		},
+		{
+			"name": "stylesheet_pieces",
+			"entityType": "tables"
+		},
+		{
+			"name": "site_tags",
+			"entityType": "tables"
+		},
+		{
+			"name": "class_vocabulary",
+			"entityType": "tables"
+		},
+		{
+			"name": "css_properties",
+			"entityType": "tables"
+		},
+		{
+			"name": "design_tokens",
+			"entityType": "tables"
+		},
+		{
+			"name": "enabled_themes",
+			"entityType": "tables"
+		},
+		{
+			"name": "made_property_shapes",
+			"entityType": "tables"
+		},
+		{
+			"name": "parent_made_property_shapes",
+			"entityType": "tables"
+		},
+		{
+			"name": "parts",
+			"entityType": "tables"
+		},
+		{
+			"name": "setting_parent_part_reads",
+			"entityType": "tables"
+		},
+		{
+			"name": "setting_part_reads",
+			"entityType": "tables"
+		},
+		{
+			"name": "setting_spec_part_reads",
+			"entityType": "tables"
+		},
+		{
+			"name": "setting_token_reads",
+			"entityType": "tables"
+		},
+		{
+			"name": "spec_parts",
+			"entityType": "tables"
+		},
+		{
+			"name": "theme_elements",
+			"entityType": "tables"
+		},
+		{
+			"name": "theme_releases",
+			"entityType": "tables"
+		},
+		{
+			"name": "theme_rule_classes",
+			"entityType": "tables"
+		},
+		{
+			"name": "theme_rules",
+			"entityType": "tables"
+		},
+		{
+			"name": "theme_settings",
+			"entityType": "tables"
+		},
+		{
+			"name": "themes",
+			"entityType": "tables"
+		},
+		{
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "collection_entry_id",
+			"entityType": "columns",
+			"table": "collection_entries"
+		},
+		{
+			"type": "text(256)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "type",
+			"entityType": "columns",
+			"table": "collection_entries"
+		},
+		{
+			"type": "text(256)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "title",
+			"entityType": "columns",
+			"table": "collection_entries"
+		},
+		{
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "description",
+			"entityType": "columns",
+			"table": "collection_entries"
+		},
+		{
+			"type": "text(256)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "image_url",
+			"entityType": "columns",
+			"table": "collection_entries"
+		},
+		{
+			"type": "text(256)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "link",
+			"entityType": "columns",
+			"table": "collection_entries"
+		},
+		{
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "content",
+			"entityType": "columns",
+			"table": "collection_entries"
+		},
+		{
+			"type": "text(16)",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "name",
+			"entityType": "columns",
+			"table": "collapse_thresholds"
+		},
+		{
+			"type": "text(32)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "value",
+			"entityType": "columns",
+			"table": "collapse_thresholds"
+		},
+		{
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "updated_at",
+			"entityType": "columns",
+			"table": "collapse_thresholds"
+		},
+		{
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": true,
+			"default": null,
+			"generated": null,
+			"name": "page_id",
+			"entityType": "columns",
+			"table": "site_pages"
+		},
+		{
+			"type": "text(256)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "slug",
+			"entityType": "columns",
+			"table": "site_pages"
+		},
+		{
+			"type": "text(256)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": "''",
+			"generated": null,
+			"name": "name",
+			"entityType": "columns",
+			"table": "site_pages"
+		},
+		{
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "image_url",
+			"entityType": "columns",
+			"table": "site_pages"
+		},
+		{
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": "false",
+			"generated": null,
+			"name": "published",
+			"entityType": "columns",
+			"table": "site_pages"
+		},
+		{
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": "'{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\"}]}'",
+			"generated": null,
+			"name": "content_json",
+			"entityType": "columns",
+			"table": "site_pages"
+		},
+		{
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "created_at",
+			"entityType": "columns",
+			"table": "site_pages"
+		},
+		{
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "updated_at",
+			"entityType": "columns",
+			"table": "site_pages"
+		},
+		{
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": "1",
+			"generated": null,
+			"name": "version",
+			"entityType": "columns",
+			"table": "site_pages"
+		},
+		{
+			"type": "text(36)",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "saved_from",
+			"entityType": "columns",
+			"table": "site_pages"
+		},
+		{
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "page_id",
+			"entityType": "columns",
+			"table": "site_page_tags"
+		},
+		{
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "tag_id",
+			"entityType": "columns",
+			"table": "site_page_tags"
+		},
+		{
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "id_hash",
+			"entityType": "columns",
+			"table": "sessions"
+		},
+		{
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "subject",
+			"entityType": "columns",
+			"table": "sessions"
+		},
+		{
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "provider_session_id",
+			"entityType": "columns",
+			"table": "sessions"
+		},
+		{
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "name",
+			"entityType": "columns",
+			"table": "sessions"
+		},
+		{
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "email",
+			"entityType": "columns",
+			"table": "sessions"
+		},
+		{
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "roles",
+			"entityType": "columns",
+			"table": "sessions"
+		},
+		{
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "auth_time",
+			"entityType": "columns",
+			"table": "sessions"
+		},
+		{
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "access_token",
+			"entityType": "columns",
+			"table": "sessions"
+		},
+		{
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "refresh_token",
+			"entityType": "columns",
+			"table": "sessions"
+		},
+		{
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "id_token",
+			"entityType": "columns",
+			"table": "sessions"
+		},
+		{
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "access_token_expires_at",
+			"entityType": "columns",
+			"table": "sessions"
+		},
+		{
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "refresh_lease",
+			"entityType": "columns",
+			"table": "sessions"
+		},
+		{
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "refresh_lease_until",
+			"entityType": "columns",
+			"table": "sessions"
+		},
+		{
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "checked_at",
+			"entityType": "columns",
+			"table": "sessions"
+		},
+		{
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "created_at",
+			"entityType": "columns",
+			"table": "sessions"
+		},
+		{
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "expires_at",
+			"entityType": "columns",
+			"table": "sessions"
+		},
+		{
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "id",
+			"entityType": "columns",
+			"table": "site_design"
+		},
+		{
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": "1",
+			"generated": null,
+			"name": "version",
+			"entityType": "columns",
+			"table": "site_design"
+		},
+		{
+			"type": "text(36)",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "saved_from",
+			"entityType": "columns",
+			"table": "site_design"
+		},
+		{
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": "0",
+			"generated": null,
+			"name": "made_from_version",
+			"entityType": "columns",
+			"table": "site_design"
+		},
+		{
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "stylesheet_stamp",
+			"entityType": "columns",
+			"table": "site_design"
+		},
+		{
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "stylesheet_hash",
+			"entityType": "columns",
+			"table": "site_design"
+		},
+		{
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "enabled_tokens",
+			"entityType": "columns",
+			"table": "site_design"
+		},
+		{
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "stylesheet_warnings",
+			"entityType": "columns",
+			"table": "site_design"
+		},
+		{
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "build_stop",
+			"entityType": "columns",
+			"table": "site_design"
+		},
+		{
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "position",
+			"entityType": "columns",
+			"table": "stylesheet_pieces"
+		},
+		{
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "css",
+			"entityType": "columns",
+			"table": "stylesheet_pieces"
+		},
+		{
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": true,
+			"default": null,
+			"generated": null,
+			"name": "tag_id",
+			"entityType": "columns",
+			"table": "site_tags"
+		},
+		{
+			"type": "text(256)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "name",
+			"entityType": "columns",
+			"table": "site_tags"
+		},
+		{
+			"type": "text(256)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "slug",
+			"entityType": "columns",
+			"table": "site_tags"
+		},
+		{
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": "false",
+			"generated": null,
+			"name": "published",
+			"entityType": "columns",
+			"table": "site_tags"
+		},
+		{
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "created_at",
+			"entityType": "columns",
+			"table": "site_tags"
+		},
+		{
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "updated_at",
+			"entityType": "columns",
+			"table": "site_tags"
+		},
+		{
+			"type": "text(128)",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "name",
+			"entityType": "columns",
+			"table": "class_vocabulary"
+		},
+		{
+			"type": "text(64)",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "name",
+			"entityType": "columns",
+			"table": "css_properties"
+		},
+		{
+			"type": "text(128)",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "name",
+			"entityType": "columns",
+			"table": "design_tokens"
+		},
+		{
+			"type": "text(36)",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "theme_id",
+			"entityType": "columns",
+			"table": "enabled_themes"
+		},
+		{
+			"type": "text(36)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "release_id",
+			"entityType": "columns",
+			"table": "enabled_themes"
+		},
+		{
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "position",
+			"entityType": "columns",
+			"table": "enabled_themes"
+		},
+		{
+			"type": "text(36)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "setting_id",
+			"entityType": "columns",
+			"table": "made_property_shapes"
+		},
+		{
+			"type": "text(64)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "property",
+			"entityType": "columns",
+			"table": "made_property_shapes"
+		},
+		{
+			"type": "text(36)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "rule_id",
+			"entityType": "columns",
+			"table": "made_property_shapes"
+		},
+		{
+			"type": "text(36)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "rule_id",
+			"entityType": "columns",
+			"table": "parent_made_property_shapes"
+		},
+		{
+			"type": "text(64)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "property",
+			"entityType": "columns",
+			"table": "parent_made_property_shapes"
+		},
+		{
+			"type": "text(36)",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "id",
+			"entityType": "columns",
+			"table": "parts"
+		},
+		{
+			"type": "text(36)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "release_id",
+			"entityType": "columns",
+			"table": "parts"
+		},
+		{
+			"type": "text(128)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "name",
+			"entityType": "columns",
+			"table": "parts"
+		},
+		{
+			"type": "text(128)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "label",
+			"entityType": "columns",
+			"table": "parts"
+		},
+		{
+			"type": "text(256)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "value_type",
+			"entityType": "columns",
+			"table": "parts"
+		},
+		{
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "passes_down",
+			"entityType": "columns",
+			"table": "parts"
+		},
+		{
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "worked_out",
+			"entityType": "columns",
+			"table": "parts"
+		},
+		{
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "note",
+			"entityType": "columns",
+			"table": "parts"
+		},
+		{
+			"type": "text(36)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "setting_id",
+			"entityType": "columns",
+			"table": "setting_parent_part_reads"
+		},
+		{
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "number",
+			"entityType": "columns",
+			"table": "setting_parent_part_reads"
+		},
+		{
+			"type": "text(128)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "part_name",
+			"entityType": "columns",
+			"table": "setting_parent_part_reads"
+		},
+		{
+			"type": "text(36)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "setting_id",
+			"entityType": "columns",
+			"table": "setting_part_reads"
+		},
+		{
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "number",
+			"entityType": "columns",
+			"table": "setting_part_reads"
+		},
+		{
+			"type": "text(36)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "part_id",
+			"entityType": "columns",
+			"table": "setting_part_reads"
+		},
+		{
+			"type": "text(36)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "setting_id",
+			"entityType": "columns",
+			"table": "setting_spec_part_reads"
+		},
+		{
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "number",
+			"entityType": "columns",
+			"table": "setting_spec_part_reads"
+		},
+		{
+			"type": "text(128)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "spec_part",
+			"entityType": "columns",
+			"table": "setting_spec_part_reads"
+		},
+		{
+			"type": "text(36)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "setting_id",
+			"entityType": "columns",
+			"table": "setting_token_reads"
+		},
+		{
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "number",
+			"entityType": "columns",
+			"table": "setting_token_reads"
+		},
+		{
+			"type": "text(128)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "token_name",
+			"entityType": "columns",
+			"table": "setting_token_reads"
+		},
+		{
+			"type": "text(128)",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "name",
+			"entityType": "columns",
+			"table": "spec_parts"
+		},
+		{
+			"type": "text(64)",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "name",
+			"entityType": "columns",
+			"table": "theme_elements"
+		},
+		{
+			"type": "text(36)",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "id",
+			"entityType": "columns",
+			"table": "theme_releases"
+		},
+		{
+			"type": "text(36)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "theme_id",
+			"entityType": "columns",
+			"table": "theme_releases"
+		},
+		{
+			"type": "text(32)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "version",
+			"entityType": "columns",
+			"table": "theme_releases"
+		},
+		{
+			"type": "text(256)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "name",
+			"entityType": "columns",
+			"table": "theme_releases"
+		},
+		{
+			"type": "text(64)",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "activation_class",
+			"entityType": "columns",
+			"table": "theme_releases"
+		},
+		{
+			"type": "text(32)",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "parent_versions",
+			"entityType": "columns",
+			"table": "theme_releases"
+		},
+		{
+			"type": "text(32)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "sitefreq_range",
+			"entityType": "columns",
+			"table": "theme_releases"
+		},
+		{
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "note",
+			"entityType": "columns",
+			"table": "theme_releases"
+		},
+		{
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "created_at",
+			"entityType": "columns",
+			"table": "theme_releases"
+		},
+		{
+			"type": "text(36)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "rule_id",
+			"entityType": "columns",
+			"table": "theme_rule_classes"
+		},
+		{
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "worn_by",
+			"entityType": "columns",
+			"table": "theme_rule_classes"
+		},
+		{
+			"type": "text(128)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "class_name",
+			"entityType": "columns",
+			"table": "theme_rule_classes"
+		},
+		{
+			"type": "text(36)",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "id",
+			"entityType": "columns",
+			"table": "theme_rules"
+		},
+		{
+			"type": "text(36)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "release_id",
+			"entityType": "columns",
+			"table": "theme_rules"
+		},
+		{
+			"type": "text(64)",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "element",
+			"entityType": "columns",
+			"table": "theme_rules"
+		},
+		{
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "decoration",
+			"entityType": "columns",
+			"table": "theme_rules"
+		},
+		{
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "keyboard_focus",
+			"entityType": "columns",
+			"table": "theme_rules"
+		},
+		{
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "relation",
+			"entityType": "columns",
+			"table": "theme_rules"
+		},
+		{
+			"type": "text(2048)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "shape_key",
+			"entityType": "columns",
+			"table": "theme_rules"
+		},
+		{
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "note",
+			"entityType": "columns",
+			"table": "theme_rules"
+		},
+		{
+			"type": "text(36)",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "id",
+			"entityType": "columns",
+			"table": "theme_settings"
+		},
+		{
+			"type": "text(36)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "release_id",
+			"entityType": "columns",
+			"table": "theme_settings"
+		},
+		{
+			"type": "text(36)",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "rule_id",
+			"entityType": "columns",
+			"table": "theme_settings"
+		},
+		{
+			"type": "text(128)",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "token_name",
+			"entityType": "columns",
+			"table": "theme_settings"
+		},
+		{
+			"type": "text(128)",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "spec_part",
+			"entityType": "columns",
+			"table": "theme_settings"
+		},
+		{
+			"type": "text(36)",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "part_id",
+			"entityType": "columns",
+			"table": "theme_settings"
+		},
+		{
+			"type": "text(128)",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "parent_part",
+			"entityType": "columns",
+			"table": "theme_settings"
+		},
+		{
+			"type": "text(64)",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "property",
+			"entityType": "columns",
+			"table": "theme_settings"
+		},
+		{
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "value",
+			"entityType": "columns",
+			"table": "theme_settings"
+		},
+		{
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "note",
+			"entityType": "columns",
+			"table": "theme_settings"
+		},
+		{
+			"type": "text(36)",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "id",
+			"entityType": "columns",
+			"table": "themes"
+		},
+		{
+			"type": "text(64)",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "author",
+			"entityType": "columns",
+			"table": "themes"
+		},
+		{
+			"type": "text(36)",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "parent_theme_id",
+			"entityType": "columns",
+			"table": "themes"
+		},
+		{
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "created_at",
+			"entityType": "columns",
+			"table": "themes"
+		},
+		{
+			"columns": [
+				"page_id"
+			],
+			"tableTo": "site_pages",
+			"columnsTo": [
+				"page_id"
+			],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"nameExplicit": false,
+			"name": "fk_site_page_tags_page_id_site_pages_page_id_fk",
+			"entityType": "fks",
+			"table": "site_page_tags"
+		},
+		{
+			"columns": [
+				"tag_id"
+			],
+			"tableTo": "site_tags",
+			"columnsTo": [
+				"tag_id"
+			],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"nameExplicit": false,
+			"name": "fk_site_page_tags_tag_id_site_tags_tag_id_fk",
+			"entityType": "fks",
+			"table": "site_page_tags"
+		},
+		{
+			"columns": [
+				"theme_id",
+				"release_id"
+			],
+			"tableTo": "theme_releases",
+			"columnsTo": [
+				"theme_id",
+				"id"
+			],
+			"onUpdate": "NO ACTION",
+			"onDelete": "NO ACTION",
+			"nameExplicit": false,
+			"name": "fk_enabled_themes_theme_id_release_id_theme_releases_theme_id_id_fk",
+			"entityType": "fks",
+			"table": "enabled_themes"
+		},
+		{
+			"columns": [
+				"rule_id"
+			],
+			"tableTo": "theme_rules",
+			"columnsTo": [
+				"id"
+			],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"nameExplicit": false,
+			"name": "fk_made_property_shapes_rule_id_theme_rules_id_fk",
+			"entityType": "fks",
+			"table": "made_property_shapes"
+		},
+		{
+			"columns": [
+				"setting_id",
+				"property"
+			],
+			"tableTo": "theme_settings",
+			"columnsTo": [
+				"id",
+				"property"
+			],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"nameExplicit": false,
+			"name": "fk_made_property_shapes_setting_id_property_theme_settings_id_property_fk",
+			"entityType": "fks",
+			"table": "made_property_shapes"
+		},
+		{
+			"columns": [
+				"rule_id"
+			],
+			"tableTo": "theme_rules",
+			"columnsTo": [
+				"id"
+			],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"nameExplicit": false,
+			"name": "fk_parent_made_property_shapes_rule_id_theme_rules_id_fk",
+			"entityType": "fks",
+			"table": "parent_made_property_shapes"
+		},
+		{
+			"columns": [
+				"property"
+			],
+			"tableTo": "css_properties",
+			"columnsTo": [
+				"name"
+			],
+			"onUpdate": "NO ACTION",
+			"onDelete": "NO ACTION",
+			"nameExplicit": false,
+			"name": "fk_parent_made_property_shapes_property_css_properties_name_fk",
+			"entityType": "fks",
+			"table": "parent_made_property_shapes"
+		},
+		{
+			"columns": [
+				"release_id"
+			],
+			"tableTo": "theme_releases",
+			"columnsTo": [
+				"id"
+			],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"nameExplicit": false,
+			"name": "fk_parts_release_id_theme_releases_id_fk",
+			"entityType": "fks",
+			"table": "parts"
+		},
+		{
+			"columns": [
+				"setting_id"
+			],
+			"tableTo": "theme_settings",
+			"columnsTo": [
+				"id"
+			],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"nameExplicit": false,
+			"name": "fk_setting_parent_part_reads_setting_id_theme_settings_id_fk",
+			"entityType": "fks",
+			"table": "setting_parent_part_reads"
+		},
+		{
+			"columns": [
+				"setting_id"
+			],
+			"tableTo": "theme_settings",
+			"columnsTo": [
+				"id"
+			],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"nameExplicit": false,
+			"name": "fk_setting_part_reads_setting_id_theme_settings_id_fk",
+			"entityType": "fks",
+			"table": "setting_part_reads"
+		},
+		{
+			"columns": [
+				"part_id"
+			],
+			"tableTo": "parts",
+			"columnsTo": [
+				"id"
+			],
+			"onUpdate": "NO ACTION",
+			"onDelete": "NO ACTION",
+			"nameExplicit": false,
+			"name": "fk_setting_part_reads_part_id_parts_id_fk",
+			"entityType": "fks",
+			"table": "setting_part_reads"
+		},
+		{
+			"columns": [
+				"setting_id"
+			],
+			"tableTo": "theme_settings",
+			"columnsTo": [
+				"id"
+			],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"nameExplicit": false,
+			"name": "fk_setting_spec_part_reads_setting_id_theme_settings_id_fk",
+			"entityType": "fks",
+			"table": "setting_spec_part_reads"
+		},
+		{
+			"columns": [
+				"spec_part"
+			],
+			"tableTo": "spec_parts",
+			"columnsTo": [
+				"name"
+			],
+			"onUpdate": "NO ACTION",
+			"onDelete": "NO ACTION",
+			"nameExplicit": false,
+			"name": "fk_setting_spec_part_reads_spec_part_spec_parts_name_fk",
+			"entityType": "fks",
+			"table": "setting_spec_part_reads"
+		},
+		{
+			"columns": [
+				"setting_id"
+			],
+			"tableTo": "theme_settings",
+			"columnsTo": [
+				"id"
+			],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"nameExplicit": false,
+			"name": "fk_setting_token_reads_setting_id_theme_settings_id_fk",
+			"entityType": "fks",
+			"table": "setting_token_reads"
+		},
+		{
+			"columns": [
+				"token_name"
+			],
+			"tableTo": "design_tokens",
+			"columnsTo": [
+				"name"
+			],
+			"onUpdate": "NO ACTION",
+			"onDelete": "NO ACTION",
+			"nameExplicit": false,
+			"name": "fk_setting_token_reads_token_name_design_tokens_name_fk",
+			"entityType": "fks",
+			"table": "setting_token_reads"
+		},
+		{
+			"columns": [
+				"theme_id"
+			],
+			"tableTo": "themes",
+			"columnsTo": [
+				"id"
+			],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"nameExplicit": false,
+			"name": "fk_theme_releases_theme_id_themes_id_fk",
+			"entityType": "fks",
+			"table": "theme_releases"
+		},
+		{
+			"columns": [
+				"rule_id"
+			],
+			"tableTo": "theme_rules",
+			"columnsTo": [
+				"id"
+			],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"nameExplicit": false,
+			"name": "fk_theme_rule_classes_rule_id_theme_rules_id_fk",
+			"entityType": "fks",
+			"table": "theme_rule_classes"
+		},
+		{
+			"columns": [
+				"class_name"
+			],
+			"tableTo": "class_vocabulary",
+			"columnsTo": [
+				"name"
+			],
+			"onUpdate": "NO ACTION",
+			"onDelete": "NO ACTION",
+			"nameExplicit": false,
+			"name": "fk_theme_rule_classes_class_name_class_vocabulary_name_fk",
+			"entityType": "fks",
+			"table": "theme_rule_classes"
+		},
+		{
+			"columns": [
+				"release_id"
+			],
+			"tableTo": "theme_releases",
+			"columnsTo": [
+				"id"
+			],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"nameExplicit": false,
+			"name": "fk_theme_rules_release_id_theme_releases_id_fk",
+			"entityType": "fks",
+			"table": "theme_rules"
+		},
+		{
+			"columns": [
+				"element"
+			],
+			"tableTo": "theme_elements",
+			"columnsTo": [
+				"name"
+			],
+			"onUpdate": "NO ACTION",
+			"onDelete": "NO ACTION",
+			"nameExplicit": false,
+			"name": "fk_theme_rules_element_theme_elements_name_fk",
+			"entityType": "fks",
+			"table": "theme_rules"
+		},
+		{
+			"columns": [
+				"release_id"
+			],
+			"tableTo": "theme_releases",
+			"columnsTo": [
+				"id"
+			],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"nameExplicit": false,
+			"name": "fk_theme_settings_release_id_theme_releases_id_fk",
+			"entityType": "fks",
+			"table": "theme_settings"
+		},
+		{
+			"columns": [
+				"token_name"
+			],
+			"tableTo": "design_tokens",
+			"columnsTo": [
+				"name"
+			],
+			"onUpdate": "NO ACTION",
+			"onDelete": "NO ACTION",
+			"nameExplicit": false,
+			"name": "fk_theme_settings_token_name_design_tokens_name_fk",
+			"entityType": "fks",
+			"table": "theme_settings"
+		},
+		{
+			"columns": [
+				"spec_part"
+			],
+			"tableTo": "spec_parts",
+			"columnsTo": [
+				"name"
+			],
+			"onUpdate": "NO ACTION",
+			"onDelete": "NO ACTION",
+			"nameExplicit": false,
+			"name": "fk_theme_settings_spec_part_spec_parts_name_fk",
+			"entityType": "fks",
+			"table": "theme_settings"
+		},
+		{
+			"columns": [
+				"property"
+			],
+			"tableTo": "css_properties",
+			"columnsTo": [
+				"name"
+			],
+			"onUpdate": "NO ACTION",
+			"onDelete": "NO ACTION",
+			"nameExplicit": false,
+			"name": "fk_theme_settings_property_css_properties_name_fk",
+			"entityType": "fks",
+			"table": "theme_settings"
+		},
+		{
+			"columns": [
+				"release_id",
+				"rule_id"
+			],
+			"tableTo": "theme_rules",
+			"columnsTo": [
+				"release_id",
+				"id"
+			],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"nameExplicit": false,
+			"name": "fk_theme_settings_release_id_rule_id_theme_rules_release_id_id_fk",
+			"entityType": "fks",
+			"table": "theme_settings"
+		},
+		{
+			"columns": [
+				"release_id",
+				"part_id"
+			],
+			"tableTo": "parts",
+			"columnsTo": [
+				"release_id",
+				"id"
+			],
+			"onUpdate": "NO ACTION",
+			"onDelete": "NO ACTION",
+			"nameExplicit": false,
+			"name": "fk_theme_settings_release_id_part_id_parts_release_id_id_fk",
+			"entityType": "fks",
+			"table": "theme_settings"
+		},
+		{
+			"columns": [
+				"parent_theme_id"
+			],
+			"tableTo": "themes",
+			"columnsTo": [
+				"id"
+			],
+			"onUpdate": "NO ACTION",
+			"onDelete": "NO ACTION",
+			"nameExplicit": false,
+			"name": "fk_themes_parent_theme_id_themes_id_fk",
+			"entityType": "fks",
+			"table": "themes"
+		},
+		{
+			"columns": [
+				"page_id",
+				"tag_id"
+			],
+			"nameExplicit": false,
+			"name": "site_page_tags_pk",
+			"entityType": "pks",
+			"table": "site_page_tags"
+		},
+		{
+			"columns": [
+				"setting_id",
+				"rule_id"
+			],
+			"nameExplicit": false,
+			"name": "made_property_shapes_pk",
+			"entityType": "pks",
+			"table": "made_property_shapes"
+		},
+		{
+			"columns": [
+				"rule_id",
+				"property"
+			],
+			"nameExplicit": false,
+			"name": "parent_made_property_shapes_pk",
+			"entityType": "pks",
+			"table": "parent_made_property_shapes"
+		},
+		{
+			"columns": [
+				"setting_id",
+				"number"
+			],
+			"nameExplicit": false,
+			"name": "setting_parent_part_reads_pk",
+			"entityType": "pks",
+			"table": "setting_parent_part_reads"
+		},
+		{
+			"columns": [
+				"setting_id",
+				"number"
+			],
+			"nameExplicit": false,
+			"name": "setting_part_reads_pk",
+			"entityType": "pks",
+			"table": "setting_part_reads"
+		},
+		{
+			"columns": [
+				"setting_id",
+				"number"
+			],
+			"nameExplicit": false,
+			"name": "setting_spec_part_reads_pk",
+			"entityType": "pks",
+			"table": "setting_spec_part_reads"
+		},
+		{
+			"columns": [
+				"setting_id",
+				"number"
+			],
+			"nameExplicit": false,
+			"name": "setting_token_reads_pk",
+			"entityType": "pks",
+			"table": "setting_token_reads"
+		},
+		{
+			"columns": [
+				"rule_id",
+				"worn_by",
+				"class_name"
+			],
+			"nameExplicit": false,
+			"name": "theme_rule_classes_pk",
+			"entityType": "pks",
+			"table": "theme_rule_classes"
+		},
+		{
+			"columns": [
+				"collection_entry_id"
+			],
+			"nameExplicit": false,
+			"name": "collection_entries_pk",
+			"table": "collection_entries",
+			"entityType": "pks"
+		},
+		{
+			"columns": [
+				"name"
+			],
+			"nameExplicit": false,
+			"name": "collapse_thresholds_pk",
+			"table": "collapse_thresholds",
+			"entityType": "pks"
+		},
+		{
+			"columns": [
+				"page_id"
+			],
+			"nameExplicit": false,
+			"name": "site_pages_pk",
+			"table": "site_pages",
+			"entityType": "pks"
+		},
+		{
+			"columns": [
+				"id_hash"
+			],
+			"nameExplicit": false,
+			"name": "sessions_pk",
+			"table": "sessions",
+			"entityType": "pks"
+		},
+		{
+			"columns": [
+				"id"
+			],
+			"nameExplicit": false,
+			"name": "site_design_pk",
+			"table": "site_design",
+			"entityType": "pks"
+		},
+		{
+			"columns": [
+				"position"
+			],
+			"nameExplicit": false,
+			"name": "stylesheet_pieces_pk",
+			"table": "stylesheet_pieces",
+			"entityType": "pks"
+		},
+		{
+			"columns": [
+				"tag_id"
+			],
+			"nameExplicit": false,
+			"name": "site_tags_pk",
+			"table": "site_tags",
+			"entityType": "pks"
+		},
+		{
+			"columns": [
+				"name"
+			],
+			"nameExplicit": false,
+			"name": "class_vocabulary_pk",
+			"table": "class_vocabulary",
+			"entityType": "pks"
+		},
+		{
+			"columns": [
+				"name"
+			],
+			"nameExplicit": false,
+			"name": "css_properties_pk",
+			"table": "css_properties",
+			"entityType": "pks"
+		},
+		{
+			"columns": [
+				"name"
+			],
+			"nameExplicit": false,
+			"name": "design_tokens_pk",
+			"table": "design_tokens",
+			"entityType": "pks"
+		},
+		{
+			"columns": [
+				"theme_id"
+			],
+			"nameExplicit": false,
+			"name": "enabled_themes_pk",
+			"table": "enabled_themes",
+			"entityType": "pks"
+		},
+		{
+			"columns": [
+				"id"
+			],
+			"nameExplicit": false,
+			"name": "parts_pk",
+			"table": "parts",
+			"entityType": "pks"
+		},
+		{
+			"columns": [
+				"name"
+			],
+			"nameExplicit": false,
+			"name": "spec_parts_pk",
+			"table": "spec_parts",
+			"entityType": "pks"
+		},
+		{
+			"columns": [
+				"name"
+			],
+			"nameExplicit": false,
+			"name": "theme_elements_pk",
+			"table": "theme_elements",
+			"entityType": "pks"
+		},
+		{
+			"columns": [
+				"id"
+			],
+			"nameExplicit": false,
+			"name": "theme_releases_pk",
+			"table": "theme_releases",
+			"entityType": "pks"
+		},
+		{
+			"columns": [
+				"id"
+			],
+			"nameExplicit": false,
+			"name": "theme_rules_pk",
+			"table": "theme_rules",
+			"entityType": "pks"
+		},
+		{
+			"columns": [
+				"id"
+			],
+			"nameExplicit": false,
+			"name": "theme_settings_pk",
+			"table": "theme_settings",
+			"entityType": "pks"
+		},
+		{
+			"columns": [
+				"id"
+			],
+			"nameExplicit": false,
+			"name": "themes_pk",
+			"table": "themes",
+			"entityType": "pks"
+		},
+		{
+			"columns": [
+				{
+					"value": "slug",
+					"isExpression": false
+				}
+			],
+			"isUnique": true,
+			"where": null,
+			"origin": "manual",
+			"name": "site_pages_slug_unique",
+			"entityType": "indexes",
+			"table": "site_pages"
+		},
+		{
+			"columns": [
+				{
+					"value": "saved_from",
+					"isExpression": false
+				}
+			],
+			"isUnique": true,
+			"where": null,
+			"origin": "manual",
+			"name": "site_pages_saved_from_unique",
+			"entityType": "indexes",
+			"table": "site_pages"
+		},
+		{
+			"columns": [
+				{
+					"value": "tag_id",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"origin": "manual",
+			"name": "page_tags_tag_id_idx",
+			"entityType": "indexes",
+			"table": "site_page_tags"
+		},
+		{
+			"columns": [
+				{
+					"value": "slug",
+					"isExpression": false
+				}
+			],
+			"isUnique": true,
+			"where": null,
+			"origin": "manual",
+			"name": "site_tags_slug_unique",
+			"entityType": "indexes",
+			"table": "site_tags"
+		},
+		{
+			"columns": [
+				{
+					"value": "position",
+					"isExpression": false
+				}
+			],
+			"isUnique": true,
+			"where": null,
+			"origin": "manual",
+			"name": "enabled_themes_position_unique",
+			"entityType": "indexes",
+			"table": "enabled_themes"
+		},
+		{
+			"columns": [
+				{
+					"value": "rule_id",
+					"isExpression": false
+				},
+				{
+					"value": "property",
+					"isExpression": false
+				}
+			],
+			"isUnique": true,
+			"where": null,
+			"origin": "manual",
+			"name": "made_property_shapes_rule_id_property_unique",
+			"entityType": "indexes",
+			"table": "made_property_shapes"
+		},
+		{
+			"columns": [
+				{
+					"value": "setting_id",
+					"isExpression": false
+				},
+				{
+					"value": "property",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"origin": "manual",
+			"name": "made_property_shapes_setting_id_property_idx",
+			"entityType": "indexes",
+			"table": "made_property_shapes"
+		},
+		{
+			"columns": [
+				{
+					"value": "property",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"origin": "manual",
+			"name": "parent_made_property_shapes_property_idx",
+			"entityType": "indexes",
+			"table": "parent_made_property_shapes"
+		},
+		{
+			"columns": [
+				{
+					"value": "release_id",
+					"isExpression": false
+				},
+				{
+					"value": "name",
+					"isExpression": false
+				}
+			],
+			"isUnique": true,
+			"where": null,
+			"origin": "manual",
+			"name": "parts_release_id_name_unique",
+			"entityType": "indexes",
+			"table": "parts"
+		},
+		{
+			"columns": [
+				{
+					"value": "release_id",
+					"isExpression": false
+				},
+				{
+					"value": "id",
+					"isExpression": false
+				}
+			],
+			"isUnique": true,
+			"where": null,
+			"origin": "manual",
+			"name": "parts_release_id_id_unique",
+			"entityType": "indexes",
+			"table": "parts"
+		},
+		{
+			"columns": [
+				{
+					"value": "setting_id",
+					"isExpression": false
+				},
+				{
+					"value": "part_name",
+					"isExpression": false
+				}
+			],
+			"isUnique": true,
+			"where": null,
+			"origin": "manual",
+			"name": "setting_parent_part_reads_setting_id_part_name_unique",
+			"entityType": "indexes",
+			"table": "setting_parent_part_reads"
+		},
+		{
+			"columns": [
+				{
+					"value": "setting_id",
+					"isExpression": false
+				},
+				{
+					"value": "part_id",
+					"isExpression": false
+				}
+			],
+			"isUnique": true,
+			"where": null,
+			"origin": "manual",
+			"name": "setting_part_reads_setting_id_part_id_unique",
+			"entityType": "indexes",
+			"table": "setting_part_reads"
+		},
+		{
+			"columns": [
+				{
+					"value": "part_id",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"origin": "manual",
+			"name": "setting_part_reads_part_id_idx",
+			"entityType": "indexes",
+			"table": "setting_part_reads"
+		},
+		{
+			"columns": [
+				{
+					"value": "setting_id",
+					"isExpression": false
+				},
+				{
+					"value": "spec_part",
+					"isExpression": false
+				}
+			],
+			"isUnique": true,
+			"where": null,
+			"origin": "manual",
+			"name": "setting_spec_part_reads_setting_id_spec_part_unique",
+			"entityType": "indexes",
+			"table": "setting_spec_part_reads"
+		},
+		{
+			"columns": [
+				{
+					"value": "spec_part",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"origin": "manual",
+			"name": "setting_spec_part_reads_spec_part_idx",
+			"entityType": "indexes",
+			"table": "setting_spec_part_reads"
+		},
+		{
+			"columns": [
+				{
+					"value": "setting_id",
+					"isExpression": false
+				},
+				{
+					"value": "token_name",
+					"isExpression": false
+				}
+			],
+			"isUnique": true,
+			"where": null,
+			"origin": "manual",
+			"name": "setting_token_reads_setting_id_token_name_unique",
+			"entityType": "indexes",
+			"table": "setting_token_reads"
+		},
+		{
+			"columns": [
+				{
+					"value": "token_name",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"origin": "manual",
+			"name": "setting_token_reads_token_name_idx",
+			"entityType": "indexes",
+			"table": "setting_token_reads"
+		},
+		{
+			"columns": [
+				{
+					"value": "theme_id",
+					"isExpression": false
+				},
+				{
+					"value": "version",
+					"isExpression": false
+				}
+			],
+			"isUnique": true,
+			"where": null,
+			"origin": "manual",
+			"name": "theme_releases_theme_id_version_unique",
+			"entityType": "indexes",
+			"table": "theme_releases"
+		},
+		{
+			"columns": [
+				{
+					"value": "theme_id",
+					"isExpression": false
+				},
+				{
+					"value": "id",
+					"isExpression": false
+				}
+			],
+			"isUnique": true,
+			"where": null,
+			"origin": "manual",
+			"name": "theme_releases_theme_id_id_unique",
+			"entityType": "indexes",
+			"table": "theme_releases"
+		},
+		{
+			"columns": [
+				{
+					"value": "class_name",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"origin": "manual",
+			"name": "theme_rule_classes_class_name_idx",
+			"entityType": "indexes",
+			"table": "theme_rule_classes"
+		},
+		{
+			"columns": [
+				{
+					"value": "release_id",
+					"isExpression": false
+				},
+				{
+					"value": "shape_key",
+					"isExpression": false
+				}
+			],
+			"isUnique": true,
+			"where": null,
+			"origin": "manual",
+			"name": "theme_rules_release_id_shape_key_unique",
+			"entityType": "indexes",
+			"table": "theme_rules"
+		},
+		{
+			"columns": [
+				{
+					"value": "release_id",
+					"isExpression": false
+				},
+				{
+					"value": "id",
+					"isExpression": false
+				}
+			],
+			"isUnique": true,
+			"where": null,
+			"origin": "manual",
+			"name": "theme_rules_release_id_id_unique",
+			"entityType": "indexes",
+			"table": "theme_rules"
+		},
+		{
+			"columns": [
+				{
+					"value": "element",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"origin": "manual",
+			"name": "theme_rules_element_idx",
+			"entityType": "indexes",
+			"table": "theme_rules"
+		},
+		{
+			"columns": [
+				{
+					"value": "release_id",
+					"isExpression": false
+				},
+				{
+					"value": "rule_id",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"origin": "manual",
+			"name": "theme_settings_release_id_rule_id_idx",
+			"entityType": "indexes",
+			"table": "theme_settings"
+		},
+		{
+			"columns": [
+				{
+					"value": "release_id",
+					"isExpression": false
+				},
+				{
+					"value": "part_id",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"origin": "manual",
+			"name": "theme_settings_release_id_part_id_idx",
+			"entityType": "indexes",
+			"table": "theme_settings"
+		},
+		{
+			"columns": [
+				{
+					"value": "token_name",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"origin": "manual",
+			"name": "theme_settings_token_name_idx",
+			"entityType": "indexes",
+			"table": "theme_settings"
+		},
+		{
+			"columns": [
+				{
+					"value": "spec_part",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"origin": "manual",
+			"name": "theme_settings_spec_part_idx",
+			"entityType": "indexes",
+			"table": "theme_settings"
+		},
+		{
+			"columns": [
+				{
+					"value": "property",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"origin": "manual",
+			"name": "theme_settings_property_idx",
+			"entityType": "indexes",
+			"table": "theme_settings"
+		},
+		{
+			"columns": [
+				{
+					"value": "release_id",
+					"isExpression": false
+				},
+				{
+					"value": "token_name",
+					"isExpression": false
+				}
+			],
+			"isUnique": true,
+			"where": "(\"theme_settings\".\"token_name\" is not null)",
+			"origin": "manual",
+			"name": "theme_settings_release_token_unique",
+			"entityType": "indexes",
+			"table": "theme_settings"
+		},
+		{
+			"columns": [
+				{
+					"value": "release_id",
+					"isExpression": false
+				},
+				{
+					"value": "part_id",
+					"isExpression": false
+				}
+			],
+			"isUnique": true,
+			"where": "(\"theme_settings\".\"rule_id\" is null)",
+			"origin": "manual",
+			"name": "theme_settings_release_part_unique",
+			"entityType": "indexes",
+			"table": "theme_settings"
+		},
+		{
+			"columns": [
+				{
+					"value": "release_id",
+					"isExpression": false
+				},
+				{
+					"value": "parent_part",
+					"isExpression": false
+				}
+			],
+			"isUnique": true,
+			"where": "(\"theme_settings\".\"rule_id\" is null)",
+			"origin": "manual",
+			"name": "theme_settings_release_parent_part_unique",
+			"entityType": "indexes",
+			"table": "theme_settings"
+		},
+		{
+			"columns": [
+				{
+					"value": "release_id",
+					"isExpression": false
+				},
+				{
+					"value": "property",
+					"isExpression": false
+				}
+			],
+			"isUnique": true,
+			"where": "(\"theme_settings\".\"rule_id\" is null)",
+			"origin": "manual",
+			"name": "theme_settings_release_property_unique",
+			"entityType": "indexes",
+			"table": "theme_settings"
+		},
+		{
+			"columns": [
+				{
+					"value": "rule_id",
+					"isExpression": false
+				},
+				{
+					"value": "spec_part",
+					"isExpression": false
+				}
+			],
+			"isUnique": true,
+			"where": "(\"theme_settings\".\"spec_part\" is not null)",
+			"origin": "manual",
+			"name": "theme_settings_rule_spec_part_unique",
+			"entityType": "indexes",
+			"table": "theme_settings"
+		},
+		{
+			"columns": [
+				{
+					"value": "rule_id",
+					"isExpression": false
+				},
+				{
+					"value": "part_id",
+					"isExpression": false
+				}
+			],
+			"isUnique": true,
+			"where": "(\"theme_settings\".\"part_id\" is not null)",
+			"origin": "manual",
+			"name": "theme_settings_rule_part_unique",
+			"entityType": "indexes",
+			"table": "theme_settings"
+		},
+		{
+			"columns": [
+				{
+					"value": "rule_id",
+					"isExpression": false
+				},
+				{
+					"value": "parent_part",
+					"isExpression": false
+				}
+			],
+			"isUnique": true,
+			"where": "(\"theme_settings\".\"parent_part\" is not null)",
+			"origin": "manual",
+			"name": "theme_settings_rule_parent_part_unique",
+			"entityType": "indexes",
+			"table": "theme_settings"
+		},
+		{
+			"columns": [
+				{
+					"value": "rule_id",
+					"isExpression": false
+				},
+				{
+					"value": "property",
+					"isExpression": false
+				}
+			],
+			"isUnique": true,
+			"where": "(\"theme_settings\".\"property\" is not null)",
+			"origin": "manual",
+			"name": "theme_settings_rule_property_unique",
+			"entityType": "indexes",
+			"table": "theme_settings"
+		},
+		{
+			"columns": [
+				{
+					"value": "id",
+					"isExpression": false
+				},
+				{
+					"value": "property",
+					"isExpression": false
+				}
+			],
+			"isUnique": true,
+			"where": null,
+			"origin": "manual",
+			"name": "theme_settings_id_property_unique",
+			"entityType": "indexes",
+			"table": "theme_settings"
+		},
+		{
+			"columns": [
+				{
+					"value": "parent_theme_id",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"origin": "manual",
+			"name": "themes_parent_theme_id_idx",
+			"entityType": "indexes",
+			"table": "themes"
+		},
+		{
+			"value": "\"id\" = 1",
+			"name": "site_design_one_row",
+			"entityType": "checks",
+			"table": "site_design"
+		},
+		{
+			"value": "length(CAST(\"css\" AS BLOB)) <= 50000",
+			"name": "stylesheet_pieces_size",
+			"entityType": "checks",
+			"table": "stylesheet_pieces"
+		},
+		{
+			"value": "(\"token_name\" IS NOT NULL) + (\"spec_part\" IS NOT NULL) + (\"part_id\" IS NOT NULL) + (\"parent_part\" IS NOT NULL) + (\"property\" IS NOT NULL) = 1",
+			"name": "theme_settings_one_target",
+			"entityType": "checks",
+			"table": "theme_settings"
+		},
+		{
+			"value": "json_valid(\"value\")",
+			"name": "theme_settings_value_json",
+			"entityType": "checks",
+			"table": "theme_settings"
+		}
+	],
+	"renames": []
+}

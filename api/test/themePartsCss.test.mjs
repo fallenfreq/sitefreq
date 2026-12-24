@@ -14,7 +14,7 @@ function partsOf(files) {
 	const themeOf = new Map(
 		files.map((file) => [
 			file.id,
-			{ id: file.id, name: file.name, class: file.class, parent: file.parent ?? null },
+			{ id: file.id, name: file.name, class: file.class, parent: file.parent?.id ?? null },
 		]),
 	)
 	for (const theme of themeOf.values()) parts.addTheme(theme)
@@ -108,7 +108,7 @@ const base = {
 	id: '00000000-0000-4000-8000-000000000001',
 	name: 'Base',
 	class: 'theme-base',
-	version: '1',
+	version: '1.0.0',
 	parts: {
 		size: { label: 'Size', type: '<length>' },
 		room: { label: 'Room', type: '<length>', default: { firstSet: [{ part: 'size' }, px(4)] } },
@@ -126,8 +126,8 @@ const child = {
 	id: '00000000-0000-4000-8000-000000000002',
 	name: 'Child',
 	class: 'theme-child',
-	version: '1',
-	parent: base.id,
+	version: '1.0.0',
+	parent: { id: base.id, versions: '^1.0.0' },
 	parentParts: { tint: { value: { token: '--sf-surface-1' } } },
 }
 const { parts, themeOf, themeWide } = partsOf([base, child])
@@ -328,7 +328,7 @@ test("two themes' parts never share a name, whatever their classes and names", (
 		id,
 		name,
 		class: themeClass,
-		version: '1',
+		version: '1.0.0',
 		parts: { [part]: { label: part, type: '<number>' } },
 	})
 	const first = theme('00000000-0000-4000-8000-000000000003', 'First', 'theme-a', 'b-c')

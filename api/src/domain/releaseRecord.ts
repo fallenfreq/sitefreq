@@ -1,14 +1,18 @@
-// The record of the last release (T-206): its versions, and what themes could use in it. The release
-// command (`pnpm release`) writes it, as api/last-release.json; the tests check it equals this
-// release's, so any change to what themes can use is a release, made in the same change, and a theme
-// published between releases never states a version that lacks a name it uses.
+// The record of the last release (T-206): its versions, what themes could use in it, and the
+// platform's own themes it shipped (T-224). The release command (`pnpm sitefreq:release`) writes
+// it, as api/last-release.json; the tests check it equals this release's, so any change to what
+// themes can use, or to Root or Dark, is a release, made in the same change, and a theme published
+// between releases never states a version that lacks a name it uses.
 import { THEME_PROPERTIES, THEME_PROPERTY_PLACES } from '@sitefreq/design-system/themeProperties'
 import { TOKEN_DEFAULTS } from '@sitefreq/design-system/tokens'
 import { SPEC_VERSION } from '@sitefreq/design-system/version'
+import canonicalize from 'canonicalize'
 import semver from 'semver'
 import { z } from 'zod'
 import { LAST_CHANGE_FOR_THEMES, PLATFORM_VERSION } from '../version.js'
 import { byCodeUnit } from './codeUnits.js'
+import { hexDigest } from './digest.js'
+import { platformThemeFiles } from './platformThemes.js'
 import {
 	DEPRECATED_NAMES,
 	NAME_KIND_WORDS,
@@ -16,14 +20,11 @@ import {
 	type NameKind,
 	RELEASE_NAMES,
 } from './releaseNames.js'
+import { type ThemeFile, themeFileFormat, releaseVersion as version } from './themeFile.js'
+import { releaseLevel, themeInterface, themeInterfaceOf } from './themeInterface.js'
+import { themeReleaseOf } from './themeRelease.js'
 import { themeGrammar } from './themeValues.js'
 
-const version = z
-	.string()
-	.refine(
-		(text) => semver.valid(text) === text && semver.prerelease(text) === null,
-		'A release version: MAJOR.MINOR.PATCH',
-	)
 const namesByKind = z.record(z.enum(NAME_KINDS), z.array(z.string()).readonly())
 
 export const releaseRecord = z.strictObject({
@@ -39,6 +40,14 @@ export const releaseRecord = z.strictObject({
 	// Where a theme may set each property (T-216): a stricter place takes something away from every
 	// theme setting it elsewhere, with no name changing to show it.
 	places: z.record(z.string(), z.enum(THEME_PROPERTY_PLACES)),
+	// The hash of the theme file's format (themeFileFormatHash): a change to it is a release.
+	themeFileFormatHash: z.string(),
+	// Root's and Dark's releases, by theme ID, so T-181 can install each by its ID and version
+	// after a deploy.
+	platformThemes: z.record(
+		z.uuid(),
+		z.strictObject({ version, fileHash: z.string(), interface: themeInterface }),
+	),
 })
 export type ReleaseRecord = z.infer<typeof releaseRecord>
 
@@ -49,6 +58,7 @@ const namesByKindAndGrammar = releaseRecord.pick({
 	grammar: true,
 	tokenDefaults: true,
 	places: true,
+	themeFileFormatHash: true,
 })
 export type ThemesCanUse = z.infer<typeof namesByKindAndGrammar>
 
@@ -61,7 +71,14 @@ const sortedByKind = (names: Readonly<Record<NameKind, readonly string[]>>) =>
 		]),
 	)
 
-export function themesCanUse(): ThemesCanUse {
+/** The hash, in hex, of the theme file's format (themeFileFormat). */
+export async function themeFileFormatHash(): Promise<string> {
+	const text = canonicalize(themeFileFormat())
+	if (text === undefined) throw new Error('A JSON Schema is always JSON')
+	return hexDigest('SHA-256', text)
+}
+
+export async function themesCanUse(): Promise<ThemesCanUse> {
 	return namesByKindAndGrammar.parse({
 		names: sortedByKind(RELEASE_NAMES),
 		deprecated: sortedByKind(DEPRECATED_NAMES),
@@ -75,16 +92,34 @@ export function themesCanUse(): ThemesCanUse {
 				],
 			),
 		),
+		themeFileFormatHash: await themeFileFormatHash(),
 	})
 }
 
+type PlatformThemes = ReleaseRecord['platformThemes']
+type PlatformTheme = PlatformThemes[string]
+
+// A platform theme's entry in the record, from its file.
+async function platformThemeOf(file: ThemeFile): Promise<PlatformTheme> {
+	const { pieces, fileHash } = await themeReleaseOf(file)
+	return { version: file.version, fileHash, interface: themeInterfaceOf(pieces) }
+}
+
+/** The record's entries for these files of the platform's themes. */
+export async function platformThemesOf(files: readonly ThemeFile[]): Promise<PlatformThemes> {
+	const entries: PlatformThemes = {}
+	for (const file of files) entries[file.id] = await platformThemeOf(file)
+	return entries
+}
+
 /** This release, as its record holds it. */
-export function thisRelease(): ReleaseRecord {
+export async function thisRelease(): Promise<ReleaseRecord> {
 	return {
 		platform: PLATFORM_VERSION,
 		spec: SPEC_VERSION,
 		lastChangeForThemes: LAST_CHANGE_FOR_THEMES,
-		...themesCanUse(),
+		...(await themesCanUse()),
+		platformThemes: await platformThemesOf(platformThemeFiles().map(({ file }) => file)),
 	}
 }
 
@@ -102,6 +137,7 @@ export interface ChangesForThemes {
 	// The properties in both whose place is stricter, or looser, than in the last release.
 	placesStricter: string[]
 	placesLooser: string[]
+	format: boolean
 }
 
 // Names in `from` that `to` hasn't, by kind; kinds with none left out.
@@ -146,6 +182,7 @@ export function changesForThemes(last: ThemesCanUse, now: ThemesCanUse): Changes
 		defaultsRemoved: last.tokenDefaults.filter((name) => !now.tokenDefaults.includes(name)),
 		placesStricter: placesMoved(last.places, now.places, (from, to) => to > from),
 		placesLooser: placesMoved(last.places, now.places, (from, to) => to < from),
+		format: last.themeFileFormatHash !== now.themeFileFormatHash,
 	}
 }
 
@@ -153,23 +190,31 @@ const anyNames = (names: NamesOfKinds) => Object.keys(names).length > 0
 const listed = (names: NamesOfKinds) =>
 	Object.entries(names).map(([kind, list]) => `${kind}: ${list.join(', ')}`)
 
-/** Whether a change to css-tree's rules takes anything away from what themes can write, or only
- * adds: the maintainer's call, as no check can tell. */
-export type GrammarChange = 'adds' | 'takes-away'
+/** Whether a change to css-tree's rules or to the theme file's format takes anything away from what
+ * themes can write, or only adds: the maintainer's call, as no check can tell. */
+export type AddsOrTakesAway = 'adds' | 'takes-away'
 export type Bump = 'major' | 'minor' | 'patch'
 const BUMPS: readonly Bump[] = ['patch', 'minor', 'major']
 const atLeast = (a: Bump, b: Bump): Bump => (BUMPS.indexOf(a) >= BUMPS.indexOf(b) ? a : b)
 
+function raise(from: string, by: Bump): string {
+	const raised = semver.inc(from, by)
+	if (raised === null) throw new Error(`${from} isn't a version`)
+	return raised
+}
+
 /** The next release's record from the last's and what themes can use now, or why there can't be
- * one. A name removed must have been deprecated in the last release; removing one, a grammar
- * change that takes something away, or a property's place made stricter, is a major of the
- * platform and the spec and raises the last change for themes; anything else that changes for
- * themes is at least a minor of both. */
+ * one; its platform themes are nextPlatformThemes's. A name removed must have been deprecated in
+ * the last release; removing one, a grammar or format change that takes something away, or a
+ * property's place made stricter, is a major of the platform and the spec and raises the last
+ * change for themes; anything else that changes for themes is at least a minor of both. */
 export function nextRelease(
 	last: ReleaseRecord,
 	now: ThemesCanUse,
-	{ bump, grammar }: { bump: Bump; grammar?: GrammarChange },
-): { record: ReleaseRecord; changes: ChangesForThemes } | { refused: string[] } {
+	{ bump, grammar, format }: { bump: Bump; grammar?: AddsOrTakesAway; format?: AddsOrTakesAway },
+):
+	| { record: Omit<ReleaseRecord, 'platformThemes'>; changes: ChangesForThemes }
+	| { refused: string[] } {
 	const changes = changesForThemes(last, now)
 	const refused: string[] = []
 	for (const kind of NAME_KINDS) {
@@ -198,12 +243,20 @@ export function nextRelease(
 		refused.push(
 			`css-tree's rules changed for ${changes.grammar.join(', ')}: say whether any takes something away (--grammar takes-away) or they only add (--grammar adds)`,
 		)
+	if (changes.format && format === undefined)
+		refused.push(
+			"The theme file's format changed: say whether it takes something away (--format takes-away) or only adds (--format adds)",
+		)
 	if (refused.length > 0) return { refused }
 
 	const takesAway =
-		anyNames(changes.removed) || grammar === 'takes-away' || changes.placesStricter.length > 0
+		anyNames(changes.removed)
+		|| grammar === 'takes-away'
+		|| format === 'takes-away'
+		|| changes.placesStricter.length > 0
 	const changesThemes =
 		takesAway
+		|| changes.format
 		|| anyNames(changes.added)
 		|| anyNames(changes.deprecated)
 		|| anyNames(changes.undeprecated)
@@ -211,11 +264,6 @@ export function nextRelease(
 		|| changes.defaultsAdded.length > 0
 		|| changes.placesLooser.length > 0
 	const forThemes: Bump | undefined = takesAway ? 'major' : changesThemes ? 'minor' : undefined
-	const raise = (from: string, by: Bump) => {
-		const raised = semver.inc(from, by)
-		if (raised === null) throw new Error(`${from} isn't a version`)
-		return raised
-	}
 	const platform = raise(last.platform, forThemes ? atLeast(bump, forThemes) : bump)
 	return {
 		record: {
@@ -250,5 +298,55 @@ export function describeChanges(changes: ChangesForThemes): string[] {
 		...(changes.placesLooser.length > 0
 			? [`Set in more places: ${changes.placesLooser.join(', ')}`]
 			: []),
+		...(changes.format ? ["The theme file's format changed"] : []),
 	]
+}
+
+/** The platform's theme files and their record entries after a release (T-224), from the last
+ * record's and the next's: when the last change for themes rises, each file states it in
+ * `engines` first; each theme's version rises by its releaseLevel from its last entry, or stays its
+ * file's with none yet; a child's `parent.versions` is written `^` its parent's new version only
+ * when the child changes for a reason of its own or that version leaves its range, as the app
+ * writes a child's range when the child is published, not the parent. The files are given a parent
+ * before its child. */
+export async function nextPlatformThemes(
+	last: Pick<ReleaseRecord, 'lastChangeForThemes' | 'platformThemes'>,
+	next: Pick<ReleaseRecord, 'lastChangeForThemes'>,
+	files: readonly ThemeFile[],
+): Promise<{ files: ThemeFile[]; platformThemes: PlatformThemes; changed: string[] }> {
+	const rises = next.lastChangeForThemes !== last.lastChangeForThemes
+	const nextFiles: ThemeFile[] = []
+	const platformThemes: PlatformThemes = {}
+	const changed: string[] = []
+	for (const given of files) {
+		let file: ThemeFile = rises
+			? { ...given, engines: { sitefreq: `>=${next.lastChangeForThemes}` } }
+			: given
+		const before = last.platformThemes[file.id]
+		let made = await platformThemeOf(file)
+		const { parent } = file
+		const parentVersion = parent && platformThemes[parent.id]?.version
+		if (parent && !parentVersion && files.some(({ id }) => id === parent.id))
+			throw new Error(`${file.name} comes before its parent`)
+		const ownChange = before !== undefined && releaseLevel(before, made) !== 'none'
+		if (
+			parent
+			&& parentVersion
+			&& (ownChange || !semver.satisfies(parentVersion, parent.versions))
+		) {
+			file = { ...file, parent: { ...parent, versions: `^${parentVersion}` } }
+			made = await platformThemeOf(file)
+		}
+		const level = before ? releaseLevel(before, made) : 'none'
+		const version = !before
+			? file.version
+			: level === 'none'
+				? before.version
+				: raise(before.version, level)
+		if (version !== given.version) changed.push(`${file.name}: ${given.version} → ${version}`)
+		file = { ...file, version }
+		nextFiles.push(file)
+		platformThemes[file.id] = { ...made, version }
+	}
+	return { files: nextFiles, platformThemes, changed }
 }

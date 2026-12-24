@@ -1,5 +1,5 @@
 // What a theme's rule styles, its shape (T-185's "Shapes don't change"), the shape as warnings name
-// it, and the shape written as text: its key, unique per theme, so the database refuses the same
+// it, and the shape written as text: its key, unique per release, so the database refuses the same
 // shape twice. The key describes the shape, never the CSS selector the stylesheet writes for it: a
 // stored key never changes, and how selectors are written will.
 import { SHAPE_RELATIONS } from '../schemas/theme.js'

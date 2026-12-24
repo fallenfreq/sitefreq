@@ -1,7 +1,7 @@
 // From api/: pnpm test, which builds dist/ first. The record of the last release (T-206): it is this
-// release, so any change to what themes can use is a release; the platform's packages state its
-// version; the release's rules, on records made up for them; and the platform's own fixed CSS reads
-// no token or spec part the spec hasn't.
+// release, so any change to what themes can use, or to Root or Dark (T-224), is a release; the
+// platform's packages state its version; the release's rules, on records and theme files made up
+// for them; and the platform's own fixed CSS reads no token or spec part the spec hasn't.
 import { parse, walk } from '@eslint/css-tree'
 import { SPEC_VERSION } from '@sitefreq/design-system/version'
 import { drizzle } from 'drizzle-orm/d1'
@@ -12,25 +12,32 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import semver from 'semver'
 import { specStandingOf } from '../dist/domain/css/themeTokensCss.js'
+import { platformThemeFiles } from '../dist/domain/platformThemes.js'
 import { DEPRECATED_NAMES, NAME_KINDS, RELEASE_NAMES } from '../dist/domain/releaseNames.js'
 import {
 	changesForThemes,
 	describeChanges,
+	nextPlatformThemes,
 	nextRelease,
+	platformThemesOf,
 	releaseRecord,
 	thisRelease,
 } from '../dist/domain/releaseRecord.js'
 import { seed } from '../dist/domain/seed.js'
 import { readSiteDesign } from '../dist/domain/siteDesign.js'
 import { buildStylesheet } from '../dist/domain/stylesheetBuilder.js'
+import { themeFileFormat } from '../dist/domain/themeFile.js'
 import { LAST_CHANGE_FOR_THEMES, PLATFORM_VERSION } from '../dist/version.js'
 import { createMemoryD1 } from '../scripts/d1Memory.mjs'
 
 const RECORD = new URL('../last-release.json', import.meta.url)
 
-test('the last release is this release: a change to what themes can use is made a release', () => {
-	const last = releaseRecord.parse(JSON.parse(readFileSync(RECORD, 'utf8')))
-	const now = thisRelease()
+const lastRecord = () => releaseRecord.parse(JSON.parse(readFileSync(RECORD, 'utf8')))
+const RELEASE = '`pnpm sitefreq:release <major|minor|patch>`'
+
+test('the last release is this release: a change to what themes can use is made a release', async () => {
+	const last = lastRecord()
+	const now = await thisRelease()
 	const changes = describeChanges(changesForThemes(last, now))
 	const versions = ({ platform, spec, lastChangeForThemes }) => ({
 		platform,
@@ -40,12 +47,17 @@ test('the last release is this release: a change to what themes can use is made 
 	assert.deepEqual(
 		versions(now),
 		versions(last),
-		"The versions differ from the last release's record: only `pnpm release` changes them",
+		"The versions differ from the last release's record: only `pnpm sitefreq:release` changes them",
 	)
 	assert.deepEqual(
 		changes,
 		[],
-		`What themes can use changed since the last release: make a release (\`pnpm release <major|minor|patch>\`)\n${changes.join('\n')}`,
+		`What themes can use changed since the last release: make a release (${RELEASE})\n${changes.join('\n')}`,
+	)
+	assert.deepEqual(
+		now.platformThemes,
+		last.platformThemes,
+		`Root or Dark changed since the last release: make a release (${RELEASE})`,
 	)
 	// What describeChanges doesn't list: each list's order.
 	assert.deepEqual(now, last)
@@ -77,14 +89,21 @@ test("the platform's packages state its version, the design system the spec's", 
 })
 
 test("the platform's own themes state at least the last change to what themes can use", () => {
-	for (const name of ['root.json', 'dark.json']) {
-		const file = JSON.parse(readFileSync(new URL(`../themes/${name}`, import.meta.url), 'utf8'))
+	for (const { name, file } of platformThemeFiles()) {
 		const made = semver.minVersion(file.engines.sitefreq)?.version
 		assert.ok(
 			made !== undefined && semver.gte(made, LAST_CHANGE_FOR_THEMES),
-			`${name} states ${file.engines.sitefreq}: raise it to >=${LAST_CHANGE_FOR_THEMES} by hand`,
+			`${name} states ${file.engines.sitefreq}, below ${LAST_CHANGE_FOR_THEMES}: ${RELEASE} writes it`,
 		)
 	}
+})
+
+test("the platform's theme files are named as they are in api/themes/", () => {
+	for (const { name, file } of platformThemeFiles())
+		assert.deepEqual(
+			file,
+			JSON.parse(readFileSync(new URL(`../themes/${name}`, import.meta.url), 'utf8')),
+		)
 })
 
 // ─── The release's rules, on made-up records ─────────────────────────────
@@ -96,6 +115,7 @@ const record = ({
 	grammar = {},
 	tokenDefaults = [],
 	places = {},
+	themeFileFormatHash = 'format-1',
 } = {}) => ({
 	platform: '1.4.2',
 	spec: '1.2.0',
@@ -105,13 +125,15 @@ const record = ({
 	grammar: { "<'color'>": '<color>', ...grammar },
 	tokenDefaults,
 	places: { color: 'anyRule', display: 'ownContent', margin: 'decorations', ...places },
+	themeFileFormatHash,
 })
-const canUse = ({ names, deprecated, grammar, tokenDefaults, places }) => ({
+const canUse = ({ names, deprecated, grammar, tokenDefaults, places, themeFileFormatHash }) => ({
 	names,
 	deprecated,
 	grammar,
 	tokenDefaults,
 	places,
+	themeFileFormatHash,
 })
 const released = (last, now, choices) => {
 	const next = nextRelease(last, canUse(now), choices)
@@ -196,6 +218,7 @@ test('the changes say exactly which names and rules differ, both ways', () => {
 		defaultsRemoved: [],
 		placesStricter: [],
 		placesLooser: [],
+		format: false,
 	})
 })
 
@@ -275,4 +298,142 @@ test('a token the spec adds comes with a default, and a default stays', () => {
 	const lost = nextRelease(withToken(['--sf-new']), canUse(withToken([])), { bump: 'major' })
 	assert.ok('refused' in lost)
 	assert.match(lost.refused.join('\n'), /The token --sf-new lost its default/)
+})
+
+// ─── The theme file's format ─────────────────────────────────────────────
+
+test("a change to the theme file's format needs the maintainer's word on whether it takes anything away", () => {
+	const now = record({ themeFileFormatHash: 'format-2' })
+	const next = nextRelease(record(), canUse(now), { bump: 'patch' })
+	assert.ok('refused' in next)
+	assert.match(next.refused.join('\n'), /The theme file's format changed/)
+	assert.deepEqual(released(record(), now, { bump: 'patch', format: 'adds' }), {
+		platform: '1.5.0',
+		spec: '1.3.0',
+		lastChangeForThemes: '1.0.0',
+	})
+	assert.deepEqual(released(record(), now, { bump: 'patch', format: 'takes-away' }), {
+		platform: '2.0.0',
+		spec: '2.0.0',
+		lastChangeForThemes: '2.0.0',
+	})
+	assert.deepEqual(describeChanges(changesForThemes(record(), canUse(now))), [
+		"The theme file's format changed",
+	])
+})
+
+test("the format's hash holds no list the record holds: a list changing alone is no format change", () => {
+	const format = themeFileFormat()
+	const enums = []
+	JSON.stringify(format, (key, value) => {
+		if (key === 'enum') enums.push(value)
+		return value
+	})
+	// The format's own list, the separators, and no names, roles or named colours.
+	assert.deepEqual(enums, [[',', '/', '+', '-', '*']])
+	assert.doesNotMatch(JSON.stringify(format), /"deprecated"/)
+})
+
+// ─── The platform's own themes, on made-up files ─────────────────────────
+
+const MAIN = '01000000-0000-7000-8000-0000000000aa'
+const main = (more = {}) => ({
+	engines: { sitefreq: '>=1.0.0' },
+	id: MAIN,
+	name: 'Main',
+	class: 'theme-main',
+	version: '1.0.0',
+	author: 'sitefreq',
+	parts: { fill: { label: 'Fill', type: '<color>', default: { token: '--sf-primary' } } },
+	...more,
+})
+const child = (more = {}) => ({
+	engines: { sitefreq: '>=1.0.0' },
+	id: '01000000-0000-7000-8000-0000000000bb',
+	name: 'Child',
+	class: 'theme-child',
+	version: '1.0.0',
+	author: 'sitefreq',
+	parent: { id: MAIN, versions: '^1.0.0' },
+	parentParts: { fill: { value: { token: '--sf-danger' } } },
+	...more,
+})
+const lastOf = async (files, lastChangeForThemes = '1.0.0') => ({
+	lastChangeForThemes,
+	platformThemes: await platformThemesOf(files),
+})
+// The versions and parent ranges a release gives the files, by name.
+const releasedThemes = async (last, files, lastChangeForThemes = last.lastChangeForThemes) => {
+	const next = await nextPlatformThemes(last, { lastChangeForThemes }, files)
+	return Object.fromEntries(
+		next.files.map(({ name, version, parent, engines }) => [
+			name,
+			{ version, engines: engines.sitefreq, ...(parent ? { parent: parent.versions } : {}) },
+		]),
+	)
+}
+
+test("a main theme's patch leaves its child alone", async () => {
+	const last = await lastOf([main(), child()])
+	const patched = main({ note: 'Changed.' })
+	assert.deepEqual(await releasedThemes(last, [patched, child()]), {
+		Main: { version: '1.0.1', engines: '>=1.0.0' },
+		Child: { version: '1.0.0', engines: '>=1.0.0', parent: '^1.0.0' },
+	})
+})
+
+test("a main theme's major rewrites its child's range and raises the child", async () => {
+	const last = await lastOf([main(), child()])
+	const major = main({ parts: { fill: { label: 'Fill', type: '<length>' } } })
+	assert.deepEqual(await releasedThemes(last, [major, child()]), {
+		Main: { version: '2.0.0', engines: '>=1.0.0' },
+		Child: { version: '1.0.1', engines: '>=1.0.0', parent: '^2.0.0' },
+	})
+})
+
+test("a child's own change writes `^` its parent's version", async () => {
+	const last = await lastOf([main(), child()])
+	const files = [main({ note: 'Changed.' }), child({ note: 'Changed too.' })]
+	assert.deepEqual(await releasedThemes(last, files), {
+		Main: { version: '1.0.1', engines: '>=1.0.0' },
+		Child: { version: '1.0.1', engines: '>=1.0.0', parent: '^1.0.1' },
+	})
+})
+
+test("a theme with no entry yet keeps its file's version", async () => {
+	const files = [
+		main({ version: '2.131.0' }),
+		child({ parent: { id: MAIN, versions: '^2.131.0' } }),
+	]
+	assert.deepEqual(
+		await releasedThemes({ lastChangeForThemes: '1.0.0', platformThemes: {} }, files),
+		{
+			Main: { version: '2.131.0', engines: '>=1.0.0' },
+			Child: { version: '1.0.0', engines: '>=1.0.0', parent: '^2.131.0' },
+		},
+	)
+	const next = await nextPlatformThemes(
+		{ lastChangeForThemes: '1.0.0', platformThemes: {} },
+		{ lastChangeForThemes: '1.0.0' },
+		files,
+	)
+	assert.deepEqual(next.platformThemes, await platformThemesOf(files))
+})
+
+test('a rising last change for themes is written in `engines` first, a patch of each theme', async () => {
+	const last = await lastOf([main(), child()])
+	assert.deepEqual(await releasedThemes(last, [main(), child()], '2.0.0'), {
+		Main: { version: '1.0.1', engines: '>=2.0.0' },
+		Child: { version: '1.0.1', engines: '>=2.0.0', parent: '^1.0.1' },
+	})
+})
+
+test('an edit to a platform theme fails the record until a release', async () => {
+	const [{ file: root }] = platformThemeFiles()
+	const last = await lastOf([root])
+	const edited = { ...root, note: `${root.note} Changed.` }
+	assert.notDeepEqual(await platformThemesOf([edited]), last.platformThemes)
+	const next = await nextPlatformThemes(last, last, [edited])
+	assert.deepEqual(await platformThemesOf(next.files), next.platformThemes)
+	assert.equal(next.files[0].version, semver.inc(root.version, 'patch'))
 })
