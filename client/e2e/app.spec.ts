@@ -613,9 +613,10 @@ const pressExit = (page: Page) => page.getByRole('button', { name: 'Exit' }).cli
 /** Whether closing the tab asks first (the browser's own question, answered Stay). */
 async function closingAsks(page: Page): Promise<boolean> {
 	let asked = false
-	page.once('dialog', (dialog) => {
+	// Answered before it counts as asked, as a test ending with the question still open fails.
+	page.once('dialog', async (dialog) => {
+		await dialog.dismiss()
 		asked = dialog.type() === 'beforeunload'
-		return dialog.dismiss()
 	})
 	await page.close({ runBeforeUnload: true })
 	// Answered Stay, the tab stays; with no question, it's gone.

@@ -130,7 +130,7 @@ test("a site's own nav shows the account links for who's signed in, and doesn't 
 	const nav = page.getByRole('navigation')
 	/** Load `path` with the site's own nav, as `who` (null: a visitor, as the test server says). */
 	const openAs = async (who: Json, path: string) => {
-		await page.unrouteAll()
+		await page.unrouteAll({ behavior: 'wait' })
 		await steadyRequests(page)
 		// The home page faked too: the test server, which doesn't know who's faked, would refuse an
 		// admin's read and sign them out.
@@ -154,7 +154,7 @@ test("a site's own nav shows the account links for who's signed in, and doesn't 
 	// Visited directly: a visitor is sent to sign in, coming back; a member without the role, to No
 	// access.
 	// Loaded without a theme: the page leaves at once, so there's none to put on it.
-	await page.unrouteAll()
+	await page.unrouteAll({ behavior: 'wait' })
 	await steadyRequests(page)
 	for (const path of ['/admin', '/account']) {
 		const toSignIn = page.waitForRequest((request) => request.url().includes('/auth/login'))
@@ -180,7 +180,7 @@ test("a site's page component is offered, named and kept like the platform's", a
 		contentJson,
 	})
 	const open = async (contentJson: string, path: string) => {
-		await page.unrouteAll()
+		await page.unrouteAll({ behavior: 'wait' })
 		await steadyRequests(page)
 		await fakeReplies(page, { 'session.get': admin, 'Pages.getBySlug': stored(contentJson) })
 		await openWith(page, 'own-component', path, themeClass)
