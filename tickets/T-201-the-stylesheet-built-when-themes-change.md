@@ -114,7 +114,9 @@ upgrade). The platform checks its own theme files again before a release, but ne
 own themes. If a build stopped on a refused value, such a release would stop every rebuild and
 publish on that site, and visitors would keep the old stylesheet for good (review 1, item 5). So:
 
-- New input is refused when a check fails: an install, and a value an admin changes in a draft.
+- New input is refused when a check fails: an install (only on the checks that protect the site,
+  what's broken or unsafe; a tidiness finding is a warning, owner, 2026-12-24, T-180), and a value
+  an admin changes in a draft.
 - Every build runs the same checks on what's stored and warns instead: it keeps what it can still
   write and leaves out only what it can't, each with a warning naming it (T-206). Building and
   publishing carry on, and the app never changes a stored theme by itself.
