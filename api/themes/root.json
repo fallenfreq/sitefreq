@@ -9854,6 +9854,33 @@
 		},
 		{
 			"classes": [
+				"sf-chip",
+				"sf-loudness-2"
+			],
+			"parts": {
+				"wash-amount": {
+					"value": {
+						"function": "calc",
+						"args": [
+							{
+								"token": "--sf-alpha-1"
+							},
+							"*",
+							{
+								"value": 100,
+								"unit": "%"
+							}
+						]
+					}
+				}
+			},
+			"makes": [
+				"background-color"
+			],
+			"note": "As a tag at this loudness."
+		},
+		{
+			"classes": [
 				"sf-tag"
 			],
 			"parts": {
@@ -9947,7 +9974,7 @@
 			"makes": [
 				"background-color"
 			],
-			"note": "A light wash of the text colour, as a button's at this loudness, so a tag with no colour still shows as one on any surface."
+			"note": "A light wash of the text colour, as a button's at this loudness, so a tag, status or chip with no colour still shows as one on any surface."
 		},
 		{
 			"classes": [
@@ -10018,6 +10045,33 @@
 				"background-color",
 				"color"
 			]
+		},
+		{
+			"classes": [
+				"sf-loudness-2",
+				"sf-status"
+			],
+			"parts": {
+				"wash-amount": {
+					"value": {
+						"function": "calc",
+						"args": [
+							{
+								"token": "--sf-alpha-1"
+							},
+							"*",
+							{
+								"value": 100,
+								"unit": "%"
+							}
+						]
+					}
+				}
+			},
+			"makes": [
+				"background-color"
+			],
+			"note": "As a tag at this loudness."
 		},
 		{
 			"classes": [

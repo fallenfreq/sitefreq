@@ -116,7 +116,7 @@ to judge, each a small app change of its own:
   Done (owner, 2026-12-24): plain loud buttons; the page's redesign is T-230.
 - The pages list's tags at loudness 2 in primary (labels). Done (owner, 2026-12-24): plain tags;
   Root had never drawn a plain tag at loudness 2, so it now gives one a button's light wash
-  (Root 2.134.0).
+  (Root 2.134.0), and a plain chip and status too (owner, 2026-12-24).
 - The block counter while dragging several blocks, loud primary (a count of what's picked).
   Done (owner, 2026-12-24): loud, in the accent's fill and its text, so it pops.
 
