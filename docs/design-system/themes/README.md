@@ -260,7 +260,10 @@ changes, each citing the rule it follows.
    [ink](../../glossary.md#ink), `--sf-primary_ink`, for lines and marks, unless the ink is the
    fill itself (colour.md, "Fill and ink"). A colour's value is its red, green and blue, with no
    `rgb()` (colour.md, "Colours and alpha"). The other
-   [colour roles](../../glossary.md#colour-role) work the same way.
+   [colour roles](../../glossary.md#colour-role) work the same way. Links, current, selected and
+   featured things are drawn in the accent, which follows the brand until you set it: to keep them
+   apart from a changed brand, set the accent's fill, text and ink too (colour.md, "The brand and
+   the accent").
 3. **A card's looks.** A card is a box at [depth](../../glossary.md#depth) 1 (boxes.md, "Depth"). To
    keep its look and change its values, set the [tokens](../../glossary.md#token) it's drawn from.
    To draw it another way, such as with a border where the

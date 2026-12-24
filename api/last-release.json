@@ -1,6 +1,6 @@
 {
-	"platform": "2.0.0",
-	"spec": "2.0.0",
+	"platform": "2.1.0",
+	"spec": "2.1.0",
 	"lastChangeForThemes": "2.0.0",
 	"names": {
 		"class": [
@@ -127,6 +127,8 @@
 			"sl-stack"
 		],
 		"token": [
+			"--sf-accent",
+			"--sf-accent_ink",
 			"--sf-alpha-1",
 			"--sf-alpha-2",
 			"--sf-alpha-3",
@@ -143,6 +145,7 @@
 			"--sf-danger",
 			"--sf-danger_ink",
 			"--sf-fg_inverted",
+			"--sf-fg_on_accent",
 			"--sf-fg_on_danger",
 			"--sf-fg_on_info",
 			"--sf-fg_on_primary",
@@ -2654,7 +2657,11 @@
 		"<y>": "<number>",
 		"<zero>": null
 	},
-	"tokenDefaults": [],
+	"tokenDefaults": [
+		"--sf-accent",
+		"--sf-accent_ink",
+		"--sf-fg_on_accent"
+	],
 	"places": {
 		"accent-color": "anyRule",
 		"align-content": "ownContent",

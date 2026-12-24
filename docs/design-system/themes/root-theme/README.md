@@ -68,17 +68,25 @@ do.
 (`--sf-fg_primary`), chroma doubled
 (`oklch(from color-mix(in oklab, <fill> 50%, <text>) l calc(c * 2) h)`), which reaches 4.5:1 on
 the page in light and dark; dark's red is mixed at 40%, to reach 4.5:1 on a menu. The brand's text
-(text links, `sf-variant-primary` and `-featured`, `sf-on-current`, `sf-on-selected`,
-`sf-on-ancestor`) follows the same rule, from `--sf-primary`; plain lilac on white is 2.04:1. A
-menu's parent item (`sf-on-ancestor`) shares the [current](../../../glossary.md#current) item's
-text colour without its tinted box, so plain, parent and current items still differ; the brand
-faded to 70% would be 1.53:1 on the light header.
+(`sf-variant-primary`) and the accent's (text links, `sf-variant-featured`, `sf-on-current`,
+`sf-on-selected`, `sf-on-ancestor`) follow the same rule, from `--sf-primary` and `--sf-accent`;
+plain lilac on white is 2.04:1. A menu's parent item (`sf-on-ancestor`) shares the
+[current](../../../glossary.md#current) item's text colour without its tinted box, so plain, parent
+and current items still differ; the accent faded to 70% would be 1.53:1 on the light header.
+
+**The accent** (colour.md) is ours unset: the spec's default makes it the brand, so a
+[theme](../../../glossary.md#theme) built on ours that changes only `--sf-primary` moves both. What a
+person acts on or has picked out is drawn in it: links, current, selected and parent items, the
+[targeted](../../../glossary.md#targeted) line, featured, a ticked box, a switch that is on, a drag handle under the pointer and focus
+inside the code editor. The brand keeps `sf-variant-primary` and a quote's edge. A switch that is on
+has a knob in the accent's [ink](../../../glossary.md#ink) with its icon in the page's colour: an ink
+reaches 3:1 on the page, so the page's colour reaches 3:1 on it, whatever the theme.
 
 **Text links** (`a.sf`: every link the editor makes in a page, and a text link on the app's
-screens) are the brand's text, underlined, from `a.sf`'s rule in `sf-element`. A link drawn as a
+screens) are the accent's text, underlined, from `a.sf`'s rule in `sf-element`. A link drawn as a
 button (`a.sf-button`) has `button.sf`'s look instead. The text link's rule sets `color` itself, with no text [part](../../../glossary.md#part), and any class on the link that sets a colour
-beats it. A [theme](../../../glossary.md#theme) that changes `--sf-primary` moves the links' colour
-with it; to give links a colour of their own, such as the brand's fill unmixed, it writes its own
+beats it. A [theme](../../../glossary.md#theme) that changes `--sf-accent` moves the links' colour
+with it; to give links a colour of their own, such as the accent's fill unmixed, it writes its own
 rule on the same selector ("Values" says where to read it), scoped to the theme, setting `color`.
 
 **A variant on a box** steps up with [loudness](../../../glossary.md#loudness): a
@@ -347,6 +355,9 @@ Token                  Light                                                    
 --sf-fg_on_warning     38 40 36
 --sf-fg_on_success     38 40 36
 --sf-fg_on_info        255 255 255
+--sf-accent            var(--sf-primary) (the spec's default)
+--sf-accent_ink        var(--sf-primary_ink) (the spec's default)
+--sf-fg_on_accent      var(--sf-fg_on_primary) (the spec's default)
 --sf-spacing_page      var(--sf-spacing-lg)
 --sf-width_page        80rem
 --sf-icon_scale        1.5

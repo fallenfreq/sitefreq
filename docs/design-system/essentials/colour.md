@@ -35,7 +35,7 @@ values").
 
 Each colour with a use of its own is one [semantic token](../../glossary.md#semantic-token):
 
-<!-- begin token list: --sf-fg_primary --sf-fg_inverted --sf-surface_page --sf-border_color --sf-border_alpha --sf-primary --sf-danger --sf-warning --sf-success --sf-info --sf-primary_ink --sf-danger_ink --sf-warning_ink --sf-success_ink --sf-info_ink --sf-fg_on_primary --sf-fg_on_danger --sf-fg_on_warning --sf-fg_on_success --sf-fg_on_info -->
+<!-- begin token list: --sf-fg_primary --sf-fg_inverted --sf-surface_page --sf-border_color --sf-border_alpha --sf-primary --sf-danger --sf-warning --sf-success --sf-info --sf-primary_ink --sf-danger_ink --sf-warning_ink --sf-success_ink --sf-info_ink --sf-fg_on_primary --sf-fg_on_danger --sf-fg_on_warning --sf-fg_on_success --sf-fg_on_info --sf-accent --sf-accent_ink --sf-fg_on_accent -->
 
 ```text
 --sf-fg_primary      The colour text is drawn in, unless something says otherwise
@@ -106,12 +106,32 @@ Each colour with a use of its own is one [semantic token](../../glossary.md#sema
 --sf-fg_on_info      The colour of text on a solid info fill
                      classes: sf-bg-fg_on_info, sf-color-fg_on_info, sf-border-fg_on_info,
                      sf-shadow-color-fg_on_info, sf-fg_on_info
+--sf-accent          The accent colour as a fill: what a box that is picked out is painted with,
+                     such as a current or selected tint and a featured box
+                     classes: sf-bg-accent, sf-color-accent, sf-border-accent,
+                     sf-shadow-color-accent
+--sf-accent_ink      The accent colour's lines and marks on the page, such as a current item's edge
+                     and a tick
+                     classes: sf-bg-accent_ink, sf-color-accent_ink, sf-border-accent_ink,
+                     sf-shadow-color-accent_ink
+--sf-fg_on_accent    The colour of text on a solid accent fill
+                     classes: sf-bg-fg_on_accent, sf-color-fg_on_accent, sf-border-fg_on_accent,
+                     sf-shadow-color-fg_on_accent, sf-fg_on_accent
 ```
 
 <!-- end token list -->
 
 Each colour role (primary, danger, warning, success, info) means what its `sf-variant-*` class
 means (boxes.md, "Variants").
+
+## The brand and the accent
+
+The brand (`primary`) says whose site it is and the main thing to do
+(`sf-variant-primary`). The [accent](../../glossary.md#accent) marks what is acted on or picked
+out: links, what a person has picked (current and selected) and what the site promotes (featured).
+It isn't a [colour role](../../glossary.md#colour-role), as no class means "accent": the [theme](../../glossary.md#theme) draws
+those in it. Unset, the accent, its [ink](../../glossary.md#ink)
+and its text are the brand's, so a theme with one colour sets the brand alone.
 
 ## Semantic classes
 
@@ -143,8 +163,8 @@ the same property on one element, the colour class wins (cascade-layers.md).
 Each [colour role](../../glossary.md#colour-role) has a [**fill**](../../glossary.md#fill), which a
 coloured box is painted with (a [loud](../../glossary.md#loudness) button, a tint, an avatar) and
 which stays bright, and an [**ink**](../../glossary.md#ink), for lines and marks on the page, such
-as the line round a [block](../../glossary.md#block) or a field, the code editor's focus edge, a
-switch's knob, a tick box, a quote's stripe or a coloured icon. An ink reaches 3:1 against its
+as the line round a [block](../../glossary.md#block) or a field, a quote's stripe or a coloured
+icon. An ink reaches 3:1 against its
 [theme](../../glossary.md#theme)'s background (WCAG 1.4.11); a bright fill can't, and a fill dark
 enough to would make every loud button and tint heavy. "Ink" names the job, not a border: a theme
 needn't draw borders at all.
@@ -160,6 +180,10 @@ Theme authors: set each colour role's `fg_on_*` once, whichever mode is on. A th
 colour role's fill sets its `fg_on_*` to match, and its ink too where the ink isn't the fill: an
 ink it leaves unset keeps the [root theme](../../glossary.md#root-theme)'s value
 (docs/design-system/themes/README.md), and doesn't follow the new fill.
+
+The accent has a fill, an ink and its text, as a colour role has. A theme that sets the accent's
+fill sets its text and ink too: left unset, they stay what the theme below sets, the brand's by
+default, which needn't read on the new fill.
 
 ### Colours and alpha
 

@@ -110,14 +110,14 @@ onBeforeUnmount(() => {
 	.circle {
 		width: 20px;
 		height: 20px;
-		background-color: rgb(var(--sf-primary));
+		background-color: rgb(var(--sf-accent));
 		border-radius: 50%;
 	}
 
 	.pulsating-circle {
 		width: 30px;
 		height: 30px;
-		background-color: rgba(var(--sf-primary) / var(--sf-alpha-3));
+		background-color: rgba(var(--sf-accent) / var(--sf-alpha-3));
 		border-radius: 50%;
 		position: absolute;
 		animation: pulsate 2s infinite ease-in-out;

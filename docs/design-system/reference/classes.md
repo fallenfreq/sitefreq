@@ -399,5 +399,18 @@ explains it; then every class the [tokens](../../glossary.md#token) make.
 - **`sf-border-fg_on_info`**: border colour, from `--sf-fg_on_info` (colour.md)
 - **`sf-shadow-color-fg_on_info`**: shadow colour, from `--sf-fg_on_info` (colour.md)
 - **`sf-fg_on_info`**: text colour, from `--sf-fg_on_info` (colour.md)
+- **`sf-bg-accent`**: background colour, from `--sf-accent` (colour.md)
+- **`sf-color-accent`**: text colour, from `--sf-accent` (colour.md)
+- **`sf-border-accent`**: border colour, from `--sf-accent` (colour.md)
+- **`sf-shadow-color-accent`**: shadow colour, from `--sf-accent` (colour.md)
+- **`sf-bg-accent_ink`**: background colour, from `--sf-accent_ink` (colour.md)
+- **`sf-color-accent_ink`**: text colour, from `--sf-accent_ink` (colour.md)
+- **`sf-border-accent_ink`**: border colour, from `--sf-accent_ink` (colour.md)
+- **`sf-shadow-color-accent_ink`**: shadow colour, from `--sf-accent_ink` (colour.md)
+- **`sf-bg-fg_on_accent`**: background colour, from `--sf-fg_on_accent` (colour.md)
+- **`sf-color-fg_on_accent`**: text colour, from `--sf-fg_on_accent` (colour.md)
+- **`sf-border-fg_on_accent`**: border colour, from `--sf-fg_on_accent` (colour.md)
+- **`sf-shadow-color-fg_on_accent`**: shadow colour, from `--sf-fg_on_accent` (colour.md)
+- **`sf-fg_on_accent`**: text colour, from `--sf-fg_on_accent` (colour.md)
 
 <!-- end made class index -->

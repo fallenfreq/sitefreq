@@ -1,15 +1,21 @@
 {
 	"$schema": "../node_modules/@sitefreq/api/themes/theme.schema.json",
 	"engines": {
-		"sitefreq": ">=2.0.0"
+		"sitefreq": ">=2.1.0"
 	},
 	"id": "171c1d60-c8a6-4bd2-a8f4-8dfa824d16f1",
 	"name": "Lilac",
 	"class": "theme-lilac",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"parent": "01000000-0000-7000-8000-000000000000",
-	"note": "Somefreq's own theme: the brand lilac is the page, as white is Root's, with deep purple text and borders, and lime as a second colour. Flat at rest; what can be pressed lifts on a hard shadow under the pointer and goes lime and flat when pressed.",
+	"note": "Somefreq's own theme: the brand lilac is the page, as white is Root's, with deep purple text, borders and logo, a violet brand and accent, and lime for what's pressed. Flat at rest; what can be pressed lifts on a hard shadow under the pointer and goes lime and flat when pressed.",
 	"tokens": {
+		"--sf-accent_ink": {
+			"value": {
+				"token": "--sf-primary"
+			},
+			"note": "The accent is the brand's violet, as the spec's default makes it, but its lines and marks are the violet itself (3.81:1 on lilac), not the brand's deep purple ink, so a current item's edge keeps its colour."
+		},
 		"--sf-border_alpha": {
 			"value": 1,
 			"note": "Borders separate boxes the same lilac as the page, so they're drawn at full strength."
@@ -78,13 +84,13 @@
 				],
 				"alpha": 1
 			},
-			"note": "A vivid violet, not the text's deep purple, so links and current items keep a colour of their own: 3.81:1 on lilac, 2.34:1 to the text."
+			"note": "A vivid violet for the main thing to do, with white text (7.78:1), so a main button stands apart from a plain one in the text colour."
 		},
 		"--sf-primary_ink": {
 			"value": {
-				"token": "--sf-primary"
+				"token": "--sf-fg_primary"
 			},
-			"note": "The violet already reaches 3:1 on lilac."
+			"note": "The brand's marks on the page, its logo among them, are deep purple, as the text is: 8.93:1 on lilac."
 		},
 		"--sf-success_ink": {
 			"value": {
@@ -130,8 +136,8 @@
 		}
 	},
 	"parts": {
-		"second-color": {
-			"label": "Second colour",
+		"pressed-color": {
+			"label": "Pressed colour",
 			"type": "<color>",
 			"default": {
 				"colorSpace": "srgb",
@@ -142,7 +148,7 @@
 				],
 				"alpha": 1
 			},
-			"note": "Lime, beside the brand's violet: what's pressed, and featured things. It's the theme's own, as the spec has no second colour."
+			"note": "Lime: what's pressed is filled with it, a colour of the theme's own beside the violet. Only a fill: mixed into text, lime turns a muddy grey that fails 4.5:1 on lilac."
 		}
 	},
 	"parentParts": {
@@ -573,7 +579,7 @@
 			"parentParts": {
 				"fill-color": {
 					"value": {
-						"part": "second-color"
+						"part": "pressed-color"
 					}
 				},
 				"own-shadow": {
@@ -589,7 +595,7 @@
 						"transparent"
 					]
 				},
-				"text-color": {
+				"shown-text-color": {
 					"value": {
 						"token": "--sf-fg_primary"
 					}
@@ -600,7 +606,7 @@
 				"box-shadow",
 				"color"
 			],
-			"note": "Pressed goes flat and lime, so a tap shows on a phone; its text deep purple, 11.4:1 on lime (white is 1.28:1)."
+			"note": "Pressed goes flat and lime, so a tap shows on a phone; its text deep purple, 11.4:1 on lime (white is 1.28:1), as what a state shows, so it beats a tint's surrounding text."
 		},
 		{
 			"classes": [
@@ -663,43 +669,6 @@
 				"box-shadow"
 			],
 			"note": "Turned off, it doesn't lift."
-		},
-		{
-			"classes": [
-				"sf-variant-featured"
-			],
-			"parentParts": {
-				"color": {
-					"value": {
-						"part": "second-color"
-					}
-				},
-				"ink-color": {
-					"value": {
-						"token": "--sf-fg_primary"
-					}
-				},
-				"text-color": {
-					"value": {
-						"token": "--sf-fg_primary"
-					}
-				}
-			},
-			"note": "Featured things are lime, the theme's second colour, in their fills and tints; their text and edges deep purple, as lime can't be text (mixed with the text colour it was 4.16:1) and is 1.28:1 on lilac."
-		},
-		{
-			"classes": [
-				"sf-on-ancestor",
-				"sf-variant-featured"
-			],
-			"parentParts": {
-				"shown-text-color": {
-					"value": {
-						"token": "--sf-fg_primary"
-					}
-				}
-			},
-			"note": "A featured parent item's text is deep purple too, as lime can't be text: it's told apart from a plain item by its lime, not its text."
 		},
 		{
 			"classes": [

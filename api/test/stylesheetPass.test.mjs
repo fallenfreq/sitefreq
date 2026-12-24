@@ -587,7 +587,7 @@ test("each of the spec's token defaults would give no warning as a theme's token
 })
 
 test("a token's default fills a main theme that doesn't set it, or whose value is left out, and never the theme itself", async () => {
-	const tokenDefaults = { '--sf-spacing-xl': { value: 3, unit: 'rem' } }
+	const tokenDefaults = { ...TOKEN_DEFAULTS, '--sf-spacing-xl': { value: 3, unit: 'rem' } }
 	const { db, run, rows } = await site()
 	const withDefault = async () => buildStylesheet(await readSiteDesign(db), { tokenDefaults })
 	// Root sets it: its own value stands.
@@ -636,7 +636,7 @@ test('a main theme that leaves a token with no default unset, or its value out, 
 	)
 	assert.deepEqual(foundFor(await build(db), root.id), [unsetAdvice(['--sf-spacing-xl'])])
 	// A default fills it: nothing to advise.
-	const tokenDefaults = { '--sf-spacing-xl': { value: 3, unit: 'rem' } }
+	const tokenDefaults = { ...TOKEN_DEFAULTS, '--sf-spacing-xl': { value: 3, unit: 'rem' } }
 	const filled = buildStylesheet(await readSiteDesign(db), { tokenDefaults })
 	assert.deepEqual(foundFor(filled, root.id), [])
 	// A value left out counts as unset.

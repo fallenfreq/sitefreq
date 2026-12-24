@@ -1,12 +1,12 @@
 {
 	"$schema": "./theme.schema.json",
 	"engines": {
-		"sitefreq": ">=2.0.0"
+		"sitefreq": ">=2.1.0"
 	},
 	"id": "01000000-0000-7000-8000-000000000000",
 	"name": "Root",
 	"class": "theme-root",
-	"version": "2.132.0",
+	"version": "2.133.0",
 	"note": "Sitefreq's own main theme: a soft lilac brand on a light grey page, with what's raised off it white and lifted by its shadow.",
 	"tokens": {
 		"--sf-alpha-1": {
@@ -937,7 +937,7 @@
 			"label": "Base text colour",
 			"type": "<color>",
 			"default": "currentcolor",
-			"note": "The text a box resets to: a surface's or a field's own text colour, a link's brand text. Its default is the colour around the box."
+			"note": "The text a box resets to: a surface's or a field's own text colour, a link's accent text. Its default is the colour around the box."
 		},
 		"block-padding": {
 			"label": "Block padding",
@@ -972,7 +972,7 @@
 		"color": {
 			"label": "Colour",
 			"type": "<color>",
-			"note": "The colour a box wears (a variant): what its tint and its text are made from. Unset is the brand's."
+			"note": "The colour a box wears (a variant): what its tint and its text are made from. Unset is the accent's."
 		},
 		"colored-text-color": {
 			"label": "Coloured text colour",
@@ -999,7 +999,7 @@
 												"part": "color"
 											},
 											{
-												"token": "--sf-primary"
+												"token": "--sf-accent"
 											}
 										]
 									},
@@ -1043,7 +1043,7 @@
 					}
 				]
 			},
-			"note": "A colour's text: the colour, else the brand's, mixed with the text colour and its chroma doubled, so it stays colourful and reads at 4.5:1; stepped towards the text colour under the pointer and pressed."
+			"note": "A colour's text: the colour, else the accent's, mixed with the text colour and its chroma doubled, so it stays colourful and reads at 4.5:1; stepped towards the text colour under the pointer and pressed."
 		},
 		"depth-radius": {
 			"label": "Depth radius",
@@ -1081,7 +1081,7 @@
 		"ink-color": {
 			"label": "Ink colour",
 			"type": "<color>",
-			"note": "The colour's ink, for edges and glows: current's and selected's edge, and a loud box's glow. Unset is the brand's."
+			"note": "The colour's ink, for edges and glows: current's and selected's edge, and a loud box's glow. Unset is the accent's."
 		},
 		"inline-padding": {
 			"label": "Inline padding",
@@ -1135,7 +1135,7 @@
 			"label": "Line colour",
 			"type": "<color>",
 			"default": {
-				"token": "--sf-primary_ink"
+				"token": "--sf-accent_ink"
 			},
 			"note": "The line round a box (an error, a warning, targeted, a hovered swatch). Each class that means something about it sets its part, and the same line is drawn from them all, so a targeted box with an error keeps its dashes and colour."
 		},
@@ -1204,7 +1204,7 @@
 		"shown-text-color": {
 			"label": "Shown text colour",
 			"type": "<color>",
-			"note": "What a state or a combination shows instead: current's and selected's colour text, a tinted box's surrounding text, a drag handle's brand ink."
+			"note": "What a state or a combination shows instead: current's and selected's colour text, a tinted box's surrounding text, a drag handle's accent ink."
 		},
 		"shows-text": {
 			"label": "Shows text",
@@ -1309,7 +1309,7 @@
 								"part": "color"
 							},
 							{
-								"token": "--sf-primary"
+								"token": "--sf-accent"
 							}
 						]
 					},
@@ -1331,7 +1331,7 @@
 					}
 				]
 			},
-			"note": "A tint: the colour, else the brand's, mixed into the tint base, more under the pointer and pressed. A tinted box and a current one in the same colour match."
+			"note": "A tint: the colour, else the accent's, mixed into the tint base, more under the pointer and pressed. A tinted box and a current one in the same colour match."
 		},
 		"tint-step": {
 			"label": "Tint step",
@@ -1887,7 +1887,7 @@
 			"makes": [
 				"color"
 			],
-			"note": "A text link: the brand's text, underlined, so it reads as a link."
+			"note": "A text link: the accent's text, underlined, so it reads as a link."
 		},
 		{
 			"classes": [
@@ -2584,11 +2584,11 @@
 			"properties": {
 				"accent-color": {
 					"value": {
-						"token": "--sf-primary_ink"
+						"token": "--sf-accent_ink"
 					}
 				}
 			},
-			"note": "Checkboxes, radios and ranges take the brand ink without a field look."
+			"note": "Checkboxes, radios and ranges take the accent's ink without a field look."
 		},
 		{
 			"classes": [
@@ -4373,7 +4373,7 @@
 									"part": "ink-color"
 								},
 								{
-									"token": "--sf-primary_ink"
+									"token": "--sf-accent_ink"
 								}
 							]
 						},
@@ -4404,7 +4404,7 @@
 											"part": "ink-color"
 										},
 										{
-											"token": "--sf-primary_ink"
+											"token": "--sf-accent_ink"
 										}
 									]
 								},
@@ -4442,7 +4442,7 @@
 											"part": "ink-color"
 										},
 										{
-											"token": "--sf-primary_ink"
+											"token": "--sf-accent_ink"
 										}
 									]
 								},
@@ -4485,7 +4485,7 @@
 					}
 				}
 			},
-			"note": "A box with a fill of its own can't show current or selected by a tint, and shading its fill read as off or as hovered, so it lights up instead: a glow round it in its colour's ink, the brand's when it has none, dimmed under the pointer as a step towards off. The glow is an outer shadow on a see-through copy of the box's shape, so it lights only round the box, never its fill or text, and leaves the box's own shadow to focus and depth. Each layer's spread is negative: its shape sits behind the box, so what shows past the edge is already soft. A parent that hides overflow (a scrolling bar) cuts the glow off."
+			"note": "A box with a fill of its own can't show current or selected by a tint, and shading its fill read as off or as hovered, so it lights up instead: a glow round it in its colour's ink, the accent's when it has none, dimmed under the pointer as a step towards off. The glow is an outer shadow on a see-through copy of the box's shape, so it lights only round the box, never its fill or text, and leaves the box's own shadow to focus and depth. Each layer's spread is negative: its shape sits behind the box, so what shows past the edge is already soft. A parent that hides overflow (a scrolling bar) cuts the glow off."
 		},
 		{
 			"classes": [
@@ -4536,7 +4536,7 @@
 									"part": "ink-color"
 								},
 								{
-									"token": "--sf-primary_ink"
+									"token": "--sf-accent_ink"
 								}
 							]
 						},
@@ -4567,7 +4567,7 @@
 											"part": "ink-color"
 										},
 										{
-											"token": "--sf-primary_ink"
+											"token": "--sf-accent_ink"
 										}
 									]
 								},
@@ -4605,7 +4605,7 @@
 											"part": "ink-color"
 										},
 										{
-											"token": "--sf-primary_ink"
+											"token": "--sf-accent_ink"
 										}
 									]
 								},
@@ -4648,7 +4648,7 @@
 					}
 				}
 			},
-			"note": "A box with a fill of its own can't show current or selected by a tint, and shading its fill read as off or as hovered, so it lights up instead: a glow round it in its colour's ink, the brand's when it has none, dimmed under the pointer as a step towards off. The glow is an outer shadow on a see-through copy of the box's shape, so it lights only round the box, never its fill or text, and leaves the box's own shadow to focus and depth. Each layer's spread is negative: its shape sits behind the box, so what shows past the edge is already soft. A parent that hides overflow (a scrolling bar) cuts the glow off."
+			"note": "A box with a fill of its own can't show current or selected by a tint, and shading its fill read as off or as hovered, so it lights up instead: a glow round it in its colour's ink, the accent's when it has none, dimmed under the pointer as a step towards off. The glow is an outer shadow on a see-through copy of the box's shape, so it lights only round the box, never its fill or text, and leaves the box's own shadow to focus and depth. Each layer's spread is negative: its shape sits behind the box, so what shows past the edge is already soft. A parent that hides overflow (a scrolling bar) cuts the glow off."
 		},
 		{
 			"classes": [
@@ -4725,7 +4725,7 @@
 									"part": "ink-color"
 								},
 								{
-									"token": "--sf-primary_ink"
+									"token": "--sf-accent_ink"
 								}
 							]
 						},
@@ -4756,7 +4756,7 @@
 											"part": "ink-color"
 										},
 										{
-											"token": "--sf-primary_ink"
+											"token": "--sf-accent_ink"
 										}
 									]
 								},
@@ -4794,7 +4794,7 @@
 											"part": "ink-color"
 										},
 										{
-											"token": "--sf-primary_ink"
+											"token": "--sf-accent_ink"
 										}
 									]
 								},
@@ -4837,7 +4837,7 @@
 					}
 				}
 			},
-			"note": "A box with a fill of its own can't show current or selected by a tint, and shading its fill read as off or as hovered, so it lights up instead: a glow round it in its colour's ink, the brand's when it has none, dimmed under the pointer as a step towards off. The glow is an outer shadow on a see-through copy of the box's shape, so it lights only round the box, never its fill or text, and leaves the box's own shadow to focus and depth. Each layer's spread is negative: its shape sits behind the box, so what shows past the edge is already soft. A parent that hides overflow (a scrolling bar) cuts the glow off."
+			"note": "A box with a fill of its own can't show current or selected by a tint, and shading its fill read as off or as hovered, so it lights up instead: a glow round it in its colour's ink, the accent's when it has none, dimmed under the pointer as a step towards off. The glow is an outer shadow on a see-through copy of the box's shape, so it lights only round the box, never its fill or text, and leaves the box's own shadow to focus and depth. Each layer's spread is negative: its shape sits behind the box, so what shows past the edge is already soft. A parent that hides overflow (a scrolling bar) cuts the glow off."
 		},
 		{
 			"classes": [
@@ -4888,7 +4888,7 @@
 									"part": "ink-color"
 								},
 								{
-									"token": "--sf-primary_ink"
+									"token": "--sf-accent_ink"
 								}
 							]
 						},
@@ -4919,7 +4919,7 @@
 											"part": "ink-color"
 										},
 										{
-											"token": "--sf-primary_ink"
+											"token": "--sf-accent_ink"
 										}
 									]
 								},
@@ -4957,7 +4957,7 @@
 											"part": "ink-color"
 										},
 										{
-											"token": "--sf-primary_ink"
+											"token": "--sf-accent_ink"
 										}
 									]
 								},
@@ -5000,7 +5000,7 @@
 					}
 				}
 			},
-			"note": "A box with a fill of its own can't show current or selected by a tint, and shading its fill read as off or as hovered, so it lights up instead: a glow round it in its colour's ink, the brand's when it has none, dimmed under the pointer as a step towards off. The glow is an outer shadow on a see-through copy of the box's shape, so it lights only round the box, never its fill or text, and leaves the box's own shadow to focus and depth. Each layer's spread is negative: its shape sits behind the box, so what shows past the edge is already soft. A parent that hides overflow (a scrolling bar) cuts the glow off."
+			"note": "A box with a fill of its own can't show current or selected by a tint, and shading its fill read as off or as hovered, so it lights up instead: a glow round it in its colour's ink, the accent's when it has none, dimmed under the pointer as a step towards off. The glow is an outer shadow on a see-through copy of the box's shape, so it lights only round the box, never its fill or text, and leaves the box's own shadow to focus and depth. Each layer's spread is negative: its shape sits behind the box, so what shows past the edge is already soft. A parent that hides overflow (a scrolling bar) cuts the glow off."
 		},
 		{
 			"classes": [
@@ -5053,7 +5053,7 @@
 				},
 				"fill-edge-color": {
 					"value": {
-						"token": "--sf-primary_ink"
+						"token": "--sf-accent_ink"
 					}
 				},
 				"own-shadow": {
@@ -5152,12 +5152,12 @@
 			"parts": {
 				"fill-color": {
 					"value": {
-						"token": "--sf-primary"
+						"token": "--sf-accent"
 					}
 				},
 				"text-color": {
 					"value": {
-						"token": "--sf-fg_on_primary"
+						"token": "--sf-fg_on_accent"
 					}
 				}
 			},
@@ -6133,12 +6133,12 @@
 			"parts": {
 				"color": {
 					"value": {
-						"token": "--sf-primary"
+						"token": "--sf-accent"
 					}
 				},
 				"ink-color": {
 					"value": {
-						"token": "--sf-primary_ink"
+						"token": "--sf-accent_ink"
 					}
 				},
 				"text-color": {
@@ -6160,7 +6160,7 @@
 			"parts": {
 				"text-color": {
 					"value": {
-						"token": "--sf-primary_ink"
+						"token": "--sf-accent_ink"
 					}
 				}
 			},
@@ -6177,12 +6177,12 @@
 			"parts": {
 				"fill-color": {
 					"value": {
-						"token": "--sf-primary"
+						"token": "--sf-accent"
 					}
 				},
 				"text-color": {
 					"value": {
-						"token": "--sf-fg_on_primary"
+						"token": "--sf-fg_on_accent"
 					}
 				}
 			},
@@ -6642,7 +6642,7 @@
 								"part": "ink-color"
 							},
 							{
-								"token": "--sf-primary_ink"
+								"token": "--sf-accent_ink"
 							}
 						]
 					}
@@ -6657,7 +6657,7 @@
 								"part": "ink-color"
 							},
 							{
-								"token": "--sf-primary_ink"
+								"token": "--sf-accent_ink"
 							}
 						]
 					}
@@ -6672,7 +6672,7 @@
 								"part": "ink-color"
 							},
 							{
-								"token": "--sf-primary_ink"
+								"token": "--sf-accent_ink"
 							}
 						]
 					}
@@ -6687,7 +6687,7 @@
 								"part": "ink-color"
 							},
 							{
-								"token": "--sf-primary_ink"
+								"token": "--sf-accent_ink"
 							}
 						]
 					}
@@ -6697,7 +6697,7 @@
 				"background-color",
 				"color"
 			],
-			"note": "The one that's on: its colour's tint and its colour's text, the brand's when it has none, with an edge in its ink. A box with a fill keeps its fill, its text and its edge, and lights up instead."
+			"note": "The one that's on: its colour's tint and its colour's text, the accent's when it has none, with an edge in its ink. A box with a fill keeps its fill, its text and its edge, and lights up instead."
 		},
 		{
 			"classes": [
@@ -6733,7 +6733,7 @@
 								"part": "ink-color"
 							},
 							{
-								"token": "--sf-primary_ink"
+								"token": "--sf-accent_ink"
 							}
 						]
 					}
@@ -6748,7 +6748,7 @@
 								"part": "ink-color"
 							},
 							{
-								"token": "--sf-primary_ink"
+								"token": "--sf-accent_ink"
 							}
 						]
 					}
@@ -6763,7 +6763,7 @@
 								"part": "ink-color"
 							},
 							{
-								"token": "--sf-primary_ink"
+								"token": "--sf-accent_ink"
 							}
 						]
 					}
@@ -6778,7 +6778,7 @@
 								"part": "ink-color"
 							},
 							{
-								"token": "--sf-primary_ink"
+								"token": "--sf-accent_ink"
 							}
 						]
 					}
@@ -9329,14 +9329,14 @@
 			"parts": {
 				"shown-text-color": {
 					"value": {
-						"token": "--sf-primary_ink"
+						"token": "--sf-accent_ink"
 					}
 				}
 			},
 			"makes": [
 				"color"
 			],
-			"note": "Under the pointer the icon takes the brand ink."
+			"note": "Under the pointer the icon takes the accent's ink."
 		},
 		{
 			"classes": [
@@ -9346,7 +9346,7 @@
 			"parts": {
 				"shown-text-color": {
 					"value": {
-						"token": "--sf-primary_ink"
+						"token": "--sf-accent_ink"
 					}
 				},
 				"wash-amount": {
@@ -9366,29 +9366,29 @@
 				},
 				"wash-color": {
 					"value": {
-						"token": "--sf-primary"
+						"token": "--sf-accent"
 					}
 				}
 			},
 			"properties": {
 				"border-bottom-color": {
 					"value": {
-						"token": "--sf-primary_ink"
+						"token": "--sf-accent_ink"
 					}
 				},
 				"border-left-color": {
 					"value": {
-						"token": "--sf-primary_ink"
+						"token": "--sf-accent_ink"
 					}
 				},
 				"border-right-color": {
 					"value": {
-						"token": "--sf-primary_ink"
+						"token": "--sf-accent_ink"
 					}
 				},
 				"border-top-color": {
 					"value": {
-						"token": "--sf-primary_ink"
+						"token": "--sf-accent_ink"
 					}
 				}
 			},
@@ -9396,7 +9396,7 @@
 				"background-color",
 				"color"
 			],
-			"note": "Being dragged: the brand throughout."
+			"note": "Being dragged: the accent throughout."
 		},
 		{
 			"classes": [
@@ -10470,12 +10470,12 @@
 			"parts": {
 				"fill-color": {
 					"value": {
-						"token": "--sf-primary_ink"
+						"token": "--sf-accent_ink"
 					}
 				},
 				"text-color": {
 					"value": {
-						"token": "--sf-fg_on_primary"
+						"token": "--sf-surface_page"
 					}
 				}
 			},
@@ -10483,7 +10483,7 @@
 				"background-color",
 				"color"
 			],
-			"note": "On: the brand ink."
+			"note": "On: the accent's ink, its icon in the page's colour: an ink reaches 3:1 on the page, so the page's colour reaches 3:1 on it, whatever the theme."
 		},
 		{
 			"classes": [
@@ -10738,26 +10738,26 @@
 			"properties": {
 				"border-bottom-color": {
 					"value": {
-						"token": "--sf-primary_ink"
+						"token": "--sf-accent_ink"
 					}
 				},
 				"border-left-color": {
 					"value": {
-						"token": "--sf-primary_ink"
+						"token": "--sf-accent_ink"
 					}
 				},
 				"border-right-color": {
 					"value": {
-						"token": "--sf-primary_ink"
+						"token": "--sf-accent_ink"
 					}
 				},
 				"border-top-color": {
 					"value": {
-						"token": "--sf-primary_ink"
+						"token": "--sf-accent_ink"
 					}
 				}
 			},
-			"note": "Focus inside it shows as an edge in the brand ink: the frame isn't focusable itself."
+			"note": "Focus inside it shows as an edge in the accent's ink: the frame isn't focusable itself."
 		},
 		{
 			"classes": [
@@ -11574,7 +11574,7 @@
 					}
 				}
 			},
-			"note": "It keeps its own faint edge, not selected's brand edge."
+			"note": "It keeps its own faint edge, not selected's accent edge."
 		},
 		{
 			"classes": [

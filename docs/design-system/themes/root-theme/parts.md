@@ -95,7 +95,7 @@ Its width and gap are the spec's parts, which our [root theme](../../../glossary
 sets. Each class sets what it says:
 
 - **Colour**: the danger [ink](../../../glossary.md#ink) for an error (`sf-is-error`), the warning
-  ink for a warning (`sf-is-warning`), the text colour on a swatch under the pointer, else the brand
+  ink for a warning (`sf-is-warning`), the text colour on a swatch under the pointer, else the accent's
   ink.
 - **Dashes**: dashed for an error, dotted for a warning, else solid.
 - **Alpha**: half (`--sf-alpha-5`) when [targeted](../../../glossary.md#targeted)
@@ -263,7 +263,7 @@ keeps its coloured border and a loud button its faint one.
 (`state-fill-color`), so a box with a fill keeps it while current, as with a context. The tint is
 its colour's, made as a tinted box's ("Colour, tint and wash"), and its edge is the fill's edge,
 else the colour's [ink](../../../glossary.md#ink) (`ink-color`); a box with no colour takes the
-brand's. A box at loudness 2 or 3 that is current also shows it by a
+accent's. A box at loudness 2 or 3 that is current also shows it by a
 [glow](../../../glossary.md#glow) round it in its colour's ink, drawn by its `::before`, which takes
 the ink part from the box: one with a fill keeps its fill and its fill's edge, and one without (a
 loudness-2 button with no colour, a loud card) shows the tint as well.
@@ -286,15 +286,15 @@ Theme authors: a [theme](../../../glossary.md#theme) changes a fill by setting i
 
 A [variant](../../../glossary.md#variant) (`sf-variant-*`) gives a box its colour: the colour a
 tint and a colour's text are made from, and its [ink](../../../glossary.md#ink) for edges and
-glows. A box with no colour takes the brand's.
+glows. A box with no colour takes the accent's.
 
 <!-- begin part list: color ink-color -->
 
 ```text
 color       The colour a box wears (a variant): what its tint and its text are made from. Unset is
-            the brand's.
+            the accent's.
 ink-color   The colour's ink, for edges and glows: current's and selected's edge, and a loud box's
-            glow. Unset is the brand's.
+            glow. Unset is the accent's.
 ```
 
 <!-- end part list -->
@@ -306,7 +306,7 @@ on the grey page as on white. Our dark theme sets the tint's base to the page.
 <!-- begin part list: tint-color tint-at-rest tint-step tint-base-color -->
 
 ```text
-tint-color        A tint: the colour, else the brand's, mixed into the tint base, more under the
+tint-color        A tint: the colour, else the accent's, mixed into the tint base, more under the
                   pointer and pressed. A tinted box and a current one in the same colour match.
 tint-at-rest      How much of the colour a tint has at rest.
 tint-step         Each of hover and press adds 10% more of the colour to a tint, so the hover still
@@ -319,7 +319,7 @@ tint-base-color   What a tint is mixed into: white in light, as what's raised is
 A wash is a faint layer over a box's surface, where it has no fill: a
 [loudness](../../../glossary.md#loudness)-2 button's at rest (10%), and hover and press (10% and
 20%; a step more at loudness 2, 20% and 30%). A contained field typed in has 20%, and a drag handle
-being dragged a wash of the brand. A contained box drops its resting wash; hover and focus, in a
+being dragged a wash of the accent. A contained box drops its resting wash; hover and focus, in a
 later layer, still wash it.
 
 <!-- begin part list: wash-color wash-amount -->
@@ -344,10 +344,10 @@ the colour the box resets to (`base-text-color`) at its [alpha](../../../glossar
 
 ```text
 shown-text-color   What a state or a combination shows instead: current's and selected's colour
-                   text, a tinted box's surrounding text, a drag handle's brand ink.
+                   text, a tinted box's surrounding text, a drag handle's accent ink.
 text-color         What a colour or a fill says a box's text is.
 base-text-color    The text a box resets to: a surface's or a field's own text colour, a link's
-                   brand text. Its default is the colour around the box.
+                   accent text. Its default is the colour around the box.
 text-alpha         How strongly the plain text shows: quiet text at 70%, strong enough to read on
                    every surface, and full under the pointer. A colour's or a state's text isn't
                    faded (the text colour shows it at full): quiet says less by dropping the edge
@@ -364,7 +364,7 @@ reads at 4.5:1; under the pointer and pressed it steps towards the text colour.
 <!-- begin part list: colored-text-color text-mix text-step -->
 
 ```text
-colored-text-color   A colour's text: the colour, else the brand's, mixed with the text colour and
+colored-text-color   A colour's text: the colour, else the accent's, mixed with the text colour and
                      its chroma doubled, so it stays colourful and reads at 4.5:1; stepped towards
                      the text colour under the pointer and pressed.
 text-mix             How much of the colour goes into a colour's text, mixed with the text colour.

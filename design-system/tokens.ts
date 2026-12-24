@@ -373,6 +373,26 @@ export const SEMANTIC_TOKENS = {
 	'--sf-fg_on_warning': wordsOn('warning'),
 	'--sf-fg_on_success': wordsOn('success'),
 	'--sf-fg_on_info': wordsOn('info'),
+	// The accent beside the brand: the brand says whose site it is, the accent marks what is acted on
+	// or picked out. Not a colour role, as no class means it: links, current, selected and featured
+	// are drawn in it. By default it's the brand (TOKEN_DEFAULTS).
+	'--sf-accent': {
+		kind: 'color-triplet',
+		description:
+			'The accent colour as a fill: what a box that is picked out is painted with, such as a current or selected tint and a featured box',
+		makes: [COLOUR],
+	},
+	'--sf-accent_ink': {
+		kind: 'color-triplet',
+		description:
+			"The accent colour's lines and marks on the page, such as a current item's edge and a tick",
+		makes: [COLOUR],
+	},
+	'--sf-fg_on_accent': {
+		kind: 'color-triplet',
+		description: 'The colour of text on a solid accent fill',
+		makes: [COLOUR, colours('color')],
+	},
 	'--sf-spacing_page': {
 		kind: 'length',
 		description: "The room between the screen's edges and the page's content",
@@ -596,4 +616,10 @@ type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string
 // W3C design tokens format's form, as a theme file writes a token's value. The tokens from before
 // defaults came have none: every main theme sets them. The release's tests refuse a token added
 // without one, and a default taken away.
-export const TOKEN_DEFAULTS: Readonly<Partial<Record<TokenName, JsonValue>>> = {}
+export const TOKEN_DEFAULTS: Readonly<Partial<Record<TokenName, JsonValue>>> = {
+	// The accent is the brand unless a theme says otherwise: a theme from before the accent, or one
+	// that changes only its brand, keeps one colour for both.
+	'--sf-accent': { token: '--sf-primary' },
+	'--sf-accent_ink': { token: '--sf-primary_ink' },
+	'--sf-fg_on_accent': { token: '--sf-fg_on_primary' },
+}

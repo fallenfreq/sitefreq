@@ -173,7 +173,7 @@ test('a targeted line keeps what else is true of the block', async ({ page }) =>
 				thick: own.outlineWidth === token('--sf-stroke-3'),
 				color: own.outlineColor,
 				danger: token('--sf-danger_ink'),
-				brand: token('--sf-primary_ink'),
+				accent: token('--sf-accent_ink'),
 			}
 		})
 		const color = inRgb(seen.color)
@@ -183,12 +183,12 @@ test('a targeted line keeps what else is true of the block', async ({ page }) =>
 			thick: seen.thick,
 			solidDanger: color === `rgb(${channels(seen.danger)})`,
 			halfDanger: color.startsWith(`rgba(${channels(seen.danger)},`),
-			halfBrand: color.startsWith(`rgba(${channels(seen.brand)},`),
+			halfAccent: color.startsWith(`rgba(${channels(seen.accent)},`),
 		}
 	}
 
 	await selectBlock(page, 'quote')
-	expect(await lineOf('quote')).toMatchObject({ style: 'solid', thick: true, halfBrand: true })
+	expect(await lineOf('quote')).toMatchObject({ style: 'solid', thick: true, halfAccent: true })
 	// A problem inside keeps its own thin line, full alpha.
 	expect(await lineOf('inside')).toMatchObject({
 		style: 'dashed',
@@ -204,6 +204,6 @@ test('a targeted line keeps what else is true of the block', async ({ page }) =>
 	const words = () => page.locator('#picked').evaluate((el) => getComputedStyle(el).color)
 	const pickedWords = await words()
 	await selectBlock(page, 'picked')
-	expect(await lineOf('picked')).toMatchObject({ style: 'solid', thick: true, halfBrand: true })
+	expect(await lineOf('picked')).toMatchObject({ style: 'solid', thick: true, halfAccent: true })
 	expect(await words()).toBe(pickedWords)
 })

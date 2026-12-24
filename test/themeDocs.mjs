@@ -283,9 +283,10 @@ const VALUES = /<!-- begin token values -->\n[\s\S]*?<!-- end token values -->/g
 function values(spec) {
 	const rows = [
 		['Token', 'Light', 'Dark, where it differs'],
-		...spec.tokensInFull.map(({ name }) => [
+		// A token our root theme doesn't set shows the spec's default, which it takes.
+		...spec.tokensInFull.map(({ name, default: given }) => [
 			name,
-			spec.values.light[name] ?? '',
+			spec.values.light[name] ?? (given === undefined ? '' : `${given} (the spec's default)`),
 			spec.values.dark[name] ?? '',
 		]),
 	]

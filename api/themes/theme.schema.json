@@ -167,6 +167,9 @@
 					"--sf-fg_on_warning",
 					"--sf-fg_on_success",
 					"--sf-fg_on_info",
+					"--sf-accent",
+					"--sf-accent_ink",
+					"--sf-fg_on_accent",
 					"--sf-spacing_page",
 					"--sf-width_page",
 					"--sf-icon_scale"
@@ -3135,6 +3138,9 @@
 								"--sf-fg_on_warning",
 								"--sf-fg_on_success",
 								"--sf-fg_on_info",
+								"--sf-accent",
+								"--sf-accent_ink",
+								"--sf-fg_on_accent",
 								"--sf-spacing_page",
 								"--sf-width_page",
 								"--sf-icon_scale"

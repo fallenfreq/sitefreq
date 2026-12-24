@@ -8,6 +8,15 @@ links a word's first use in each section here.
 
 ## The system's words
 
+### Accent
+
+The colour of what is acted on or picked out: links, what a person has picked (current, selected)
+and what the site promotes (featured), beside the brand, which says whose site it is. The theme
+draws those in it; unset, it's the brand. Primer's, Apple's and Radix's name.
+
+More: [design-system/essentials/colour.md, "The brand and the
+accent"](design-system/essentials/colour.md). See also: [Colour role](#colour-role).
+
 ### Alpha
 
 `--sf-alpha-*`: How strongly one colour shows, so a tint or a faint line can be drawn in it.

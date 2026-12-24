@@ -146,6 +146,16 @@ export const GLOSSARY: readonly Term[] = [
 		checked: true,
 		more: [doc('docs/design-system/essentials/boxes.md', 'Variants')],
 	},
+	{
+		name: 'Accent',
+		kind: 'spec',
+		definition:
+			"The colour of what is acted on or picked out: links, what a person has picked (current, selected) and what the site promotes (featured), beside the brand, which says whose site it is. The theme draws those in it; unset, it's the brand. Primer's, Apple's and Radix's name.",
+		forms: ['accent', 'accents'],
+		checked: false,
+		more: [doc('docs/design-system/essentials/colour.md', 'The brand and the accent')],
+		see: ['Colour role'],
+	},
 
 	// The spec: classes
 	{
