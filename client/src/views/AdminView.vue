@@ -3,19 +3,19 @@
 		<p class="sf-loudness-1">You have the "admin" role in this project.</p>
 		<div class="sl-cluster sf-gap-sm">
 			<RouterLink
-				class="sf sf-button sf-loudness-3 sf-variant-primary sf-on-hover"
+				class="sf sf-button sf-loudness-3 sf-on-hover"
 				:to="{ name: 'admin-pages' }"
 			>
 				Manage pages
 			</RouterLink>
 			<RouterLink
-				class="sf sf-button sf-loudness-3 sf-variant-primary sf-on-hover"
+				class="sf sf-button sf-loudness-3 sf-on-hover"
 				:to="{ name: 'admin-collections' }"
 			>
 				Manage tags
 			</RouterLink>
 			<RouterLink
-				class="sf sf-button sf-loudness-3 sf-variant-primary sf-on-hover"
+				class="sf sf-button sf-loudness-3 sf-on-hover"
 				:to="{ name: 'admin-theme-states' }"
 			>
 				Theme states
