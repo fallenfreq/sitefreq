@@ -294,6 +294,24 @@ export const inRgb = (value: string): string =>
 				rgbText([r, g, b].map(Number), alpha),
 		)
 
+/**
+ * The layers of a computed `box-shadow` that draw something, colours as `inRgb` writes them, or
+ * `none`. A theme may write a list whose layers draw nothing (see-through, or no offset, blur or
+ * spread), as a shadow list can't hold `none`: what's drawn is what a person sees.
+ */
+export const drawnShadow = (value: string): string => {
+	if (value === 'none') return 'none'
+	const drawn = inRgb(value)
+		.split(/,(?![^(]*\))/)
+		.map((layer) => layer.trim())
+		.filter((layer) => {
+			if (/rgba\([^)]*, 0\)/.test(layer)) return false
+			const lengths = layer.replace(/rgba?\([^)]*\)/, '').match(/-?[\d.]+px/g) ?? []
+			return lengths.some((length) => parseFloat(length) !== 0)
+		})
+	return drawn.length ? drawn.join(', ') : 'none'
+}
+
 const rgbText = (channels: number[], alpha: string | undefined) => {
 	const [r, g, b] = channels.map(Math.round)
 	const a = alpha === undefined ? 1 : Number(Number(alpha).toFixed(3))

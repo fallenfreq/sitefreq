@@ -1,5 +1,5 @@
 import { expect, test } from '../fixtures'
-import { finishFades, inRgb, steadyRequests } from '../helpers'
+import { drawnShadow, finishFades, inRgb, steadyRequests } from '../helpers'
 
 // How the root theme draws a surface in a context: floating, a card or an ordinary button is
 // solid, with one edge (a button's own border isn't drawn twice); contained, it has no background
@@ -157,9 +157,9 @@ for (const mode of MODES)
 			const shadow = (id: string) => getComputedStyle(document.getElementById(id)!).boxShadow
 			return { band: shadow('band'), panel: shadow('panel'), bar: shadow('bar') }
 		}, mode.themeClass)
-		expect.soft(shadows.band, 'a band, no shadow').toBe('none')
-		expect.soft(shadows.panel, 'a side panel, its shadow').not.toBe('none')
-		expect.soft(shadows.bar, 'a stuck bar, its stuck shadow').not.toBe('none')
+		expect.soft(drawnShadow(shadows.band), 'a band, no shadow').toBe('none')
+		expect.soft(drawnShadow(shadows.panel), 'a side panel, its shadow').not.toBe('none')
+		expect.soft(drawnShadow(shadows.bar), 'a stuck bar, its stuck shadow').not.toBe('none')
 	})
 
 // What floats with no surface of its own, a caption or a badge, has no edge; a tinted one keeps its

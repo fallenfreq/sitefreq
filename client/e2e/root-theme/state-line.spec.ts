@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from '../fixtures'
-import { inRgb, settle, steadyRequests } from '../helpers'
+import { drawnShadow, inRgb, settle, steadyRequests } from '../helpers'
 
 // Where the root theme's line sits, and how selected looks
 // (docs/design-system/themes/root-theme/parts.md, "Line parts", "Fill parts"): the line lies over
@@ -210,7 +210,7 @@ test("a swatch's line and focus ring stay off the next swatch; a colour shown in
 				- widest.getBoundingClientRect().right,
 			line,
 			ring,
-			hasRing: own.boxShadow !== 'none',
+			shadow: own.boxShadow,
 			// The button holds just the colour and its own padding and edge.
 			buttonGrows:
 				button.width
@@ -222,7 +222,7 @@ test("a swatch's line and focus ring stay off the next swatch; a colour shown in
 		}
 	})
 	expect(measured.line).toBeGreaterThan(0)
-	expect(measured.hasRing).toBe(true)
+	expect(drawnShadow(measured.shadow), 'the ring').not.toBe('none')
 	expect(measured.ring).toBeLessThan(measured.apart)
 	expect(measured.buttonGrows).toBe(0)
 })

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
-import { inRgb, openTests } from './helpers'
+import { drawnShadow, inRgb, openTests } from './helpers'
 
 // Keyboard focus (docs/design-system/themes/root-theme/parts.md, "Keyboard focus"): a ring in the
 // text colour. An element with a line keeps it where it is, and the ring reaches just past it, so
@@ -51,7 +51,7 @@ const focusLook = async (page: Page, id: string) => {
 	const rgb = (channels: string) => `rgb(${channels.split(/\s+/).join(', ')})`
 	const text = rgb(seen.text)
 	const surface = rgb(seen.surface)
-	const boxShadow = inRgb(seen.boxShadow)
+	const boxShadow = drawnShadow(seen.boxShadow)
 	const outlineColor = inRgb(seen.outlineColor)
 	// How far the line reaches past the edge, from where it sits and its width.
 	const reach = parseFloat(seen.outlineOffset) + parseFloat(seen.outlineWidth)
@@ -60,10 +60,13 @@ const focusLook = async (page: Page, id: string) => {
 		// the line.
 		ringOutside:
 			boxShadow
-			=== `${surface} 0px 0px 0px ${reach}px, ${text} 0px 0px 0px ${reach + seen.ringWidth}px`,
+			=== drawnShadow(
+				`${surface} 0px 0px 0px ${reach}px, ${text} 0px 0px 0px ${reach + seen.ringWidth}px`,
+			),
 		outlineInText: seen.outlineStyle === 'solid' && outlineColor === text,
-		// No ring: the outline, or the shadow's last ring, see-through.
-		noRing: /, 0\)$/.test(outlineColor) || /, 0\) 0px 0px 0px [\d.]+px$/.test(boxShadow),
+		// No ring: neither the outline nor a drawn shadow is in the text colour.
+		noRing:
+			!(seen.outlineStyle === 'solid' && outlineColor === text) && !boxShadow.includes(text),
 		offset: seen.outlineOffset,
 		outline: seen.outlineStyle,
 	}
