@@ -109,12 +109,19 @@ export const parsedCssType = (text: string): DSNode | undefined => {
 /** The most pieces a theme's value may have (themeFile.ts, "The safety limit"). */
 export const MOST_VALUE_PIECES = 300
 
-// The most pieces a syntax writes out, a repeat with no end counted at its least and a type or
-// property it names as one.
+// The most pieces a value of a syntax has, as a sample of it is written (valueSamples.ts): a repeat
+// with no end as two items, one alternative of several, and a type or property it names as one.
 function piecesTaken(node: DSNode): number {
-	if (node.type === 'Group')
-		return node.terms.reduce((pieces, term) => pieces + piecesTaken(term), 0)
-	if (node.type === 'Multiplier') return Math.max(node.min, node.max, 1) * piecesTaken(node.term)
+	if (node.type === 'Group') {
+		const terms = node.terms.map(piecesTaken)
+		return node.combinator === '|'
+			? Math.max(0, ...terms)
+			: terms.reduce((pieces, term) => pieces + term, 0)
+	}
+	if (node.type === 'Multiplier') {
+		const most = node.max === 0 ? Math.max(node.min, 2) : node.max
+		return most * piecesTaken(node.term)
+	}
 	return 1
 }
 // The types and properties a part's type names, as CSS's notation writes each, or undefined when

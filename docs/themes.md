@@ -122,18 +122,18 @@ The install stops at the first of these that refuses the file, and says what's w
 7. **The checks of every build** (below), with its parent under it. What's broken or unsafe refuses
    the file; what's only untidy is a warning, and it installs.
 
-| A build's finding                                                                                                                                                                | At install |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| A piece left out or never written                                                                                                                                                | Refused    |
-| A value that doesn't fit what it's set for                                                                                                                                       | Refused    |
-| A property set where a theme may not set it                                                                                                                                      | Refused    |
-| A property both made from parts and set plainly                                                                                                                                  | Refused    |
-| A child making a property its parent makes: it sets the parent's part instead                                                                                                    | Refused    |
-| A shadow size (`--sf-shadow-md`) that isn't one shadow: several, another [token](glossary.md#token), or `none`. For no shadow, give it lengths of 0 and the colour `transparent` | Refused    |
-| A main theme leaving out a token with no default. A theme that takes the rest from another is that theme's child, and names it                                                   | Refused    |
-| A deprecated name                                                                                                                                                                | A warning  |
-| A made property no rule makes                                                                                                                                                    | A warning  |
-| A rule setting a formula part                                                                                                                                                    | A warning  |
+| A build's finding                                                                                                                                              | At install |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| A piece left out or never written, such as [tokens](glossary.md#token) that read each other in a loop, or a child's token that closes one through its parent's | Refused    |
+| A value that doesn't fit what it's set for                                                                                                                     | Refused    |
+| A property set where a theme may not set it                                                                                                                    | Refused    |
+| A property both made from parts and set plainly                                                                                                                | Refused    |
+| A child making a property its parent makes: it sets the parent's part instead                                                                                  | Refused    |
+| A shadow size (`--sf-shadow-md`) that isn't one shadow: several, another token, or `none`. For no shadow, give it lengths of 0 and the colour `transparent`    | Refused    |
+| A main theme leaving out a token with no default. A theme that takes the rest from another is that theme's child, and names it                                 | Refused    |
+| A deprecated name                                                                                                                                              | A warning  |
+| A made property no rule makes                                                                                                                                  | A warning  |
+| A rule setting a formula part                                                                                                                                  | A warning  |
 
 An install counts as a design save: another tab with the design open is asked to reload before its
 next one. It's one database write, so a theme too large for one isn't installed. Cloudflare's free
@@ -175,7 +175,10 @@ a formula part, a child making a property its parent makes, a made property no r
 shadow size that isn't one shadow. A
 child's value for the whole theme for its parent's formula part is left out, as nothing would read
 it. A theme that isn't the main theme goes whole, with its children, only when its class can't be
-read or its parent isn't on before it. A token the main theme doesn't set, or whose value is left
+read or its parent isn't on before it. Tokens that read each other in a loop are left out,
+each naming the loop, as a browser would give none of them a value. On a child's area its parent's
+tokens and the main theme's are set too, so a child's token can close a loop through theirs: the
+child's is left out and theirs stay, as a child's conflict never warns on its parent. A token the main theme doesn't set, or whose value is left
 out, takes its default where it has one; one with no default is named in advice, as what reads it
 has no value.
 

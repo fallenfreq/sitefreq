@@ -379,6 +379,13 @@ test('what is broken refuses the file, every error of it; what is untidy install
 		['none', /for no shadow, give it/],
 	])
 		assert.match(await refusal(at, { ...child, tokens: { '--sf-shadow-sm': { value } } }), says)
+	assert.match(
+		await refusal(at, {
+			...kid,
+			tokens: { '--sf-primary-4': { value: { token: '--sf-primary' } } },
+		}),
+		/^the token --sf-primary-4: It reads --sf-primary, which in Root reads it back/,
+	)
 	// Advice is an error too: a main theme's missing tokens leave its classes out.
 	assert.match(
 		await refusal(at, {

@@ -15,7 +15,7 @@ export type EnabledToken = z.infer<typeof enabledToken>
 // theme around an element sets it, its classes give the default. Built and stored with the
 // stylesheet, which the server sends as stored (T-201's "What's stored with the stylesheet").
 // Made from each enabled theme's token declarations, in the list's order, as the stylesheet
-// writes them (tokenDeclarations).
+// writes them (writeToken).
 export function enabledTokensOf(
 	enabledThemesTokens: readonly (readonly [string, string][])[],
 ): EnabledToken[] {

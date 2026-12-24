@@ -6,7 +6,7 @@ import { TOKEN_DEFAULTS } from '@sitefreq/design-system/tokens'
 import { drizzle } from 'drizzle-orm/d1'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { tokenDeclarations } from '../dist/domain/css/themeTokensCss.js'
+import { writeToken } from '../dist/domain/css/themeTokensCss.js'
 import {
 	NAME_KINDS,
 	nameIssue,
@@ -571,7 +571,7 @@ function defaultProblems(name, value) {
 		if (issue) problems.push(issue.message)
 	}
 	try {
-		tokenDeclarations(name, parsed.data)
+		writeToken(name, parsed.data)
 	} catch (error) {
 		problems.push(error.message)
 	}
@@ -1090,6 +1090,169 @@ test('no shadow, as the warning says to write it, warns of nothing, alone and st
 		],
 	})
 	assert.deepEqual(foundFor(await build(db)), [])
+})
+
+test('tokens that read each other in a loop are left out, each naming the loop', async () => {
+	const reads = (token, role) => ({ value: { token, ...(role ? { role } : {}) } })
+	const shadow = (colour) => ({
+		value: { color: colour, offsetX: px(0), offsetY: px(1), blur: px(2), spread: px(0) },
+	})
+	const { db } = await site({
+		...trial,
+		tokens: {
+			'--sf-text-xs': reads('--sf-text-xs'),
+			'--sf-text-sm': reads('--sf-text-base'),
+			'--sf-text-base': reads('--sf-text-lg'),
+			'--sf-text-lg': reads('--sf-text-sm'),
+			// Reads one of the loop without being in it: written, as any reader of a token left out.
+			'--sf-text-xl': reads('--sf-text-sm'),
+			// Each reads a piece of the other that reads nothing back: no loop.
+			'--sf-shadow-sm': shadow({ token: '--sf-shadow-md', role: 'color' }),
+			'--sf-shadow-md': {
+				value: { ...shadow(red).value, blur: { token: '--sf-shadow-sm', role: 'spread' } },
+			},
+		},
+	})
+	const built = await build(db)
+	const end = ', so a browser gives none of them a value'
+	assert.deepEqual(
+		foundFor(built).map(({ piece, outcome, cause }) => `${piece}: ${outcome}. ${cause}`),
+		[
+			'the token --sf-text-xs: leftOut. It reads itself, so a browser gives it no value',
+			`the token --sf-text-sm: leftOut. It reads --sf-text-base, which reads --sf-text-lg, which reads it back${end}`,
+			`the token --sf-text-base: leftOut. It reads --sf-text-lg, which reads --sf-text-sm, which reads it back${end}`,
+			`the token --sf-text-lg: leftOut. It reads --sf-text-sm, which reads --sf-text-base, which reads it back${end}`,
+		],
+	)
+	assert.match(built.css, /--sf-text-xl: var\(--sf-text-sm\);/)
+})
+
+test("a child's token that loops through its parent's, or the main theme's, is left out, and theirs stay", async () => {
+	const { db } = await site(
+		// Root's --sf-primary reads --sf-primary-4.
+		{
+			...trial,
+			tokens: {
+				'--sf-primary-4': { value: { token: '--sf-primary' } },
+				'--sf-text-xl': { value: { token: '--sf-text-lg' } },
+			},
+		},
+		{ ...kid, tokens: { '--sf-text-lg': { value: { token: '--sf-text-xl' } } } },
+	)
+	const built = await build(db)
+	assert.deepEqual(foundFor(built, root.id), [])
+	const cause = (read, theme) =>
+		`It reads ${read}, which in ${theme} reads it back, so a browser gives none of them a value`
+	assert.deepEqual(foundFor(built), [
+		{
+			piece: 'the token --sf-primary-4',
+			outcome: 'leftOut',
+			cause: cause('--sf-primary', 'Root'),
+		},
+	])
+	assert.deepEqual(foundFor(built, KID), [
+		{
+			piece: 'the token --sf-text-lg',
+			outcome: 'leftOut',
+			cause: cause('--sf-text-xl', 'Trial'),
+		},
+	])
+	assert.match(built.css, /--sf-primary: var\(--sf-primary-4\);/)
+	assert.match(built.css, /--sf-text-xl: var\(--sf-text-lg\);/)
+})
+
+test('a loop that leaving a token out uncovers is found in the same build', async () => {
+	// Without the child's own --sf-primary, Root's shows through, and reads --sf-primary-4 back.
+	const { db } = await site(
+		{ ...trial, tokens: { '--sf-text-xl': { value: px(2) } } },
+		{
+			...kid,
+			tokens: {
+				'--sf-primary': { value: { token: '--sf-primary' } },
+				'--sf-primary-4': { value: { token: '--sf-primary' } },
+			},
+		},
+	)
+	const built = await build(db)
+	assert.deepEqual(
+		foundFor(built, KID).map(({ piece, cause }) => `${piece}: ${cause}`),
+		[
+			'the token --sf-primary: It reads itself, so a browser gives it no value',
+			'the token --sf-primary-4: It reads --sf-primary, which in Root reads it back, so a browser gives none of them a value',
+		],
+	)
+})
+
+test("a main theme's token that loops through another's default is left out, and takes its own", async () => {
+	const { db } = await site()
+	const input = await readSiteDesign(db)
+	const { css, warnings } = buildStylesheet(
+		{
+			...input,
+			themeRows: {
+				...input.themeRows,
+				settingRows: input.themeRows.settingRows.filter(
+					({ tokenName }) => tokenName !== '--sf-primary-4',
+				),
+			},
+		},
+		{
+			tokenDefaults: {
+				...TOKEN_DEFAULTS,
+				'--sf-primary-4': { token: '--sf-primary' },
+				'--sf-primary': red,
+			},
+		},
+	)
+	assert.deepEqual(foundFor({ warnings }, root.id), [
+		{
+			piece: 'the token --sf-primary',
+			outcome: 'leftOut',
+			cause: 'It reads --sf-primary-4, which by default reads it back, so a browser gives none of them a value',
+		},
+	])
+	assert.match(css, /--sf-primary: 255 0 0;/)
+	assert.match(css, /--sf-primary-4: var\(--sf-primary\);/)
+})
+
+test('a long loop is named by its first few tokens, and how many more', async () => {
+	const sizes = ['xs', 'sm', 'base', 'lg', 'xl', '2xl'].map((size) => `--sf-text-${size}`)
+	const tokens = Object.fromEntries(
+		sizes.map((name, at) => [name, { value: { token: sizes[(at + 1) % sizes.length] } }]),
+	)
+	const { db } = await site({ ...trial, tokens })
+	const [first] = foundFor(await build(db))
+	assert.equal(
+		first.cause,
+		'It reads --sf-text-sm, which reads --sf-text-base, which reads --sf-text-lg, which reads on through 2 more tokens to it, so a browser gives none of them a value',
+	)
+})
+
+test("a value css-tree gives up matching isn't said to be a misfit", async () => {
+	const { db } = await site({
+		...trial,
+		parts: {
+			...trial.parts,
+			many: {
+				label: 'Many',
+				// So many ways to divide it that css-tree stops before it has tried them all.
+				type: '[ <length>{1,17} ]{1,17}',
+				default: Array.from({ length: 290 }, () => px(1)),
+			},
+		},
+	})
+	assert.deepEqual(foundFor(await build(db)), [])
+})
+
+test("a child reading a parent's token it also sets, so nothing reads back, is kept", async () => {
+	const { db } = await site(trial, {
+		...kid,
+		tokens: {
+			'--sf-primary-4': { value: { token: '--sf-primary' } },
+			'--sf-primary': { value: red },
+		},
+	})
+	assert.deepEqual(foundFor(await build(db), KID), [])
 })
 
 test('a theme built on a child is kept, with a warning that themes are two levels deep', async () => {

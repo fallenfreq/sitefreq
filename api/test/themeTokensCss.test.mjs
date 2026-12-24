@@ -3,18 +3,14 @@
 // editor's pickers read, the first enabled theme's value winning.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import {
-	byTokenName,
-	cssOfTokenRead,
-	tokenDeclarations,
-} from '../dist/domain/css/themeTokensCss.js'
+import { byTokenName, cssOfTokenRead, writeToken } from '../dist/domain/css/themeTokensCss.js'
 import { enabledTokensOf } from '../dist/domain/themeTokens.js'
 import { dark, root } from './themeFiles.mjs'
 
 // What tokens write, as a theme's token block holds them.
 const declarationsOf = (tokens) =>
 	Object.entries(tokens)
-		.flatMap(([name, { value }]) => tokenDeclarations(name, value))
+		.flatMap(([name, { value }]) => writeToken(name, value).declarations)
 		.toSorted(byTokenName)
 const declared = (tokens) => Object.fromEntries(declarationsOf(tokens))
 const srgb = (components, alpha = 1) => ({ colorSpace: 'srgb', components, alpha })

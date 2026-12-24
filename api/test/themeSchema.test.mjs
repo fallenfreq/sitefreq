@@ -148,10 +148,21 @@ test("a part's type that takes more pieces than a value may have is refused, how
 		'<length>#{200000}',
 		'<length>{200000,}',
 		'[ <length>{20} ]{20}',
-		'[ <length>{200} | <color>{200} ]',
+		'[ <length>{200} <color>{200} ]',
+		// Each nested repeat doubles the least that's written.
+		`${'['.repeat(18)}<length>${']+'.repeat(18)}`,
+		`${'['.repeat(18)}<length>${']{1,}'.repeat(18)}`,
+		`${'['.repeat(18)}<length>${']#'.repeat(18)}`,
 	])
 		assert.match(issues(type)[0] ?? '', /takes a value of over 300 pieces/, type)
-	for (const type of ['<length>{300}', '<length>{1,4}', '<length>#', '<length>+', '<length>*'])
+	for (const type of [
+		'<length>{300}',
+		'<length>{1,4}',
+		'<length>#',
+		'<length>+',
+		'<length>*',
+		'[ <length> | <percentage> | auto ]{1,150}',
+	])
 		assert.deepEqual(issues(type), [], type)
 })
 

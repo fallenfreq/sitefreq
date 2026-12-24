@@ -121,7 +121,7 @@ const PARENT_VERSIONS = new RegExp(String.raw`^\^${RELEASE_VERSION}$`)
 // with hyphens between.
 const AUTHOR = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 /** A theme's ID: a UUID in lower case, its one written form, as IDs are compared as text. */
-export const themeId = z.uuid().lowercase()
+export const themeId = z.uuid().lowercase('An ID is written in lower case')
 const note = z
 	.string()
 	.min(1)

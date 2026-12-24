@@ -115,7 +115,7 @@ export async function loadSpec(root) {
 	const [
 		{ VOCABULARY },
 		{ TOKEN_LIST, TOKENS_IN_FULL, MADE_CLASSES, PAIR_PROPERTIES, TOKEN_DEFAULTS },
-		{ tokenDeclarations },
+		{ writeToken },
 		{ COLLAPSE_THRESHOLDS },
 		layouts,
 		elements,
@@ -144,8 +144,8 @@ export async function loadSpec(root) {
 	const rootTheme = themeFile(ROOT_THEME)
 	const tokenValues = (file) =>
 		Object.fromEntries(
-			Object.entries(file.tokens ?? {}).flatMap(([name, { value }]) =>
-				tokenDeclarations(name, value),
+			Object.entries(file.tokens ?? {}).flatMap(
+				([name, { value }]) => writeToken(name, value).declarations,
 			),
 		)
 	const parts = Object.entries(rootTheme.parts ?? {}).map(([name, part]) => ({
@@ -163,7 +163,7 @@ export async function loadSpec(root) {
 				? token
 				: {
 						...token,
-						default: Object.fromEntries(tokenDeclarations(token.name, given))[
+						default: Object.fromEntries(writeToken(token.name, given).declarations)[
 							token.name
 						],
 					}

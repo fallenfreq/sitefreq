@@ -27,7 +27,7 @@ import { type Finding, type Severity, type StoredWarnings, warningsOf } from './
 import { byCodeUnit } from './codeUnits.js'
 import { type PartsTheme, ThemePartsCss, type WrittenValue } from './css/themePartsCss.js'
 import { type ShapeCss, placeOfRule } from './css/themeShapesCss.js'
-import { byTokenName, tokenDeclarations, whyNotOneShadow } from './css/themeTokensCss.js'
+import { byTokenName, whyNotOneShadow, writeToken } from './css/themeTokensCss.js'
 import { CLASS_FACTS, componentBlocksSelector, emitStylesheet } from './generateCss.js'
 import { type MadeAndPlainClashes, madeAndPlainClashes, propertiesMeet } from './madeOrPlain.js'
 import {
@@ -68,6 +68,7 @@ import {
 } from './themePieces.js'
 import type { ThemeRows } from './themeRows.js'
 import { type EnabledToken, enabledTokensOf } from './themeTokens.js'
+import { type TokensAround, tokensAround, whyTokensLoop } from './tokenLoops.js'
 import { type FitTarget, ValueFit, specPartType } from './valueFit.js'
 
 // What a caller catches: the build's stops.
@@ -256,43 +257,67 @@ export function stylesheetPass(
 	const fit = new ValueFit((themeId, name) => partsByKey.get(partKey(themeId, name))?.type)
 	const parentPartType = (theme: PartsTheme, name: string) => partOf(theme, 'parent', name)?.type
 
-	// Tokens, and the names each theme's written values are for.
+	// Tokens, and the names each theme's written values are for. All of a theme's are written before
+	// any is reported, as they may read each other in a loop, or through what's set around them: the
+	// main theme's tokens, its parents', the nearest last, and for the main theme the defaults.
 	const tokensSet = on.map(() => new Set<string>())
-	const tokens = on.map(({ pieces, theme }, at) => {
-		const declared: [string, string][] = []
-		for (const token of pieces.tokens) {
+	const setOn = new Map<string, TokensAround>()
+	// The spec's own defaults: one that can't be written is a bug, as its tests show.
+	const defaults = Object.entries(tokenDefaults).flatMap(([name, given]) =>
+		given === undefined ? [] : [writeToken(name, themeTokenValue.parse(given))],
+	)
+	const tokens = on.map((themeOn, at) => {
+		const { pieces, theme } = themeOn
+		const read = pieces.tokens.map((token) => {
 			const { issues, value } = valueRead(token.value, tokenValueFindings)
 			issues.unshift(...nameIssues('token', [token.name]))
 			const written = attempt(issues, () =>
-				value === undefined ? undefined : tokenDeclarations(token.name, value),
+				value === undefined ? undefined : writeToken(token.name, value),
 			)
-			if (written) {
-				declared.push(...written)
-				tokensSet[at]?.add(token.name)
-			}
+			return { name: token.name, issues, value, written }
+		})
+		const [main] = on
+		const above = [...themesUp(themeOn, on)].slice(1).reverse()
+		const around: TokensAround = new Map(
+			themeOn === main
+				? tokensAround(defaults, 'by default')
+				: [...(main ? [main] : []), ...above].flatMap((other) => [
+						...(setOn.get(other.theme.id) ?? []),
+					]),
+		)
+		const loops = whyTokensLoop(
+			read.flatMap(({ written }) => written ?? []),
+			around,
+		)
+		const kept = read.flatMap(({ name, issues, value, written }) => {
+			const loop = loops.get(name)
+			const stays = loop === undefined ? written : undefined
+			if (loop !== undefined) issues.push({ effect: 'leaveOut', cause: loop })
 			// One fault, one warning: whether each piece fits is asked of a value that is a shadow.
-			if (written && value !== undefined) {
-				const notOne = whyNotOneShadow(token.name, value)
-				issues.push(
-					...brokenButKept(notOne ? [notOne] : fit.ofToken(theme, token.name, value)),
-				)
+			if (stays && value !== undefined) {
+				const notOne = whyNotOneShadow(name, value)
+				issues.push(...brokenButKept(notOne ? [notOne] : fit.ofToken(theme, name, value)))
 			}
-			report(theme, tokenWords(token.name), issues, written !== undefined)
-		}
-		return declared.toSorted(byTokenName)
+			report(theme, tokenWords(name), issues, stays !== undefined)
+			return stays ?? []
+		})
+		for (const { name } of kept) tokensSet[at]?.add(name)
+		// Defaults fill the main theme's tokens it doesn't set or whose value is left out, so each
+		// token's classes exist and the editor offers them. Never into the theme itself.
+		const filled =
+			themeOn === main ? defaults.filter(({ name }) => !tokensSet[at]?.has(name)) : []
+		setOn.set(
+			theme.id,
+			new Map([
+				...tokensAround(filled, 'by default'),
+				...tokensAround(kept, `in ${theme.name}`),
+			]),
+		)
+		return [...kept, ...filled]
+			.flatMap(({ declarations }) => declarations)
+			.toSorted(byTokenName)
 	})
-	// Defaults fill the main theme's tokens it doesn't set or whose value is left out, so each
-	// token's classes exist and the editor offers them. Never into the theme itself.
-	const [mainTokens] = tokens
 	const mainSet = tokensSet[0]
-	if (mainTokens && mainSet) {
-		for (const [name, given] of Object.entries(tokenDefaults)) {
-			if (mainSet.has(name) || given === undefined) continue
-			// The spec's own defaults: one that can't be written is a bug, as its tests show.
-			mainTokens.push(...tokenDeclarations(name, themeTokenValue.parse(given)))
-		}
-		mainTokens.sort(byTokenName)
-	}
 	// A main theme sets every token with no default (T-206), or the classes made from that token are
 	// missing: advice, as nothing is left out of what it set (T-215).
 	const [main] = on

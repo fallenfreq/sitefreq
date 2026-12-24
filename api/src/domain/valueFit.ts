@@ -86,6 +86,9 @@ type SyntaxDescriptor = ReturnType<typeof lexer.createDescriptor>
 const holdsUnknownName = (findings: Iterable<ValueFinding>) =>
 	[...findings].some((finding) => findingIssue(finding)?.is === 'hasNot')
 
+// How css-tree's error starts when it stops at its limit of steps.
+const GAVE_UP = 'Maximum iteration number exceeded'
+
 const ordinal = (n: number) => {
 	const end = n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')
 	return `${n}${end}`
@@ -256,10 +259,12 @@ export class ValueFit {
 		const at = `${key}\n${css}`
 		const known = this.#fits.get(at)
 		if (known !== undefined) return known
-		const fits =
+		const { matched, error } =
 			'property' in target
-				? lexer.matchProperty(target.property, css).matched !== null
-				: lexer.match(this.#descriptorOf(target.type), css).matched !== null
+				? lexer.matchProperty(target.property, css)
+				: lexer.match(this.#descriptorOf(target.type), css)
+		// A match css-tree gives up on, after its limit of steps, isn't a misfit: it can't be told.
+		const fits = matched !== null || (error?.message.startsWith(GAVE_UP) ?? false)
 		this.#fits.set(at, fits)
 		return fits
 	}

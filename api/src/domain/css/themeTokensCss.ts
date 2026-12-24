@@ -8,6 +8,7 @@ import { findToken, TOKENS_IN_FULL } from '@sitefreq/design-system/tokens'
 import { BuildRefusal } from '../buildErrors.js'
 import { byCodeUnit } from '../codeUnits.js'
 import { compositeShapeOf, piecesOfToken, type ThemeTokenValue } from '../themeFile.js'
+import type { WrittenToken } from '../tokenLoops.js'
 import {
 	cssOfSrgbChannels,
 	cssOfThemeValue,
@@ -95,7 +96,7 @@ function cssOfColourToken(value: ThemeTokenValue): string {
 function pieceDeclarations(
 	name: string,
 	value: ThemeTokenValue,
-	writers: ReadWriters,
+	writersOf: (property: string) => ReadWriters,
 ): [string, string][] {
 	const shape = compositeShapeOf(name)
 	if (!shape) return []
@@ -103,13 +104,14 @@ function pieceDeclarations(
 	const given = new Map(composite.success ? Object.entries(composite.data) : [])
 	return shape.keyof().options.map((piece) => {
 		const pieceValue = given.get(piece)
+		const property = tokenRoleName(name, piece)
 		return [
-			tokenRoleName(name, piece),
+			property,
 			pieceValue === undefined
 				? 'initial'
 				: pieceValue === true
 					? piece
-					: cssOfThemeValue(pieceValue, writers),
+					: cssOfThemeValue(pieceValue, writersOf(property)),
 		]
 	})
 }
@@ -129,14 +131,37 @@ export function whyNotOneShadow(name: string, value: ThemeTokenValue): string | 
 	return "It isn't a shadow in the theme file's form (`color`, `offsetX`, `offsetY`, `blur`, `spread`), so the token's class draws nothing"
 }
 
-// The custom properties one token writes: the token, and each piece of a composite token. A value
-// it can't write is refused (BuildRefusal), and the token is left out.
-export function tokenDeclarations(name: string, value: ThemeTokenValue): [string, string][] {
-	if (isColourToken(name)) return [[name, cssOfColourToken(value)]]
-	return [
-		[name, cssOfTokenValue(value, TOKEN_ONLY_WRITERS)],
-		...pieceDeclarations(name, value, TOKEN_ONLY_WRITERS),
-	]
+/** The custom properties one token writes, the token and each piece of a composite token, and the
+ * token properties each one reads. A value it can't write is refused (BuildRefusal), and the token
+ * is left out. */
+export function writeToken(
+	name: string,
+	value: ThemeTokenValue,
+): WrittenToken & { declarations: [string, string][] } {
+	const reads = new Map<string, string[]>()
+	const noteRead = (property: string, read: TokenRead) =>
+		reads.set(property, [...(reads.get(property) ?? []), propertyOfTokenRead(read)])
+	if (isColourToken(name)) {
+		const css = cssOfColourToken(value)
+		if (typeof value === 'object' && 'token' in value) noteRead(name, value)
+		return { name, declarations: [[name, css]], reads }
+	}
+	// The writers for one property, noting each token it reads.
+	const writersOf = (property: string): ReadWriters => ({
+		...TOKEN_ONLY_WRITERS,
+		token: (read) => {
+			noteRead(property, read)
+			return cssOfTokenRead(read)
+		},
+	})
+	return {
+		name,
+		declarations: [
+			[name, cssOfTokenValue(value, writersOf(name))],
+			...pieceDeclarations(name, value, writersOf),
+		],
+		reads,
+	}
 }
 
 // A theme's token declarations in the order its block writes them: by name, in code units.
