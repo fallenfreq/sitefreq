@@ -73,7 +73,8 @@ the page in light and dark; dark's red is mixed at 40%, to reach 4.5:1 on a menu
 `sf-on-selected`, `sf-on-ancestor`) follow the same rule, from `--sf-primary` and `--sf-accent`;
 plain lilac on white is 2.04:1. A menu's parent item (`sf-on-ancestor`) shares the
 [current](../../../glossary.md#current) item's text colour without its tinted box, so plain, parent
-and current items still differ; the accent faded to 70% would be 1.53:1 on the light header.
+and current items still differ; the accent faded to 70% would be 1.53:1 on the light header. On a
+box with a fill, both keep the fill's text, and only current lights up.
 
 **The accent** (colour.md) is ours unset: the spec's default makes it the brand, so a
 [theme](../../../glossary.md#theme) built on ours that changes only `--sf-primary` moves both. What a

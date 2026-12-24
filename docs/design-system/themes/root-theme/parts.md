@@ -391,7 +391,8 @@ Quiet is dimmed, never past what can be read: quiet text reaches 4.5:1 and a qui
 handle 3:1 on the page, a bar, a menu and a modal. [Selected](../../../glossary.md#selected) and
 [current](../../../glossary.md#current) show the box's `text-color`, else its colour's text: a
 coloured thing keeps its colour and a loud one its fill's text, one rule each. A tinted box shows
-the text around it, and a menu's parent item (`sf-on-ancestor`) its colour's text.
+the text around it, and a menu's parent item (`sf-on-ancestor`) shows what current does, with no
+light: on a loud box, its fill's text, as a colour's text is mixed to read on the page.
 
 Why: hover sets full alpha and a step, and leaves the colour: a warning stays amber under the
 pointer, a step towards the text colour, on a tint in its colour. Setting the text back to its

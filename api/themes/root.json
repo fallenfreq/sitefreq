@@ -6800,14 +6800,21 @@
 			"parts": {
 				"shown-text-color": {
 					"value": {
-						"part": "colored-text-color"
+						"firstSet": [
+							{
+								"part": "text-color"
+							},
+							{
+								"part": "colored-text-color"
+							}
+						]
 					}
 				}
 			},
 			"makes": [
 				"color"
 			],
-			"note": "On the trail to current: its colour's text and no fill, at full strength, as faded lilac can't be read (1.53:1 on the light header)."
+			"note": "On the trail to current: its colour's text and no fill, at full strength, as faded lilac can't be read (1.53:1 on the light header). A box with a fill keeps its fill's text, as current does: a colour's text is mixed to read on the page, not on a fill (1.5 to 2.7:1)."
 		},
 		{
 			"classes": [

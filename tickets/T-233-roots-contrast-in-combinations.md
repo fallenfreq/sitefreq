@@ -22,6 +22,10 @@ time with the owner, who wants to understand them first.
    button keeps a button's quiet text. Root 2.135.0.
 2. **A parent item (`sf-on-ancestor`) on a loud fill, 1.5 to 2.7:1;** 4.45:1 at loudness 2, and an
    avatar that is a parent item 2.7:1 at every loudness. Its text is a colour mixed for the page.
+   **Done for fills (owner, 2026-12-24, after mocks of now and the change in Root and Lilac):** a box
+   with a fill keeps its fill's text, as current does (Carbon marks a parent with an indicator,
+   Primer not at all; neither recolours its text): 5.85 to 14.88:1. Open: a parent at loudness 2
+   with no colour, 4.43:1, as its wash isn't a fill with a text of its own.
 3. **A current or selected avatar at loudness 2 in red or blue, 1.1:1:** white initials on a light
    tint.
 4. **A loud fill under the pointer or pressed:** blue 4.0:1 and 3.1:1, red pressed 3.9:1. Hover
