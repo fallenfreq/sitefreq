@@ -45,7 +45,8 @@ padding only at its top and bottom.
 **Chips, tags and statuses** pad by `--sf-padding` too, and so does a
 [counter](../../../glossary.md#counter) with a fill ([loud](../../../glossary.md#loudness), or
 tinted in a colour), each falling back to the `2xs` spacing step:
-`var(--sf-padding, var(--sf-spacing-2xs))`.
+`var(--sf-padding, var(--sf-spacing-2xs))`. A tag at loudness 2 with no colour gets the light
+wash of the text colour a button has at that loudness, so it still shows as a tag.
 
 ## Colours
 

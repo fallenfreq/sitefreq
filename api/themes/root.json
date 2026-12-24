@@ -6,7 +6,7 @@
 	"id": "01000000-0000-7000-8000-000000000000",
 	"name": "Root",
 	"class": "theme-root",
-	"version": "2.133.0",
+	"version": "2.134.0",
 	"note": "Sitefreq's own main theme: a soft lilac brand on a light grey page, with what's raised off it white and lifted by its shadow.",
 	"tokens": {
 		"--sf-alpha-1": {
@@ -9921,6 +9921,33 @@
 				"background-color",
 				"color"
 			]
+		},
+		{
+			"classes": [
+				"sf-loudness-2",
+				"sf-tag"
+			],
+			"parts": {
+				"wash-amount": {
+					"value": {
+						"function": "calc",
+						"args": [
+							{
+								"token": "--sf-alpha-1"
+							},
+							"*",
+							{
+								"value": 100,
+								"unit": "%"
+							}
+						]
+					}
+				}
+			},
+			"makes": [
+				"background-color"
+			],
+			"note": "A light wash of the text colour, as a button's at this loudness, so a tag with no colour still shows as one on any surface."
 		},
 		{
 			"classes": [

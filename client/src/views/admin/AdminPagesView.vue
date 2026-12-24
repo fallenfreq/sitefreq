@@ -47,7 +47,7 @@
 							<span
 								v-for="t in (pageTags.get(page.pageId) ?? []).slice(0, 2)"
 								:key="t.tagId"
-								class="sf-tag sf-single-line sf-size-2xs sf-loudness-2 sf-variant-primary"
+								class="sf-tag sf-single-line sf-size-2xs sf-loudness-2"
 								>{{ t.name }}</span
 							>
 							<span

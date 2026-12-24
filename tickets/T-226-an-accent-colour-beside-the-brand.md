@@ -114,7 +114,9 @@ to judge, each a small app change of its own:
   while signed in, as the owner wants it coloured.
 - The admin page's three links drawn as loud primary buttons (navigation, not the main action).
   Done (owner, 2026-12-24): plain loud buttons; the page's redesign is T-230.
-- The pages list's tags at loudness 2 in primary (labels).
+- The pages list's tags at loudness 2 in primary (labels). Done (owner, 2026-12-24): plain tags;
+  Root had never drawn a plain tag at loudness 2, so it now gives one a button's light wash
+  (Root 2.134.0).
 - The block counter while dragging several blocks, loud primary (a count of what's picked).
 
 **Built (2026-12-23, branch t226-accent, not committed).** Plan points 1 to 4: the spec's three
