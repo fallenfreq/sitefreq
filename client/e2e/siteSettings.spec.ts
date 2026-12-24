@@ -74,7 +74,7 @@ test('a site with empty settings starts with the defaults', async ({ page, theme
 	await expect(page).toHaveTitle('My site')
 	const nav = page.locator('.app-header nav')
 	await expect(nav.getByRole('link', { name: 'My site' })).toHaveAttribute('href', '/')
-	await expect(nav.getByRole('button', { name: 'Account' })).toBeVisible()
+	await expect(nav.getByRole('button', { name: 'Log in' })).toBeVisible()
 	await expect(nav.getByRole('link'), "the brand, no link of the site's").toHaveCount(1)
 	await expect(page.locator('.app-footer')).toContainText('My site')
 	await expect(page.getByText('Nothing here yet.')).toBeVisible()
@@ -143,7 +143,7 @@ test("a site's own nav shows the account links for who's signed in, and doesn't 
 	await openAs(null, '/')
 	await shows(['Log in'], 'a visitor')
 	await expect(nav, 'one nav').toHaveCount(1)
-	await expect(page.getByRole('button', { name: 'Account' }), "no platform's button").toHaveCount(
+	await expect(page.getByRole('button', { name: 'Log in' }), "no platform's button").toHaveCount(
 		0,
 	)
 	await openAs(admin, '/')

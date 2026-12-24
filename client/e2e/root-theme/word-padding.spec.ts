@@ -56,7 +56,7 @@ test('a box holding only an icon stays square, and the switch keeps its knob ins
 }) => {
 	await steadyRequests(page)
 	await page.goto('/')
-	const icon = await page.getByRole('button', { name: 'Account' }).boundingBox()
+	const icon = await page.getByRole('button', { name: 'Log in' }).boundingBox()
 	expect(icon).not.toBeNull()
 	near(icon!.width, icon!.height, 'an icon button: square')
 

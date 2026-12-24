@@ -81,6 +81,7 @@ import MaterialIcon from '#/components/ui/MaterialIcon.vue'
 import SfMenu from '#/components/ui/SfMenu.vue'
 import SfMenuItem from '#/components/ui/SfMenuItem.vue'
 import SfPopover from '#/components/ui/SfPopover.vue'
+import { signedIn } from '#/services/session'
 import { computed, markRaw } from 'vue'
 import { useRoute } from 'vue-router'
 import AccountIcon from './account/AccountIcon.vue'
@@ -107,7 +108,8 @@ const route = useRoute()
 const items = computed<NavItem[]>(() => [
 	...props.items,
 	{
-		title: 'Account',
+		// Named as the menu's own first link: Account signed in, Log in signed out.
+		title: signedIn.value ? 'Account' : 'Log in',
 		icon: markRaw(AccountIcon),
 		iconOnly: true,
 		alwaysShown: true,

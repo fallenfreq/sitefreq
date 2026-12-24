@@ -109,7 +109,9 @@ likes. So the spec says nothing of the logo.
 prompt's Submit, the account's Save and Confirm, the map's Directions. Not the brand, for the owner
 to judge, each a small app change of its own:
 
-- The account icon's "signed in" (a state).
+- The account icon's "signed in" (a state). Done (owner, 2026-12-24): its name and icon follow
+  sign-in (Account and the account circle, or Log in and the person), coloured in the accent's ink
+  while signed in, as the owner wants it coloured.
 - The admin page's three links drawn as loud primary buttons (navigation, not the main action).
 - The pages list's tags at loudness 2 in primary (labels).
 - The block counter while dragging several blocks, loud primary (a count of what's picked).
