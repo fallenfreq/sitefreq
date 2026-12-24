@@ -1,7 +1,7 @@
 import { findToken } from '@sitefreq/design-system/tokens'
 import { asc } from 'drizzle-orm'
 import { z } from 'zod'
-import { type Db, databaseError } from '../db.js'
+import { type Db, databaseError, writeTogether } from '../db.js'
 import { collapseThresholds } from '../schemas/layout.js'
 import { siteDesign, stylesheetPieces } from '../schemas/siteDesign.js'
 import { enabledThemes } from '../schemas/theme.js'
@@ -19,7 +19,7 @@ import { cutIntoPieces, stylesheetHash } from './storedStylesheet.js'
 import type { BuiltStylesheet, StylesheetBuildInput } from './stylesheetBuilder.js'
 import { readThemeRows } from './themeRead.js'
 import { type EnabledToken, enabledToken } from './themeTokens.js'
-import { enabledListOf, listEnabledThemes } from './themes.js'
+import { enabledListOf, enabledListWrites, installedReleases, listEnabledThemes } from './themes.js'
 
 // The site's design read from the tables, as the stylesheet is built from it, and the stored
 // stylesheet.
@@ -103,12 +103,7 @@ export async function readDesignForRebuild(db: Db, buildStamp: string): Promise<
 	if (!record) throw new Error('The design record is missing')
 	if (enabled.length === 0) return { state: 'new', version: record.version }
 	if (record.stamp === buildStamp)
-		return {
-			state: 'built',
-			warnings: record.warnings
-				? storedWarnings.parse(JSON.parse(record.warnings))
-				: NO_WARNINGS,
-		}
+		return { state: 'built', warnings: warningsIn(record.warnings) }
 	// A stop is read whole only when this build stored it: another release's may be in a form this
 	// one can't read, and is no stop here.
 	const stored: unknown = record.stop ? JSON.parse(record.stop) : undefined
@@ -129,6 +124,9 @@ export async function readDesignForRebuild(db: Db, buildStamp: string): Promise<
 		},
 	}
 }
+
+const warningsIn = (stored: string | null): StoredWarnings =>
+	stored ? storedWarnings.parse(JSON.parse(stored)) : NO_WARNINGS
 
 // What the design record's trigger says when it refuses a save (its migration,
 // `…_site_design_saves_in_order`).
@@ -159,29 +157,33 @@ export async function saveDesign(run: () => Promise<unknown>): Promise<void> {
 	}
 }
 
-// Stores a stylesheet, with its token list and warnings, as a design save; a stop stored before
-// is over.
+// Stores a stylesheet, with its token list and warnings, as a design save.
 export async function storeStylesheet(db: Db, built: StylesheetSave): Promise<void> {
+	const writes = await stylesheetWrites(db, built)
+	await saveDesign(() => writeTogether(db, writes))
+}
+
+// The writes that store a stylesheet as a design save, the record's first; a stop stored before is
+// over.
+async function stylesheetWrites(db: Db, built: StylesheetSave) {
 	const pieces = cutIntoPieces(built.css)
 	const hash = await stylesheetHash(built.css)
-	await saveDesign(() =>
-		db.batch([
-			db.update(siteDesign).set({
-				version: built.madeFromVersion + 1,
-				madeFromVersion: built.madeFromVersion,
-				savedFrom: built.savedFrom,
-				stylesheetStamp: built.stamp,
-				stylesheetHash: hash,
-				enabledTokens: JSON.stringify(built.enabledTokens),
-				stylesheetWarnings: JSON.stringify(built.warnings),
-				buildStop: null,
-			}),
-			db.delete(stylesheetPieces),
-			// One piece a statement: whether D1 counts a bound value towards a statement's size
-			// isn't documented (T-201's "One stylesheet per site, stored in D1").
-			...pieces.map((css, position) => db.insert(stylesheetPieces).values({ position, css })),
-		]),
-	)
+	return [
+		db.update(siteDesign).set({
+			version: built.madeFromVersion + 1,
+			madeFromVersion: built.madeFromVersion,
+			savedFrom: built.savedFrom,
+			stylesheetStamp: built.stamp,
+			stylesheetHash: hash,
+			enabledTokens: JSON.stringify(built.enabledTokens),
+			stylesheetWarnings: JSON.stringify(built.warnings),
+			buildStop: null,
+		}),
+		db.delete(stylesheetPieces),
+		// One piece a statement: whether D1 counts a bound value towards a statement's size
+		// isn't documented (T-201's "One stylesheet per site, stored in D1").
+		...pieces.map((css, position) => db.insert(stylesheetPieces).values({ position, css })),
+	]
 }
 
 /** Why the build with `stamp` stopped, from the design at `madeFromVersion`, to store. */
@@ -222,17 +224,59 @@ export async function startDesign(
 	])
 	if (on.length > 0) throw new ConflictError('This site is already set up')
 	await saveDesign(() =>
-		db.batch([
+		writeTogether(db, [
 			db.update(siteDesign).set({
 				version: madeFromVersion + 1,
 				madeFromVersion,
 				savedFrom,
 				stylesheetStamp: null,
 			}),
-			db.insert(enabledThemes).values(list),
+			...enabledListWrites(db, list),
 			...(widths.length === 0
 				? [db.insert(collapseThresholds).values([...COLLAPSE_THRESHOLDS])]
 				: []),
 		]),
 	)
+}
+
+// ─── The themes page ─────────────────────────────────────────────────────
+
+/** What the themes page works from: the design's version, the themes that are on in order (none on a
+ * site not set up yet), every installed release, the collapse widths a stylesheet is built with, and
+ * what the stored stylesheet's build warned about (none until this release has built it). One batch,
+ * so they're the design at that version. */
+export async function readSiteThemes(db: Db, buildStamp: string) {
+	const [records, enabled, releases, widths] = await db.batch([
+		db
+			.select({
+				version: siteDesign.version,
+				stamp: siteDesign.stylesheetStamp,
+				warnings: siteDesign.stylesheetWarnings,
+			})
+			.from(siteDesign),
+		listEnabledThemes(db),
+		installedReleases(db),
+		db.select().from(collapseThresholds),
+	])
+	const [record] = records
+	if (!record) throw new Error('The design record is missing')
+	return {
+		version: record.version,
+		enabled: enabled.map(({ themeId, version }) => ({ themeId, version })),
+		releases,
+		collapseThresholds: widths,
+		// Another release's may be in a form this one can't read.
+		warnings: record.stamp === buildStamp ? warningsIn(record.warnings) : NO_WARNINGS,
+	}
+}
+
+/** Changes which themes are on, with the stylesheet built from them, as one design save: visitors get
+ * both or neither. */
+export async function publishThemes(
+	db: Db,
+	{ releaseIds, ...built }: StylesheetSave & { releaseIds: string[] },
+): Promise<void> {
+	const list = await enabledListOf(db, releaseIds)
+	const writes = await stylesheetWrites(db, built)
+	await saveDesign(() => writeTogether(db, [...writes, ...enabledListWrites(db, list)]))
 }

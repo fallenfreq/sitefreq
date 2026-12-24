@@ -84,6 +84,29 @@ function refusalAfter(
 	return undefined
 }
 
+/** Why an installed release can't be deleted while this list is on, in words for an admin; none when it
+ * can. A theme goes with its last release. */
+export function deleteRefusal(
+	enabled: EnabledTheme,
+	list: EnabledList,
+	releases: readonly ListedRelease[],
+): string | undefined {
+	const { themeId, version } = enabled
+	const name = nameOf(themeId, releases)
+	if (list.some((other) => other.themeId === themeId && other.version === version))
+		return `${name} ${version} is on: turn it off, or switch it to another version, first`
+	if (!isLastRelease(enabled, releases)) return undefined
+	const child = releases.find((release) => release.parentThemeId === themeId)
+	return child && `${child.name} is built on ${name}: delete ${child.name} first`
+}
+
+/** Whether a release is the only one of its theme installed. */
+export const isLastRelease = (
+	{ themeId, version }: EnabledTheme,
+	releases: readonly ListedRelease[],
+): boolean =>
+	releases.every((release) => release.themeId !== themeId || release.version === version)
+
 // ─── Changes ─────────────────────────────────────────────────────────────
 // Each gives the list it would make, for listRefusal to judge: it may be one that can't be on.
 
@@ -132,9 +155,9 @@ export const turnedOff = (
 	)
 
 /** The list with a theme that's on at another of its releases. The themes built on it go with it: to a
- * newer one, each at its newest release that works with that; to an older one, each stays as it is if
- * it works with that, as going back never brings a newer version on. One with none that works goes
- * off. */
+ * newer one, each at its newest release that works with that; to an older one, each stays as it is
+ * unless it doesn't work with that, so going back moves no theme that needn't move. One with none that
+ * works goes off. */
 export function switchedTo(
 	list: EnabledList,
 	{ themeId, version }: EnabledTheme,

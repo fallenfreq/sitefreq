@@ -3,13 +3,15 @@ import { adminProcedure, router } from '../../config/trpc.js'
 import { STOP_KINDS, storedStop, storedWarnings } from '../../domain/buildWarnings.js'
 import { ConflictError } from '../../domain/errors.js'
 import {
+	publishThemes,
 	readDesignForRebuild,
+	readSiteThemes,
 	startDesign,
 	storeBuildStop,
 	storeStylesheet,
 } from '../../domain/siteDesign.js'
 import { readThemeRows } from '../../domain/themeRead.js'
-import { readInstallState, storeThemeRelease } from '../../domain/themeStore.js'
+import { deleteThemeRelease, readInstallState, storeThemeRelease } from '../../domain/themeStore.js'
 import { enabledToken } from '../../domain/themeTokens.js'
 import { releaseId, themeId, themeReleaseRows } from './themeReleaseRows.js'
 
@@ -21,6 +23,13 @@ const designSave = z.object({
 	madeFromVersion: z.int().nonnegative(),
 	savedFrom: z.uuid(),
 	stamp: z.string().min(1),
+})
+
+// A stylesheet a page built, as it's sent to be stored.
+const builtStylesheet = z.object({
+	css: z.string(),
+	enabledTokens: z.array(enabledToken),
+	warnings: storedWarnings,
 })
 
 // A page from an older release would store what its own code built.
@@ -40,13 +49,7 @@ export const siteDesignRouter = router({
 
 	// Stored as a design save, from a page of this release only.
 	storeStylesheet: adminProcedure
-		.input(
-			designSave.extend({
-				css: z.string(),
-				enabledTokens: z.array(enabledToken),
-				warnings: storedWarnings,
-			}),
-		)
+		.input(designSave.extend(builtStylesheet.shape))
 		.mutation(async ({ ctx, input }) => {
 			await refuseAnOlderRelease(ctx, input.stamp)
 			await storeStylesheet(ctx.db, input)
@@ -85,6 +88,32 @@ export const siteDesignRouter = router({
 			await refuseAnOlderRelease(ctx, input.stamp)
 			await storeThemeRelease(ctx.db, input)
 		}),
+
+	// ─── The themes page (T-232) ─────────────────────────────────────────
+
+	// The design's version, the themes that are on, every installed release, and the stylesheet's
+	// warnings.
+	themes: adminProcedure.query(async ({ ctx }) => readSiteThemes(ctx.db, await ctx.buildStamp())),
+
+	// Which themes are on, in order, with the stylesheet the admin's page built from them, stored as
+	// one design save, from a page of this release only. The list's rules say if it can't be.
+	publishThemes: adminProcedure
+		.input(designSave.extend({ ...builtStylesheet.shape, releaseIds: z.array(releaseId) }))
+		.mutation(async ({ ctx, input }) => {
+			await refuseAnOlderRelease(ctx, input.stamp)
+			await publishThemes(ctx.db, input)
+			await ctx.dropCachedStylesheet()
+		}),
+
+	// A release that's off, and its theme with its last one.
+	deleteRelease: adminProcedure
+		.input(designSave.extend({ releaseId }))
+		.mutation(async ({ ctx, input }) => {
+			await refuseAnOlderRelease(ctx, input.stamp)
+			await deleteThemeRelease(ctx.db, input)
+		}),
+
+	// ─── A new site ──────────────────────────────────────────────────────
 
 	// A new site's first themes turned on (T-181), once they're installed, from a page of this release.
 	startDesign: adminProcedure

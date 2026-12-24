@@ -112,7 +112,7 @@ On the server and shared with the browser (`api/src/domain/`):
 | Concern                                                                                                                  | Where                                                                                                                           |
 | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
 | Which lists of themes are allowed, what each edit makes of a list, and why a release can't be deleted                    | `enabledList.ts`, new: plain functions on theme IDs and versions, which return a reason and never throw. Its own package export |
-| Reading the page's themes, in one batch: the design's version, the list, the releases, the collapse widths, the warnings | `themeStore.ts`                                                                                                                 |
+| Reading the page's themes, in one batch: the design's version, the list, the releases, the collapse widths, the warnings | `siteDesign.ts`                                                                                                                 |
 | Deleting a release                                                                                                       | `themeStore.ts`                                                                                                                 |
 | Publishing: the list and the stylesheet in one design save                                                               | `siteDesign.ts`. The writes it shares with `storeStylesheet` and `setEnabledThemes` become functions all three call             |
 | Building from a release Sitefreq brings that isn't installed: its rows from its file                                     | `platformInstall.ts`                                                                                                            |
@@ -175,8 +175,9 @@ In the browser (`client/src/`):
 
 - A release that's on can't be, nor one the changes use, nor the last of a theme while a theme built on it
   is installed. What comes with this Sitefreq can only be turned off.
-- The last release of a theme takes the theme with it. It's a design save. What it counts towards the day's
-  100,000 rows isn't measured: measure it before it's built.
+- The last release of a theme takes the theme with it. It's a design save. Deleting a Root counts
+  2,653 rows towards the day's 100,000 (local D1, 2026-12-24, which counted 16,505 for its install, as live's
+  16,504 did).
 
 ### Whether a theme is on, and the dark mode switch
 
@@ -299,4 +300,9 @@ by hand; the notice's router.
   refusals' words are now an admin's. Two themes with one class is now a bad request, not a conflict, which is
   left to mean the design changed since. Reviewed: 300,000 made-up lists judged the same by the old rules and the
   new; taken, going back moved a theme built on it forward, and no test caught versions sorted as text.
-- **Next:** step 2, the server's read, publish and delete.
+- **Step 2, built 2026-12-24.** `readSiteThemes`, `publishThemes` and `deleteThemeRelease`, and their calls (`themes`,
+  `publishThemes`, `deleteRelease`). A publish shares its writes with `storeStylesheet` and `setEnabledThemes`. What
+  comes with this Sitefreq isn't refused by the server: the page doesn't offer it, as there'd be nothing gone.
+  Reviewed: old and new side by side gave the same results, and failing each statement in turn left nothing
+  half done. Taken: a message naming a raw ID, two rules no test held, three untrue comments.
+- **Next:** step 3, the browser's shared pieces moved out.

@@ -142,7 +142,7 @@ test('the list refuses empty, repeated, unknown and shared-class lists, and chan
 	)
 	await assert.rejects(
 		setEnabledThemes(db, [root.releaseId, '01000000-0000-7000-8000-0000000000ff']),
-		/not found/,
+		/isn't installed any more/,
 	)
 	await assert.rejects(
 		setEnabledThemes(db, [root.releaseId, dark.releaseId, darkAgain]),

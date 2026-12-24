@@ -86,12 +86,16 @@ test('a theme switched to another release keeps its place, and those built on it
 	assert.equal(refusal(newer), undefined)
 })
 
-test('going back never brings a newer release of a theme built on it on', () => {
+test('going back leaves a theme built on it as it is, unless it does not work with the older one', () => {
 	const [root] = on('Root 2.9.0')
 	// Dark was put back to 1.0.0, which works with both.
 	assert.deepEqual(
 		switchedTo(on('Root 2.10.0', 'Dark 1.0.0'), root, RELEASES),
 		on('Root 2.9.0', 'Dark 1.0.0'),
+	)
+	assert.deepEqual(
+		switchedTo(on('Root 2.10.0', 'Dark 1.10.0'), root, RELEASES),
+		on('Root 2.9.0', 'Dark 1.9.0'),
 	)
 })
 

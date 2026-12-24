@@ -75,7 +75,7 @@ export const themeReleases = sqliteTable(
 // ─── Enabled themes ──────────────────────────────────────────────────────
 // The themes whose CSS is written, each with the release that's on, in order: position 0 is the
 // main theme, the rest follow it. An installed release not listed writes nothing. No cascade: a
-// release that's on can't be deleted. Written only whole, by `setEnabledThemes`.
+// release that's on can't be deleted. Written only whole (`enabledListWrites`).
 
 export const enabledThemes = sqliteTable(
 	'enabled_themes',

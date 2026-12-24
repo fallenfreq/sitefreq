@@ -1,5 +1,5 @@
-// What an install reads of a site's themes, and the one way a theme's release is stored (T-180):
-// as one design save, whole or not at all. The checks come first, in an admin's browser or a
+// What an install reads of a site's themes, and the one way a theme's release is stored (T-180)
+// or deleted (T-232): as one design save, whole or not at all. The checks come first, in an admin's browser or a
 // command (themeInstall.ts); here the database's keys hold the rows' structure.
 import { eq } from 'drizzle-orm'
 import { type Db, databaseError, insertsOf, writeTogether } from '../db.js'
@@ -18,10 +18,12 @@ import {
 	themeSettings,
 	themes,
 } from '../schemas/theme.js'
+import { deleteRefusal, isLastRelease } from './enabledList.js'
 import { ValidationError } from './errors.js'
 import { type DesignSave, saveDesign } from './siteDesign.js'
 import type { InstallState } from './themeInstall.js'
 import type { ThemeRows } from './themeRows.js'
+import { installedReleases, listEnabledThemes } from './themes.js'
 
 /** The design's version, and a theme as it's installed. One batch, so the version is the one its
  * releases were read at: a save made from it is refused if the design changed since. */
@@ -110,4 +112,30 @@ export async function storeThemeRelease(
 			)
 		throw error
 	}
+}
+
+/** Deletes a release that's off, and its theme with its last one, as a design save. One that isn't
+ * there is left: sent again after a lost answer, it's gone already. The stored stylesheet and its stamp
+ * stay, as a theme that's off writes nothing. */
+export async function deleteThemeRelease(
+	db: Db,
+	{
+		releaseId,
+		madeFromVersion,
+		savedFrom,
+	}: { releaseId: string } & Pick<DesignSave, 'madeFromVersion' | 'savedFrom'>,
+): Promise<void> {
+	const [releases, enabled] = await Promise.all([installedReleases(db), listEnabledThemes(db)])
+	const release = releases.find(({ id }) => id === releaseId)
+	if (!release) return
+	const refusal = deleteRefusal(release, enabled, releases)
+	if (refusal !== undefined) throw new ValidationError(refusal)
+	await saveDesign(() =>
+		db.batch([
+			db.update(siteDesign).set({ version: madeFromVersion + 1, madeFromVersion, savedFrom }),
+			isLastRelease(release, releases)
+				? db.delete(themes).where(eq(themes.id, release.themeId))
+				: db.delete(themeReleases).where(eq(themeReleases.id, releaseId)),
+		]),
+	)
 }
