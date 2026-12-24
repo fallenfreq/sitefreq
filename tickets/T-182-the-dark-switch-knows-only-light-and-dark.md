@@ -7,7 +7,7 @@ state: unstarted
 priority:
 created: 2026-12-15
 completed:
-related: [T-159, T-177, T-179, T-180, T-190, T-192]
+related: [T-159, T-177, T-179, T-180, T-190, T-192, T-232]
 ---
 
 ## Who it's for and the problem
@@ -20,5 +20,8 @@ dark. Pink is Somefreq's (T-179).
 
 - The platform's switch knows light and dark only (the `theme-dark` class); the pink switch
   moves to Somefreq, which installs Pink with the import (T-180).
-- Decide what the switch does when Dark isn't on (T-177): nothing visible, or hidden.
+- What the switch does when Dark isn't on (T-177) is decided and built in T-232.
+- **A site chooses the two themes it switches between** (owner, 2026-12-24), so one with a light and a dark
+  theme of its own (T-192's lilac) uses them. A setting of the site's, not of the switch, as the page's first
+  script needs it before there's a switch.
 - Until T-192, the pink key shows Root's look: Pink's data went in T-190.

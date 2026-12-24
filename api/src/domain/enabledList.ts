@@ -1,0 +1,179 @@
+// The rules of the list of themes that are on, and what each change to it makes. The first theme is
+// the main one. One set of rules: the server refuses a list by them, and the themes page asks them
+// what a change would make, so what it offers is what's taken.
+//
+// Plain code on theme IDs and versions, so an admin's browser runs it too, and a release that isn't
+// installed yet (one Sitefreq brings) can be in a list. A refusal is an answer, not an error
+// (docs/errors.md).
+import semver from 'semver'
+
+/** A theme that's on: which, and at which release. */
+export interface EnabledTheme {
+	themeId: string
+	version: string
+}
+
+/** The themes that are on, in order. */
+export type EnabledList = readonly EnabledTheme[]
+
+/** What the rules read of a release. */
+export interface ListedRelease extends EnabledTheme {
+	name: string
+	activationClass: string | null
+	parentThemeId: string | null
+	parentVersions: string | null
+}
+
+// The list is stored in one query, and D1 takes at most 100 values: three a theme.
+const MAX_ENABLED_THEMES = 33
+
+const releaseOf = ({ themeId, version }: EnabledTheme, releases: readonly ListedRelease[]) =>
+	releases.find((release) => release.themeId === themeId && release.version === version)
+
+const nameOf = (themeId: string, releases: readonly ListedRelease[]) =>
+	releases.find((release) => release.themeId === themeId)?.name ?? themeId
+
+const worksWith = ({ parentVersions }: ListedRelease, parentVersion: string) =>
+	parentVersions !== null && semver.satisfies(parentVersion, parentVersions)
+
+/** Why this list of themes can't be on, in words for an admin; none when it can. */
+export function listRefusal(
+	list: EnabledList,
+	releases: readonly ListedRelease[],
+): string | undefined {
+	if (list.length === 0) return 'A site needs at least one theme on'
+	if (list.length > MAX_ENABLED_THEMES) return `At most ${MAX_ENABLED_THEMES} themes can be on`
+	const before: ListedRelease[] = []
+	for (const enabled of list) {
+		const release = releaseOf(enabled, releases)
+		if (!release)
+			return `${nameOf(enabled.themeId, releases)} ${enabled.version} isn't installed on this site`
+		const refusal = refusalAfter(before, release, releases)
+		if (refusal !== undefined) return refusal
+		before.push(release)
+	}
+	return undefined
+}
+
+// Why a release can't come after the ones before it.
+function refusalAfter(
+	before: readonly ListedRelease[],
+	release: ListedRelease,
+	releases: readonly ListedRelease[],
+): string | undefined {
+	const { themeId, name, version, activationClass, parentThemeId, parentVersions } = release
+	const twin = before.find((other) => other.themeId === themeId)
+	if (twin)
+		return `${name} is in the list twice, at ${twin.version} and ${version}: a theme is on at one version`
+	// The class decides where a theme applies. The main theme needs one too: it applies to the whole
+	// page and inside its class.
+	if (activationClass === null) return `${name} ${version} has no class, so it can't be on`
+	const sameClass = before.find((other) => other.activationClass === activationClass)
+	if (sameClass)
+		return `${sameClass.name} and ${name} have the same class, ${activationClass}, so only one of them can be on`
+	if (parentThemeId === null) return undefined
+	// A child reads its parent's parts, and its look is mostly the parent's rules, which apply only
+	// inside the parent's area, so a child first would lose nearly all of it. So the main theme never
+	// has a parent; a site dark by default keeps Root first and puts Dark's class on the page.
+	const parent = before.find((other) => other.themeId === parentThemeId)
+	if (!parent)
+		return `${name} is built on ${nameOf(parentThemeId, releases)}, which must be on, before it in the list`
+	// It reads the parent's parts and made properties by name.
+	if (!worksWith(release, parent.version))
+		return `${name} ${version} works with ${parent.name} ${parentVersions ?? 'in no version'}, not ${parent.version}`
+	return undefined
+}
+
+// ─── Changes ─────────────────────────────────────────────────────────────
+// Each gives the list it would make, for listRefusal to judge: it may be one that can't be on.
+
+// A theme's newest release that works with the parent that's on; with none that does, or no parent
+// on, its newest.
+function newestThatWorks(
+	themeId: string,
+	list: EnabledList,
+	releases: readonly ListedRelease[],
+): { version: string; works: boolean } | undefined {
+	const newestFirst = releases
+		.filter((release) => release.themeId === themeId)
+		.toSorted((a, b) => semver.rcompare(a.version, b.version))
+	const [newest] = newestFirst
+	if (!newest) return undefined
+	const parentOn = list.find((enabled) => enabled.themeId === newest.parentThemeId)
+	const working = newestFirst.find(
+		(release) =>
+			release.parentThemeId === null
+			|| (parentOn !== undefined && worksWith(release, parentOn.version)),
+	)
+	return { version: (working ?? newest).version, works: working !== undefined }
+}
+
+const parentOf = (themeId: string, releases: readonly ListedRelease[]) =>
+	releases.find((release) => release.themeId === themeId)?.parentThemeId
+
+/** The list with a theme turned on, last, at its newest release that works with its parent's. */
+export function turnedOn(
+	list: EnabledList,
+	themeId: string,
+	releases: readonly ListedRelease[],
+): EnabledList {
+	const newest = newestThatWorks(themeId, list, releases)
+	return newest ? [...list, { themeId, version: newest.version }] : list
+}
+
+/** The list with a theme turned off, and the themes built on it with it. */
+export const turnedOff = (
+	list: EnabledList,
+	themeId: string,
+	releases: readonly ListedRelease[],
+): EnabledList =>
+	list.filter(
+		(enabled) => enabled.themeId !== themeId && parentOf(enabled.themeId, releases) !== themeId,
+	)
+
+/** The list with a theme that's on at another of its releases. The themes built on it go with it: to a
+ * newer one, each at its newest release that works with that; to an older one, each stays as it is if
+ * it works with that, as going back never brings a newer version on. One with none that works goes
+ * off. */
+export function switchedTo(
+	list: EnabledList,
+	{ themeId, version }: EnabledTheme,
+	releases: readonly ListedRelease[],
+): EnabledList {
+	const goesBack = list.some(
+		(enabled) => enabled.themeId === themeId && semver.lt(version, enabled.version),
+	)
+	const switched = list.map((enabled) =>
+		enabled.themeId === themeId ? { themeId, version } : enabled,
+	)
+	return switched.flatMap((enabled) => {
+		if (parentOf(enabled.themeId, releases) !== themeId) return [enabled]
+		const release = releaseOf(enabled, releases)
+		if (goesBack && release && worksWith(release, version)) return [enabled]
+		const newest = newestThatWorks(enabled.themeId, switched, releases)
+		return newest?.works ? [{ themeId: enabled.themeId, version: newest.version }] : []
+	})
+}
+
+/** The list with a theme one place earlier or later; as it is, at the list's end. */
+export function moved(list: EnabledList, themeId: string, by: -1 | 1): EnabledList {
+	const from = list.findIndex((enabled) => enabled.themeId === themeId)
+	const theme = list[from]
+	const neighbour = list[from + by]
+	if (!theme || !neighbour) return list
+	return list.map((enabled) =>
+		enabled === theme ? neighbour : enabled === neighbour ? theme : enabled,
+	)
+}
+
+/** The list with a theme first, as the main theme, turned on if it was off. */
+export function madeMain(
+	list: EnabledList,
+	themeId: string,
+	releases: readonly ListedRelease[],
+): EnabledList {
+	const on = list.some((enabled) => enabled.themeId === themeId)
+		? list
+		: turnedOn(list, themeId, releases)
+	return on.toSorted((a, b) => Number(b.themeId === themeId) - Number(a.themeId === themeId))
+}

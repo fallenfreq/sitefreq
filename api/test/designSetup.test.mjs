@@ -193,7 +193,7 @@ test("only an admin's page of this release sets a site up, and only with themes 
 	await assert.rejects(calls.startDesign({ ...start, stamp: 'older' }), { code: 'CONFLICT' })
 	await assert.rejects(calls.startDesign({ ...start, releaseIds: [darkRelease, rootRelease] }), {
 		code: 'BAD_REQUEST',
-		message: /needs its parent/,
+		message: /Dark is built on Root, which must be on/,
 	})
 	assert.equal(await site.count('enabled_themes'), 0)
 	await calls.startDesign(start)

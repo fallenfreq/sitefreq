@@ -19,6 +19,10 @@
 			"types": "./dist/domain/stylesheetBuilder.d.ts",
 			"default": "./dist/domain/stylesheetBuilder.js"
 		},
+		"./enabledList": {
+			"types": "./dist/domain/enabledList.d.ts",
+			"default": "./dist/domain/enabledList.js"
+		},
 		"./platformInstall": {
 			"types": "./dist/domain/platformInstall.d.ts",
 			"default": "./dist/domain/platformInstall.js"

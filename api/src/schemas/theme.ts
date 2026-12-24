@@ -42,7 +42,7 @@ export const themes = sqliteTable(
 )
 
 // One installed release of a theme. `activation_class` names the theme, not the release, so
-// installed releases may share one; two that are on may not (`setEnabledThemes`).
+// installed releases may share one; two that are on may not (`enabledList.ts`).
 export const themeReleases = sqliteTable(
 	'theme_releases',
 	{

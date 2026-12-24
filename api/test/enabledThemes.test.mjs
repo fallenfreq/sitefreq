@@ -135,10 +135,10 @@ test('the list refuses empty, repeated, unknown and shared-class lists, and chan
 	const before = await enabledIds(db)
 	const darkAgain = await addTheme(db, 'Dark 2', 'theme-dark')
 
-	await assert.rejects(setEnabledThemes(db, []), /At least one theme/)
+	await assert.rejects(setEnabledThemes(db, []), /needs at least one theme on/)
 	await assert.rejects(
 		setEnabledThemes(db, [root.releaseId, dark.releaseId, dark.releaseId]),
-		/more than once/,
+		/Dark is in the list twice/,
 	)
 	await assert.rejects(
 		setEnabledThemes(db, [root.releaseId, '01000000-0000-7000-8000-0000000000ff']),
@@ -146,11 +146,14 @@ test('the list refuses empty, repeated, unknown and shared-class lists, and chan
 	)
 	await assert.rejects(
 		setEnabledThemes(db, [root.releaseId, dark.releaseId, darkAgain]),
-		/Two enabled themes have the class "theme-dark"/,
+		/Dark and Dark 2 have the same class, theme-dark, so only one of them can be on/,
 	)
 	// The column allows a release with no class; the list doesn't, even as the main theme.
 	const classless = await addTheme(db, 'Classless', undefined, { tokens: undefined })
-	await assert.rejects(setEnabledThemes(db, [classless]), /Classless 1\.0\.0 has no class/)
+	await assert.rejects(
+		setEnabledThemes(db, [classless]),
+		/Classless 1\.0\.0 has no class, so it can't be on/,
+	)
 	assert.deepEqual(await enabledIds(db), before)
 
 	// Installed themes may share a class: another theme with Dark's class swaps in for it.
@@ -164,7 +167,7 @@ test('a child theme is refused without its parent before it, and nothing changes
 	for (const list of [[dark.releaseId], [dark.releaseId, root.releaseId]])
 		await assert.rejects(
 			setEnabledThemes(db, list),
-			/Dark needs its parent, Root, enabled before it/,
+			/Dark is built on Root, which must be on, before it in the list/,
 		)
 	assert.deepEqual(await enabledIds(db), before)
 	// Anywhere before it will do.
@@ -185,7 +188,7 @@ test('two releases of one theme are refused, and nothing changes', async () => {
 	const before = await enabledIds(db)
 	const newer = await rootRelease(db, NEXT_MINOR)
 	await assert.rejects(setEnabledThemes(db, [root.releaseId, newer]), {
-		message: `Two releases of Root are listed, ${rootFile.version} and ${NEXT_MINOR}: one a theme is on`,
+		message: `Root is in the list twice, at ${rootFile.version} and ${NEXT_MINOR}: a theme is on at one version`,
 	})
 	assert.deepEqual(await enabledIds(db), before)
 })

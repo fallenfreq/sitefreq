@@ -24,15 +24,15 @@ page's base look (text colour, background, type: `elementDefaults`) goes on `bod
 element but `<html>`, where it would change what `rem` is. The classes and the editor's
 options come from every enabled theme's tokens, one a name (`enabledTokensOf` in
 `api/src/domain/themeTokens.ts`, built and stored with the stylesheet), so a token only a later
-theme sets has them too. The list is
-replaced whole, in one batch (`setEnabledThemes` in `api/src/domain/themes.ts`), which refuses
-two releases of one theme, a theme with no class and two enabled themes with one class: the class
-names the theme, not the release, so installed themes may share one. It also refuses a child theme
-before its parent: a child's look is mostly its parent's rules, which apply only inside the
-parent's area, so the main theme never has a parent. And it refuses a child whose parent's release
-that's on is outside the versions the child works with (its file's `parent.versions`), naming both
-versions: a child reads its parent's parts and made properties by name, so it stays on whichever
-release of its parent is on, within that range.
+theme sets has them too. The list is replaced whole, in one batch (`setEnabledThemes` in
+`api/src/domain/themes.ts`). Its rules (`api/src/domain/enabledList.ts`) refuse two releases of
+one theme, a theme with no class and two enabled themes with one class: the class names the theme,
+not the release, so installed themes may share one. They also refuse a child theme before its
+parent: a child's look is mostly its parent's rules, which apply only inside the parent's area, so
+the main theme never has a parent. And they refuse a child whose parent's release that's on is
+outside the versions the child works with (its file's `parent.versions`), naming both versions: a
+child reads its parent's parts and made properties by name, so it stays on whichever release of
+its parent is on, within that range.
 
 **The `sl-` classes' CSS** (layout.md) is fixed, written by the generator after the themes'
 rules, which still win a tie with it, being scoped: what each class does (`api/src/domain/css/slLayout.ts`), image fit
