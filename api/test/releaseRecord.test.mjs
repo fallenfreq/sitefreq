@@ -312,11 +312,22 @@ test("a change to the theme file's format needs the maintainer's word on whether
 		spec: '1.3.0',
 		lastChangeForThemes: '1.0.0',
 	})
-	assert.deepEqual(released(record(), now, { bump: 'patch', format: 'takes-away' }), {
+	const takesAway = { bump: 'patch', format: 'takes-away' }
+	assert.deepEqual(released(record(), now, { ...takesAway, formatSince: '2.0.0' }), {
 		platform: '2.0.0',
 		spec: '2.0.0',
 		lastChangeForThemes: '2.0.0',
 	})
+	// Today's entry in the list of formats begins at another version.
+	const unlisted = nextRelease(record(), canUse(now), { ...takesAway, formatSince: '1.0.0' })
+	assert.ok('refused' in unlisted)
+	assert.match(unlisted.refused.join('\n'), /begin it at 2\.0\.0, and add an entry/)
+	// The last change rising for another reason, with the format the same.
+	const stricter = record({ places: { color: 'ownContent' } })
+	assert.equal(
+		released(record(), stricter, { bump: 'patch', formatSince: '1.0.0' }).lastChangeForThemes,
+		'2.0.0',
+	)
 	assert.deepEqual(describeChanges(changesForThemes(record(), canUse(now))), [
 		"The theme file's format changed",
 	])

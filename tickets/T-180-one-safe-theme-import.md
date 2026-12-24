@@ -3,7 +3,7 @@ id: T-180
 name: 'One safe theme import'
 epic: 'Split: safe setup and themes'
 type: feature
-state: unstarted
+state: started
 priority:
 created: 2026-12-15
 completed:
@@ -28,6 +28,7 @@ related:
         T-221,
         T-224,
         T-227,
+        T-231,
     ]
 ---
 
@@ -549,7 +550,7 @@ The pass's findings (broken, unsafe and protecting the site are errors; tidiness
 | A property set outside its place                                                       | Protects the site: where boxes sit is the page's layout       |
 | A property made from parts and set plainly on one target ("never both")                | Broken where the two meet: one is lost (below)                |
 | A main theme's missing token values                                                    | Protects the site: their classes are missing (below)          |
-| A size shadow that isn't one shadow or `none` (new)                                    | Broken: the size classes draw nothing                         |
+| A size shadow that isn't one shadow (new)                                              | Broken: the size classes draw nothing                         |
 | A made property no rule joins ("styles nothing")                                       | Tidiness (owner, 2026-12-24)                                  |
 | A deprecated name                                                                      | Tidiness: it still works                                      |
 | A child making a property its parent makes, or one it meets (`border`, `border-color`) | Broken: one formula hides the other (below)                   |
@@ -650,7 +651,7 @@ which an install doesn't send): a few times Root's 558 KB, its number set as it'
   it checks, so a publish later says which pieces are new input. The conflict over a published
   release's `engines` stays for when releases travel.
 - **A size shadow that draws nothing** (Part 1, item 5): a check in the pass, as each of Part 1's is,
-  that a shadow size token holds one shadow or `none` (which draws none, as asked). Kept with its
+  that a shadow size token holds one shadow, not `none` (Progress, "Changed while building"). Kept with its
   warning in a build (it's written whole) and refused by the install, as it's broken. Several
   shadows: the message says a rule's `box-shadow` can stack them, as "What it should do" asks. A read
   of another token: it says to give the token that shadow's own values, as the classes draw from the
@@ -694,7 +695,7 @@ As Steps, item 4, through the functions a person's install uses:
 - Each kept finding's and advice's severity stated where it's made, by the type; the rebuild's
   warnings unchanged.
 - A size shadow of several shadows, and one reading another token: a build's warning, the install's
-  refusal, each with its own message; `none` taken.
+  refusal, each with its own message; `none` too.
 - The seed and the e2e theme through the same function, and Root and Dark built byte for byte as
   before.
 - A page from an older release refused; an install leaving the stored stylesheet's stamp; rows
@@ -812,3 +813,16 @@ section, as that's a child (owner), and "never both" stays refused, its reason s
 - Part 2 built as T-224 (2026-12-24).
 - Part 3's plan, draft 4 (2026-12-24), after three reviews, the owner's answers and the measurement.
   Next: build it, from "Order".
+- Part 3 built, 2026-12-24, on `overnight-2026-12-24/t180-part3-plan`: every step of "Order", released
+  as 4.0.0. Reviewed by a separate agent; its findings taken. The comparison split out of
+  `releaseLevel` is `interfaceChange` (owner, 2026-12-24). Next: merge after T-224 is live, then T-181.
+- **Changed while building**, beside the plan's text:
+    - `none` isn't taken for a shadow size. Checked in Chrome: a rule stacking the token with a ring
+      lost both, with no warning. A shadow of lengths 0 and `transparent` keeps the ring, as
+      Tailwind writes no shadow, and the message says to write that. So `<shadow>#` stays what a
+      shadow token holds.
+    - A part's type that takes a value of over 300 pieces is refused (a value's own limit):
+      `<length>{1,1000000000}` ran the check out of memory.
+    - A theme's ID is written in lower case only: the same ID in capitals installed as another theme,
+      past the author check.
+    - A version's numbers have at most 15 digits, as semver can't compare larger ones.

@@ -21,11 +21,10 @@ import {
 	themeTokenValue,
 	tokenValueFindings,
 } from '../dist/domain/themeFile.js'
-import { loadThemeFile } from '../dist/domain/themeLoad.js'
 import { setEnabledThemes } from '../dist/domain/themes.js'
 import { PLATFORM_VERSION } from '../dist/version.js'
 import { createMemoryD1 } from '../scripts/d1Memory.mjs'
-import { dark, root } from './themeFiles.mjs'
+import { dark, root, storeFile } from './themeFiles.mjs'
 
 const TRIAL = '00000000-0000-4000-8000-0000000000a1'
 // Rows of a theme's release, in SQL, by the theme's ID.
@@ -88,7 +87,7 @@ async function site(trialFile = trial, kidFile = kid) {
 	const d1 = createMemoryD1()
 	const db = drizzle(d1)
 	await seed(db)
-	for (const file of [trialFile, kidFile]) await loadThemeFile(db, themeFile.parse(file))
+	for (const file of [trialFile, kidFile]) await storeFile(db, themeFile.parse(file))
 	const rows = async (query, ...binds) =>
 		(
 			await d1
@@ -881,7 +880,7 @@ test("two children of one parent don't meet: one making a property and the other
 		rules: [...kid.rules, { classes: ['sf-size-sm'], makes: ['word-spacing'] }],
 	})
 	const sibling = '00000000-0000-4000-8000-0000000000a4'
-	await loadThemeFile(
+	await storeFile(
 		db,
 		themeFile.parse({
 			engines: { sitefreq: '>=1.0.0' },
@@ -1038,10 +1037,65 @@ test("a value that doesn't fit what it's set for is kept, with a warning saying 
 // What T-185 says the app holds, not the tables, where a file can say otherwise and the pass didn't
 // catch it (T-214): kept with a warning where Sitefreq can still write it, else left out (T-206).
 
+test("a shadow token that isn't one shadow is kept, with one warning saying what to write", async () => {
+	const shadow = { color: red, offsetX: px(0), offsetY: px(1), blur: px(2), spread: px(0) }
+	const { db } = await site({
+		...trial,
+		tokens: {
+			'--sf-shadow-sm': { value: [shadow, shadow] },
+			'--sf-shadow-md': { value: { token: '--sf-shadow-lg' } },
+			'--sf-shadow-lg': { value: 'bold' },
+			'--sf-shadow-xl': { value: 'none' },
+		},
+	})
+	const found = foundFor(await build(db))
+	assert.deepEqual(
+		found.map(({ piece, outcome }) => ({ piece, outcome })),
+		['sm', 'md', 'lg', 'xl'].map((size) => ({
+			piece: `the token --sf-shadow-${size}`,
+			outcome: 'kept',
+		})),
+	)
+	const [several, read, form, none] = found
+	assert.match(several.cause, /several shadows.*a rule's `box-shadow` can stack them/)
+	assert.match(read.cause, /reads another token.*give it that shadow's own values/)
+	assert.match(form.cause, /isn't a shadow in the theme file's form/)
+	assert.match(none.cause, /for no shadow, give it lengths of 0 and the colour `transparent`/)
+})
+
+test('no shadow, as the warning says to write it, warns of nothing, alone and stacked', async () => {
+	const { db } = await site({
+		...trial,
+		tokens: {
+			'--sf-shadow-md': {
+				value: {
+					color: 'transparent',
+					offsetX: px(0),
+					offsetY: px(0),
+					blur: px(0),
+					spread: px(0),
+				},
+			},
+		},
+		rules: [
+			...trial.rules,
+			{
+				classes: ['sf-badge'],
+				properties: {
+					'box-shadow': {
+						value: [{ token: '--sf-shadow-md' }, ',', px(0), px(0), px(0), px(3), red],
+					},
+				},
+			},
+		],
+	})
+	assert.deepEqual(foundFor(await build(db)), [])
+})
+
 test('a theme built on a child is kept, with a warning that themes are two levels deep', async () => {
 	const { db, enable } = await site()
 	const grand = '00000000-0000-4000-8000-0000000000a3'
-	await loadThemeFile(
+	await storeFile(
 		db,
 		themeFile.parse({
 			engines: { sitefreq: '>=1.0.0' },
@@ -1132,7 +1186,7 @@ test('a child making a property its parent makes is kept, with a warning on its 
 		{
 			piece: 'its formula for word-spacing (1 rule reads it)',
 			outcome: 'kept',
-			cause: "Trial, a theme it's built on, makes word-spacing too, and a property is made from parts in one place: its rules can use that formula",
+			cause: "Trial, a theme it's built on, makes word-spacing too, and a property is made from parts in one place, as one formula hides the other: set Trial's parts that make it instead",
 		},
 	])
 	assert.deepEqual(foundFor(built), [])
@@ -1157,7 +1211,7 @@ test("a child making a side its parent makes under the side's other name is warn
 		{
 			piece: 'its formula for padding-left (1 rule reads it)',
 			outcome: 'kept',
-			cause: "Trial, a theme it's built on, makes padding-inline-start too (padding-left and padding-inline-start count as one: a logical and a physical side), and a property is made from parts in one place: its rules can use that formula",
+			cause: "Trial, a theme it's built on, makes padding-inline-start too (padding-left and padding-inline-start count as one: a logical and a physical side), and a property is made from parts in one place, as one formula hides the other: set Trial's parts that make it instead",
 		},
 	])
 })

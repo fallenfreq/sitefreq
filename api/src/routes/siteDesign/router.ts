@@ -3,7 +3,10 @@ import { adminProcedure, router } from '../../config/trpc.js'
 import { STOP_KINDS, storedStop, storedWarnings } from '../../domain/buildWarnings.js'
 import { ConflictError } from '../../domain/errors.js'
 import { readDesignForRebuild, storeBuildStop, storeStylesheet } from '../../domain/siteDesign.js'
+import { readThemeRows } from '../../domain/themeRead.js'
+import { readInstallState, storeThemeRelease } from '../../domain/themeStore.js'
 import { enabledToken } from '../../domain/themeTokens.js'
+import { releaseId, themeId, themeReleaseRows } from './themeReleaseRows.js'
 
 // The rebuild after an update (T-201): an admin's browser asks whether the stored stylesheet was
 // built by this release, builds it and its token list from the design when it wasn't, and sends
@@ -52,5 +55,29 @@ export const siteDesignRouter = router({
 		.mutation(async ({ ctx, input }) => {
 			await refuseAnOlderRelease(ctx, input.stamp)
 			await storeBuildStop(ctx.db, input)
+		}),
+
+	// ─── Installing a theme (T-180) ──────────────────────────────────────
+	// An admin's browser checks the file (themeInstall.ts) with the two reads below, then sends its
+	// rows. After a lost answer it reads again before trying again.
+
+	// The design's version and a theme's installed releases.
+	installState: adminProcedure
+		.input(z.object({ themeId }))
+		.query(({ ctx, input }) => readInstallState(ctx.db, input.themeId)),
+
+	// Releases' rows, whether they're on or off. They're bound to one query, and D1 takes at most 100
+	// values; the check asks for one at a time.
+	releaseRows: adminProcedure
+		.input(z.object({ releaseIds: z.array(releaseId).min(1).max(10) }))
+		.query(({ ctx, input }) => readThemeRows(ctx.db, input.releaseIds)),
+
+	// Stored whole, off, as a design save, from a page of this release only, as its checks are that
+	// release's.
+	installTheme: adminProcedure
+		.input(designSave.extend({ rows: themeReleaseRows }))
+		.mutation(async ({ ctx, input }) => {
+			await refuseAnOlderRelease(ctx, input.stamp)
+			await storeThemeRelease(ctx.db, input)
 		}),
 })

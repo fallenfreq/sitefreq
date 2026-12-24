@@ -2,8 +2,8 @@
 // were read from the database (themeRead.ts) or made from a file here, without one (T-180's "The
 // one reading"). They hold only what a theme file is made from, so no stamps.
 //
-// Plain code, so an admin's browser runs it too. What can't become rows throws; the install's checks
-// come before it (T-180).
+// Plain code, so an admin's browser runs it too. What can't become rows is reported, every case of
+// it, in a build's own words.
 import type {
 	madePropertyShapes,
 	parentMadePropertyShapes,
@@ -18,9 +18,20 @@ import type {
 	themeSettings,
 	themes,
 } from '../schemas/theme.js'
-import { shapeKey, shapeOfRule } from './shapeKey.js'
+import type { Finding } from './buildWarnings.js'
+import {
+	SAME_ELEMENTS,
+	defaultOrFormulaWords,
+	madePropertyWords,
+	ruleMakesWords,
+	ruleSettingWords,
+	themeWideWords,
+	tokenWords,
+} from './pieceWords.js'
+import { LONGEST_SHAPE_KEY, ruleLabel, shapeKey, shapeOfRule } from './shapeKey.js'
 import { type FindPart, type SettingValue, toStoredValue } from './storedValue.js'
-import type { ThemeFile } from './themeFile.js'
+import { type ThemeFile, tokenValueFindings } from './themeFile.js'
+import type { SettingTarget } from './themePieces.js'
 
 /** The rows of some releases, and of their themes: everything their theme files are made from. */
 export interface ThemeRows {
@@ -55,9 +66,12 @@ function entriesOf<Value>(map: Partial<Record<string, Value>> | undefined): [str
 	)
 }
 
-/** A theme file's release as rows, each with a new id. Names become ids, but a parent's parts and
- * made properties, which stay names. */
-export function themeRowsOf(file: ThemeFile): ThemeRows {
+/** A theme file's release as rows, each with a new id, or everything in it that can't become rows.
+ * Names become ids, but a parent's parts and made properties, which stay names. */
+export function themeRowsOf(file: ThemeFile): { rows: ThemeRows } | { findings: Finding[] } {
+	const findings: Finding[] = []
+	const report = (piece: string, cause: string) =>
+		findings.push({ themeId: file.id, theme: file.name, piece, outcome: 'leftOut', cause })
 	const releaseId = crypto.randomUUID()
 	const rows: ThemeRows = {
 		themeRows: [
@@ -96,20 +110,42 @@ export function themeRowsOf(file: ThemeFile): ThemeRows {
 	// A parent's part is stored by its name; a main theme has none to read.
 	const findPart: FindPart = (whose, name) =>
 		whose === 'own' ? ownPartIds.get(name) : file.parent && name
-	const partTarget = (whose: 'own' | 'parent', name: string): Partial<Target> => {
+	const partTarget = (
+		whose: 'own' | 'parent',
+		name: string,
+		piece: string,
+	): Partial<Target> | undefined => {
 		const found = findPart(whose, name)
-		if (found === undefined)
-			throw new Error(
-				`${file.name} sets the ${whose === 'own' ? '' : "parent's "}part ${name}, which it hasn't`,
+		if (found === undefined) {
+			report(
+				piece,
+				whose === 'own'
+					? `The theme has no part ${name}`
+					: `The theme has no parent, so no parent's part ${name}`,
 			)
+			return undefined
+		}
 		return whose === 'own' ? { partId: found } : { parentPart: found }
 	}
 
+	// A setting's row and its reads', and its id; none when it can't become rows, or its target
+	// couldn't.
 	const setting = (
-		target: Partial<Target>,
+		piece: string,
+		target: Partial<Target> | undefined,
 		given: { value: SettingValue; note?: string | undefined },
 		ruleId: string | null = null,
-	): string => {
+	): string | undefined => {
+		const lacking = new Set<string>()
+		for (const read of given.value === null ? [] : tokenValueFindings(given.value))
+			if (read.found === 'partRead' && findPart(read.whose, read.name) === undefined)
+				lacking.add(
+					read.whose === 'own'
+						? `It reads the theme's part ${read.name}, which it hasn't`
+						: `It reads its parent's part ${read.name}, and the theme has no parent`,
+				)
+		for (const cause of lacking) report(piece, cause)
+		if (target === undefined || lacking.size > 0) return undefined
 		const id = crypto.randomUUID()
 		const stored = toStoredValue(given.value, findPart)
 		rows.settingRows.push({
@@ -131,7 +167,8 @@ export function themeRowsOf(file: ThemeFile): ThemeRows {
 	}
 
 	// ─── For the whole theme ─────────────────────────────────────────────
-	for (const [tokenName, given] of entriesOf(file.tokens)) setting({ tokenName }, given)
+	for (const [tokenName, given] of entriesOf(file.tokens))
+		setting(tokenWords(tokenName), { tokenName }, given)
 	for (const { id, name, part } of ownParts) {
 		rows.partRows.push({
 			id,
@@ -144,22 +181,37 @@ export function themeRowsOf(file: ThemeFile): ThemeRows {
 			note: part.note ?? null,
 		})
 		const value = part.formula ?? part.default
-		if (value !== undefined) setting({ partId: id }, { value })
+		if (value !== undefined)
+			setting(
+				defaultOrFormulaWords(name, part.formula !== undefined),
+				{ partId: id },
+				{ value },
+			)
 	}
-	for (const [name, given] of entriesOf(file.parentParts))
-		setting(partTarget('parent', name), given)
+	for (const [name, given] of entriesOf(file.parentParts)) {
+		const piece = themeWideWords(name)
+		setting(piece, partTarget('parent', name, piece), given)
+	}
 	const madeSettingIds = new Map<string, string>()
-	for (const [property, given] of entriesOf(file.madeProperties))
-		madeSettingIds.set(property, setting({ property }, given))
+	for (const [property, given] of entriesOf(file.madeProperties)) {
+		const id = setting(madePropertyWords(property), { property }, given)
+		if (id !== undefined) madeSettingIds.set(property, id)
+	}
 
 	// ─── Rules: shapes and what each sets ────────────────────────────────
 	const shapeKeys = new Set<string>()
 	for (const rule of file.rules ?? []) {
 		const ruleId = crypto.randomUUID()
 		const shape = shapeOfRule(rule)
+		const label = ruleLabel(shape)
 		const key = shapeKey(shape)
-		if (shapeKeys.has(key)) throw new Error(`${file.name} has the rule ${key} twice`)
+		if (shapeKeys.has(key)) report(label, SAME_ELEMENTS)
 		shapeKeys.add(key)
+		if (key.length > LONGEST_SHAPE_KEY)
+			report(
+				label,
+				`What it styles is ${key.length} characters written out: at most ${LONGEST_SHAPE_KEY} are stored`,
+			)
 		rows.ruleRows.push({
 			id: ruleId,
 			releaseId,
@@ -175,24 +227,42 @@ export function themeRowsOf(file: ThemeFile): ThemeRows {
 		for (const className of shape.related)
 			rows.classRows.push({ ruleId, wornBy: 'related', className })
 
+		const settingOf = (
+			target: SettingTarget,
+			given: { value: SettingValue; note?: string | undefined },
+		) => {
+			const piece = ruleSettingWords(label, target)
+			const { kind, name } = target
+			const targetRow =
+				kind === 'part'
+					? partTarget(target.whose, name, piece)
+					: kind === 'specPart'
+						? { specPart: name }
+						: { property: name }
+			setting(piece, targetRow, given, ruleId)
+		}
 		for (const [name, given] of entriesOf(rule.parts))
-			setting(partTarget('own', name), given, ruleId)
+			settingOf({ kind: 'part', whose: 'own', name }, given)
 		for (const [name, given] of entriesOf(rule.parentParts))
-			setting(partTarget('parent', name), given, ruleId)
-		for (const [specPart, given] of entriesOf(rule.specParts))
-			setting({ specPart }, given, ruleId)
-		for (const [property, given] of entriesOf(rule.properties))
-			setting({ property }, given, ruleId)
-		// A property the theme makes joins its own setting; one it doesn't, its parent's by name.
+			settingOf({ kind: 'part', whose: 'parent', name }, given)
+		for (const [name, given] of entriesOf(rule.specParts))
+			settingOf({ kind: 'specPart', name }, given)
+		for (const [name, given] of entriesOf(rule.properties))
+			settingOf({ kind: 'property', name }, given)
+		// A property the theme makes joins its own setting; one it doesn't, its parent's by name. One
+		// whose formula couldn't become a row is reported there alone.
 		for (const property of rule.makes ?? []) {
 			const settingId = madeSettingIds.get(property)
 			if (settingId !== undefined) rows.madeRows.push({ settingId, property, ruleId })
-			else if (file.parent) rows.parentMadeRows.push({ ruleId, property })
-			else
-				throw new Error(
-					`A rule of ${file.name}'s makes ${property}, which it doesn't make and it has no parent`,
-				)
+			else if (file.madeProperties?.[property] === undefined) {
+				if (file.parent) rows.parentMadeRows.push({ ruleId, property })
+				else
+					report(
+						ruleMakesWords(label, property),
+						`The theme has no formula for ${property}, and no parent that could have one`,
+					)
+			}
 		}
 	}
-	return rows
+	return findings.length > 0 ? { findings } : { rows }
 }

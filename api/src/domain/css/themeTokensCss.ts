@@ -114,6 +114,21 @@ function pieceDeclarations(
 	})
 }
 
+/** Why a shadow token's value isn't one shadow, if it isn't: its class (`sf-shadow-md`) and rules
+ * read the shadow's own values, which nothing else has. Not `none` either: in a rule that stacks
+ * the token with another shadow, it takes the other with it. */
+export function whyNotOneShadow(name: string, value: ThemeTokenValue): string | undefined {
+	const shape = compositeShapeOf(name)
+	if (!shape || shape.safeParse(value).success) return undefined
+	if (Array.isArray(value) && value.every((item) => shape.safeParse(item).success))
+		return "It's several shadows, and the token's class draws one, so the class draws nothing: a rule's `box-shadow` can stack them"
+	if (typeof value === 'object' && 'token' in value)
+		return "It reads another token, and the token's class draws from a shadow's own values, so the class draws nothing: give it that shadow's own values"
+	if (value === 'none')
+		return "It's `none`, which has no values for a rule to read, so a rule stacking it with another shadow loses both: for no shadow, give it lengths of 0 and the colour `transparent`"
+	return "It isn't a shadow in the theme file's form (`color`, `offsetX`, `offsetY`, `blur`, `spread`), so the token's class draws nothing"
+}
+
 // The custom properties one token writes: the token, and each piece of a composite token. A value
 // it can't write is refused (BuildRefusal), and the token is left out.
 export function tokenDeclarations(name: string, value: ThemeTokenValue): [string, string][] {

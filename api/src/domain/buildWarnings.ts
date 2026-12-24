@@ -13,7 +13,10 @@ const OUTCOMES = ['kept', 'deprecated', 'leftOut', 'neverWritten', 'advice'] as 
  * from elsewhere. Advice changes nothing in the stylesheet. */
 export type Outcome = (typeof OUTCOMES)[number]
 
-export interface Finding {
+/** Whether a finding refuses an install: an error is broken or unsafe, a warning is tidiness. */
+export type Severity = 'error' | 'warning'
+
+interface FindingBase {
 	themeId: string
 	/** The theme's name, as the warning says it. */
 	theme: string
@@ -25,6 +28,17 @@ export interface Finding {
 	/** For a part or made property: how many rules read it. */
 	readBy?: number
 }
+/** Its severity is said where it's found when its outcome leaves it open: a piece is kept, or
+ * advice given, for a broken value as for an untidy one. */
+export type Finding = FindingBase
+	& (
+		| { outcome: 'kept' | 'advice'; severity: Severity }
+		| { outcome: 'deprecated' | 'leftOut' | 'neverWritten'; severity?: never }
+	)
+
+/** A finding's severity: what's left out or never written is lost, and a deprecated name works. */
+export const severityOf = (finding: Finding): Severity =>
+	finding.severity ?? (finding.outcome === 'deprecated' ? 'warning' : 'error')
 
 // How many of a warning's pieces it names, how long any of its text is, and how much of them is
 // stored: they share one database write with the token list, whatever the themes hold, and a

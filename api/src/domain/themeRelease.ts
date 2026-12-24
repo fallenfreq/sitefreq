@@ -11,7 +11,12 @@ import { themeRowsOf } from './themeRows.js'
 export async function themeReleaseOf(
 	file: ThemeFile,
 ): Promise<{ pieces: ThemePieces; fileHash: string }> {
-	const rows = themeRowsOf(file)
+	const made = themeRowsOf(file)
+	if ('findings' in made)
+		throw new Error(
+			`${file.name} can't be released: ${made.findings.map(({ piece, cause }) => `${piece}: ${cause}`).join('; ')}`,
+		)
+	const { rows } = made
 	const [release] = rows.releaseRows
 	const [pieces] = release ? themePieces(rows, [release.id]) : []
 	if (!pieces) throw new Error('A file makes one release')

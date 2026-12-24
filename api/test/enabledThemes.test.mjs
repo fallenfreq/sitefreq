@@ -8,12 +8,11 @@ import { seed } from '../dist/domain/seed.js'
 import { readSiteDesign } from '../dist/domain/siteDesign.js'
 import { buildStylesheet } from '../dist/domain/stylesheetBuilder.js'
 import { themeFile } from '../dist/domain/themeFile.js'
-import { loadThemeFile } from '../dist/domain/themeLoad.js'
 import { listEnabledThemes, setEnabledThemes } from '../dist/domain/themes.js'
 import { themeReleases, themeSettings, themes } from '../dist/schemas/theme.js'
 import { applyMigration, createMemoryD1 } from '../scripts/d1Memory.mjs'
 import { platformMigrations } from '../scripts/migrations.mjs'
-import { dark as darkFile, root as rootFile } from './themeFiles.mjs'
+import { dark as darkFile, root as rootFile, storeFile } from './themeFiles.mjs'
 
 async function seeded() {
 	const db = drizzle(createMemoryD1())
@@ -29,7 +28,7 @@ const stylesheet = async (db) => (await built(db)).css
 
 // A theme with one token, so the stylesheet writes a block for it; its release's id.
 async function addTheme(db, name, activationClass, more = {}) {
-	return loadThemeFile(db, {
+	return storeFile(db, {
 		engines: { sitefreq: '>=1.0.0' },
 		id: crypto.randomUUID(),
 		name,
@@ -179,7 +178,7 @@ const NEXT_MINOR = semver.inc(rootFile.version, 'minor')
 const NEXT_MAJOR = semver.inc(rootFile.version, 'major')
 // Another release of Root: its version, and its contents marked by its note.
 const rootRelease = (db, version) =>
-	loadThemeFile(db, themeFile.parse({ ...rootFile, version, note: `Root ${version}.` }))
+	storeFile(db, themeFile.parse({ ...rootFile, version, note: `Root ${version}.` }))
 
 test('two releases of one theme are refused, and nothing changes', async () => {
 	const { db, root } = await seeded()

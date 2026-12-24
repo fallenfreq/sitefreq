@@ -1,7 +1,7 @@
 {
 	"$schema": "../node_modules/@sitefreq/api/themes/theme.schema.json",
 	"engines": {
-		"sitefreq": ">=3.0.0"
+		"sitefreq": ">=4.0.0"
 	},
 	"id": "171c1d60-c8a6-4bd2-a8f4-8dfa824d16f1",
 	"name": "Lilac",

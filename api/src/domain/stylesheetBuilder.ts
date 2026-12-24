@@ -1,5 +1,6 @@
 // The one way the stylesheet is built: every caller (an admin's browser after an update, the seed
-// command, the tests' setup, the preview) builds through buildStylesheet, from the design's rows.
+// command, the tests' setup, the preview) builds through buildStylesheet, from the design's rows,
+// and an install's check through the same pass (stylesheetPass), which gives every finding.
 // Plain code, with no database, so an admin's browser runs it to rebuild the stylesheet after an
 // update (`@sitefreq/api/stylesheetBuilder`, a file of its own that only admins load) as the server
 // or a command could (T-201's "Where it runs is the caller's choice").
@@ -22,16 +23,27 @@ import semver from 'semver'
 import type { CollapseThreshold } from '../schemas/layout.js'
 import { PLATFORM_VERSION } from '../version.js'
 import { BuildRefusal, BuildStop } from './buildErrors.js'
-import { type Finding, type Outcome, type StoredWarnings, warningsOf } from './buildWarnings.js'
+import { type Finding, type Severity, type StoredWarnings, warningsOf } from './buildWarnings.js'
 import { byCodeUnit } from './codeUnits.js'
 import { type PartsTheme, ThemePartsCss, type WrittenValue } from './css/themePartsCss.js'
 import { type ShapeCss, placeOfRule } from './css/themeShapesCss.js'
-import { byTokenName, tokenDeclarations } from './css/themeTokensCss.js'
+import { byTokenName, tokenDeclarations, whyNotOneShadow } from './css/themeTokensCss.js'
 import { CLASS_FACTS, componentBlocksSelector, emitStylesheet } from './generateCss.js'
 import { type MadeAndPlainClashes, madeAndPlainClashes, propertiesMeet } from './madeOrPlain.js'
+import {
+	SAME_ELEMENTS,
+	defaultOrFormulaWords,
+	madePropertyWords,
+	partWords,
+	ruleMakesWords,
+	ruleSettingWords,
+	settingWords,
+	themeWideWords,
+	tokenWords,
+} from './pieceWords.js'
 import { outOfPlace } from './propertyPlaces.js'
 import { type NameKind, OUTCOME_OF_A_NAME_THE_RELEASE_HASNT, nameIssue } from './releaseNames.js'
-import { type Shape, ruleLabel } from './shapeKey.js'
+import { ruleLabel } from './shapeKey.js'
 import type { StoredValueRead } from './storedValue.js'
 import { tooLargeToStore } from './stylesheetLimit.js'
 import {
@@ -41,6 +53,7 @@ import {
 	type ThemeValue,
 	type ValueFinding,
 	findingIssue,
+	madeOnSitefreq,
 	partTypeIssues,
 	themeTokenValue,
 	tokenValueFindings,
@@ -64,7 +77,7 @@ export { BuildStop } from './buildErrors.js'
 export interface StylesheetBuildInput {
 	releaseIds: string[]
 	themeRows: ThemeRows
-	collapseThresholds: CollapseThreshold[]
+	collapseThresholds: readonly Pick<CollapseThreshold, 'name' | 'value'>[]
 }
 
 /** The stylesheet, and the token list and warnings stored with it. */
@@ -77,40 +90,41 @@ export interface BuiltStylesheet {
 // ─── A piece's issues ────────────────────────────────────────────────────
 
 // What one thing about a piece does to it: kept as stored with a warning, kept with a deprecated
-// name, the piece left out, or never written.
-type Effect = 'keep' | 'deprecated' | 'leaveOut' | 'neverWrite'
-interface Issue {
-	effect: Effect
-	cause: string
-}
+// name, the piece left out, or never written. One it's kept with says its severity, as the effect
+// doesn't settle it (buildWarnings.ts).
+type Issue =
+	| { effect: 'keep'; severity: Severity; cause: string }
+	| { effect: 'deprecated' | 'leaveOut' | 'neverWrite'; cause: string }
 
 const goes = (issues: readonly Issue[]) =>
 	issues.some(({ effect }) => effect === 'leaveOut' || effect === 'neverWrite')
 
-// What this release's issue does to the piece holding it.
+// What this release's issue does to the piece holding it. A name it hasn't may be one an older
+// release had, so it's no fault of the theme's (T-206).
 function issueOf(found: ReleaseIssue): Issue {
-	const effect: Effect =
-		found.is === 'loadsFromElsewhere'
-			? 'neverWrite'
-			: found.is === 'deprecated'
-				? 'deprecated'
-				: found.is === 'hasNot'
-					  && OUTCOME_OF_A_NAME_THE_RELEASE_HASNT[found.kind] === 'leftOut'
-					? 'leaveOut'
-					: 'keep'
-	return { effect, cause: found.message }
+	const cause = found.message
+	switch (found.is) {
+		case 'loadsFromElsewhere':
+			return { effect: 'neverWrite', cause }
+		case 'deprecated':
+			return { effect: 'deprecated', cause }
+		case 'hasNot':
+			return OUTCOME_OF_A_NAME_THE_RELEASE_HASNT[found.kind] === 'leftOut'
+				? { effect: 'leaveOut', cause }
+				: { effect: 'keep', severity: 'warning', cause }
+		case 'numbersOnly':
+		case 'notCssType':
+			return { effect: 'keep', severity: 'error', cause }
+	}
 }
 
-// A property set where a theme may not set it: kept, as Sitefreq can still write it (T-206).
-const placeIssues = (shape: Shape, property: string): Issue[] => {
-	const cause = outOfPlace(shape, property)
-	return cause === undefined ? [] : [{ effect: 'keep', cause }]
-}
-
-// A property made from parts and set plainly on one target, or a value that doesn't fit what it's
-// set for: kept, as Sitefreq can still write it (T-206).
-const keptIssues = (causes: readonly (string | undefined)[]): Issue[] =>
-	causes.flatMap((cause) => (cause === undefined ? [] : [{ effect: 'keep', cause }]))
+// What's broken about a piece Sitefreq can still write, so it's kept (T-206): a property set where
+// a theme may not set it, made from parts and set plainly on one target, or a value that doesn't
+// fit what it's set for.
+const brokenButKept = (causes: readonly (string | undefined)[]): Issue[] =>
+	causes.flatMap((cause) =>
+		cause === undefined ? [] : [{ effect: 'keep', severity: 'error', cause }],
+	)
 
 // The issues of the names a piece uses of one kind.
 const nameIssues = (kind: NameKind, names: readonly string[]): Issue[] =>
@@ -178,10 +192,20 @@ interface BuildOptions {
 	tokenDefaults?: Readonly<Partial<Record<string, unknown>>>
 }
 
+/** The stylesheet and what's stored with it, its warnings a bounded summary of the findings. */
 export function buildStylesheet(
 	input: StylesheetBuildInput,
-	{ tokenDefaults = TOKEN_DEFAULTS }: BuildOptions = {},
+	options: BuildOptions = {},
 ): BuiltStylesheet {
+	const { css, enabledTokens, findings } = stylesheetPass(input, options)
+	return { css, enabledTokens, warnings: warningsOf(findings) }
+}
+
+/** The pass a stylesheet is built by: what it wrote, and everything it found. */
+export function stylesheetPass(
+	input: StylesheetBuildInput,
+	{ tokenDefaults = TOKEN_DEFAULTS }: BuildOptions = {},
+): { css: string; enabledTokens: EnabledToken[]; findings: Finding[] } {
 	const findings: Finding[] = []
 	// The parts and made properties each rule reads directly, what each part's default or formula
 	// and each made property's formula reads, by key, and the findings that count them.
@@ -197,20 +221,9 @@ export function buildStylesheet(
 		kept: boolean,
 		readKey?: string,
 	) => {
-		for (const { effect, cause } of issues) {
-			const outcome: Outcome | undefined = kept
-				? effect === 'deprecated'
-					? 'deprecated'
-					: effect === 'keep'
-						? 'kept'
-						: undefined
-				: effect === 'neverWrite'
-					? 'neverWritten'
-					: effect === 'leaveOut'
-						? 'leftOut'
-						: undefined
-			if (outcome === undefined) continue
-			const finding: Finding = { themeId: theme.id, theme: theme.name, piece, outcome, cause }
+		for (const issue of issues) {
+			const finding = findingOf(theme, piece, issue, kept)
+			if (finding === undefined) continue
 			findings.push(finding)
 			if (readKey !== undefined) counted.push({ finding, key: readKey })
 		}
@@ -257,9 +270,14 @@ export function buildStylesheet(
 				declared.push(...written)
 				tokensSet[at]?.add(token.name)
 			}
-			if (written && value !== undefined)
-				issues.push(...keptIssues(fit.ofToken(theme, token.name, value)))
-			report(theme, `the token ${token.name}`, issues, written !== undefined)
+			// One fault, one warning: whether each piece fits is asked of a value that is a shadow.
+			if (written && value !== undefined) {
+				const notOne = whyNotOneShadow(token.name, value)
+				issues.push(
+					...brokenButKept(notOne ? [notOne] : fit.ofToken(theme, token.name, value)),
+				)
+			}
+			report(theme, tokenWords(token.name), issues, written !== undefined)
 		}
 		return declared.toSorted(byTokenName)
 	})
@@ -288,6 +306,7 @@ export function buildStylesheet(
 				theme: main.theme.name,
 				piece: 'the theme',
 				outcome: 'advice',
+				severity: 'error',
 				cause: `As the main theme, it sets no value for ${namedAndCounted(unset)}, with no default, so what reads ${unset.length === 1 ? 'it' : 'them'} has no value, and any class made from ${unset.length === 1 ? 'it' : 'them'} is missing`,
 			})
 	}
@@ -299,8 +318,8 @@ export function buildStylesheet(
 	for (const themeOn of on)
 		for (const part of themeOn.pieces.parts) {
 			const { theme } = themeOn
-			const piece = `the part ${part.name}`
-			const setPiece = `${piece}'s ${part.workedOut ? 'formula' : 'default'}`
+			const piece = partWords(part.name)
+			const setPiece = defaultOrFormulaWords(part.name, part.workedOut)
 			const key = partKey(theme.id, part.name)
 			const issues: Issue[] = []
 			if (!CLASS_AND_PART_NAME.test(part.name))
@@ -358,19 +377,14 @@ export function buildStylesheet(
 			const type = parentPartType(theme, given.part)
 			if (written && value !== undefined && type !== undefined)
 				issues.push(
-					...keptIssues([
+					...brokenButKept([
 						fit.ofValue(theme, value, {
 							type,
 							words: `its parent's part ${given.part}'s type`,
 						}),
 					]),
 				)
-			report(
-				theme,
-				`its value for its parent's part ${given.part}`,
-				issues,
-				written !== undefined,
-			)
+			report(theme, themeWideWords(given.part), issues, written !== undefined)
 		}
 		return declared
 	})
@@ -387,7 +401,7 @@ export function buildStylesheet(
 		}
 		if (given !== undefined)
 			setIssues.push(
-				...keptIssues([
+				...brokenButKept([
 					fit.ofValue(theme, given, { type: part.type, words: "the part's type" }),
 				]),
 			)
@@ -422,11 +436,13 @@ export function buildStylesheet(
 			if (above)
 				issues.push({
 					effect: 'keep',
-					cause: `${above.theme.name}, a theme it's built on, makes ${above.property} too${above.why}, and a property is made from parts in one place: its rules can use that formula`,
+					severity: 'error',
+					cause: `${above.theme.name}, a theme it's built on, makes ${above.property} too${above.why}, and a property is made from parts in one place, as one formula hides the other: set ${above.theme.name}'s parts that make it instead`,
 				})
 			if (!joined.has(key))
 				issues.push({
 					effect: 'keep',
+					severity: 'warning',
 					cause: `No rule of this theme, or of a theme built on it that's on, makes ${given.property} with this formula, so it styles nothing`,
 				})
 			const written = attempt(issues, () =>
@@ -437,9 +453,9 @@ export function buildStylesheet(
 			if (written) made.set(given.property, written)
 			if (written && value !== undefined)
 				issues.push(
-					...keptIssues([fit.ofValue(theme, value, { property: given.property })]),
+					...brokenButKept([fit.ofValue(theme, value, { property: given.property })]),
 				)
-			report(theme, `its formula for ${given.property}`, issues, written !== undefined, key)
+			report(theme, madePropertyWords(given.property), issues, written !== undefined, key)
 		}
 	}
 
@@ -508,12 +524,32 @@ export function buildStylesheet(
 		throw new BuildStop('tooLarge', `${tooLarge}: turn some themes off, then build it again`)
 	const readers = rulesReading(readsOf, ruleReads)
 	for (const { finding, key } of counted) finding.readBy = readers.get(key) ?? 0
-	return { css, enabledTokens, warnings: warningsOf(findings) }
+	return { css, enabledTokens, findings }
+}
+
+// What an issue makes of a piece whose fate is known; none for one the piece's fate leaves out.
+function findingOf(
+	theme: { id: string; name: string },
+	piece: string,
+	issue: Issue,
+	kept: boolean,
+): Finding | undefined {
+	const of = { themeId: theme.id, theme: theme.name, piece, cause: issue.cause }
+	switch (issue.effect) {
+		case 'keep':
+			return kept ? { ...of, outcome: 'kept', severity: issue.severity } : undefined
+		case 'deprecated':
+			return kept ? { ...of, outcome: 'deprecated' } : undefined
+		case 'leaveOut':
+			return kept ? undefined : { ...of, outcome: 'leftOut' }
+		case 'neverWrite':
+			return kept ? undefined : { ...of, outcome: 'neverWritten' }
+	}
 }
 
 // A formula part's formula left out: the part goes with it.
 const takesThePart = (issues: readonly Issue[]): Issue[] =>
-	issues.map(({ effect, cause }) => ({ effect, cause: `${cause}, so the part is left out` }))
+	issues.map((issue) => ({ ...issue, cause: `${issue.cause}, so the part is left out` }))
 
 // How many rules read each part or made property, by its key: directly, or through the defaults
 // and formulas of what they read (`readsOf`). A rule left out for its shape (a class or decoration
@@ -609,6 +645,7 @@ function themesOn(
 				theme: record.name,
 				piece: 'the theme',
 				outcome: 'kept',
+				severity: 'error',
 				cause: `It's built on ${parentOn.theme.name}, which is itself built on another theme: themes are two levels deep, a main theme and the themes built on it`,
 			})
 		const advice = rollbackAdvice(record.sitefreqRange)
@@ -618,6 +655,7 @@ function themesOn(
 				theme: record.name,
 				piece: 'the theme',
 				outcome: 'advice',
+				severity: 'error',
 				cause: advice,
 			})
 		for (const { piece, fault } of themePieces.unmade)
@@ -635,10 +673,10 @@ function themesOn(
 // What a theme's stated versions advise, if anything: one made on a newer platform than this, as
 // after a rollback. Install refuses such a theme, so only a rollback brings one.
 function rollbackAdvice(range: string): string | undefined {
-	const madeOn = semver.validRange(range) === null ? null : semver.minVersion(range)
-	if (madeOn === null) return "Its stated Sitefreq versions can't be read"
+	const madeOn = madeOnSitefreq(range)
+	if (madeOn === undefined) return "Its stated Sitefreq versions can't be read"
 	return semver.gt(madeOn, PLATFORM_VERSION)
-		? `It was made on Sitefreq ${madeOn.version}, newer than this one (${PLATFORM_VERSION}): update Sitefreq again, or switch to an older release of the theme`
+		? `It was made on Sitefreq ${madeOn}, newer than this one (${PLATFORM_VERSION}): update Sitefreq again, or switch to an older release of the theme`
 		: undefined
 }
 
@@ -661,14 +699,6 @@ interface RuleContext {
 	// Why a setting's value doesn't fit what it sets, if it doesn't.
 	fitOf: (theme: PartsTheme, value: ThemeValue, target: SettingTarget) => string | undefined
 }
-
-// What a rule's setting sets, in its warnings' words.
-const settingWords = (target: SettingTarget) =>
-	target.kind === 'property'
-		? target.name
-		: target.kind === 'specPart'
-			? `spec part ${target.name}`
-			: `${target.whose === 'own' ? '' : "parent's "}part ${target.name}`
 
 // A made mask is a list of layers that each hide, as a scroll area's two fades are: the fixed CSS
 // shows only what every layer shows.
@@ -694,7 +724,7 @@ function ruleShape(themeOn: ThemeOn, rule: RulePiece, context: RuleContext): Sha
 	if (place && context.selectors.has(place.selector))
 		issues.push({
 			effect: 'leaveOut',
-			cause: 'An earlier rule of the theme styles the same elements',
+			cause: SAME_ELEMENTS,
 		})
 	if (place === undefined || goes(issues)) {
 		report(theme, label, issues, false)
@@ -729,21 +759,23 @@ function ruleShape(themeOn: ThemeOn, rule: RulePiece, context: RuleContext): Sha
 	)
 	let positionedAbsolutely = false
 	for (const { target, value } of settings) {
-		const words = settingWords(target)
 		const read = valueRead(value, (given) => (given === null ? [] : valueFindings(given)))
 		const settingIssues = read.issues
 		if (target.kind === 'property' || target.kind === 'specPart')
 			settingIssues.unshift(...nameIssues(target.kind, [target.name]))
 		if (target.kind === 'property')
 			settingIssues.push(
-				...placeIssues(shape, target.name),
-				...keptIssues(context.clashes(rule, false, target.name)),
+				...brokenButKept([
+					outOfPlace(shape, target.name),
+					...context.clashes(rule, false, target.name),
+				]),
 			)
 		// Sitefreq still writes it, on the rule's elements in place of the formula where the rule
 		// wins, so it's kept (T-206).
 		if (target.kind === 'part' && context.partOf(theme, target.whose, target.name)?.workedOut)
 			settingIssues.push({
 				effect: 'keep',
+				severity: 'warning',
 				cause: "It's a formula part, which no rule sets: it's worked out from its formula on each element that reads it",
 			})
 		for (const key of readKeys(theme, read.found)) context.reads(key)
@@ -754,7 +786,7 @@ function ruleShape(themeOn: ThemeOn, rule: RulePiece, context: RuleContext): Sha
 			return { cssName, value: partsCss.writeValue(theme, target, given) }
 		})
 		if (written !== undefined && given !== undefined && given !== null)
-			settingIssues.push(...keptIssues([context.fitOf(theme, given, target)]))
+			settingIssues.push(...brokenButKept([context.fitOf(theme, given, target)]))
 		const kept =
 			written !== undefined
 			&& declare(settingIssues, [
@@ -766,15 +798,17 @@ function ruleShape(themeOn: ThemeOn, rule: RulePiece, context: RuleContext): Sha
 			if (target.kind === 'property' && target.name === 'position' && given === 'absolute')
 				positionedAbsolutely = true
 		}
-		report(theme, `${label}: its ${words}`, settingIssues, kept)
+		report(theme, ruleSettingWords(label, target), settingIssues, kept)
 	}
 
 	// The made properties it joins: each its own theme's formula, else its nearest parent's.
 	for (const property of rule.makes) {
 		const makeIssues = [
 			...nameIssues('property', [property]),
-			...placeIssues(shape, property),
-			...keptIssues(context.clashes(rule, true, property)),
+			...brokenButKept([
+				outOfPlace(shape, property),
+				...context.clashes(rule, true, property),
+			]),
 		]
 		const maker = makerOf(themeOn, property, context.on)
 		if (maker) context.reads(madeKey(maker.id, property))
@@ -793,7 +827,7 @@ function ruleShape(themeOn: ThemeOn, rule: RulePiece, context: RuleContext): Sha
 			: []
 		const kept = formula !== undefined && !goes(makeIssues) && declare(makeIssues, entries)
 		if (kept) steps.push(...formula.steps)
-		report(theme, `${label}: making ${property}`, makeIssues, kept)
+		report(theme, ruleMakesWords(label, property), makeIssues, kept)
 	}
 
 	if (declared.size === 0)
@@ -802,6 +836,7 @@ function ruleShape(themeOn: ThemeOn, rule: RulePiece, context: RuleContext): Sha
 	if (!goes(issues) && rewritten === null)
 		issues.push({
 			effect: 'keep',
+			severity: 'warning',
 			cause: "Sitefreq can't fit its selector to the blocks components draw, so it styles only plain blocks",
 		})
 	const kept = !goes(issues)

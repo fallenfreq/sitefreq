@@ -131,9 +131,10 @@ export async function readDesignForRebuild(db: Db, buildStamp: string): Promise<
 const DESIGN_MOVED_ON = 'The design was saved somewhere else after you opened it'
 
 /** Who saves, and from which version of the design, as every design save says. */
-interface DesignSave {
+export interface DesignSave {
 	madeFromVersion: number
-	savedFrom: string
+	/** The tab; none for a command. */
+	savedFrom: string | null
 	stamp: string
 }
 
@@ -143,7 +144,7 @@ export interface StylesheetSave extends BuiltStylesheet, DesignSave {}
 
 // A design save's batch: the record moves to the next version first, so the trigger refuses it if
 // the design changed since it was read, and the batch stores nothing.
-async function saveDesign(run: () => Promise<unknown>): Promise<void> {
+export async function saveDesign(run: () => Promise<unknown>): Promise<void> {
 	try {
 		await run()
 	} catch (error) {

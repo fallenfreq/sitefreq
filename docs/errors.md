@@ -16,7 +16,10 @@ An outcome the code expects isn't a failure: it's returned, not thrown, and the 
 what the person hears. The provider refusing an account change comes back as "refused", which
 the call turns into a refusal; a stylesheet due a rebuild is a state the call answers with; a
 theme's fault in a build becomes a warning on that one piece (docs/themes.md, "Checks, and what a
-platform update promises").
+platform update promises"); and the check before an install, which runs in the browser, answers
+refused with every reason, already installed, or ready with its warnings (docs/themes.md,
+"Installing a theme"). What the server refuses of the install itself is a refusal: the design saved
+somewhere else since the check, a page from an older release, or a theme too large for one write.
 
 ## On the server
 

@@ -94,15 +94,31 @@ export const CSS_TYPE_NAMES: readonly string[] = [
 // `<integer [0,1]>`, `<'border-top-style'>`). Values are matched against it in every build. Checked
 // in two steps, as every name is: that it's written in the notation, then the types and properties
 // it names (CSS_TYPE_NAMES).
+// A type that takes a value of more pieces than any value may have is refused here, before
+// anything samples or matches it: `<length>{1000000}` is short to write, and either would run out of
+// memory on it.
 export const parsedCssType = (text: string): DSNode | undefined => {
 	try {
-		return definitionSyntax.parse(text)
+		const syntax = definitionSyntax.parse(text)
+		return piecesTaken(syntax) > MOST_VALUE_PIECES ? undefined : syntax
 	} catch {
 		return undefined
 	}
 }
+
+/** The most pieces a theme's value may have (themeFile.ts, "The safety limit"). */
+export const MOST_VALUE_PIECES = 300
+
+// The most pieces a syntax writes out, a repeat with no end counted at its least and a type or
+// property it names as one.
+function piecesTaken(node: DSNode): number {
+	if (node.type === 'Group')
+		return node.terms.reduce((pieces, term) => pieces + piecesTaken(term), 0)
+	if (node.type === 'Multiplier') return Math.max(node.min, node.max, 1) * piecesTaken(node.term)
+	return 1
+}
 // The types and properties a part's type names, as CSS's notation writes each, or undefined when
-// it isn't written in the notation.
+// parsedCssType refuses it.
 export function namesInCssType(text: string): string[] | undefined {
 	const syntax = parsedCssType(text)
 	if (!syntax) return undefined

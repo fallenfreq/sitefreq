@@ -20,7 +20,7 @@ import {
 	type NameKind,
 	RELEASE_NAMES,
 } from './releaseNames.js'
-import { type ThemeFile, themeFileFormat, releaseVersion as version } from './themeFile.js'
+import { type ThemeFile, themeFileFormat, themeId, releaseVersion as version } from './themeFile.js'
 import { releaseLevel, themeInterface, themeInterfaceOf } from './themeInterface.js'
 import { themeReleaseOf } from './themeRelease.js'
 import { themeGrammar } from './themeValues.js'
@@ -45,7 +45,7 @@ export const releaseRecord = z.strictObject({
 	// Root's and Dark's releases, by theme ID, so T-181 can install each by its ID and version
 	// after a deploy.
 	platformThemes: z.record(
-		z.uuid(),
+		themeId,
 		z.strictObject({ version, fileHash: z.string(), interface: themeInterface }),
 	),
 })
@@ -207,11 +207,18 @@ function raise(from: string, by: Bump): string {
  * one; its platform themes are nextPlatformThemes's. A name removed must have been deprecated in
  * the last release; removing one, a grammar or format change that takes something away, or a
  * property's place made stricter, is a major of the platform and the spec and raises the last
- * change for themes; anything else that changes for themes is at least a minor of both. */
+ * change for themes; anything else that changes for themes is at least a minor of both. A format
+ * that takes something away is a new one, so today's entry in the list of formats
+ * (themeFileFormats.ts), begun at `formatSince`, must begin at this release. */
 export function nextRelease(
 	last: ReleaseRecord,
 	now: ThemesCanUse,
-	{ bump, grammar, format }: { bump: Bump; grammar?: AddsOrTakesAway; format?: AddsOrTakesAway },
+	{
+		bump,
+		grammar,
+		format,
+		formatSince,
+	}: { bump: Bump; grammar?: AddsOrTakesAway; format?: AddsOrTakesAway; formatSince: string },
 ):
 	| { record: Omit<ReleaseRecord, 'platformThemes'>; changes: ChangesForThemes }
 	| { refused: string[] } {
@@ -265,6 +272,12 @@ export function nextRelease(
 		|| changes.placesLooser.length > 0
 	const forThemes: Bump | undefined = takesAway ? 'major' : changesThemes ? 'minor' : undefined
 	const platform = raise(last.platform, forThemes ? atLeast(bump, forThemes) : bump)
+	if (changes.format && format === 'takes-away' && formatSince !== platform)
+		return {
+			refused: [
+				`The theme file's format takes something away, so it's a new format from ${platform}, but today's entry in THEME_FILE_FORMATS begins at ${formatSince}: begin it at ${platform}, and add an entry for the files made before`,
+			],
+		}
 	return {
 		record: {
 			platform,

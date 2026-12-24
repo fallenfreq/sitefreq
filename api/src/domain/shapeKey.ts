@@ -35,6 +35,9 @@ export function shapeOfRule(rule: FileRule): Shape {
 	}
 }
 
+/** The most characters a shape's key may have: its column's length (schemas/theme.ts). */
+export const LONGEST_SHAPE_KEY = 2048
+
 // The same shape always gives the same text: its classes are sets, so sorted, and what it hasn't
 // is left out.
 export function shapeKey(shape: Shape): string {

@@ -11,13 +11,12 @@ import { seed } from '../dist/domain/seed.js'
 import { shapeKey, shapeOfRule } from '../dist/domain/shapeKey.js'
 import { themeFile } from '../dist/domain/themeFile.js'
 import { themeFileOf } from '../dist/domain/themeFileOf.js'
-import { loadThemeFile } from '../dist/domain/themeLoad.js'
 import { themePieces } from '../dist/domain/themePieces.js'
 import { readThemeRows } from '../dist/domain/themeRead.js'
 import { themeRowsOf } from '../dist/domain/themeRows.js'
 import { listEnabledThemes } from '../dist/domain/themes.js'
 import { createMemoryD1 } from '../scripts/d1Memory.mjs'
-import { dark, root } from './themeFiles.mjs'
+import { dark, root, storeFile } from './themeFiles.mjs'
 
 async function seeded() {
 	const d1 = createMemoryD1()
@@ -67,9 +66,9 @@ test("the rows made from Root's and Dark's files are the rows read back once the
 		const db = drizzle(createMemoryD1())
 		for (const file of [root, dark]) {
 			const start = next
-			const made = themeRowsOf(file)
+			const { rows: made } = themeRowsOf(file)
 			next = start
-			const releaseId = await loadThemeFile(db, file)
+			const releaseId = await storeFile(db, file)
 			assert.equal(releaseId, made.releaseRows[0].id)
 			assert.deepEqual(
 				sortedRows(await readThemeRows(db, [releaseId])),
@@ -106,7 +105,7 @@ test('every kind of setting reads back as the file gave it, cleared ones include
 	// The names the themes' rows point at are the migrations'.
 	const db = drizzle(createMemoryD1())
 	const ids = []
-	for (const file of files) ids.push(await loadThemeFile(db, file))
+	for (const file of files) ids.push(await storeFile(db, file))
 	const read = await piecesOf(db, ids)
 	assert.deepEqual(read.map(themeFileOf), files.map(inStoredOrder))
 })
@@ -135,7 +134,7 @@ const child = (madeProperties) =>
 test("a parent's part read is stored by its name, as a numbered read of its own", async () => {
 	const { d1, db } = await seeded()
 	const file = child()
-	const releaseId = await loadThemeFile(db, file)
+	const releaseId = await storeFile(db, file)
 	const { results } = await d1
 		.prepare(
 			`SELECT value, part_name FROM theme_settings
@@ -169,7 +168,7 @@ test('a shape joins a made property in its own join table when its theme makes i
 			.first('n')
 	const joins = async (file) => {
 		const { d1, db } = await seeded()
-		const releaseId = await loadThemeFile(db, file)
+		const releaseId = await storeFile(db, file)
 		return {
 			own: await count(d1, 'made_property_shapes', releaseId),
 			parents: await count(d1, 'parent_made_property_shapes', releaseId),
@@ -185,7 +184,7 @@ test('two releases of one theme are installed side by side, and one is on', asyn
 	const { db, rootRelease, darkRelease } = await seeded()
 	const newerVersion = semver.inc(dark.version, 'minor')
 	const newer = themeFile.parse({ ...dark, version: newerVersion, note: 'A newer Dark.' })
-	const newerRelease = await loadThemeFile(db, newer)
+	const newerRelease = await storeFile(db, newer)
 	const [older, later] = await piecesOf(db, [darkRelease, newerRelease])
 	assert.deepEqual(
 		[older.record, later.record].map(({ id, version, note }) => ({ id, version, note })),

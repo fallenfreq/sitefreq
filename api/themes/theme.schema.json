@@ -11,7 +11,8 @@
 			"properties": {
 				"sitefreq": {
 					"type": "string",
-					"pattern": "^>=[1-9]\\d*\\.(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)$",
+					"maxLength": 32,
+					"pattern": "^>=([1-9]\\d{0,14}\\.(?:0|[1-9]\\d{0,14})\\.(?:0|[1-9]\\d{0,14}))$",
 					"description": "The Sitefreq versions it works on, in npm's form: `>=` the version it was made on, from 1.0.0. Written when it is published",
 					"examples": [
 						">=1.0.0"
@@ -25,22 +26,32 @@
 		},
 		"id": {
 			"type": "string",
-			"format": "uuid",
-			"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+			"format": "lowercase",
+			"allOf": [
+				{
+					"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+				},
+				{
+					"pattern": "^[^A-Z]*$"
+				}
+			],
 			"description": "The theme's ID, the same in every release of it"
 		},
 		"name": {
 			"type": "string",
-			"minLength": 1
+			"minLength": 1,
+			"maxLength": 64
 		},
 		"class": {
 			"description": "Its class; needed when it has parts, as their names are made from it",
 			"type": "string",
+			"maxLength": 64,
 			"pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
 		},
 		"version": {
 			"type": "string",
-			"pattern": "^[1-9]\\d*\\.(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)$",
+			"maxLength": 32,
+			"pattern": "^[1-9]\\d{0,14}\\.(?:0|[1-9]\\d{0,14})\\.(?:0|[1-9]\\d{0,14})$",
 			"description": "This release of it: MAJOR.MINOR.PATCH, from 1.0.0. Worked out when it is released, never chosen",
 			"examples": [
 				"1.0.0"
@@ -61,13 +72,21 @@
 			"properties": {
 				"id": {
 					"type": "string",
-					"format": "uuid",
-					"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+					"format": "lowercase",
+					"allOf": [
+						{
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+						},
+						{
+							"pattern": "^[^A-Z]*$"
+						}
+					],
 					"description": "The parent theme's ID"
 				},
 				"versions": {
 					"type": "string",
-					"pattern": "^\\^[1-9]\\d*\\.(?:0|[1-9]\\d*)\\.(?:0|[1-9]\\d*)$",
+					"maxLength": 32,
+					"pattern": "^\\^[1-9]\\d{0,14}\\.(?:0|[1-9]\\d{0,14})\\.(?:0|[1-9]\\d{0,14})$",
 					"description": "The parent's releases it works with, in npm's form: `^` a release of the parent. Written when it is published",
 					"examples": [
 						"^1.0.0"
@@ -304,6 +323,7 @@
 			"type": "object",
 			"propertyNames": {
 				"type": "string",
+				"maxLength": 128,
 				"pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
 				"description": "Lower case words joined by hyphens: `fill-alpha`"
 			},
@@ -313,10 +333,12 @@
 					"label": {
 						"type": "string",
 						"minLength": 1,
+						"maxLength": 128,
 						"description": "Its name as the editor shows it"
 					},
 					"type": {
 						"type": "string",
+						"maxLength": 256,
 						"description": "What values it takes, in CSS's own notation: `<color>`, `<length>`, `<shadow>#`; a yes-or-no part is `<integer [0,1]>`",
 						"examples": [
 							"<color>",
@@ -374,6 +396,7 @@
 			"type": "object",
 			"propertyNames": {
 				"type": "string",
+				"maxLength": 128,
 				"pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
 				"description": "Lower case words joined by hyphens: `fill-alpha`"
 			},
@@ -1340,6 +1363,7 @@
 						"type": "object",
 						"propertyNames": {
 							"type": "string",
+							"maxLength": 128,
 							"pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
 							"description": "Lower case words joined by hyphens: `fill-alpha`"
 						},
@@ -1374,6 +1398,7 @@
 						"type": "object",
 						"propertyNames": {
 							"type": "string",
+							"maxLength": 128,
 							"pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
 							"description": "Lower case words joined by hyphens: `fill-alpha`"
 						},
@@ -3226,6 +3251,7 @@
 					"properties": {
 						"part": {
 							"type": "string",
+							"maxLength": 128,
 							"pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
 							"description": "Reads one of this theme's parts"
 						}
@@ -3240,6 +3266,7 @@
 					"properties": {
 						"parentPart": {
 							"type": "string",
+							"maxLength": 128,
 							"pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
 							"description": "Reads one of the parent theme's parts"
 						}

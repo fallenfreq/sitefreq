@@ -2,7 +2,7 @@
 // far its version rises with each change (T-204's rules), on made-up releases.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { releaseLevel, themeInterfaceOf } from '../dist/domain/themeInterface.js'
+import { interfaceChange, releaseLevel, themeInterfaceOf } from '../dist/domain/themeInterface.js'
 import { themeReleaseOf } from '../dist/domain/themeRelease.js'
 
 const part = (more = {}) => ({ type: '<color>', passesDown: false, workedOut: false, ...more })
@@ -79,6 +79,10 @@ test('anything else that changes the file hash is a patch', () => {
 
 test('the same file hash is no release', () => {
 	assert.equal(levelTo(release()), 'none')
+})
+
+test('an interface the same is neither a major nor a minor, whatever else changed', () => {
+	assert.equal(interfaceChange(release().interface, release().interface), 'neither')
 })
 
 test("a release's interface: its class, its parts by name, and the properties it makes, sorted", async () => {

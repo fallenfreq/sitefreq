@@ -19,6 +19,7 @@ import {
 	releaseRecord,
 	themesCanUse,
 } from '../dist/domain/releaseRecord.js'
+import { todaysFormatSince } from '../dist/domain/themeFileFormats.js'
 
 const api = path.resolve(import.meta.dirname, '..')
 const RECORD = path.join(api, 'last-release.json')
@@ -49,6 +50,7 @@ const next = nextRelease(last, await themesCanUse(), {
 	bump,
 	...(grammar === undefined ? {} : { grammar }),
 	...(format === undefined ? {} : { format }),
+	formatSince: todaysFormatSince(),
 })
 if ('refused' in next) {
 	console.error(`No release:\n${next.refused.map((line) => `- ${line}`).join('\n')}`)

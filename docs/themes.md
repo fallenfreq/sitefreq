@@ -59,8 +59,7 @@ A theme file is one release of a theme. Four of its keys say which:
 ```
 
 - `id` names the theme, the same in every release of it.
-- `version` is the release, `MAJOR.MINOR.PATCH` from 1.0.0. It's worked out when the theme is
-  released, from what changed, never chosen.
+- `version` is the release, `MAJOR.MINOR.PATCH` from 1.0.0 ("What a version says", below).
 - `author` is the store account that releases it: lower-case letters and digits, with hyphens
   between, as npm's and VS Code's publisher names. It belongs to the theme, not a release, so a
   fork is a new theme with its own author. A site's own theme leaves it out.
@@ -79,6 +78,68 @@ Two files of one release hold the same contents when their file hashes match: th
 file as Sitefreq makes it again from what it stores, less its `version`, `author` and `$schema`,
 so the order a file is written in never counts and a changed note does.
 
+### What a version says
+
+A version says what a change means for the themes built on a theme and the pages using it, by what
+they rely on: its class, its parts and the properties it makes from parts.
+
+| Rise  | When                                                                                                                                                                                |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Major | The class changes; a part or a made property goes; or a part changes its type, whether it passes down, or whether it has a formula. A new name for a part is one gone and one added |
+| Minor | A part or a made property is added                                                                                                                                                  |
+| Patch | Anything else, a change of look included                                                                                                                                            |
+
+It's worked out when the theme is released, from what changed, never chosen. A file whose version
+is written by hand is held to it when it's installed: compared with the newest installed release
+below it, it rises by at least what changed. A higher rise is taken. A file older than a release
+already installed isn't compared with that one.
+
+A child's `^` range takes its parent's later minors and patches, and not its next major, which may
+have taken away something the child uses. Its author checks the child on that major, then releases
+it with a new range.
+
+To change someone else's theme and keep getting its releases, build a child on it. A copy under a
+new ID is a theme of its own, and gets none of them.
+
+## Installing a theme
+
+A theme installs whole or not at all, and arrives off, so nothing visitors see changes until it's
+switched on. Only Sitefreq's own themes are installed so far: there's no screen to install another.
+
+The install stops at the first of these that refuses the file, and says what's wrong there:
+
+1. **The Sitefreq it needs.** A theme made on a newer Sitefreq waits for the update.
+2. **Already installed.** The same `id` and `version` is left as it is, whatever the file holds, as a
+   release never changes. A changed file needs a new version.
+3. **Its age and its form.** A theme made before the last change to what themes can use is refused
+   for now. Any other is checked against the schema.
+4. **What it refers to.** Each part it sets or reads is one it has, or its parent's; each property a
+   rule makes has a formula, or a parent that may have one; and no two rules style the same elements.
+5. **The theme it's a release of.** Its author and its parent are the installed theme's, and its
+   version rises by at least what changed ("What a version says", above).
+6. **Its parent.** A release of it in the child's range is installed, on or off, and the child is
+   checked against the newest one. The parent is a main theme, and its class isn't the child's.
+7. **The checks of every build** (below), with its parent under it. What's broken or unsafe refuses
+   the file; what's only untidy is a warning, and it installs.
+
+| A build's finding                                                                                                                                                                | At install |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| A piece left out or never written                                                                                                                                                | Refused    |
+| A value that doesn't fit what it's set for                                                                                                                                       | Refused    |
+| A property set where a theme may not set it                                                                                                                                      | Refused    |
+| A property both made from parts and set plainly                                                                                                                                  | Refused    |
+| A child making a property its parent makes: it sets the parent's part instead                                                                                                    | Refused    |
+| A shadow size (`--sf-shadow-md`) that isn't one shadow: several, another [token](glossary.md#token), or `none`. For no shadow, give it lengths of 0 and the colour `transparent` | Refused    |
+| A main theme leaving out a token with no default. A theme that takes the rest from another is that theme's child, and names it                                                   | Refused    |
+| A deprecated name                                                                                                                                                                | A warning  |
+| A made property no rule makes                                                                                                                                                    | A warning  |
+| A rule setting a formula part                                                                                                                                                    | A warning  |
+
+An install counts as a design save: another tab with the design open is asked to reload before its
+next one. It's one database write, so a theme too large for one isn't installed. Cloudflare's free
+plan takes 100,000 rows written a day, and a theme the size of Root counts for about 16,500, so
+about six such installs fit in a day.
+
 ## Checks, and what a platform update promises
 
 A theme file states the Sitefreq versions it works on, as npm's `engines` does:
@@ -89,7 +150,7 @@ advise after a rollback.
 | When              | What's checked                                                                                                                                                                                                                                                                                                                                            | If it fails                                                                                                                                          |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Writing the file  | The published schema, in a code editor: the file's shape, and each name against this release's (a deprecated one is marked so)                                                                                                                                                                                                                            | The editor marks it, and says why on hover                                                                                                           |
-| Install           | The same schema: each name's shape, then whether this release has it                                                                                                                                                                                                                                                                                      | The file is refused whole, each fault said at its place                                                                                              |
+| Install           | The same schema, then each step of "Installing a theme" above, every build's checks among them                                                                                                                                                                                                                                                            | The file is refused whole, each fault said at its place; what's only untidy is a warning                                                             |
 | A platform update | Nothing of its own: the first admin page opened after it rebuilds the stylesheet, and that build checks every theme that's on                                                                                                                                                                                                                             | As for every build                                                                                                                                   |
 | Every build       | Each piece of each theme that's on, on its own: each name against this release, whether a value would load from elsewhere, whether each property is set where a theme may set it, whether a property is both made from parts and set plainly, whether each value fits what it's set for, and whether themes stack and use formulas as Sitefreq holds them | The piece is kept as stored, left out, or never written, each with a warning naming it; every admin page shows the warnings until the design changes |
 
@@ -110,7 +171,8 @@ fit and the reading that doesn't, by its choices (a part typed `<color> | none` 
 colour goes: when the part is `none`); a value holding a name this release hasn't
 is left to that name's warning. Kept too, each with a warning, as Sitefreq can still write them: a
 theme built on a theme that's itself built on another (themes are two levels deep), a rule setting
-a formula part, a child making a property its parent makes, and a made property no rule makes. A
+a formula part, a child making a property its parent makes, a made property no rule makes, and a
+shadow size that isn't one shadow. A
 child's value for the whole theme for its parent's formula part is left out, as nothing would read
 it. A theme that isn't the main theme goes whole, with its children, only when its class can't be
 read or its parent isn't on before it. A token the main theme doesn't set, or whose value is left
@@ -139,7 +201,9 @@ may set it); that rise is a major of the platform and the spec. After such an up
 test lists the rules that changed: read them, decide whether any takes something away, and release
 with `--grammar takes-away` or `--grammar adds`. A change to the theme file's format (its published
 schema, less its lists of names, descriptions and examples) is released the same way, with
-`--format takes-away` or `--format adds`. If one removes a name themes may use, deprecate the name
+`--format takes-away` or `--format adds`. A format that takes something away is a new one: today's
+entry in the list of formats (`api/src/domain/themeFileFormats.ts`) must begin at the version being
+released, and the files made before get an entry of their own. If one removes a name themes may use, deprecate the name
 in a release first (its mark in the design system's lists, or the platform's list in
 `api/src/domain/releaseNames.ts`) and update after.
 

@@ -39,19 +39,14 @@ export function themeInterfaceOf({ record, parts, madeProperties }: ThemePieces)
 	}
 }
 
-interface Compared {
-	fileHash: string
-	interface: ThemeInterface
-}
-
-/** How far a release's version rises from the one before (T-204): a major when anything relied on
- * goes or changes (a rename is a removal and an addition), a minor when something is added, a patch
- * when only the file hash differs, none when it's the same. */
-export function releaseLevel(before: Compared, after: Compared): Bump | 'none' {
-	const was = before.interface
-	const is = after.interface
+/** What a change from one interface to another is: a major when anything relied on goes or changes
+ * (a rename is a removal and an addition), a minor when something is added, or neither. */
+export function interfaceChange(
+	was: ThemeInterface,
+	is: ThemeInterface,
+): 'major' | 'minor' | 'neither' {
 	const partChanged = Object.entries(was.parts).some(([name, part]) => {
-		const now = is.parts[name]
+		const now = Object.hasOwn(is.parts, name) ? is.parts[name] : undefined
 		return (
 			now === undefined
 			|| now.type !== part.type
@@ -63,6 +58,18 @@ export function releaseLevel(before: Compared, after: Compared): Bump | 'none' {
 	if (was.class !== is.class || partChanged || madeGone) return 'major'
 	const partAdded = Object.keys(is.parts).some((name) => !Object.hasOwn(was.parts, name))
 	const madeAdded = is.madeProperties.some((property) => !was.madeProperties.includes(property))
-	if (partAdded || madeAdded) return 'minor'
+	return partAdded || madeAdded ? 'minor' : 'neither'
+}
+
+interface Compared {
+	fileHash: string
+	interface: ThemeInterface
+}
+
+/** How far a release's version rises from the one before (T-204): its interface's change, else a
+ * patch when only the file hash differs, none when it's the same. */
+export function releaseLevel(before: Compared, after: Compared): Bump | 'none' {
+	const change = interfaceChange(before.interface, after.interface)
+	if (change !== 'neither') return change
 	return before.fileHash === after.fileHash ? 'none' : 'patch'
 }

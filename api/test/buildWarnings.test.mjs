@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { buildWarningMessage } from '../dist/domain/buildWarningMessage.js'
-import { storedWarnings, warningsOf } from '../dist/domain/buildWarnings.js'
+import { severityOf, storedWarnings, warningsOf } from '../dist/domain/buildWarnings.js'
 
 const finding = (piece, cause = 'This release of Sitefreq has no unit furlong', more = {}) => ({
 	themeId: 'trial',
@@ -82,4 +82,13 @@ test('the store refuses warnings over their size, as a faulty page could send', 
 	)
 	const many = Array.from({ length: 300 }, () => ({ ...warning, cause: 'x'.repeat(300) }))
 	assert.equal(storedWarnings.safeParse({ list: many, more: 0 }).success, false)
+})
+
+test('what is lost is an error and a deprecated name a warning; a finding of any other outcome says which', () => {
+	const of = (outcome, severity) => severityOf({ ...finding('a piece'), outcome, severity })
+	assert.equal(of('leftOut'), 'error')
+	assert.equal(of('neverWritten'), 'error')
+	assert.equal(of('deprecated'), 'warning')
+	for (const outcome of ['kept', 'advice'])
+		for (const severity of ['error', 'warning']) assert.equal(of(outcome, severity), severity)
 })

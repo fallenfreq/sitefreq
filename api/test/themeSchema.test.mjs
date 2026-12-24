@@ -6,7 +6,20 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { NAME_KINDS, RELEASE_NAMES, releaseAnswers } from '../dist/domain/releaseNames.js'
-import { THEME_NAME_SHAPES, themeFile, themeFileJsonSchema } from '../dist/domain/themeFile.js'
+import { LONGEST_SHAPE_KEY } from '../dist/domain/shapeKey.js'
+import {
+	THEME_NAME_SHAPES,
+	themeFile,
+	themeFileJsonSchema,
+	themeFileSchemaFor,
+} from '../dist/domain/themeFile.js'
+import {
+	parts,
+	settingParentPartReads,
+	themeReleases,
+	themeRules,
+	themes,
+} from '../dist/schemas/theme.js'
 
 const THEMES = new URL('../themes/', import.meta.url)
 const PUBLISHED = 'theme.schema.json'
@@ -101,6 +114,73 @@ for (const [fault, make] of Object.entries(faults))
 		make(file)
 		assert.deepEqual(verdicts(file), { schema: false, published: false })
 	})
+
+test("each text's length is its column's, so a file that passes is never refused as it's stored", () => {
+	const at = (path) => path.reduce((schema, key) => schema[key], published).maxLength
+	const part = ['properties', 'parts', 'additionalProperties', 'properties']
+	for (const [path, column] of [
+		[['properties', 'name'], themeReleases.name],
+		[['properties', 'class'], themeReleases.activationClass],
+		[['properties', 'version'], themeReleases.version],
+		[['properties', 'engines', 'properties', 'sitefreq'], themeReleases.sitefreqRange],
+		[['properties', 'parent', 'properties', 'versions'], themeReleases.parentVersions],
+		[['properties', 'author'], themes.author],
+		[['properties', 'parts', 'propertyNames'], parts.name],
+		[['properties', 'parentParts', 'propertyNames'], settingParentPartReads.partName],
+		[[...part, 'label'], parts.label],
+		[[...part, 'type'], parts.valueType],
+	]) {
+		assert.ok(column.length > 0)
+		assert.equal(at(path), column.length, path.join('.'))
+	}
+	assert.equal(LONGEST_SHAPE_KEY, themeRules.shapeKey.length)
+	assert.equal(themeFile.safeParse({ ...sample(), name: 'x'.repeat(65) }).success, false)
+})
+
+test("a part's type that takes more pieces than a value may have is refused, however it's written", () => {
+	const issues = (type) =>
+		themeFile
+			.safeParse({ ...sample(), parts: { wide: { label: 'Wide', type } } })
+			.error?.issues.map(({ message }) => message) ?? []
+	for (const type of [
+		'<length>{301}',
+		'<length>{1,1000000000}',
+		'<length>#{200000}',
+		'<length>{200000,}',
+		'[ <length>{20} ]{20}',
+		'[ <length>{200} | <color>{200} ]',
+	])
+		assert.match(issues(type)[0] ?? '', /takes a value of over 300 pieces/, type)
+	for (const type of ['<length>{300}', '<length>{1,4}', '<length>#', '<length>+', '<length>*'])
+		assert.deepEqual(issues(type), [], type)
+})
+
+test('an ID has one written form, in lower case', () => {
+	const id = sample().id.toUpperCase()
+	assert.deepEqual(verdicts({ ...sample(), id }), { schema: false, published: false })
+	assert.deepEqual(verdicts({ ...sample(), parent: { id, versions: '^1.0.0' } }), {
+		schema: false,
+		published: false,
+	})
+})
+
+test('a version semver could not compare is refused', () => {
+	for (const version of ['9007199254740993.0.0', '1.99999999999999999.0'])
+		assert.deepEqual(verdicts({ ...sample(), version }), { schema: false, published: false })
+	assert.deepEqual(verdicts({ ...sample(), engines: { sitefreq: '>=9007199254740993.0.0' } }), {
+		schema: false,
+		published: false,
+	})
+})
+
+test("the file's schema takes the names it's given, and only those", () => {
+	const file = sample()
+	file.rules[0].classes = ['sf-of-another-release']
+	assert.equal(themeFile.safeParse(file).success, false)
+	const others = { ...RELEASE_NAMES, class: ['sf-of-another-release'] }
+	assert.equal(themeFileSchemaFor(others).safeParse(file).success, true)
+	assert.equal(themeFileSchemaFor(others).safeParse(sample()).success, false)
+})
 
 test("a token read's role is one of its token's pieces, as its shape has them", () => {
 	const withRead = (read) => {

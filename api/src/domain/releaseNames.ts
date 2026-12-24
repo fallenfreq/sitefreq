@@ -134,12 +134,15 @@ export const OUTCOME_OF_A_NAME_THE_RELEASE_HASNT = {
 export const releaseHasNo = (kind: NameKind, name: string) =>
 	`This release of Sitefreq has no ${NAME_KIND_WORDS[kind]} ${name}`
 
+/** What a release says of a name of a kind. */
+export type ReleaseSays = (kind: NameKind, name: string) => 'has' | 'deprecated' | 'hasNot'
+
 /** What a release says of a name, from its names and its deprecated names: it has it, has it
  * deprecated, or hasn't it. */
 export function releaseAnswers(
 	names: Readonly<Record<NameKind, readonly string[]>>,
 	deprecatedNames: Readonly<Record<NameKind, readonly string[]>>,
-): (kind: NameKind, name: string) => 'has' | 'deprecated' | 'hasNot' {
+): ReleaseSays {
 	const has = new Map(NAME_KINDS.map((kind) => [kind, new Set(names[kind])]))
 	const deprecated = new Map(NAME_KINDS.map((kind) => [kind, new Set(deprecatedNames[kind])]))
 	return (kind, name) => {
@@ -151,15 +154,20 @@ export function releaseAnswers(
 /** What this release says of a name. */
 export const releaseSays = releaseAnswers(RELEASE_NAMES, DEPRECATED_NAMES)
 
-/** What this release says of a name a theme uses, if anything: it's deprecated, or it hasn't it. */
+/** What this release, or the names given, says of a name a theme uses, if anything: it's
+ * deprecated, or it hasn't it. */
 export interface NameIssue {
 	is: 'deprecated' | 'hasNot'
 	kind: NameKind
 	message: string
 }
 
-export function nameIssue(kind: NameKind, name: string): NameIssue | undefined {
-	const says = releaseSays(kind, name)
+export function nameIssue(
+	kind: NameKind,
+	name: string,
+	saysOf: ReleaseSays = releaseSays,
+): NameIssue | undefined {
+	const says = saysOf(kind, name)
 	if (says === 'has') return undefined
 	return {
 		is: says,

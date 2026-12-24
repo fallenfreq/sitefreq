@@ -9,12 +9,20 @@ import {
 	type NameIssue,
 	type NameKind,
 	RELEASE_NAMES,
+	type ReleaseSays,
 	compositePartName,
 	nameIssue,
+	releaseAnswers,
 	releaseHasNo,
 	releaseSays,
 } from './releaseNames.js'
-import { COLOUR_FUNCTIONS, NAMED_COLOURS, THEME_KEYWORDS, namesInCssType } from './themeValues.js'
+import {
+	COLOUR_FUNCTIONS,
+	MOST_VALUE_PIECES,
+	NAMED_COLOURS,
+	THEME_KEYWORDS,
+	namesInCssType,
+} from './themeValues.js'
 
 // ─── Checks JSON Schema can say too ──────────────────────────────────────
 // Each carries JSON Schema's words for it, so the published schema refuses what this does and a
@@ -79,23 +87,41 @@ const withKeysRules = <Shape extends z.core.$ZodShape>(
 		})
 		.meta({ allOf: rules.map(({ jsonSchema }) => jsonSchema) })
 
+// The most characters each text may have: its column's length (schemas/theme.ts), so a file that
+// passes here is never refused for a length as it's stored.
+const LONGEST = {
+	themeName: 64,
+	class: 64,
+	author: 64,
+	version: 32,
+	partName: 128,
+	partLabel: 128,
+	partType: 256,
+}
+
 // Lower case words joined by hyphens: a theme's class, and its parts' names.
 const NAME = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/
 export { NAME as CLASS_AND_PART_NAME }
 // A release version, as semver writes one: MAJOR.MINOR.PATCH, no pre-release, from 1.0.0. A
-// pattern, not semver's check, so the published schema holds it; the release record's too.
-const RELEASE_VERSION = String.raw`[1-9]\d*\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)`
+// pattern, not semver's check, so the published schema holds it; the release record's too. Each
+// number has at most 15 digits, as semver can't compare a larger one.
+const RELEASE_VERSION = String.raw`[1-9]\d{0,14}\.(?:0|[1-9]\d{0,14})\.(?:0|[1-9]\d{0,14})`
 export const releaseVersion = z
 	.string()
 	.regex(new RegExp(`^${RELEASE_VERSION}$`), 'A release version: MAJOR.MINOR.PATCH, from 1.0.0')
 // The one form of the Sitefreq versions a theme works on (T-206): `>=` the version it was made on.
-const SITEFREQ_RANGE = new RegExp(`^>=${RELEASE_VERSION}$`)
+const SITEFREQ_RANGE = new RegExp(`^>=(${RELEASE_VERSION})$`)
+/** The Sitefreq version a theme was made on, from the versions it says it works on; none when
+ * they aren't in their one form, as semver reads others (`*`, `<4`) as made on 0.0.0. */
+export const madeOnSitefreq = (range: string): string | undefined => SITEFREQ_RANGE.exec(range)?.[1]
 // The one form of the parent's versions a child works with, as the app writes it (T-224): `^` a
 // release of the parent.
 const PARENT_VERSIONS = new RegExp(String.raw`^\^${RELEASE_VERSION}$`)
 // A store account's name, as npm's and VS Code's publisher names: lower-case letters and digits,
 // with hyphens between.
 const AUTHOR = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+/** A theme's ID: a UUID in lower case, its one written form, as IDs are compared as text. */
+export const themeId = z.uuid().lowercase()
 const note = z
 	.string()
 	.min(1)
@@ -126,7 +152,7 @@ type TextNameKind = keyof typeof NAME_SHAPES
 export { NAME_SHAPES as THEME_NAME_SHAPES }
 
 // The schemas that stand for a kind's names, for the published schema to list them.
-const namesOfKind = new Map<z.core.$ZodType, TextNameKind>()
+const namesOfKind = new WeakMap<z.core.$ZodType, TextNameKind>()
 const listsNames = <Schema extends z.ZodType>(kind: TextNameKind, schema: Schema) => {
 	namesOfKind.set(schema, kind)
 	return schema
@@ -138,27 +164,6 @@ const nameShape = (kind: TextNameKind, meta?: z.core.GlobalMeta) => {
 	const shape = z.string().regex(NAME_SHAPES[kind])
 	return listsNames(kind, meta ? shape.meta(meta) : shape)
 }
-
-// A name on its own: its shape, then the release's check.
-const releaseName = (kind: TextNameKind) =>
-	listsNames(
-		kind,
-		z
-			.string()
-			.regex(NAME_SHAPES[kind], { abort: true })
-			.refine((name) => releaseSays(kind, name) !== 'hasNot', {
-				error: (issue) => releaseHasNo(kind, String(issue.input)),
-			}),
-	)
-
-// A map keyed by names of one kind: each key's shape, then the release's check, on the map, so a
-// key the release hasn't is found at its path without hiding the file's other checks.
-const releaseKeyed = <Entry extends z.ZodType>(kind: TextNameKind, entry: Entry) =>
-	z.record(nameShape(kind), entry).superRefine((map, context) => {
-		for (const key of Object.keys(map))
-			if (releaseSays(kind, key) === 'hasNot')
-				context.addIssue({ code: 'custom', path: [key], message: releaseHasNo(kind, key) })
-	})
 
 // ─── A value ─────────────────────────────────────────────────────────────
 // CSS's own value as css-tree reads it: one piece, or a run of pieces in order, where CSS's
@@ -284,11 +289,16 @@ const readsToken = z.strictObject({
 		.meta({ description: 'One part of a composite token, by its W3C name: `color`' }),
 })
 const readsPart = z.strictObject({
-	part: z.string().regex(NAME).meta({ description: "Reads one of this theme's parts" }),
+	part: z
+		.string()
+		.max(LONGEST.partName)
+		.regex(NAME)
+		.meta({ description: "Reads one of this theme's parts" }),
 })
 const readsParentPart = z.strictObject({
 	parentPart: z
 		.string()
+		.max(LONGEST.partName)
 		.regex(NAME)
 		.meta({ description: "Reads one of the parent theme's parts" }),
 })
@@ -555,21 +565,24 @@ export function* tokenValueFindings(
 export type ReleaseIssue =
 	{ is: 'loadsFromElsewhere' | 'numbersOnly' | 'notCssType'; message: string } | NameIssue
 
-/** What this release says of one thing a value's walk found, if anything. A role its token
- * hasn't is a composite token's part this release hasn't. */
-export function findingIssue(finding: ValueFinding): ReleaseIssue | undefined {
+/** What this release, or the names given, says of one thing a value's walk found, if anything. A
+ * role its token hasn't is a composite token's part this release hasn't. */
+export function findingIssue(
+	finding: ValueFinding,
+	says: ReleaseSays = releaseSays,
+): ReleaseIssue | undefined {
 	if (finding.found === 'loadsFromElsewhere')
 		return {
 			is: 'loadsFromElsewhere',
 			message: `A theme loads nothing from elsewhere: ${finding.what}`,
 		}
 	if (finding.found === 'numbersOnly') return { is: 'numbersOnly', message: NUMBERS_ONLY }
-	if (finding.found === 'name') return nameIssue(finding.kind, finding.name)
+	if (finding.found === 'name') return nameIssue(finding.kind, finding.name, says)
 	if (finding.found === 'partRead') return undefined
 	const kind = findToken(finding.token)?.kind
 	// A token the release hasn't is found as a name.
 	if (kind === undefined) return undefined
-	const issue = nameIssue('compositePart', compositePartName(kind, finding.role))
+	const issue = nameIssue('compositePart', compositePartName(kind, finding.role), says)
 	if (issue?.is !== 'hasNot') return issue
 	const pieces = piecesOfToken(finding.token)
 	return {
@@ -581,31 +594,14 @@ export function findingIssue(finding: ValueFinding): ReleaseIssue | undefined {
 	}
 }
 
-const PART_TYPE_NOT_CSS = "Its type isn't in CSS's notation, naming types and properties CSS has"
+const PART_TYPE_NOT_CSS = `Its type isn't in CSS's notation, naming types and properties CSS has, or it takes a value of over ${MOST_VALUE_PIECES} pieces`
 
-/** What this release says of a part's type: that it isn't in CSS's notation, or of each name it
- * uses that this release hasn't or has deprecated. */
-export function partTypeIssues(type: string): ReleaseIssue[] {
+/** What this release, or the names given, says of a part's type: that it isn't in CSS's notation, or of each name it
+ * uses that it hasn't or has deprecated. */
+export function partTypeIssues(type: string, says: ReleaseSays = releaseSays): ReleaseIssue[] {
 	const names = namesInCssType(type)
 	if (names === undefined) return [{ is: 'notCssType', message: PART_TYPE_NOT_CSS }]
-	return names.flatMap((name) => nameIssue('partType', name) ?? [])
-}
-
-// What the file's checks refuse of what a value's walk finds: all but a deprecated name, which
-// still works (the build warns of it).
-function* refusedFindings(
-	findings: Iterable<ValueFinding>,
-): Generator<{ message: string; path: Path }> {
-	for (const finding of findings) {
-		const issue = findingIssue(finding)
-		if (issue && issue.is !== 'deprecated') yield { path: finding.path, message: issue.message }
-	}
-}
-
-// Adds what the walk refuses as the file's issues, at the value's place.
-const refuseIn = (context: z.core.$RefinementCtx, at: Path, findings: Iterable<ValueFinding>) => {
-	for (const { message, path } of refusedFindings(findings))
-		context.addIssue({ code: 'custom', message, path: [...at, ...path] })
+	return names.flatMap((name) => nameIssue('partType', name, says) ?? [])
 }
 
 // ─── The safety limit ────────────────────────────────────────────────────
@@ -617,7 +613,7 @@ const refuseIn = (context: z.core.$RefinementCtx, at: Path, findings: Iterable<V
 // arguments, brackets, choices and a shadow's pieces (the schema refuses a list inside a list
 // without reading it).
 
-const VALUE_SAFETY_LIMIT = { levels: 8, pieces: 300 }
+const VALUE_SAFETY_LIMIT = { levels: 8, pieces: MOST_VALUE_PIECES }
 const NESTS = ['args', 'group', 'firstSet']
 
 // The value's levels and pieces, as far as needed to say it's over the limit.
@@ -676,196 +672,266 @@ const setting = <V extends z.ZodType>(of: V) =>
 		}),
 		note: note.optional(),
 	})
-const valueSetting = setting(value).superRefine((given, context) =>
-	refuseIn(context, ['value'], valueFindings(given.value)),
-)
 // A rule may clear a part or a spec part: `null` unsets it there.
 const clearableValue = value.nullable()
-const partSetting = setting(clearableValue).superRefine((given, context) => {
-	if (given.value !== null) refuseIn(context, ['value'], valueFindings(given.value))
-})
-const tokenSetting = setting(tokenValue).superRefine((given, context) =>
-	refuseIn(context, ['value'], tokenValueFindings(given.value)),
-)
 
 // Each setting's value as the file holds it, by its shape, for what reads a stored one back
 // (storedValue.ts): a token's; a rule's part or spec part, which may be cleared; and the rest (a
 // property, and a part's default, formula or theme-wide value).
 export { clearableValue as themeClearableValue, tokenValue as themeTokenValue, value as themeValue }
 
-const className = releaseName('class')
-const classList = eachOnce(z.array(className).min(1), 'Each class is named once')
 const partName = z
 	.string()
+	.max(LONGEST.partName)
 	.regex(NAME)
 	.meta({ description: 'Lower case words joined by hyphens: `fill-alpha`' })
 
-const partMap = notEmpty(z.record(partName, partSetting))
+// ─── The file's schema, from the names it takes ──────────────────────────
+// Every check of a name asks the names it's given, so one schema reads a file by this release's
+// names, or by others (T-227).
 
-// ─── A part ──────────────────────────────────────────────────────────────
+/** The theme file's schema, taking these names of each kind. */
+export const themeFileSchemaFor = (names: Readonly<Record<NameKind, readonly string[]>>) => {
+	const says = releaseAnswers(names, DEPRECATED_NAMES)
 
-const part = withKeysRules(
-	z
-		.strictObject({
-			label: z.string().min(1).meta({ description: 'Its name as the editor shows it' }),
-			type: z
+	// A name on its own: its shape, then the release's check.
+	const releaseName = (kind: TextNameKind) =>
+		listsNames(
+			kind,
+			z
 				.string()
-				// Not said in the published schema.
-				.superRefine((type, context) => {
-					for (const { is, message } of partTypeIssues(type))
-						if (is !== 'deprecated') context.addIssue({ code: 'custom', message })
-				})
-				.meta({
-					description:
-						"What values it takes, in CSS's own notation: `<color>`, `<length>`, `<shadow>#`; a yes-or-no part is `<integer [0,1]>`",
-					examples: [
-						'<color>',
-						'<length>',
-						'<number>',
-						'<percentage>',
-						'<line-style>',
-						'<shadow>#',
-						'<integer [0,1]>',
-					],
+				.regex(NAME_SHAPES[kind], { abort: true })
+				.refine((name) => says(kind, name) !== 'hasNot', {
+					error: (issue) => releaseHasNo(kind, String(issue.input)),
 				}),
-			passesDown: z
-				.literal(true)
-				.optional()
-				.meta({ description: 'Whether boxes inside take it on' }),
-			default: withinSafetyLimit(value)
-				.optional()
-				.meta({ description: 'Its value where no rule sets it' }),
-			formula: withinSafetyLimit(value).optional().meta({
-				description: 'What it is worked out from, for a part no rule sets',
-			}),
-			note: note.optional(),
+		)
+
+	// A map keyed by names of one kind: each key's shape, then the release's check, on the map, so a
+	// key the release hasn't is found at its path without hiding the file's other checks.
+	const releaseKeyed = <Entry extends z.ZodType>(kind: TextNameKind, entry: Entry) =>
+		z.record(nameShape(kind), entry).superRefine((map, context) => {
+			for (const key of Object.keys(map))
+				if (says(kind, key) === 'hasNot')
+					context.addIssue({
+						code: 'custom',
+						path: [key],
+						message: releaseHasNo(kind, key),
+					})
 		})
-		.superRefine((given, context) => {
-			if (given.default !== undefined)
-				refuseIn(context, ['default'], valueFindings(given.default))
-			if (given.formula !== undefined)
-				refuseIn(context, ['formula'], valueFindings(given.formula))
-		}),
-	[atMostOne(['default', 'formula'], 'A part has a default or a formula, not both')],
-)
 
-// ─── A rule ──────────────────────────────────────────────────────────────
+	// What the file's checks refuse of what a value's walk finds: all but a deprecated name, which
+	// still works (the build warns of it).
+	function* refusedFindings(
+		findings: Iterable<ValueFinding>,
+	): Generator<{ message: string; path: Path }> {
+		for (const finding of findings) {
+			const issue = findingIssue(finding, says)
+			if (issue && issue.is !== 'deprecated')
+				yield { path: finding.path, message: issue.message }
+		}
+	}
 
-const rule = withKeysRules(
-	z.strictObject({
-		classes: classList.meta({ description: 'The classes the styled element wears' }),
-		element: releaseName('element').optional(),
-		decoration: releaseName('decoration').optional(),
-		keyboardFocus: z
-			.literal(true)
-			.optional()
-			.meta({ description: 'Only while it has focus from the keyboard' }),
-		inside: classList.optional().meta({ description: 'Only inside an element wearing these' }),
-		hasChild: classList.optional().meta({
-			description: 'Only when a child wears these',
-		}),
-		has: classList.optional().meta({
-			description: 'Only when something within wears these',
-		}),
-		parts: partMap.optional(),
-		parentParts: partMap.optional(),
-		specParts: notEmpty(releaseKeyed('specPart', partSetting)).optional(),
-		properties: notEmpty(releaseKeyed('property', valueSetting)).optional(),
-		makes: eachOnce(z.array(releaseName('property')).min(1), 'Each property is named once')
-			.optional()
-			.meta({
-				description:
-					'The properties made from parts that are written on it: a property is made from parts or set plainly, never both',
-			}),
-		note: note.optional(),
-	}),
-	[
-		atMostOne(
-			['inside', 'hasChild', 'has'],
-			'A rule has at most one of inside, hasChild and has',
-		),
-		atLeastOne(
-			['parts', 'parentParts', 'specParts', 'properties', 'makes'],
-			'A rule sets or makes at least one thing',
-		),
-	],
-)
+	// Adds what the walk refuses as the file's issues, at the value's place.
+	const refuseIn = (
+		context: z.core.$RefinementCtx,
+		at: Path,
+		findings: Iterable<ValueFinding>,
+	) => {
+		for (const { message, path } of refusedFindings(findings))
+			context.addIssue({ code: 'custom', message, path: [...at, ...path] })
+	}
 
-// ─── The theme ───────────────────────────────────────────────────────────
+	const valueSetting = setting(value).superRefine((given, context) =>
+		refuseIn(context, ['value'], valueFindings(given.value)),
+	)
+	const partSetting = setting(clearableValue).superRefine((given, context) => {
+		if (given.value !== null) refuseIn(context, ['value'], valueFindings(given.value))
+	})
+	const tokenSetting = setting(tokenValue).superRefine((given, context) =>
+		refuseIn(context, ['value'], tokenValueFindings(given.value)),
+	)
 
-export const themeFile = withKeysRules(
-	z.strictObject({
-		$schema: z.string().optional().meta({
-			description: "The published schema's address, for code editors; never stored",
-		}),
-		engines: z.strictObject({
-			sitefreq: z
-				.string()
-				.regex(SITEFREQ_RANGE)
-				.meta({
-					description:
-						"The Sitefreq versions it works on, in npm's form: `>=` the version it was made on, from 1.0.0. Written when it is published",
-					examples: ['>=1.0.0'],
-				}),
-		}),
-		id: z.uuid().meta({ description: "The theme's ID, the same in every release of it" }),
-		name: z.string().min(1),
-		class: z.string().regex(NAME).optional().meta({
-			description: 'Its class; needed when it has parts, as their names are made from it',
-		}),
-		version: releaseVersion.meta({
-			description:
-				'This release of it: MAJOR.MINOR.PATCH, from 1.0.0. Worked out when it is released, never chosen',
-			examples: ['1.0.0'],
-		}),
-		author: z
-			.string()
-			.max(64)
-			.regex(AUTHOR)
-			.optional()
-			.meta({
-				description:
-					"The store account that releases it: lower-case letters and digits, with hyphens between. Left out for a site's own theme",
-				examples: ['sitefreq'],
-			}),
-		parent: z
+	const className = releaseName('class')
+	const classList = eachOnce(z.array(className).min(1), 'Each class is named once')
+	const partMap = notEmpty(z.record(partName, partSetting))
+
+	// ─── A part ──────────────────────────────────────────────────────────────
+
+	const part = withKeysRules(
+		z
 			.strictObject({
-				id: z.uuid().meta({ description: "The parent theme's ID" }),
-				versions: z
+				label: z
 					.string()
-					.regex(PARENT_VERSIONS)
+					.min(1)
+					.max(LONGEST.partLabel)
+					.meta({ description: 'Its name as the editor shows it' }),
+				type: z
+					.string()
+					.max(LONGEST.partType)
+					// Not said in the published schema.
+					.superRefine((type, context) => {
+						for (const { is, message } of partTypeIssues(type, says))
+							if (is !== 'deprecated') context.addIssue({ code: 'custom', message })
+					})
 					.meta({
 						description:
-							"The parent's releases it works with, in npm's form: `^` a release of the parent. Written when it is published",
-						examples: ['^1.0.0'],
+							"What values it takes, in CSS's own notation: `<color>`, `<length>`, `<shadow>#`; a yes-or-no part is `<integer [0,1]>`",
+						examples: [
+							'<color>',
+							'<length>',
+							'<number>',
+							'<percentage>',
+							'<line-style>',
+							'<shadow>#',
+							'<integer [0,1]>',
+						],
 					}),
+				passesDown: z
+					.literal(true)
+					.optional()
+					.meta({ description: 'Whether boxes inside take it on' }),
+				default: withinSafetyLimit(value)
+					.optional()
+					.meta({ description: 'Its value where no rule sets it' }),
+				formula: withinSafetyLimit(value).optional().meta({
+					description: 'What it is worked out from, for a part no rule sets',
+				}),
+				note: note.optional(),
 			})
-			.optional()
-			.meta({ description: 'The theme it is built on; left out for a main theme' }),
-		note: note.optional(),
-		tokens: notEmpty(releaseKeyed('token', tokenSetting))
-			.optional()
-			.meta({ description: "Values for the spec's tokens, by their whole name" }),
-		parts: notEmpty(z.record(partName, part))
-			.optional()
-			.meta({ description: 'Its own parts, by name' }),
-		parentParts: notEmpty(z.record(partName, valueSetting))
-			.optional()
-			.meta({ description: "Values it gives its parent's parts for the whole theme" }),
-		madeProperties: notEmpty(releaseKeyed('property', valueSetting))
-			.optional()
-			.meta({ description: 'The properties it makes from parts, each with its formula' }),
-		rules: z.array(rule).min(1).optional(),
-	}),
-	[
-		needs('parts', 'class', 'A theme with parts needs a class'),
-		needs('parentParts', 'parent', "Values for a parent's parts need a parent"),
-	],
-).meta({
-	title: 'Sitefreq theme file',
-	description:
-		"A theme for Sitefreq's design system. Installing it also checks what this can't: references that resolve, each value against its property's grammar, a part's type, a colour function given only numbers, types that match, the same rule shape twice, and the app's own limits.",
-})
+			.superRefine((given, context) => {
+				if (given.default !== undefined)
+					refuseIn(context, ['default'], valueFindings(given.default))
+				if (given.formula !== undefined)
+					refuseIn(context, ['formula'], valueFindings(given.formula))
+			}),
+		[atMostOne(['default', 'formula'], 'A part has a default or a formula, not both')],
+	)
+
+	// ─── A rule ──────────────────────────────────────────────────────────────
+
+	const rule = withKeysRules(
+		z.strictObject({
+			classes: classList.meta({ description: 'The classes the styled element wears' }),
+			element: releaseName('element').optional(),
+			decoration: releaseName('decoration').optional(),
+			keyboardFocus: z
+				.literal(true)
+				.optional()
+				.meta({ description: 'Only while it has focus from the keyboard' }),
+			inside: classList
+				.optional()
+				.meta({ description: 'Only inside an element wearing these' }),
+			hasChild: classList.optional().meta({
+				description: 'Only when a child wears these',
+			}),
+			has: classList.optional().meta({
+				description: 'Only when something within wears these',
+			}),
+			parts: partMap.optional(),
+			parentParts: partMap.optional(),
+			specParts: notEmpty(releaseKeyed('specPart', partSetting)).optional(),
+			properties: notEmpty(releaseKeyed('property', valueSetting)).optional(),
+			makes: eachOnce(z.array(releaseName('property')).min(1), 'Each property is named once')
+				.optional()
+				.meta({
+					description:
+						'The properties made from parts that are written on it: a property is made from parts or set plainly, never both',
+				}),
+			note: note.optional(),
+		}),
+		[
+			atMostOne(
+				['inside', 'hasChild', 'has'],
+				'A rule has at most one of inside, hasChild and has',
+			),
+			atLeastOne(
+				['parts', 'parentParts', 'specParts', 'properties', 'makes'],
+				'A rule sets or makes at least one thing',
+			),
+		],
+	)
+
+	// ─── The theme ───────────────────────────────────────────────────────────
+
+	return withKeysRules(
+		z.strictObject({
+			$schema: z.string().optional().meta({
+				description: "The published schema's address, for code editors; never stored",
+			}),
+			engines: z.strictObject({
+				sitefreq: z
+					.string()
+					.max(LONGEST.version)
+					.regex(SITEFREQ_RANGE)
+					.meta({
+						description:
+							"The Sitefreq versions it works on, in npm's form: `>=` the version it was made on, from 1.0.0. Written when it is published",
+						examples: ['>=1.0.0'],
+					}),
+			}),
+			id: themeId.meta({ description: "The theme's ID, the same in every release of it" }),
+			name: z.string().min(1).max(LONGEST.themeName),
+			class: z.string().max(LONGEST.class).regex(NAME).optional().meta({
+				description: 'Its class; needed when it has parts, as their names are made from it',
+			}),
+			version: releaseVersion.max(LONGEST.version).meta({
+				description:
+					'This release of it: MAJOR.MINOR.PATCH, from 1.0.0. Worked out when it is released, never chosen',
+				examples: ['1.0.0'],
+			}),
+			author: z
+				.string()
+				.max(LONGEST.author)
+				.regex(AUTHOR)
+				.optional()
+				.meta({
+					description:
+						"The store account that releases it: lower-case letters and digits, with hyphens between. Left out for a site's own theme",
+					examples: ['sitefreq'],
+				}),
+			parent: z
+				.strictObject({
+					id: themeId.meta({ description: "The parent theme's ID" }),
+					versions: z
+						.string()
+						.max(LONGEST.version)
+						.regex(PARENT_VERSIONS)
+						.meta({
+							description:
+								"The parent's releases it works with, in npm's form: `^` a release of the parent. Written when it is published",
+							examples: ['^1.0.0'],
+						}),
+				})
+				.optional()
+				.meta({ description: 'The theme it is built on; left out for a main theme' }),
+			note: note.optional(),
+			tokens: notEmpty(releaseKeyed('token', tokenSetting))
+				.optional()
+				.meta({ description: "Values for the spec's tokens, by their whole name" }),
+			parts: notEmpty(z.record(partName, part))
+				.optional()
+				.meta({ description: 'Its own parts, by name' }),
+			parentParts: notEmpty(z.record(partName, valueSetting))
+				.optional()
+				.meta({ description: "Values it gives its parent's parts for the whole theme" }),
+			madeProperties: notEmpty(releaseKeyed('property', valueSetting))
+				.optional()
+				.meta({ description: 'The properties it makes from parts, each with its formula' }),
+			rules: z.array(rule).min(1).optional(),
+		}),
+		[
+			needs('parts', 'class', 'A theme with parts needs a class'),
+			needs('parentParts', 'parent', "Values for a parent's parts need a parent"),
+		],
+	).meta({
+		title: 'Sitefreq theme file',
+		description:
+			"A theme for Sitefreq's design system. Installing it also checks what this can't: references that resolve, each value against its property's grammar, a part's type, a colour function given only numbers, types that match, the same rule shape twice, and the app's own limits.",
+	})
+}
+
+/** A theme file of this release: its names, and today's format. */
+export const themeFile = themeFileSchemaFor(RELEASE_NAMES)
 
 export type ThemeFile = z.infer<typeof themeFile>
 
