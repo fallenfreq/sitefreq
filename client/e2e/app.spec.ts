@@ -1796,6 +1796,7 @@ test("a read that fails says what couldn't be loaded, never that it isn't there"
 	await page.goto('/')
 	await useTheme(page, themeClass)
 	await expect(pageFailed).toBeVisible()
+	const messageSize = await css(pageFailed, 'font-size')
 	await expect(page.getByText('Nothing here yet.')).toHaveCount(0)
 	await expect(page.getByText('Create a page named')).toHaveCount(0)
 
@@ -1818,8 +1819,11 @@ test("a read that fails says what couldn't be loaded, never that it isn't there"
 		['/admin/collections', 'No tags yet.'],
 	] as const) {
 		await moveTo(page, path)
-		await expect(page.getByText("This list couldn't be loaded.")).toBeVisible()
+		const listFailed = page.getByText("This list couldn't be loaded.")
+		await expect(listFailed).toBeVisible()
 		await expect(page.getByText(empty)).toHaveCount(0)
+		// Said at the size the site's other pages say a read failed.
+		expect(await css(listFailed, 'font-size'), path).toBe(messageSize)
 	}
 
 	// A page that loaded stays when read again and that fails, the toast saying why.

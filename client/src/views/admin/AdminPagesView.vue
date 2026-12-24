@@ -16,6 +16,7 @@
 			:loading="isPending"
 			:load-failed="isLoadingError"
 			:empty="!filteredPages.length"
+			empty-message="No pages found."
 		>
 			<template #header>
 				<th class="sf">Name</th>
@@ -24,7 +25,6 @@
 				<th class="sf">Published</th>
 				<th class="sf sl-pin-right sf-boundary-left" />
 			</template>
-			<template #empty>No pages found.</template>
 			<AdminListItem
 				v-for="page in filteredPages"
 				:key="page.pageId"

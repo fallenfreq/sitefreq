@@ -7,7 +7,12 @@
 			Published tags are browseable as collections at <code class="sf">/c/:slug</code>.
 			Unpublished tags work as internal labels only.
 		</p>
-		<AdminList :loading="isPending" :load-failed="isLoadingError" :empty="!tags?.length">
+		<AdminList
+			:loading="isPending"
+			:load-failed="isLoadingError"
+			:empty="!tags?.length"
+			empty-message="No tags yet."
+		>
 			<template #header>
 				<th class="sf">Name</th>
 				<th class="sf">Slug</th>
@@ -15,7 +20,6 @@
 				<th class="sf">Published</th>
 				<th class="sf sl-pin-right sf-boundary-left" />
 			</template>
-			<template #empty>No tags yet.</template>
 			<AdminListItem
 				v-for="tag in tags"
 				:key="tag.tagId"

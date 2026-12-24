@@ -177,7 +177,7 @@ const rows = [
 const adminList = () =>
 	h(
 		AdminList,
-		{},
+		{ emptyMessage: 'No pages found.' },
 		{
 			header: () => [
 				h('th', 'Name'),
@@ -375,8 +375,8 @@ export const stories: Story[] = [
 		id: 'admin-list-states',
 		title: 'AdminList — loading / empty',
 		render: () => [
-			h(AdminList, { loading: true }),
-			h(AdminList, { empty: true }, { empty: () => 'No pages found.' }),
+			h(AdminList, { loading: true, emptyMessage: 'No pages found.' }),
+			h(AdminList, { empty: true, emptyMessage: 'No pages found.' }),
 		],
 	},
 	{

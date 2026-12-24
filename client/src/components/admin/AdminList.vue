@@ -2,26 +2,13 @@
 	<!-- On phones the table reaches the edges of the page's sl-inset; loading, failed and empty
 	     messages stay on the page line. -->
 	<div :class="{ 'sl-bleed': isBelowThreshold && !loading && !loadFailed && !empty }">
-		<!-- sl-cover with a compact override so the state message reserves a proper
-		     empty-state region without filling the viewport (default 100dvh would
-		     push the page header off-screen). -->
-		<div v-if="loading" class="sl-cover sf-text-sm sf-loudness-1" style="--sl-cover-min: 20rem">
-			Loading…
-		</div>
-		<div
+		<SfStatusDisplay v-if="loading" state="loading" />
+		<SfStatusDisplay
 			v-else-if="loadFailed"
-			class="sl-cover sf-text-sm sf-loudness-1 sf-variant-danger"
-			style="--sl-cover-min: 20rem"
-		>
-			This list couldn't be loaded.
-		</div>
-		<div
-			v-else-if="empty"
-			class="sl-cover sf-text-sm sf-loudness-1"
-			style="--sl-cover-min: 20rem"
-		>
-			<slot name="empty">Nothing here yet.</slot>
-		</div>
+			state="error"
+			message="This list couldn't be loaded."
+		/>
+		<SfStatusDisplay v-else-if="empty" state="empty" :message="emptyMessage" />
 		<div
 			v-else
 			class="sf-depth-1 sf-size-2xs"
@@ -58,12 +45,19 @@
 </template>
 
 <script setup lang="ts">
+import SfStatusDisplay from '#/components/ui/SfStatusDisplay.vue'
 import { useCollapseBreakpoint } from '#/composables/useCollapseBreakpoint'
 import { useScrollOverflow } from '#/composables/useScrollOverflow'
 import { ref } from 'vue'
 
-// loadFailed: the list's read failed with nothing to show (TanStack's isLoadingError).
-defineProps<{ loading?: boolean; loadFailed?: boolean; empty?: boolean }>()
+defineProps<{
+	loading?: boolean
+	// The list's read failed with nothing to show (TanStack's isLoadingError).
+	loadFailed?: boolean
+	empty?: boolean
+	// What it says when empty, in the list's own words ("No tags yet.").
+	emptyMessage: string
+}>()
 const { isBelowThreshold } = useCollapseBreakpoint('sm')
 
 const tableWrap = ref<HTMLElement | null>(null)
