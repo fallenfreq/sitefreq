@@ -3,10 +3,10 @@ id: T-223
 name: 'A page that shows every state a theme draws'
 epic: 'Theme and classes'
 type: feature
-state: unstarted
+state: done
 priority:
 created: 2026-12-22
-completed:
+completed: 2026-12-23
 related: [T-180, T-182, T-188, T-192, T-226]
 ---
 
