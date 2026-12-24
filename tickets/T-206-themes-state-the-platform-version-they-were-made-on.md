@@ -7,7 +7,7 @@ state: done
 priority:
 created: 2026-12-19
 completed: 2026-12-21
-related: [T-162, T-177, T-179, T-180, T-181, T-201, T-204, T-208, T-209]
+related: [T-162, T-177, T-179, T-180, T-181, T-201, T-204, T-208, T-209, T-227]
 ---
 
 ## Who it's for and the problem
@@ -155,9 +155,12 @@ unit every current browser reads (the trial).
   that needs a newer editor the same way (owner, 2026-12-20).
 - **Installing a theme made before the last change to what themes can use** shows the warnings a
   build would give, and installs it once the admin confirms, keeping and leaving out as for themes
-  already installed (owner, 2026-12-20; T-180). A theme made on or after that release that fails
-  install's checks is a broken file and is refused whole (T-180): every change that takes
-  something away raises that number, css-tree's included (review 3; owner, 2026-12-20).
+  already installed (owner, 2026-12-20; T-180). Built by T-227; until then the install refuses
+  one, saying installing it comes later (owner, 2026-12-23). A theme made on or after that release
+  that fails one of install's checks that protect the site (what's broken or unsafe) is a broken
+  file and is refused whole (T-180); a tidiness finding, such as a made property that styles
+  nothing, is a warning at install and flagged at release (owner, 2026-12-24). Every change that
+  takes something away raises that number, css-tree's included (review 3; owner, 2026-12-20).
 - **The database's copy of the spec's names keeps every name a release has had**: an update only
   adds. A theme made on an older platform keeps what it can still write, a property since removed
   included, so the copy must hold it whether or not another theme on the site still uses it.

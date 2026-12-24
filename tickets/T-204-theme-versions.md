@@ -62,8 +62,11 @@ Agreed with the owner, 2026-12-19. Research with sources:
   below its version, and its version must have risen by at least the level of change found
   (additions: the middle number or the first; a removal: the first), not by an exact number, as a
   site may have skipped releases: one on 2.3.0 can install 2.5.0. A version that claims a smaller
-  change is refused with a message (owner, 2026-12-22, T-180). A file with the same ID and version as an installed release
-  but other contents is refused too, never kept silently (review 1, items 6 and 8).
+  change is refused with a message (owner, 2026-12-22, T-180). An ID and version already installed is "already
+  installed", by ID and version alone: a published version's contents never change, as the release
+  refuses a republished version, as npm does (T-224's release record for the platform's themes, T-160
+  for others'). Once refused at install by contents (review 1, items 6 and 8); moved to the release,
+  where it can happen (owner, 2026-12-24).
 - **A child names its parent's ID and the versions it works with** (`^2.3.0`, npm's ranges). The
   app writes it at publish, `^` the parent's version that's on, so it isn't typed and can't be
   wrong. The list of themes that are on refuses a child outside the version of its parent that's

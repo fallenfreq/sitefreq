@@ -170,7 +170,7 @@ From that file:
 ### 4. The platform's own themes are versioned by the platform's releases (agreed, owner, 2026-12-22)
 
 What each deploy ships must have a version of its own: T-181 installs Root and Dark by ID and
-version after each deploy, and the install refuses the same version with other contents. So a
+version after each deploy, and an ID and version already installed is left as it is. So a
 change to Root's or Dark's contents is a change to the release, as a change to what themes can use
 already is:
 
