@@ -27,7 +27,11 @@ time with the owner, who wants to understand them first.
    Primer not at all; neither recolours its text): 5.85 to 14.88:1. Open: a parent at loudness 2
    with no colour, 4.43:1, as its wash isn't a fill with a text of its own.
 3. **A current or selected avatar at loudness 2 in red or blue, 1.1:1:** white initials on a light
-   tint.
+   tint. The loudness-2 colour rules swapped an avatar's solid fill for a tint but left the fill's
+   own text, which current, selected and (after 2) a parent show. **Done (owner, 2026-12-24, after
+   mocks):** those rules drop a solid fill's text with the fill, so every colour shows its colour's
+   text on the tint, as a tinted button does: 4.86:1 at least in Root, 4.72:1 in Lilac. It covers a
+   coloured switch knob too.
 4. **A loud fill under the pointer or pressed:** blue 4.0:1 and 3.1:1, red pressed 3.9:1. Hover
    and press darken the fill, and its white text falls below 4.5:1.
 5. **A link pressed at loudness 2, 4.15:1.**

@@ -5080,6 +5080,9 @@
 						"value": 20,
 						"unit": "%"
 					}
+				},
+				"text-color": {
+					"value": null
 				}
 			},
 			"properties": {
@@ -5145,7 +5148,7 @@
 				"box-shadow",
 				"color"
 			],
-			"note": "A tint, with an edge in the colour's ink, which reaches 3:1 on the page, and no shadow. The text stays the text around it: the tint and edge say the colour, so a featured card's copy or a warning's message reads well past 4.5:1, where coloured text on a tint fell short. Current and selected give it its colour's text. Featured is a step stronger, so a featured card stands out on the grey page as on white."
+			"note": "A tint, with an edge in the colour's ink, which reaches 3:1 on the page, and no shadow. The text stays the text around it: the tint and edge say the colour, so a featured card's copy or a warning's message reads well past 4.5:1, where coloured text on a tint fell short. Current and selected give it its colour's text. Featured is a step stronger, so a featured card stands out on the grey page as on white. A solid fill's own text goes with the fill (an avatar's white initials), so current and selected show the colour's text on the tint."
 		},
 		{
 			"classes": [
@@ -5260,6 +5263,9 @@
 				},
 				"shown-text-color": {
 					"value": "currentcolor"
+				},
+				"text-color": {
+					"value": null
 				}
 			},
 			"properties": {
@@ -5325,7 +5331,7 @@
 				"box-shadow",
 				"color"
 			],
-			"note": "A tint, with an edge in the colour's ink, which reaches 3:1 on the page, and no shadow. The text stays the text around it: the tint and edge say the colour, so a featured card's copy or a warning's message reads well past 4.5:1, where coloured text on a tint fell short. Current and selected give it its colour's text."
+			"note": "A tint, with an edge in the colour's ink, which reaches 3:1 on the page, and no shadow. The text stays the text around it: the tint and edge say the colour, so a featured card's copy or a warning's message reads well past 4.5:1, where coloured text on a tint fell short. Current and selected give it its colour's text. A solid fill's own text goes with the fill (an avatar's white initials), so current and selected show the colour's text on the tint."
 		},
 		{
 			"classes": [
@@ -5440,6 +5446,9 @@
 				},
 				"shown-text-color": {
 					"value": "currentcolor"
+				},
+				"text-color": {
+					"value": null
 				}
 			},
 			"properties": {
@@ -5505,7 +5514,7 @@
 				"box-shadow",
 				"color"
 			],
-			"note": "A tint, with an edge in the colour's ink, which reaches 3:1 on the page, and no shadow. The text stays the text around it: the tint and edge say the colour, so a featured card's copy or a warning's message reads well past 4.5:1, where coloured text on a tint fell short. Current and selected give it its colour's text."
+			"note": "A tint, with an edge in the colour's ink, which reaches 3:1 on the page, and no shadow. The text stays the text around it: the tint and edge say the colour, so a featured card's copy or a warning's message reads well past 4.5:1, where coloured text on a tint fell short. Current and selected give it its colour's text. A solid fill's own text goes with the fill (an avatar's white initials), so current and selected show the colour's text on the tint."
 		},
 		{
 			"classes": [
@@ -5620,6 +5629,9 @@
 				},
 				"shown-text-color": {
 					"value": "currentcolor"
+				},
+				"text-color": {
+					"value": null
 				}
 			},
 			"properties": {
@@ -5685,7 +5697,7 @@
 				"box-shadow",
 				"color"
 			],
-			"note": "A tint, with an edge in the colour's ink, which reaches 3:1 on the page, and no shadow. The text stays the text around it: the tint and edge say the colour, so a featured card's copy or a warning's message reads well past 4.5:1, where coloured text on a tint fell short. Current and selected give it its colour's text."
+			"note": "A tint, with an edge in the colour's ink, which reaches 3:1 on the page, and no shadow. The text stays the text around it: the tint and edge say the colour, so a featured card's copy or a warning's message reads well past 4.5:1, where coloured text on a tint fell short. Current and selected give it its colour's text. A solid fill's own text goes with the fill (an avatar's white initials), so current and selected show the colour's text on the tint."
 		},
 		{
 			"classes": [
@@ -5800,6 +5812,9 @@
 				},
 				"shown-text-color": {
 					"value": "currentcolor"
+				},
+				"text-color": {
+					"value": null
 				}
 			},
 			"properties": {
@@ -5865,7 +5880,7 @@
 				"box-shadow",
 				"color"
 			],
-			"note": "A tint, with an edge in the colour's ink, which reaches 3:1 on the page, and no shadow. The text stays the text around it: the tint and edge say the colour, so a featured card's copy or a warning's message reads well past 4.5:1, where coloured text on a tint fell short. Current and selected give it its colour's text."
+			"note": "A tint, with an edge in the colour's ink, which reaches 3:1 on the page, and no shadow. The text stays the text around it: the tint and edge say the colour, so a featured card's copy or a warning's message reads well past 4.5:1, where coloured text on a tint fell short. Current and selected give it its colour's text. A solid fill's own text goes with the fill (an avatar's white initials), so current and selected show the colour's text on the tint."
 		},
 		{
 			"classes": [
@@ -5980,6 +5995,9 @@
 				},
 				"shown-text-color": {
 					"value": "currentcolor"
+				},
+				"text-color": {
+					"value": null
 				}
 			},
 			"properties": {
@@ -6045,7 +6063,7 @@
 				"box-shadow",
 				"color"
 			],
-			"note": "A tint, with an edge in the colour's ink, which reaches 3:1 on the page, and no shadow. The text stays the text around it: the tint and edge say the colour, so a featured card's copy or a warning's message reads well past 4.5:1, where coloured text on a tint fell short. Current and selected give it its colour's text."
+			"note": "A tint, with an edge in the colour's ink, which reaches 3:1 on the page, and no shadow. The text stays the text around it: the tint and edge say the colour, so a featured card's copy or a warning's message reads well past 4.5:1, where coloured text on a tint fell short. Current and selected give it its colour's text. A solid fill's own text goes with the fill (an avatar's white initials), so current and selected show the colour's text on the tint."
 		},
 		{
 			"classes": [

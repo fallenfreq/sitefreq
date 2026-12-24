@@ -171,6 +171,12 @@ const CASES: {
 		least: 4.5,
 	},
 	{
+		name: 'a current red avatar at loudness 2',
+		html: '<span class="sf-avatar sf-loudness-2 sf-variant-danger sf-on-current">AB</span>',
+		part: 'words',
+		least: 4.5,
+	},
+	{
 		name: "a menu's parent item on a loud brand button",
 		html: '<button class="sf sf-loudness-3 sf-variant-primary sf-on-ancestor">Collections</button>',
 		part: 'words',
