@@ -24,40 +24,51 @@
 	</div>
 </template>
 
+<script lang="ts">
+/**
+ * A box that opens over everything, below what opens it and lined up with its edge, else wherever
+ * it fits, and never taller than the screen: past that, what's in it scrolls, with the theme's
+ * fade where there's more. A button of the site's own opens it, given the `trigger` slot's props;
+ * Esc and a click outside close it (the browser's own popover). Given an `anchor` instead, it's
+ * placed against that element and only `open` opens and closes it, for a box its owner opens and
+ * closes, such as suggestions under a field. Classes given to it go to the box (a size); never a
+ * display class (`sl-stack`), which would show it closed: put the layout inside it.
+ */
+export default {}
+</script>
 <script setup lang="ts">
 import { useAnchorFallback } from '#/composables/useAnchorFallback'
 import { useScrollOverflow } from '#/composables/useScrollOverflow'
 import { computed, onMounted, ref, useId, watch } from 'vue'
 
-// A box that opens from a button, over everything, and closes on Esc or a click outside
-// (the browser's own popover). The consumer's own button opens it: spread the trigger slot
-// props onto it. The box follows the trigger in the DOM, so Tab moves from the trigger into
-// the content, and it still inherits from where it sits (colour, context selectors).
-// v-model:open is optional: it reports every open and close (trigger, Esc, a click
-// outside) before the box paints, and setting it opens or closes the box from script.
-// Classes given to SfPopover land on the box — e.g. a size. Never give the box a display
-// class (sl-stack…): it would show the closed popover. Nest the layout inside instead.
-// It's as tall as its content, up to the screen less its trigger; past that its content
-// scrolls, with the theme's fade where there's more.
-// Given an anchor, it has no trigger: it's placed against that element by the same rules, and
-// only v-model:open opens and closes it (a manual popover: Esc and a click outside don't), for
-// a box its owner opens and closes, such as the editor's slash menu.
+// The box follows the trigger in the DOM, so Tab moves from the trigger into the content, and it
+// still inherits from where it sits (colour, context selectors).
 defineOptions({ inheritAttrs: false })
 const props = withDefaults(
 	defineProps<{
-		// What it's placed against when no trigger of its own opens it: the anchor-name the
-		// consumer's CSS gives that element, and the element itself, for browsers without
-		// anchor positioning.
+		/**
+		 * What it's placed against, with no trigger of its own: the `anchor-name` the site's CSS
+		 * gives that element, and the element itself, which browsers without anchor positioning
+		 * place it by. Both must be the same element.
+		 */
 		anchor?: { name: string; element: () => Element | null }
-		// Which edge of the trigger the box lines up with.
+		/** Which edge of the trigger (or the anchor) it lines up with. */
 		align?: 'start' | 'end'
-		// Close when a link or button inside is clicked — for menus of actions.
+		/** Closes when a link or button in it is pressed, for a menu of actions. */
 		closeOnClick?: boolean
-		// A CSS length it's never taller than; the screen still wins where it's shorter.
+		/** A CSS length it's never taller than; the screen still wins where it's shorter. */
 		maxHeight?: string | undefined
 	}>(),
 	{ align: 'start', closeOnClick: false },
 )
+defineSlots<{
+	/**
+	 * The button that opens it, given the slot's props (`v-bind`). Not shown with an `anchor`.
+	 */
+	trigger?(props: { popovertarget: string; style: string }): unknown
+	/** What it holds. */
+	default?(): unknown
+}>()
 
 const id = useId()
 const triggerAnchor = `--${id}`
@@ -68,6 +79,10 @@ const boxStyle = computed(
 		`position-anchor: ${props.anchor?.name ?? triggerAnchor}; --popover-max-height: ${props.maxHeight ?? '100dvh'}`,
 )
 
+/**
+ * Whether it's open (`v-model:open`): told of every open and close (the trigger, Esc, a click
+ * outside) before the box paints, and setting it opens or closes the box.
+ */
 const open = defineModel<boolean>('open', { default: false })
 const box = ref<HTMLElement | null>(null)
 const scrollArea = ref<HTMLElement | null>(null)

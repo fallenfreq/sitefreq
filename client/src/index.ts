@@ -38,3 +38,5 @@ export { default as SfButton } from './components/ui/SfButton.vue'
 export { default as SfIconButton } from './components/ui/SfIconButton.vue'
 /** @hidden */
 export { default as SfPageShell } from './components/ui/SfPageShell.vue'
+/** @hidden */
+export { default as SfPopover } from './components/ui/SfPopover.vue'

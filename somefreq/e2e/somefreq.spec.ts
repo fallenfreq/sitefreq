@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 // What Somefreq adds to the platform: its menu, its brand, its keys and its addresses.
 
@@ -197,4 +197,89 @@ test.describe("the map says when it can't show", () => {
 		await expect(alert(page, 'Something went wrong')).toHaveCount(0)
 		expect(googleAsked).toBe(false)
 	})
+})
+
+/** Where it is on the screen; it must be shown. */
+async function box(shown: Locator) {
+	const found = await shown.boundingBox()
+	if (!found) throw new Error(`${shown} isn't shown`)
+	return found
+}
+
+// The places it suggests for what's typed in the map's search: in a popover under the field, over
+// everything, as the editor's slash menu is. Google Maps faked, with its places library, which
+// suggests these two for anything; the fake's controls aren't stacked as Google's are, so nothing
+// covering them is a guard, not a test of Google's own.
+test('the map suggests places under its search, over everything, and goes to the one picked', async ({
+	page,
+}) => {
+	await signedIn(page, {
+		'somefreq.keys.googleMapsApiKey': answer('test-key'),
+		'somefreq.mapMarker.select': answer([]),
+	})
+	await page.addInitScript(`
+		class Map {
+			constructor(box) {
+				this.controls = { TOP_LEFT: { push: (control) => box.append(control) } }
+			}
+			getCenter() {}
+			getZoom() {}
+			setCenter(at) { window.centredOn = at }
+		}
+		const suggestion = (name) => ({
+			placePrediction: {
+				text: { toString: () => name },
+				toPlace: () => ({
+					fetchFields: async () => {},
+					location: { lat: () => 53.76, lng: () => -2.7 },
+				}),
+			},
+		})
+		const places = {
+			AutocompleteSessionToken: class {},
+			AutocompleteSuggestion: {
+				fetchAutocompleteSuggestions: async () => ({
+					suggestions: [suggestion('Preston, UK'), suggestion('Prestwich, UK')],
+				}),
+			},
+		}
+		const libraries = { maps: { Map }, core: { ColorScheme: {} }, places }
+		window.google = {
+			maps: {
+				ControlPosition: { TOP_LEFT: 'TOP_LEFT' },
+				MapTypeControlStyle: {},
+				importLibrary: (name) => (name in libraries ? Promise.resolve(libraries[name]) : new Promise(() => {})),
+			},
+		}
+	`)
+	await page.route('https://maps.googleapis.com/**', (route) => route.abort())
+	await page.goto('/demo/map')
+	const search = page.getByRole('searchbox', { name: 'Go to a place' })
+	await search.fill('Pres')
+	const preston = page.getByRole('button', { name: 'Preston, UK' })
+	const prestwich = page.getByRole('button', { name: 'Prestwich, UK' })
+	await expect(preston).toBeVisible()
+	await expect(prestwich).toBeVisible()
+
+	// In a popover under the field, lined up with its start and at least as wide.
+	const field = await box(search)
+	const shownIn = await box(page.locator('[popover]').filter({ has: preston }))
+	expect(shownIn.y, 'under the field').toBeGreaterThanOrEqual(field.y + field.height)
+	expect(Math.abs(shownIn.x - field.x), 'lined up with its start').toBeLessThan(1)
+	expect(shownIn.width, 'at least as wide').toBeGreaterThanOrEqual(field.width - 1)
+	// Nothing on the page covers either suggestion, the map's other controls below the field
+	// included.
+	for (const shown of [preston, prestwich]) {
+		const centre = await box(shown)
+		const onTop = await page.evaluate(
+			({ x, y }) => document.elementFromPoint(x, y)?.closest('button')?.textContent?.trim(),
+			{ x: centre.x + centre.width / 2, y: centre.y + centre.height / 2 },
+		)
+		expect(onTop).toBe(await shown.textContent().then((text) => text?.trim()))
+	}
+
+	await prestwich.click()
+	await expect.poll(() => page.evaluate('window.centredOn')).toEqual({ lat: 53.76, lng: -2.7 })
+	await expect(preston, 'closed once picked').toBeHidden()
+	await expect(search).toHaveValue('')
 })

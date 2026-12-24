@@ -881,6 +881,38 @@ page. With no title, header or actions, the row is left out.
 
 ---
 
+### SfPopover
+
+A box that opens over everything, below what opens it and lined up with its edge, else wherever
+it fits, and never taller than the screen: past that, what's in it scrolls, with the theme's
+fade where there's more. A button of the site's own opens it, given the `trigger` slot's props;
+Esc and a click outside close it (the browser's own popover). Given an `anchor` instead, it's
+placed against that element and only `open` opens and closes it, for a box its owner opens and
+closes, such as suggestions under a field. Classes given to it go to the box (a size); never a
+display class (`sl-stack`), which would show it closed: put the layout inside it.
+
+**Props**
+
+- `anchor` (`{ name: string; element: () => Element | null; }`, optional): What it's placed against, with no trigger of its own: the `anchor-name` the site's CSS
+  gives that element, and the element itself, which browsers without anchor positioning
+  place it by. Both must be the same element.
+- `align` (`"start" | "end"`, optional, default `"start"`): Which edge of the trigger (or the anchor) it lines up with.
+- `closeOnClick` (`boolean`, optional, default `false`): Closes when a link or button in it is pressed, for a menu of actions.
+- `maxHeight` (`string`, optional): A CSS length it's never taller than; the screen still wins where it's shorter.
+- `open` (`boolean`, optional, default `false`): Whether it's open (`v-model:open`): told of every open and close (the trigger, Esc, a click
+  outside) before the box paints, and setting it opens or closes the box.
+
+**Slots**
+
+- `trigger`: The button that opens it, given the slot's props (`v-bind`). Not shown with an `anchor`.
+- `default`: What it holds.
+
+**Events**
+
+- `update:open`
+
+---
+
 ### SiteNav
 
 A site's main nav. Its items go in as data: links, commands and groups, which open as a
