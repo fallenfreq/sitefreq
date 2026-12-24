@@ -30,7 +30,8 @@ and the names of its time.
 T-180's install is built for this now, so this ticket only adds to it: no version checks spread
 through the code. Its first step brings a file to today's form, through a list with one entry per
 format, each its schema and a typed step to the next, as event sourcing's upcasters do (Axon,
-Protean) and zod's verzod and json-up offer. The rest of the install sees today's form only. A
+Protean) and verzod offers for zod 3 (this repo is on zod 4; no package named json-up is on npm,
+checked 2026-12-24). The rest of the install sees today's form only. A
 file's old names are checked against the database's copy of every name a release has had (T-206).
 Today the list holds one entry; this ticket adds the older ones and the admin's confirming.
 

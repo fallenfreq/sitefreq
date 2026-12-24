@@ -150,7 +150,8 @@ Each ticket gets a line pointing here when this is built; done ones keep their t
   keys for the author, the platform version it needs (T-206, which also drops `format`), the
   parent's versions beside `parent`, and a fork's "made from". A change to the signed-off format, shown to the owner first.
 - T-180: "an installed ID is left as it is" becomes an installed ID and version, with the version
-  and same-contents checks above; its "a draft (an installed theme copied under a new ID)" goes.
+  check above (no same-contents check at install since 2026-12-24: the release refuses a
+  republished version); its "a draft (an installed theme copied under a new ID)" goes.
 - T-185: a theme's rows are keyed by a release, not by the theme, so the theme (ID, author) and
   its releases are apart; a child's settings, reads and made-property shapes name its parent's
   parts and made properties instead of linking their rows, and "the database refuses to delete a
