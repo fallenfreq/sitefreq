@@ -160,7 +160,7 @@ visit beside the Root that's on, which a key on the ID alone can't hold.
    from T-204: the file's new keys (the parent's versions, the author, a fork's "made from"; a
    change to the signed-off format, shown to the owner first, T-179), the comparison that works a
    version out (as `elm diff`), and how "the same contents" is known (a hash of the file in a fixed
-   form, stored with the release, rather than reading Root's rows back to compare).
+   form; kept in the release record only, owner, 2026-12-24).
 3. **The install** (Part 3), on those tables. Then T-181.
 
 ### Part 1: the checks, in every build, one ticket each
@@ -201,7 +201,8 @@ What it does, in this order:
 3. **Its parent**: a child installs only when a release of its parent in the child's range is
    installed, and is checked against the newest such release, on or off, as the value check needs
    its parent's part types and "never both" runs across a theme and its children (T-159:
-   "validate all data and references"). An install-time check only: builds still check a child
+   "validate all data and references"). Its parent must be a main theme, and a theme's parent never
+   changes (T-204, owner, 2026-12-24). An install-time check only: builds still check a child
    against its parent's release that's on (T-204), and opening a theme doesn't check it against its
    parent (T-206).
 4. **The whole file read once** (Part 1). A theme made on or after the last change to what themes
@@ -243,7 +244,7 @@ What it does, in this order:
   come from a piece of the installed parent being left out don't count against the child.
 - **Reading a release that's off**: the parent's newest release in range and the release the
   version check compares with aren't sent today (the rebuild sends only themes that are on). One
-  read returns a release's rows and its hash; measured with the install, and covered by the
+  read returns a release's rows; measured with the install, and covered by the
   owner's acceptance of going over 10 ms only once measured and told.
 - **Names with no key**: an older file's names are T-227's; a file made since the last change
   names only this release's names, as its schema refuses any other.
@@ -256,7 +257,7 @@ What it does, in this order:
   pieces are new input, never the file. A release published keeping unsupported values (T-206)
   carries the running platform's `engines`, so the same file installed on another site would be
   refused whole: a conflict between agreed tickets for the owner when releases can travel (the
-  store, T-160).
+  theme store).
 
 **Measure first** (a throwaway D1 database on the account, with the owner's go-ahead): Root's
 install as one batch. The rows and statements, the writes Cloudflare counts (T-204's "Costs"), the
@@ -338,21 +339,23 @@ release command to see a new check, and an exception to T-206's version rule I'd
 As the reviews kept finding foundational problems, Part 1 is split into a ticket per check
 (above), and the exception is dropped: T-206's rule stands.
 
-## Plan for Part 3 (draft 2, 2026-12-24)
+## Plan for Part 3 (draft 3, 2026-12-24)
 
-Draft 1 (2026-12-23) revised with the owner's answers to its questions (2026-12-24, "The owner's
-answers", at the end). On T-224's tables and code as they are on `overnight-2026-12-23/t224-wip`
-(built, not yet reviewed or live, so a change there moves this plan with it). Planning only.
+Draft 2 revised with the owner's answers to its questions (2026-12-24, "The owner's answers", at
+the end). On T-224's tables and code as they stand that day, built but not committed; the branch
+`overnight-2026-12-23/t224-wip` is older: it still stores a file hash, and a release's parent on the
+release. A change there moves this plan with it. Planning only.
 
 ### Where things stand
 
 - **T-224 has done most of "The one reading".** `themeRowsOf` makes a release's rows from a file
   with no database, in the plain-rows shape `readThemeRows` reads from the database, and both go
-  through `themePieces` and the pass. `themeReleaseOf` makes the rows, the pieces and the file hash
-  (`themeFileHash`: SHA-256 of the file made from the rows) in one go; `themeInterfaceOf` and
-  `releaseLevel` work out what a change of version must be. What's left: `themeRowsOf` _throws_
-  on what can't become rows (a setting or read of a part the theme lacks, `makes` in a main theme
-  that doesn't make the property, a shape twice), and stops at the first.
+  through `themePieces` and the pass. `themeInterfaceOf`, `themeFileHash` (SHA-256 of the file made
+  from the rows, kept in the release record, never in the database) and `releaseLevel` work out
+  what a change of version must be. A theme's author and parent are the theme's own, the same in
+  every release; a release holds which of its parent's versions it works with. What's left:
+  `themeRowsOf` _throws_ on what can't become rows (a setting or read of a part the theme lacks,
+  `makes` in a main theme that doesn't make the property, a shape twice), and stops at the first.
 - **`loadThemeFile` is the only writer**: the seed (in a database in memory, which `seed.mjs` then
   copies into an SQL file with its own design-record update), the e2e setup's test theme, and the
   tests' fixtures, some of them made to have findings. Its batch is the theme row with
@@ -368,7 +371,7 @@ answers", at the end). On T-224's tables and code as they are on `overnight-2026
   returns `warningsOf` of them: three pieces a warning, 64 KB in all. Its stops are `BuildStop`'s:
   `mainThemeDamaged`, about the first theme in its list, and `tooLarge`, about the whole
   stylesheet.
-- **A finding doesn't say whether it protects the site.** Each has an outcome (kept, deprecated,
+- **A finding doesn't say whether it refuses an install.** Each has an outcome (kept, deprecated,
   left out, never written, advice) and its words. "Kept" holds both kinds: a value a browser drops,
   and a made property that styles nothing.
 - **A finding doesn't say when another theme caused it**: a read of a part that was left out, and a
@@ -416,20 +419,23 @@ the version check too, which needs the file's interface, so that half comes afte
    change to what themes can use (3.0). Installing such a theme comes later." (T-227). A file that
    fails today's schema is broken and refused with the schema's messages (T-221). A file naming
    itself as its parent is refused (the table's key would take it).
-4. **Its rows and hash**: `themeReleaseOf`. What can't become rows is reported, not thrown: every
-   case, each in the pass's words (its theme, the piece, why), and no rows when there's any. Each
-   refuses the file, as T-224 and "The one reading" agree.
-5. **Author and version** (2), from the installed read: an author other than the installed
-   theme's is refused, one of them having none included (T-224's item 1, agreed): giving a site's
-   own theme an author is its first release's, not an install's. Then T-204's version check
-   against the newest installed release below the file's version, its rows read (the rows read,
-   Layers, 2) and its stored file hash from the installed read: `releaseLevel` of the two, and
-   the file's rise (`semver.diff`) must be at least that level. None below: nothing to compare.
+4. **Its rows**: `themeRowsOf`, then its pieces. What can't become rows is reported, not thrown:
+   every case, each in the pass's words (its theme, the piece, why), and no rows when there's any.
+   Each refuses the file, as T-224 and "The one reading" agree.
+5. **Author, parent and version** (2), from the installed read. The author and the parent are the
+   theme's, so a file whose author or parent isn't the installed theme's is refused, one of them
+   having none included (T-224's item 1; owner, 2026-12-24): giving a site's own theme an author is
+   its first release's, not an install's, and a theme built on another parent is a new theme. Then
+   T-204's version check against the newest installed release below the file's version, its rows
+   read (the rows read, Layers, 2): `releaseLevel` of the two, each side's interface and hash made
+   from its pieces, and the file's rise (`semver.diff`) must be at least that level. The hash only
+   tells a patch from no change, and any higher version covers both, so none is stored. None below:
+   nothing to compare.
 6. **Its parent** (3): the installed read for the parent's ID. No release of it in the child's
    range: refused, naming the parent (its ID when none of its releases is installed) and the
-   range. The newest such release built on a theme of its own, or the file gaining a parent while
-   children of its theme are installed: refused ("For the owner", 1). Else
-   that release's rows are read, on or off.
+   range. A parent that itself has a parent: refused, saying a theme is built on a main theme, as
+   themes are two levels deep. As a theme's parent never changes, that holds for good, so nothing
+   checks it when themes are switched on. Else the newest such release's rows are read, on or off.
 7. **The checks** (4): the pass, run over the theme alone (a main theme, first) or its parent's
    release then it (a child), with the site's collapse widths, giving every finding. Only the
    file's own findings count, but for a child: the parent's class unreadable (`mainThemeDamaged`,
@@ -437,14 +443,14 @@ the version check too, which needs the file's interface, so that half comes afte
    why. (The parent can't be left out whole here: it's first, and one built on a theme is refused
    at 6.) `tooLarge` refuses the theme, saying the stylesheet with it is too large. A theme with
    no `class` is refused with a message naming `class`, not the build's words.
-8. **The decision** (4), by the owner's rule: the file is refused on any finding that protects
-   the site ("What the install refuses", below), all of them listed; the tidiness findings are the
-   install's warnings, shown with the result, and every build with the theme on gives them again.
-   It asks no version: what it needs of the file's age comes from the format list's result (for
-   Part 3, always today's), which is where T-227 adds the admin's confirming.
+8. **The decision** (4), by the owner's rule: any finding of severity `'error'` refuses the file
+   ("What the install refuses", below), all of them listed; the `'warning'` ones are shown with the
+   result, and every build with the theme on gives them again. It asks no version: what it needs of
+   the file's age comes from the format list's result (for Part 3, always today's), which is where
+   T-227 adds the admin's confirming.
 9. **Stored as one design save** (5): one admin call, its batch the design record's update first,
-   then the theme row, ignoring a repeat as `loadThemeFile` does (its author was checked at the
-   version the trigger holds the save to), a plain insert of the release with its hash, then its
+   then the theme row, ignoring a repeat as `loadThemeFile` does (its author and parent were
+   checked at the version the trigger holds the save to), a plain insert of the release, then its
    rows. A failure stores nothing. D1 refusing the batch for its limits is turned into a message
    that the theme is too large to install; it's never split (T-159). The measurement says whether
    the inserts must also split by bytes, as `seed.mjs`'s do. It arrives off: no stylesheet, and
@@ -463,17 +469,18 @@ The install's first reading of a file goes through a list with one entry per for
 file, as event sourcing's upcasters do, so a later format adds an entry and nothing else asks a
 file's version (owner, 2026-12-24; T-227).
 
-- Each entry: the last change for themes it began at, its schema, and a step from its form to the
-  next entry's. The last entry is today's and has no step. The types join each step to its own
-  entry's schema and the next's, so a chain that doesn't join fails the typecheck.
+- Each entry: the last change for themes it began at (`since`), its `schema`, and a step from its
+  form to the next entry's (`toNext`). The last entry is today's and has no step. The types join
+  each step to its own entry's schema and the next's, so a chain that doesn't join fails the
+  typecheck.
 - A file's entry is the newest one begun at or before the version the file was made on (its
   `engines`, read as in 1). Before the first entry: refused as in 3. `engines` unreadable: today's
   entry, whose schema says why.
 - The walk gives the file in today's form and whether it was made before the last change (it
   began at an older entry). That result is the only answer to a file's age the rest of the install
   has: T-227's confirming reads it.
-- Today's schema checks a file's names against the names it's given, not names fixed inside it:
-  Part 3 always gives this release's names. An older file brought to today's form still names
+- Today's schema is made from the names it's given (`themeFileSchemaFor`), not names fixed inside
+  it: Part 3 always gives this release's names. An older file brought to today's form still names
   what a release has had and this one hasn't (T-206 keeps or leaves those out, never renames them),
   so T-227 gives every name a release has had, and the pass's warnings for names this release
   hasn't do the rest. So T-227 adds entries and that one input, and changes nothing in today's.
@@ -483,19 +490,20 @@ file's version (owner, 2026-12-24; T-227).
   before: following the constant would, once T-227 adds older entries, send files of the format
   just left to an older entry's schema. In Part 3 a raise costs that one version, and files made
   before it are refused as older until T-227.
-- It lives beside the theme file schema, as it's the file's format: the list and one function
-  that walks it, in verzod's shape (a schema for each version, and a step between them). verzod itself
-  needs zod 3. The published schema is unchanged.
+- It lives beside the theme file schema, as it's the file's format: the list (`THEME_FILE_FORMATS`)
+  and one function that walks it (`toTodaysThemeFile`), in verzod's shape (a schema for each
+  version, and a step between them). verzod itself needs zod 3. The published schema is unchanged.
 
 ### What the install refuses
 
 The owner's rule (2026-12-24): the install refuses only what's broken or unsafe; tidiness findings
 are warnings at install, as a hand-written file skips the release and whoever installs one likely
-wrote it, and are flagged at release too. A finding's outcome mostly settles it already: left out
-or never written refuses, deprecated warns. Where it doesn't (kept, advice), the finding says which
-in a field set where it's made, and the type requires it on those outcomes alone, so every such
-check states it, none can say the outcome's opposite, and no list is kept apart. The field goes on
-the build's issues too, as findings are made from them. The install reads it; builds don't change.
+wrote it, and are flagged at release too. Each finding has a severity, `'error'` (it refuses an
+install) or `'warning'`. Its outcome mostly settles it already: left out or never written is an
+error, deprecated a warning. On the other two (kept, advice) the finding states `severity` where
+it's made, and the type requires it on those alone, so every such check states it, none can say the
+outcome's opposite, and no list is kept apart. The field goes on the build's issues too, as
+findings are made from them. The install reads it; builds don't change.
 
 Refused by the install's own steps:
 
@@ -507,62 +515,75 @@ Refused by the install's own steps:
 | Names itself as its parent                                                               | Broken                                                 |
 | Can't become rows: a read of a part it lacks, `makes` with no maker, a rule shape twice  | Broken: it can't be stored                             |
 | Another author than the installed theme's                                                | Protects the site: another's theme taken over (T-224)  |
+| Another parent than the installed theme's, or one where it has none                      | Broken: it's another theme (T-204)                     |
 | A version claiming less change than it makes                                             | Protects the site: children and sites trust it (T-204) |
 | No release of its parent in its range installed                                          | Broken: it can't be checked or built                   |
-| Its parent's release is built on a theme of its own                                      | "For the owner", 1                                     |
-| It gains a parent while children of its theme are installed                              | "For the owner", 1                                     |
+| Its parent has a parent                                                                  | Broken: themes are two levels deep (T-185)             |
 | Too large for one batch (found at the store, 9)                                          | Broken: a theme is stored whole or not at all (T-159)  |
 
-The pass's findings:
+The pass's findings (broken, unsafe and protecting the site are errors; tidiness is a warning):
 
-| Finding                                                               | Sorted                                                       |
-| --------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Would load from elsewhere                                             | Unsafe (T-206); never reached: the schema refuses it (T-213) |
-| A stop: the main theme's class can't be read, or the CSS is over 1 MB | Broken                                                       |
-| Its parent's release can't be built (its class can't be read)         | Broken                                                       |
-| A piece left out, whatever the cause (below)                          | Broken: part of what the author wrote is lost                |
-| A value that doesn't fit its property or type by CSS's definitions    | Broken: a browser drops it                                   |
-| A property set outside its place                                      | Protects the site: where boxes sit is the page's layout      |
-| A property made from parts and set plainly on one target              | Broken: the cascade picks one, so the other is lost          |
-| A main theme's missing token values                                   | Protects the site: their classes are missing (T-206, T-215)  |
-| A stacked shadow on a size token (new)                                | Broken: the size classes draw nothing                        |
-| A made property no rule joins ("styles nothing")                      | Tidiness (owner, 2026-12-24)                                 |
-| A deprecated name                                                     | Tidiness: it still works                                     |
-| A parent making the same property                                     | "For the owner", 2                                           |
-| A rule setting a formula part                                         | "For the owner", 3                                           |
-| A selector Sitefreq can't fit to the blocks components draw           | "For the owner", 4                                           |
-| A theme three levels deep                                             | Never reached: refused before the pass ("For the owner", 1)  |
-| Made on a newer platform (the rollback advice)                        | Never reached: refused at 1                                  |
+| Finding                                                                                | Sorted                                                        |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Would load from elsewhere                                                              | Unsafe (T-206); never reached: the schema refuses it (T-213)  |
+| A stop: the main theme's class can't be read, or the CSS is over 1 MB                  | Broken                                                        |
+| Its parent's release can't be built (its class can't be read)                          | Broken                                                        |
+| A piece left out, whatever the cause (below)                                           | Broken: part of what the author wrote is lost                 |
+| A value that doesn't fit its property or type by CSS's definitions                     | Broken: a browser drops it                                    |
+| A property set outside its place                                                       | Protects the site: where boxes sit is the page's layout       |
+| A property made from parts and set plainly on one target                               | Broken: the cascade picks one, so the other is lost           |
+| A main theme's missing token values                                                    | Protects the site: their classes are missing (T-206, T-215)   |
+| A stacked shadow on a size token (new)                                                 | Broken: the size classes draw nothing                         |
+| A made property no rule joins ("styles nothing")                                       | Tidiness (owner, 2026-12-24)                                  |
+| A deprecated name                                                                      | Tidiness: it still works                                      |
+| A child making a property its parent makes, or one it meets (`border`, `border-color`) | Broken: one formula hides the other (below)                   |
+| A rule setting a formula part                                                          | A warning: it does what the author wrote (owner, 2026-12-24)  |
+| A selector Sitefreq can't fit to the blocks components draw                            | Never reached (below); a warning, as it'd be Sitefreq's fault |
+| A theme three levels deep                                                              | Never reached: refused at 6 (an error)                        |
+| Made on a newer platform (the rollback advice)                                         | Never reached: refused at 1 (an error)                        |
 
 A piece is left out for, among others: two rules for the same elements, two settings of a rule
 giving one thing two values, joining a made property nobody makes, a value for the whole theme
 for a formula part, a default or formula that can't be written, a rule with nothing left.
 
+**A child making its parent's property** (owner, 2026-12-24): checked in Chrome, a child's red chip
+turned its parent's grey where the parent's rule was more specific, even with the child's formula
+reading the parent's part; setting the parent's part gave the right colour. So its message says to
+set the parent's part instead, and T-185's limit stands. Builds keep it with a warning, as now.
+
+**A rule setting a formula part** narrows T-185's limit ("a worked-out part set by a rule") to a
+warning at install.
+
+**The selector that can't be fitted**: a rule's selector is made by Sitefreq from class names, and
+every shape a rule can make (81,840 selectors) was put through the rewrite on 2026-12-24; none was
+refused, whatever the site's collapse widths.
+
 So a main theme whose made property only its children's rules join installs with its "styles
 nothing" warning (draft 1's question 3). Flagged at release: Root's and Dark's test that they
 build with nothing to warn about stops any finding, tidiness included, before their release
-(`api/test/stylesheetPass.test.mjs`); other authors' themes are flagged where they're published
-("For the owner", 5).
+(`api/test/stylesheetPass.test.mjs`); other authors' themes are flagged where they're published,
+the theme store's (a later epic).
 
 ### The layers and callers
 
 As T-201's "Where it runs is the caller's choice" has them:
 
-1. **Checking** (plain code): one function runs 1 to 8 in order, given the two reads as functions,
-   so the order lives in one place and each caller brings its own reads. It gives one of: refused
-   (each reason), already installed, or ready (the rows, the hash and the warnings). It lives
-   beside the builder and is loaded only where an install runs; the package export for the
-   browser comes with its first browser caller, T-181.
-2. **Reading** (domain code, behind admin calls on the design's router): the installed read gives
+1. **Checking** (plain code, `themeInstall.ts`): one function, `checkThemeInstall`, runs 1 to 8 in
+   order, given the two reads as functions, so the order lives in one place and each caller brings
+   its own reads. It gives one of: refused (each reason), already installed, or ready (the rows and
+   the warnings). It lives beside the builder and is loaded only where an install runs; the package
+   export for the browser comes with its first browser caller, T-181.
+2. **Reading** (domain code, behind admin calls on the design's router): the installed read
+   (`readInstallState`, called as `siteDesign.installState`) gives
    the design's version (read first, as the rebuild's read does), the site's collapse widths, and
-   a theme's author and installed releases (each one's ID, version and stored file hash, and
-   whether it's built on a theme). The rows read gives the rows of the releases asked for, from `readThemeRows`, so a
+   a theme's author, parent and installed releases (each one's ID and version). The rows read
+   (`siteDesign.releaseRows`) gives the rows of the releases asked for, from `readThemeRows`, so a
    release that's off is read as one that's on.
-3. **Storing** (domain code, behind an admin call): 9, the one way a release is written. Its
-   input is checked with schemas made from the tables (`drizzle-orm/zod`, as the pages and tags
-   routers do), with no `release_id` on the rows that carry one: the server gives them the
-   release's, so a part, rule or setting can't be sent onto another release. The stamp is the
-   server's (the checks ran on this release's code).
+3. **Storing** (domain code, `storeThemeRelease`, called as `siteDesign.installTheme`): 9, the one
+   way a release is written. Its input is checked with schemas made from the tables
+   (`drizzle-orm/zod`, as the pages and tags routers do), with no `release_id` on the rows that
+   carry one: the server gives them the release's, so a part, rule or setting can't be sent onto
+   another release. The stamp is the server's (the checks ran on this release's code).
 4. **Callers**: the seed runs the checking function with reads on its database in memory and
    stores through 3's domain function, with no tab, before `seed.mjs` copies the rows; the e2e
    setup's test theme likewise, stating `>=` the last change. The tests' fixtures that are meant
@@ -579,9 +600,10 @@ costs CPU too, so the measurement goes through them.
 
 - **The one reading**: done by T-224, but for reporting in place of throwing (4). The seed's load
   moves onto it (Layers, 4).
-- **The pass's results for an install**: the pass becomes a function of its own giving the CSS,
-  the token list and every finding; `buildStylesheet` is it, with `warningsOf` of the findings, so
-  the rebuild doesn't change. A stop stays `BuildStop`, which the install turns into a refusal.
+- **The pass's results for an install**: the pass becomes a function of its own (`stylesheetPass`)
+  giving the CSS, the token list and every finding; `buildStylesheet` is it, with `warningsOf` of
+  the findings, so the rebuild doesn't change. A stop stays `BuildStop`, which the install turns
+  into a refusal.
 - **Findings caused by the parent's left-out piece** don't count against a child, but a parent
   release made since the last change has no findings that leave a piece out, and the seed and
   T-181 check Dark against the Root they've just installed. So only a child from outside meets
@@ -612,8 +634,8 @@ costs CPU too, so the measurement goes through them.
 As Steps, item 4, through the functions a person's install uses:
 
 - A repeat of the same release: "already installed", nothing written, also when the file's
-  contents differ or today's schema refuses it. Another author refused, or one where the installed
-  theme has none.
+  contents differ or today's schema refuses it. Another author or parent refused, or one where the
+  installed theme has none, and the other way round.
 - A lost answer: the read after it finds the release; a retry from the old version is refused by
   the trigger, never written twice.
 - A late failure (a key failing in the last insert) leaves nothing, the design's version included.
@@ -622,18 +644,19 @@ As Steps, item 4, through the functions a person's install uses:
   message, a child whose parent is a string (before 3.0.0) among them.
 - Today's entry's start equal to `LAST_CHANGE_FOR_THEMES`, the test failing with its message when
   they differ.
-- A child without its parent in range refused; a child checked against its parent's newest
-  release in range while an older one is on; a parent built on a theme refused; a theme naming
-  itself as its parent refused; a parent that can't be built refusing its child with its reason;
-  a release gaining a parent while its theme's children are installed refused (if 1 agrees).
+- A child without its parent in range refused; a child checked against its parent's newest release
+  in range while an older one is on; a parent with a parent of its own refused; a theme naming
+  itself as its parent refused; a parent that can't be built refusing its child with its reason.
 - A theme with no `class` refused with a message naming it; `tooLarge` naming the stylesheet.
 - The version cases: a smaller change claimed; a skipped release (2.3.0 then 2.5.0); a file older
   than an installed release.
 - What can't become rows, each case refused with all of them listed.
-- A stop refused with its message; a finding that protects the site refused, with every such
-  finding listed; a tidiness finding (a deprecated name, "styles nothing") installed with its
-  warning; a main theme whose made property only a child joins installed with its warning.
-- Each finding's field set where it's made, by the type; the rebuild's warnings unchanged.
+- A stop refused with its message; an error refused, with every error listed, a child making its
+  parent's property among them; a warning (a deprecated name, "styles nothing", a rule setting a
+  formula part) installed and shown; a main theme whose made property only a child joins installed
+  with its warning.
+- Each kept finding's and advice's severity stated where it's made, by the type; the rebuild's
+  warnings unchanged.
 - The stacked size shadow: a build's warning, the install's refusal.
 - The seed and the e2e theme through the same function, and Root and Dark built byte for byte as
   before.
@@ -642,8 +665,6 @@ As Steps, item 4, through the functions a person's install uses:
 
 ### Accepted limits
 
-- The file hash is worked out in the admin's browser and stored as sent: the server can't afford
-  to work it out again, and admins are trusted (T-201's "Who may store a stylesheet").
 - A request made by hand can edit an installed release: a class, read or join row pointing at
   another release's rule or setting, which the check of what the tables store looks for. Accepted
   as T-201 accepts a stylesheet sent by hand (owner, 2026-12-24).
@@ -659,57 +680,17 @@ As Steps, item 4, through the functions a person's install uses:
 
 ### For the owner
 
-1. **Three levels deep.** Builds keep a theme three levels deep, as Sitefreq writes it as any
-   child (T-206); two levels is a limit T-185 has the app hold. Two ways an install makes one:
-   a child whose parent's release is built on a theme (the install can't check it whole, the
-   parent being left out of the pass for want of its own parent), and a release that gains a
-   parent while children of its theme are installed, which turn three levels deep when they're on
-   (a change of parent doesn't count in `releaseLevel`, so the release stays in their range, and
-   switching themes on doesn't refuse it). Recommended: both refused as broken: the first at 6,
-   the second at 6 too, the installed read then saying whether a theme has children installed.
-   Counting a change of parent as a major instead would change T-204's rule.
-2. **A parent making the same property** (or one it meets, as `border` meets `border-color`):
-   kept by builds with a warning ("…makes X too…: its rules can use that formula"); T-185 has the
-   app hold "a child making a property its parent makes". By the owner's rule it protects the site
-   only if something is lost where the parent's rules and the child's meet, as with "never both".
-   Recommended: check in Chrome first; if nothing is lost it's tidiness, which narrows T-185's
-   limit to a warning at install.
-3. **A rule setting a formula part**: kept by builds, written on that rule's elements in place of
-   the formula; T-185 has the app hold "a worked-out part set by a rule". Recommended: tidiness,
-   as it does what the author wrote and nothing is lost: a change to T-185's limit, narrowed to a
-   warning at install.
-4. **A selector Sitefreq can't fit to the blocks components draw**: kept by builds, styling only
-   plain blocks. It depends on the site's collapse widths, not the file, and it isn't tidiness (a
-   leftover): blocks drawn by components miss the rule's style. Recommended: a warning, as
-   refusing it would install a file on one site and refuse it on another; the finding's field
-   then says "warns at install" for it and for tidiness, named for both (5).
-5. **Where other authors' themes are published.** The decision on question 2 has T-160 refuse a
-   republished version for others' themes, and Stage Q2 has the theme store a later epic, T-160
-   taking only Root and Dark, T-204's version check and the format's address. Recommended: the
-   republish refusal and the tidiness flag for others' themes go with the store's epic; T-160's
-   new lines say so once you agree (they say T-160 for now, as the decision on question 2 has it).
-6. **New names** (each the owner's to approve):
-    - Kept from draft 1: `stylesheetPass` (the pass with every finding), `themeInstall.ts`,
-      `storeThemeRelease` called as `siteDesign.installTheme`.
-    - New: `checkThemeInstall` (the one checking function); `THEME_FILE_FORMATS` (the format list,
-      each entry's `since`, `schema` and `toNext`) and `toTodaysForm` (the function walking it);
-      the finding's field `concern`, `'site'` or `'tidiness'` (or a name covering 4's case too),
-      on kept findings and advice only; `themeFileFor`, today's schema made from the names it's
-      given (the published schema is `themeFileFor` of this release's names);
-      `readInstallState` called as `siteDesign.installState` (the design's version, the widths
-      and a theme's releases, so more than its releases), and `siteDesign.releaseRows` (from
-      `readThemeRows`).
-    - Gone: `prepareThemeInstall` and `decideThemeInstall` (one function now), `readInstallInput`
-      and `siteDesign.installInput` (two reads now), `themeFileByShape` (no reading by shape,
-      T-227), `causedByThemeId` (with the first outside install, not Part 3).
+The measurement (Steps, item 3) needs the go-ahead: a throwaway D1 database on the Cloudflare
+account, Root's install written to it as one batch, then deleted. Nothing touches the live site.
 
 ### Order
 
 1. The measurement (Steps, item 3; the owner's go-ahead, a throwaway D1 database): Root's install
    as one batch, through the store's real input schemas, its writes, time, and the Worker's CPU
    for the reads and the store, and the request's size. Before it, the fresh plan review below.
-2. The plain code: reporting what can't become rows, the pass with every finding and each
-   finding's field, the stacked size shadow, the format list, and the checking function.
+2. The plain code: reporting what can't become rows, the pass with every finding and each finding's
+   severity, the message for a child making its parent's property, the stacked size shadow, the
+   format list, and the checking function.
 3. The reads, the store and their calls; the seed, the e2e setup and the fixtures onto them;
    `loadThemeFile` goes.
 4. Install's refusals and warnings in `docs/errors.md`'s terms, and `docs/themes.md`; the authors'
@@ -717,8 +698,7 @@ As Steps, item 4, through the functions a person's install uses:
 5. The release, a major raising the last change (`--format takes-away`); its notes say why, as
    the release's own list of changes can't (the format's hash is the same).
 
-A fresh plan review by a separate agent once the owner has answered "For the owner", before 1;
-then T-181.
+A fresh plan review by a separate agent, before 1; then T-181.
 
 ### Review of draft 1
 
@@ -735,6 +715,8 @@ form.
 
 ### The owner's answers (2026-12-24)
 
+To draft 1:
+
 1. No older file installed in Part 3: the format list's first step, holding today's format only,
    and an older file refused saying it comes later (T-227). Draft 1's reading by shape and names
    lookup went.
@@ -746,7 +728,20 @@ form.
 4. Out-of-order installs compared downward only: an accepted limit.
 5. The stacked size-shadow refusal built in Part 3, its release a major; T-224 stays as it is.
 6. A hand-made request editing an installed release: an accepted limit, as T-201's.
-7. The names revised for the answers ("For the owner", 6).
+7. The names revised for the answers.
+
+To draft 2:
+
+1. Three levels deep: a theme's parent never changes, so it's the theme's, not a release's (T-204,
+   T-224). The install refuses a parent that has a parent, and a file with another parent than the
+   installed theme's; draft 2's check for a release gaining a parent went.
+2. A child making its parent's property: refused, after the Chrome check.
+3. A rule setting a formula part: a warning.
+4. A selector that can't be fitted: not asked, as no rule can make one.
+5. Other authors' themes: refusing a republished version and flagging tidiness go with the theme
+   store's epic, not T-160, as the store does.
+6. The names, as used above.
+7. The file hash isn't stored in the database (T-224).
 
 ### Review of draft 2
 
@@ -769,5 +764,5 @@ session: two lines of T-224 still saying the install refuses other contents unde
 - Part 1 done and pushed, 2026-12-22: T-213 to T-216 and T-221, released as 2.0.0. Next, Part 2:
   T-204's storage, its plan built from T-204's "What it should do" and Part 2 above, reviewed by
   a separate agent before the owner sees it.
-- Part 3's plan, draft 2 (2026-12-24), with the owner's answers to draft 1: its questions ("For
-  the owner") wait for the owner.
+- Part 3's plan, draft 3 (2026-12-24), with the owner's answers to drafts 1 and 2. Next: a fresh
+  review, then the measurement, which waits for the owner's go-ahead.

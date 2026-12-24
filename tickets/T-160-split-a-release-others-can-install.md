@@ -156,7 +156,7 @@ peer dependencies, as a Vue library and a Vite build setup declare them, so a si
 second router or Pinia. Node won't run TypeScript from inside `node_modules`, so the build setup
 ships as JavaScript.
 
-Publishing a theme refuses a version already published with other contents, as npm refuses to
-publish over a version: the install checks only the ID and version (T-204, owner, 2026-12-24).
-Publishing also flags a theme's tidiness findings, such as a made property that styles nothing,
-which the install only warns of (T-180, owner, 2026-12-24).
+Publishing other authors' themes isn't this stage's: it comes with the theme store, a later epic
+(owner, 2026-12-24). There, publishing refuses a version already published with other contents, as npm
+does, since the install checks only the ID and version (T-204), and flags a theme's tidiness
+findings, such as a made property that styles nothing, which the install only warns of (T-180).
