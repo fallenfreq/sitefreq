@@ -138,6 +138,7 @@ import SfBadge from '#/components/ui/SfBadge.vue'
 import SfButton from '#/components/ui/SfButton.vue'
 import SfMenuItem from '#/components/ui/SfMenuItem.vue'
 import SfOverflowMenu from '#/components/ui/SfOverflowMenu.vue'
+import { useHeightVariable } from '#/composables/useHeightVariable'
 import { nextWarned, pageWarnings, warningVariantOf } from '#/editor/extensions/pageWarnings'
 import { editorTopBarHeight } from '#/editor/extensions/scrollClearOfEditorTopBar'
 import { useDragHandleStore } from '#/stores/dragHandleStore'
@@ -153,24 +154,9 @@ const props = defineProps<{ editor: Editor }>()
 
 // The bar's height while it's shown: the page frame leaves room past the end of the page for
 // the last line to sit under it (the CSS variable), and the editors keep the line worked on and a
-// cursor put back clear of it (scrollClearOfEditorTopBar.ts). It's there as the bar shows, as the
-// page opens, not a frame later.
+// cursor put back clear of it (scrollClearOfEditorTopBar.ts).
 const bar = ref<HTMLElement | null>(null)
-const page = document.documentElement.style
-const giveHeight = (px: number) => {
-	editorTopBarHeight.value = px
-	page.setProperty('--editor-top-bar-height', `${px}px`)
-}
-const barHeight = new ResizeObserver(([entry]) => giveHeight(entry!.borderBoxSize[0]!.blockSize))
-onMounted(() => {
-	giveHeight(bar.value!.getBoundingClientRect().height)
-	barHeight.observe(bar.value!)
-})
-onBeforeUnmount(() => {
-	barHeight.disconnect()
-	editorTopBarHeight.value = 0
-	page.removeProperty('--editor-top-bar-height')
-})
+useHeightVariable('--editor-top-bar-height', bar, editorTopBarHeight)
 
 const store = useEditorStore()
 const { page: open, isCodeView } = storeToRefs(store)

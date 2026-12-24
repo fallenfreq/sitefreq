@@ -1,8 +1,8 @@
-import { noAnswer } from '#/services/errors'
+import { useReloadingMutation } from '#/composables/useReloadingMutation'
 import { showConfirm, showPrompt } from '#/services/promptModal'
 import { notify } from '#/services/toast'
 import { isSlug, notASlug, slugCase } from '@sitefreq/shared/slug'
-import { useMutation, useQueryClient } from '@tanstack/vue-query'
+import { useQueryClient } from '@tanstack/vue-query'
 
 type Save<T> = (input: T) => Promise<unknown>
 
@@ -26,18 +26,10 @@ export function useListItemActions(options: {
 
 	const invalidate = () => queryClient.invalidateQueries({ queryKey: options.queryKey })
 
-	// Each change saves, then reloads the list, saved or refused, so it shows what the server has
-	// (with no answer, a reload would get none either); one that fails says why
-	// (config/queryClient.ts).
-	const change = <T>(save: Save<T>) =>
-		useMutation({
-			mutationFn: save,
-			onSettled: (_data, error) => (noAnswer(error) ? undefined : invalidate()),
-		})
-	const rename = change(options.rename)
-	const changeSlug = change(options.changeSlug)
-	const publish = change(options.publish)
-	const remove = change(options.delete)
+	const rename = useReloadingMutation(options.queryKey, options.rename)
+	const changeSlug = useReloadingMutation(options.queryKey, options.changeSlug)
+	const publish = useReloadingMutation(options.queryKey, options.publish)
+	const remove = useReloadingMutation(options.queryKey, options.delete)
 
 	const onRename = async (id: number, currentName: string) => {
 		const name = await showPrompt(renameMsg(currentName))

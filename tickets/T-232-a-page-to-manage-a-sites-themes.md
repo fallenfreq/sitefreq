@@ -305,4 +305,8 @@ by hand; the notice's router.
   comes with this Sitefreq isn't refused by the server: the page doesn't offer it, as there'd be nothing gone.
   Reviewed: old and new side by side gave the same results, and failing each statement in turn left nothing
   half done. Taken: a message naming a raw ID, two rules no test held, three untrue comments.
-- **Next:** step 3, the browser's shared pieces moved out.
+- **Step 3, built 2026-12-24.** Out of the code that had them: `pageStylesheet.ts`, `stylesheetBuild.ts`,
+  `designSaves.ts`, `useReloadingMutation.ts`, `useHeightVariable.ts`. An install's calls stay in `designSetup.ts`
+  until step 5 needs them too. The browser checks of what they came from pass in all four settings.
+  Reviewed: a move, with one untrue comment and one needless part, both fixed.
+- **Next:** step 4, the draft and the page: turning on and off, order, the main theme, publish.

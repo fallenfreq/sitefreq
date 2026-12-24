@@ -1,12 +1,12 @@
+import { designSaveFrom, pageStamp } from '#/services/designSaves'
 import { setUpDesign } from '#/services/designSetup'
 import { errorMessage } from '#/services/errors'
+import { showStoredStylesheet } from '#/services/pageStylesheet'
+import { buildInPage } from '#/services/stylesheetBuild'
 import { notify } from '#/services/toast'
-import { useThemeTokensStore } from '#/stores/themeTokensStore'
 import { trpc } from '#/trpc'
 import { buildWarningMessage } from '@sitefreq/api/buildWarningMessage'
 import type { StoredWarnings } from '@sitefreq/api/buildWarnings'
-import { STAMP_META } from '@sitefreq/shared/stamp'
-import { STYLESHEET_PATH } from '@sitefreq/shared/stylesheet'
 import { TRPCClientError } from '@trpc/client'
 
 // The rebuild after an update (T-201): an admin's page asks whether the stored stylesheet was built
@@ -14,12 +14,7 @@ import { TRPCClientError } from '@trpc/client'
 // sends them to be stored, with what the build warned about. A build that stops is stored as
 // stopped, so pages don't build again until the design or the release changes; the stored
 // stylesheet stays. Every admin page says what the stored stylesheet's build warned about, or why
-// this release's build stopped (T-206). The builder is a file of its own, loaded only to build, so
-// visitors never download it.
-
-// This page's build (the stamp in its HTML).
-const pageStamp = () =>
-	document.querySelector(`meta[name="${STAMP_META}"]`)?.getAttribute('content')
+// this release's build stopped (T-206).
 
 /** Rebuilds the stylesheet if the release running now didn't build it, once the design is set up if
  * the site is new. Never rejects. */
@@ -50,33 +45,16 @@ export async function rebuildStylesheetIfDue(): Promise<void> {
 		// A page from another release leaves it to a page of the running one: it would build with
 		// its own code.
 		if (answer.buildStamp !== pageStamp()) return
-		const save = {
-			madeFromVersion: answer.version,
-			savedFrom: crypto.randomUUID(),
-			stamp: answer.buildStamp,
-		}
-		const { BuildStop, buildStylesheet } = await import('@sitefreq/api/stylesheetBuilder')
-		let built: ReturnType<typeof buildStylesheet>
-		try {
-			built = buildStylesheet(answer.input)
-		} catch (error) {
-			// The build's own stop, or a bug in Sitefreq, which stops it too.
-			const stop =
-				error instanceof BuildStop
-					? { kind: error.kind, why: error.message }
-					: {
-							kind: 'bug' as const,
-							why: `A bug in Sitefreq stopped it (${errorMessage(error).slice(0, 1500)}): please report it`,
-						}
-			if (!(error instanceof BuildStop)) console.error(error)
-			await trpc.siteDesign.storeBuildStop.mutate({ ...save, ...stop })
-			showStop(stop.why)
+		const save = { ...designSaveFrom(answer.buildStamp), madeFromVersion: answer.version }
+		const build = await buildInPage(answer.input)
+		if ('stop' in build) {
+			await trpc.siteDesign.storeBuildStop.mutate({ ...save, ...build.stop })
+			showStop(build.stop.why)
 			return
 		}
-		await trpc.siteDesign.storeStylesheet.mutate({ ...built, ...save })
-		// The editor's options, stored with it, change with it.
-		await Promise.all([showStoredStylesheet(), useThemeTokensStore().hydrate()])
-		showWarnings(built.warnings)
+		await trpc.siteDesign.storeStylesheet.mutate({ ...build.built, ...save })
+		await showStoredStylesheet()
+		showWarnings(build.built.warnings)
 	} catch (error) {
 		// Another admin's page stored it first, or is setting the site up, or a release came out
 		// meanwhile: nothing to say.
@@ -111,20 +89,4 @@ function showStop(why: string): void {
 		variant: 'danger',
 		duration: 0,
 	})
-}
-
-// Loads the stored stylesheet afresh, past the browser's copy, and puts it in place of the page's:
-// the new link is added first and the old one dropped once it has loaded, so the page is never
-// unstyled.
-async function showStoredStylesheet(): Promise<void> {
-	await fetch(STYLESHEET_PATH, { cache: 'reload' })
-	const old = document.querySelector<HTMLLinkElement>(
-		`link[rel="stylesheet"][href="${STYLESHEET_PATH}"]`,
-	)
-	if (!old) return
-	const fresh = document.createElement('link')
-	fresh.rel = 'stylesheet'
-	fresh.href = STYLESHEET_PATH
-	fresh.addEventListener('load', () => old.remove(), { once: true })
-	old.parentNode?.insertBefore(fresh, old.nextSibling)
 }
