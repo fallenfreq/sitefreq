@@ -3,10 +3,10 @@ id: T-032
 name: "The style tools' selection checks never apply"
 epic: Editor
 type: chore
-state: unstarted
+state: done
 priority:
 created: 2026-10-18
-completed:
+completed: 2026-12-23
 related: []
 ---
 
