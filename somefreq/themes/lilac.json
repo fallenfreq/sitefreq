@@ -1,13 +1,16 @@
 {
 	"$schema": "../node_modules/@sitefreq/api/themes/theme.schema.json",
 	"engines": {
-		"sitefreq": ">=2.1.0"
+		"sitefreq": ">=3.0.0"
 	},
 	"id": "171c1d60-c8a6-4bd2-a8f4-8dfa824d16f1",
 	"name": "Lilac",
 	"class": "theme-lilac",
-	"version": "0.2.0",
-	"parent": "01000000-0000-7000-8000-000000000000",
+	"version": "1.0.0",
+	"parent": {
+		"id": "01000000-0000-7000-8000-000000000000",
+		"versions": "^2.134.0"
+	},
 	"note": "Somefreq's own theme: the brand lilac is the page, as white is Root's, with deep purple text, borders and logo, a violet brand and accent, and lime for what's pressed. Flat at rest; what can be pressed lifts on a hard shadow under the pointer and goes lime and flat when pressed.",
 	"tokens": {
 		"--sf-accent_ink": {

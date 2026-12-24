@@ -28,8 +28,8 @@ export async function buildSeedWith(files) {
 	const db = await memoryDatabase()
 	await seed(db)
 	const enabled = await listEnabledThemes(db)
-	const themes = files.map((file) => themeFile.parse(file))
-	for (const theme of themes) await loadThemeFile(db, theme)
-	await setEnabledThemes(db, [...enabled.map(({ id }) => id), ...themes.map(({ id }) => id)])
+	const releaseIds = enabled.map(({ releaseId }) => releaseId)
+	for (const file of files) releaseIds.push(await loadThemeFile(db, themeFile.parse(file)))
+	await setEnabledThemes(db, releaseIds)
 	return buildStylesheet(await readSiteDesign(db))
 }

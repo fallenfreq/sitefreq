@@ -1,13 +1,17 @@
 {
 	"$schema": "./theme.schema.json",
 	"engines": {
-		"sitefreq": ">=2.0.0"
+		"sitefreq": ">=3.0.0"
 	},
 	"id": "01000000-0000-7000-8000-000000000001",
 	"name": "Dark",
 	"class": "theme-dark",
 	"version": "1.0.1",
-	"parent": "01000000-0000-7000-8000-000000000000",
+	"author": "sitefreq",
+	"parent": {
+		"id": "01000000-0000-7000-8000-000000000000",
+		"versions": "^2.135.0"
+	},
 	"note": "Root's dark version. Dark shows height by lighter surfaces, a step a depth up from the page, where light makes all that's raised white. A modal takes a menu's surface, not a step lighter: the scrim sets it apart, as do its shadow and edge, so the danger ink and red text keep their contrast on it. Its quiet text keeps light's 70%: 5.88:1 on its lightest surface, a menu or a modal.",
 	"tokens": {
 		"--sf-border_alpha": {

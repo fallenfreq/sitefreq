@@ -1,36 +1,43 @@
-// The enabled themes' rows read once into each theme's pieces (T-206), in the theme file's terms:
-// its record, tokens, parts, values for its parent's parts, made properties, and rules with their
-// settings. Each value is read back by its shape (storedValue.ts), or says what's wrong with what's
-// stored, and rows that make no piece are listed: one damaged row is only that piece. Whether this
-// release has a name a piece uses is the build's question, not this one's.
+// Releases' rows read once into each release's pieces (T-206), in the theme file's terms: its
+// record, tokens, parts, values for its parent's parts, made properties, and rules with their
+// settings, each with its note, which the build ignores. Each value is read back by its shape
+// (storedValue.ts), or says what's wrong with what's stored, and rows that make no piece are
+// listed: one damaged row is only that piece. Whether this release has a name a piece uses is the
+// build's question, not this one's.
 //
 // The file's order of rules and of a rule's classes isn't stored: rules come back by shape key,
-// classes sorted. Everything else comes back in the order the tables give it. Each value is read by
-// the schema schemaOfSetting gives its setting (storedValue.ts): a token's, a rule's cleared part or
-// spec part, or the rest.
+// classes and made properties sorted. Everything else comes back in the order the rows give it.
+// Each value is read by the schema schemaOfSetting gives its setting (storedValue.ts): a token's,
+// a rule's cleared part, parent's part or spec part, or the rest.
 //
-// Plain code, from rows already read (themeRead.ts reads them), so an admin's browser runs it too
-// (T-201's "Where it runs is the caller's choice").
+// Plain code, from rows already read (themeRead.ts) or made from a file (themeRows.ts), so an
+// admin's browser runs it too (T-201's "Where it runs is the caller's choice").
 import { byCodeUnit } from './codeUnits.js'
 import type { Shape } from './shapeKey.js'
 import { type StoredValueRead, readStoredValue, readsOfSettings } from './storedValue.js'
 import type { ThemeTokenValue, ThemeValue } from './themeFile.js'
 import { themeClearableValue, themeTokenValue, themeValue } from './themeFile.js'
-import type { ThemeRows } from './themeRead.js'
+import type { ThemeRows } from './themeRows.js'
 
-/** A theme's own row, as stored: the build checks its class and parent. */
+/** A release's own row with its theme's: the build checks its class and parent. `id` and `parent`
+ * are themes' IDs, the same in every release. */
 export interface ThemeRecord {
 	id: string
+	releaseId: string
 	name: string
 	class: string | null
+	author: string | null
 	parent: string | null
+	parentVersions: string | null
 	version: string
 	sitefreqRange: string
+	note: string | null
 }
 
 export interface TokenPiece {
 	name: string
 	value: StoredValueRead<ThemeTokenValue>
+	note: string | null
 }
 
 /** A part the theme declares, with its default or formula when it has one. */
@@ -42,17 +49,20 @@ export interface PartPiece {
 	/** A formula part, which no rule sets. */
 	workedOut: boolean
 	defaultOrFormula?: StoredValueRead<ThemeValue>
+	note: string | null
 }
 
 /** A value a child gives one of its parent's parts for the whole theme. */
 export interface ThemeWidePiece {
 	part: string
 	value: StoredValueRead<ThemeValue>
+	note: string | null
 }
 
 export interface MadePropertyPiece {
 	property: string
 	value: StoredValueRead<ThemeValue>
+	note: string | null
 }
 
 /** What a rule's setting sets. */
@@ -65,13 +75,15 @@ export interface RuleSettingPiece {
 	target: SettingTarget
 	/** Cleared (`null`): unset there. */
 	value: StoredValueRead<ThemeValue | null>
+	note: string | null
 }
 
 export interface RulePiece {
 	shape: Shape
 	settings: RuleSettingPiece[]
-	/** The made properties it joins, sorted. */
+	/** The made properties it joins, its own theme's or its parent's, sorted. */
 	makes: string[]
+	note: string | null
 }
 
 /** Rows that make no piece of a theme file. */
@@ -90,67 +102,94 @@ export interface ThemePieces {
 	unmade: UnmadePiece[]
 }
 
-// The themes whose ids are given, in that order. A theme id the rows don't hold is an error, as the
-// caller read them for those ids.
-export function themePieces(rows: ThemeRows, ids: readonly string[]): ThemePieces[] {
+// What a setting row sets: a target a rule's setting has, a token, or a part of its own release
+// that isn't among the rows.
+type SetTarget = SettingTarget | { kind: 'token'; name: string } | { kind: 'missingPart' }
+
+// The releases whose ids are given, in that order. A release the rows don't hold is an error, as
+// the caller read them for those ids.
+export function themePieces(rows: ThemeRows, releaseIds: readonly string[]): ThemePieces[] {
 	const readsOf = readsOfSettings(rows)
-	const partsOf = Map.groupBy(rows.partRows, ({ themeId }) => themeId)
-	const rulesOf = Map.groupBy(rows.ruleRows, ({ themeId }) => themeId)
+	const partNames = new Map(rows.partRows.map(({ id, name }) => [id, name]))
+	const partsOf = Map.groupBy(rows.partRows, ({ releaseId }) => releaseId)
+	const rulesOf = Map.groupBy(rows.ruleRows, ({ releaseId }) => releaseId)
 	const classesOf = Map.groupBy(rows.classRows, ({ ruleId }) => ruleId)
-	const madeOf = Map.groupBy(rows.madeRows, ({ ruleId }) => ruleId)
+	const madeOf = Map.groupBy([...rows.madeRows, ...rows.parentMadeRows], ({ ruleId }) => ruleId)
 	const settingsOf = Map.groupBy(
 		rows.settingRows,
-		({ setting }) => setting.ruleId ?? setting.themeId,
+		(setting) => setting.ruleId ?? setting.releaseId,
 	)
 
-	return ids.map((themeId): ThemePieces => {
-		const theme = rows.themeRows.find(({ id }) => id === themeId)
-		if (!theme) throw new Error(`Theme ${themeId} isn't installed`)
+	const targetOf = (setting: ThemeRows['settingRows'][number]): SetTarget => {
+		if (setting.tokenName !== null) return { kind: 'token', name: setting.tokenName }
+		if (setting.property !== null) return { kind: 'property', name: setting.property }
+		if (setting.specPart !== null) return { kind: 'specPart', name: setting.specPart }
+		if (setting.parentPart !== null)
+			return { kind: 'part', whose: 'parent', name: setting.parentPart }
+		const name = setting.partId === null ? undefined : partNames.get(setting.partId)
+		return name === undefined ? { kind: 'missingPart' } : { kind: 'part', whose: 'own', name }
+	}
+	const missingPart = "It sets a part that isn't there"
+
+	return releaseIds.map((releaseId): ThemePieces => {
+		const release = rows.releaseRows.find(({ id }) => id === releaseId)
+		const theme = rows.themeRows.find(({ id }) => id === release?.themeId)
+		if (!release || !theme) throw new Error(`Release ${releaseId} isn't installed`)
 		const unmade: UnmadePiece[] = []
 		const tokens: TokenPiece[] = []
 		const themeWide: ThemeWidePiece[] = []
 		const madeProperties: MadePropertyPiece[] = []
 		const defaultsAndFormulas = new Map<string, StoredValueRead<ThemeValue>>()
 
-		for (const { setting, partName, partThemeId } of settingsOf.get(themeId) ?? []) {
+		for (const setting of settingsOf.get(releaseId) ?? []) {
 			const reads = readsOf(setting)
 			const piece = `the setting ${setting.id}`
-			if (setting.tokenName !== null)
+			const { note } = setting
+			const target = targetOf(setting)
+			if (target.kind === 'token')
 				tokens.push({
-					name: setting.tokenName,
+					name: target.name,
 					value: readStoredValue(themeTokenValue, setting.value, reads),
+					note,
 				})
-			else if (setting.property !== null)
+			else if (target.kind === 'property')
 				madeProperties.push({
-					property: setting.property,
+					property: target.name,
 					value: readStoredValue(themeValue, setting.value, reads),
+					note,
 				})
-			else if (setting.specPart !== null)
+			else if (target.kind === 'specPart')
 				unmade.push({ piece, fault: 'A spec part is set only by a rule' })
-			else if (partName === null || partThemeId === null)
-				unmade.push({ piece, fault: "It sets a part that isn't there" })
-			else if (partThemeId === themeId)
-				defaultsAndFormulas.set(partName, readStoredValue(themeValue, setting.value, reads))
+			else if (target.kind === 'missingPart') unmade.push({ piece, fault: missingPart })
+			else if (target.whose === 'own')
+				defaultsAndFormulas.set(
+					target.name,
+					readStoredValue(themeValue, setting.value, reads),
+				)
 			else
 				themeWide.push({
-					part: partName,
+					part: target.name,
 					value: readStoredValue(themeValue, setting.value, reads),
+					note,
 				})
 		}
 
-		const parts = (partsOf.get(themeId) ?? []).map((part): PartPiece => {
-			const set = defaultsAndFormulas.get(part.name)
-			return {
-				name: part.name,
-				label: part.label,
-				type: part.valueType,
-				passesDown: part.passesDown,
-				workedOut: part.workedOut,
-				...(set === undefined ? {} : { defaultOrFormula: set }),
-			}
-		})
+		const parts = (partsOf.get(releaseId) ?? [])
+			.toSorted((a, b) => byCodeUnit(a.name, b.name))
+			.map((part): PartPiece => {
+				const set = defaultsAndFormulas.get(part.name)
+				return {
+					name: part.name,
+					label: part.label,
+					type: part.valueType,
+					passesDown: part.passesDown,
+					workedOut: part.workedOut,
+					...(set === undefined ? {} : { defaultOrFormula: set }),
+					note: part.note,
+				}
+			})
 
-		const rules = (rulesOf.get(themeId) ?? [])
+		const rules = (rulesOf.get(releaseId) ?? [])
 			.toSorted((a, b) => byCodeUnit(a.shapeKey, b.shapeKey))
 			.map((rule): RulePiece => {
 				const classes = classesOf.get(rule.id) ?? []
@@ -160,26 +199,15 @@ export function themePieces(rows: ThemeRows, ids: readonly string[]): ThemePiece
 						.map(({ className }) => className)
 						.toSorted()
 				const settings: RuleSettingPiece[] = []
-				for (const { setting, partName, partThemeId } of settingsOf.get(rule.id) ?? []) {
-					const target: SettingTarget | undefined =
-						setting.property !== null
-							? { kind: 'property', name: setting.property }
-							: setting.specPart !== null
-								? { kind: 'specPart', name: setting.specPart }
-								: partName !== null && partThemeId !== null
-									? {
-											kind: 'part',
-											whose: partThemeId === themeId ? 'own' : 'parent',
-											name: partName,
-										}
-									: undefined
-					if (target === undefined) {
+				for (const setting of settingsOf.get(rule.id) ?? []) {
+					const target = targetOf(setting)
+					if (target.kind === 'token' || target.kind === 'missingPart') {
 						unmade.push({
 							piece: `the setting ${setting.id}`,
 							fault:
-								setting.tokenName !== null
+								target.kind === 'token'
 									? 'A token is set only for the whole theme'
-									: "It sets a part that isn't there",
+									: missingPart,
 						})
 						continue
 					}
@@ -190,6 +218,7 @@ export function themePieces(rows: ThemeRows, ids: readonly string[]): ThemePiece
 							setting.value,
 							readsOf(setting),
 						),
+						note: setting.note,
 					})
 				}
 				return {
@@ -203,17 +232,22 @@ export function themePieces(rows: ThemeRows, ids: readonly string[]): ThemePiece
 					},
 					settings,
 					makes: (madeOf.get(rule.id) ?? []).map(({ property }) => property).toSorted(),
+					note: rule.note,
 				}
 			})
 
 		return {
 			record: {
 				id: theme.id,
-				name: theme.name,
-				class: theme.activationClass,
+				releaseId: release.id,
+				name: release.name,
+				class: release.activationClass,
+				author: theme.author,
 				parent: theme.parentThemeId,
-				version: theme.version,
-				sitefreqRange: theme.sitefreqRange,
+				parentVersions: release.parentVersions,
+				version: release.version,
+				sitefreqRange: release.sitefreqRange,
+				note: release.note,
 			},
 			tokens,
 			parts,

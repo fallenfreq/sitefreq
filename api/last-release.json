@@ -1,7 +1,7 @@
 {
-	"platform": "2.1.0",
-	"spec": "2.1.0",
-	"lastChangeForThemes": "2.0.0",
+	"platform": "3.0.0",
+	"spec": "3.0.0",
+	"lastChangeForThemes": "3.0.0",
 	"names": {
 		"class": [
 			"sf",
@@ -2948,5 +2948,270 @@
 		"word-spacing": "anyRule",
 		"word-wrap": "anyRule",
 		"z-index": "decorations"
+	},
+	"themeFileFormatHash": "c01bdcfb56f4beb6f405c79f52f0dc8fc8c0d3d2d33347952ea227e18553755c",
+	"platformThemes": {
+		"01000000-0000-7000-8000-000000000000": {
+			"version": "2.135.0",
+			"fileHash": "4714e47c4252c53aae6fa5388a6f2153bdd64f4b397a58cbeb2e79f71d76c872",
+			"interface": {
+				"class": "theme-root",
+				"parts": {
+					"arrow-room": {
+						"type": "<length>",
+						"passesDown": false,
+						"workedOut": false
+					},
+					"base-background-color": {
+						"type": "<color>",
+						"passesDown": false,
+						"workedOut": false
+					},
+					"base-text-color": {
+						"type": "<color>",
+						"passesDown": false,
+						"workedOut": false
+					},
+					"block-padding": {
+						"type": "<length>",
+						"passesDown": false,
+						"workedOut": false
+					},
+					"block-padding-without-a-size": {
+						"type": "<length>",
+						"passesDown": false,
+						"workedOut": false
+					},
+					"bottom-edge-fades": {
+						"type": "<integer [0,1]>",
+						"passesDown": false,
+						"workedOut": false
+					},
+					"color": {
+						"type": "<color>",
+						"passesDown": false,
+						"workedOut": false
+					},
+					"colored-text-color": {
+						"type": "<color>",
+						"passesDown": false,
+						"workedOut": true
+					},
+					"depth-radius": {
+						"type": "<length>",
+						"passesDown": true,
+						"workedOut": false
+					},
+					"depth-shadow": {
+						"type": "<shadow>",
+						"passesDown": true,
+						"workedOut": false
+					},
+					"fill-alpha": {
+						"type": "<number [0,1]>",
+						"passesDown": false,
+						"workedOut": false
+					},
+					"fill-color": {
+						"type": "<color>",
+						"passesDown": false,
+						"workedOut": false
+					},
+					"fill-edge-color": {
+						"type": "<color>",
+						"passesDown": false,
+						"workedOut": false
+					},
+					"fill-fade-color": {
+						"type": "<color>",
+						"passesDown": false,
+						"workedOut": false
+					},
+					"holds-text": {
+						"type": "<integer [0,1]>",
+						"passesDown": false,
+						"workedOut": false
+					},
+					"ink-color": {
+						"type": "<color>",
+						"passesDown": false,
+						"workedOut": false
+					},
+					"inline-padding": {
+						"type": "<length>",
+						"passesDown": false,
+						"workedOut": false
+					},
+					"inline-padding-without-a-size": {
+						"type": "<length>",
+						"passesDown": false,
+						"workedOut": false
+					},
+					"left-arrow-shown": {
+						"type": "<integer [0,1]>",
+						"passesDown": false,
+						"workedOut": false
+					},
+					"left-edge-fades": {
+						"type": "<integer [0,1]>",
+						"passesDown": false,
+						"workedOut": false
+					},
+					"left-pinned": {
+						"type": "<integer [0,1]>",
+						"passesDown": false,
+						"workedOut": false
+					},
+					"line-alpha": {
+						"type": "<number [0,1]>",
+						"passesDown": false,
+						"workedOut": false
+					},
+					"line-color": {
+						"type": "<color>",
+						"passesDown": false,
+						"workedOut": false
+					},
+					"line-style": {
+						"type": "<line-style>",
+						"passesDown": false,
+						"workedOut": false
+					},
+					"only-an-icon": {
+						"type": "<integer [0,1]>",
+						"passesDown": false,
+						"workedOut": false
+					},
+					"own-shadow": {
+						"type": "<shadow>#",
+						"passesDown": false,
+						"workedOut": false
+					},
+					"right-arrow-shown": {
+						"type": "<integer [0,1]>",
+						"passesDown": false,
+						"workedOut": false
+					},
+					"right-edge-fades": {
+						"type": "<integer [0,1]>",
+						"passesDown": false,
+						"workedOut": false
+					},
+					"right-pinned": {
+						"type": "<integer [0,1]>",
+						"passesDown": false,
+						"workedOut": false
+					},
+					"ring-shadow": {
+						"type": "<shadow>#",
+						"passesDown": false,
+						"workedOut": false
+					},
+					"shown-text-color": {
+						"type": "<color>",
+						"passesDown": false,
+						"workedOut": false
+					},
+					"shows-text": {
+						"type": "<integer [0,1]>",
+						"passesDown": false,
+						"workedOut": true
+					},
+					"start-padding": {
+						"type": "<length>",
+						"passesDown": false,
+						"workedOut": false
+					},
+					"state-fill-color": {
+						"type": "<color>",
+						"passesDown": false,
+						"workedOut": false
+					},
+					"surface-color": {
+						"type": "<color>",
+						"passesDown": true,
+						"workedOut": false
+					},
+					"text-alpha": {
+						"type": "<number [0,1]>",
+						"passesDown": false,
+						"workedOut": false
+					},
+					"text-color": {
+						"type": "<color>",
+						"passesDown": false,
+						"workedOut": false
+					},
+					"text-mix": {
+						"type": "<percentage>",
+						"passesDown": false,
+						"workedOut": false
+					},
+					"text-step": {
+						"type": "<percentage>",
+						"passesDown": true,
+						"workedOut": false
+					},
+					"tint-at-rest": {
+						"type": "<percentage>",
+						"passesDown": false,
+						"workedOut": false
+					},
+					"tint-base-color": {
+						"type": "<color>",
+						"passesDown": false,
+						"workedOut": false
+					},
+					"tint-color": {
+						"type": "<color>",
+						"passesDown": false,
+						"workedOut": true
+					},
+					"tint-step": {
+						"type": "<percentage>",
+						"passesDown": false,
+						"workedOut": false
+					},
+					"top-edge-fades": {
+						"type": "<integer [0,1]>",
+						"passesDown": false,
+						"workedOut": false
+					},
+					"wash-amount": {
+						"type": "<percentage>",
+						"passesDown": false,
+						"workedOut": false
+					},
+					"wash-color": {
+						"type": "<color>",
+						"passesDown": false,
+						"workedOut": false
+					}
+				},
+				"madeProperties": [
+					"background-color",
+					"box-shadow",
+					"color",
+					"mask-image",
+					"outline-color",
+					"outline-offset",
+					"outline-style",
+					"outline-width",
+					"padding-block-end",
+					"padding-block-start",
+					"padding-inline-end",
+					"padding-inline-start"
+				]
+			}
+		},
+		"01000000-0000-7000-8000-000000000001": {
+			"version": "1.0.1",
+			"fileHash": "58d46066e9fe09dde47e0b60978b49e8f0e36893facca39ce31b205435f62b75",
+			"interface": {
+				"class": "theme-dark",
+				"parts": {},
+				"madeProperties": []
+			}
+		}
 	}
 }

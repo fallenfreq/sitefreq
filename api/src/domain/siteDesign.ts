@@ -26,8 +26,12 @@ import { listEnabledThemes } from './themes.js'
 // What a command or the tests build the stylesheet from (buildStylesheet).
 export async function readSiteDesign(db: Db): Promise<StylesheetBuildInput> {
 	const [enabled, widths] = await Promise.all([listEnabledThemes(db), listCollapseThresholds(db)])
-	const themeIds = enabled.map(({ id }) => id)
-	return { themeIds, themeRows: await readThemeRows(db, themeIds), collapseThresholds: widths }
+	const releaseIds = enabled.map(({ releaseId }) => releaseId)
+	return {
+		releaseIds,
+		themeRows: await readThemeRows(db, releaseIds),
+		collapseThresholds: widths,
+	}
 }
 
 // The tokens the enabled themes set, as stored with the stylesheet (enabledTokensOf builds them),
@@ -87,7 +91,7 @@ export async function readDesignForRebuild(db: Db, buildStamp: string): Promise<
 			})
 			.from(siteDesign),
 		db
-			.select({ id: enabledThemes.themeId })
+			.select({ id: enabledThemes.releaseId })
 			.from(enabledThemes)
 			.orderBy(asc(enabledThemes.position)),
 		db.select().from(collapseThresholds),
@@ -110,13 +114,13 @@ export async function readDesignForRebuild(db: Db, buildStamp: string): Promise<
 			: undefined
 	if (stop && stop.version === record.version)
 		return { state: 'stopped', stop: { kind: stop.kind, why: stop.why } }
-	const themeIds = enabled.map(({ id }) => id)
+	const releaseIds = enabled.map(({ id }) => id)
 	return {
 		state: 'due',
 		version: record.version,
 		input: {
-			themeIds,
-			themeRows: await readThemeRows(db, themeIds),
+			releaseIds,
+			themeRows: await readThemeRows(db, releaseIds),
 			collapseThresholds: widths,
 		},
 	}

@@ -23,6 +23,7 @@ related:
         T-188,
         T-189,
         T-190,
+        T-224,
     ]
 ---
 
@@ -614,7 +615,8 @@ the owner (sixth to eighth reviews)".
     two (a default and a theme-wide value were both possible).
 
     **The one exception to the blank rule** (owner, 2026-12-16; sixth review and eighth, 2): each
-    row fills one of its four targets (token, spec part, part, property) and leaves three blank,
+    row fills one of its five targets (token, spec part, part, its parent's part by name, property;
+    the fifth from T-224) and leaves four blank,
     and a whole-theme setting has no shape. Every one of those blanks is policed: a `CHECK` says
     exactly one target, and each scope and target pair has its own unique rule. One row must own a
     value and its reads so the database deletes them with their owner, and each split tried moves
@@ -693,8 +695,9 @@ the owner (sixth to eighth reviews)".
 | `setting_part_reads`, `setting_token_reads`, `setting_spec_part_reads` (new) | what one numbered read in a setting's value reads                                                                                    | `setting_id`; `number`; the part (`part_id`), token (`token_name`) or spec part (`spec_part`): one table per kind of read, so none needs an exclusive arc                                                                                                                                                                                                                                                                                                       | key (`setting_id`, `number`); `setting_id` → `theme_settings`, cascade; the target → its list, refused in use, with an index; unique (`setting_id`, target), so one thing read twice keeps one number                                                                                                                                                                                                              |
 
 **A stored value** (eighth review, 1). The file's value (T-179's "A value") with each read
-replaced by a number counted within its kind: `{ "part": 1 }` (a theme's own part or its
-parent's, told apart again on export by the part's theme), `{ "token": 1, "role": "color" }` (the
+replaced by a number counted within its kind: `{ "part": 1 }` (a theme's own part),
+`{ "parentPart": 1 }` (its parent's part, by name in its own read table, T-224),
+`{ "token": 1, "role": "color" }` (the
 role stays in the value: it picks one role of the token, and the dependency is on the token) and
 `{ "specPart": 1 }`. The same thing read twice keeps its number, and numbers run from 1 in the
 order they first appear, so a value has one stored form. Unset is JSON's `null`, never SQL's

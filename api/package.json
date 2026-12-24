@@ -1,7 +1,7 @@
 {
 	"name": "@sitefreq/api",
 	"private": true,
-	"version": "2.1.0",
+	"version": "3.0.0",
 	"type": "module",
 	"exports": {
 		"./appRouter": {
@@ -49,7 +49,7 @@
 		"type-check": "tsc --pretty -p tsconfig.check.json && tsc --pretty -p scripts/tsconfig.json",
 		"test": "pnpm run compile && node --test 'test/*.test.mjs'",
 		"themes:schema": "pnpm run compile && node scripts/themeSchema.ts",
-		"release": "pnpm run compile && node scripts/release.ts",
+		"sitefreq:release": "pnpm run compile && node scripts/release.ts",
 		"migrate": "drizzle-kit generate",
 		"migrate:custom": "drizzle-kit generate --custom"
 	},
@@ -60,6 +60,7 @@
 		"@sitefreq/shared": "workspace:*",
 		"@trpc/server": "11.28.0",
 		"@types/node": "^20.1.4",
+		"canonicalize": "^5.1.0",
 		"drizzle-orm": "1.0.0-rc.4",
 		"mdn-data": "2.37.2",
 		"openid-client": "^6.8.8",

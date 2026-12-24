@@ -53,16 +53,16 @@ import {
 	type ThemePieces,
 	themePieces,
 } from './themePieces.js'
-import type { ThemeRows } from './themeRead.js'
+import type { ThemeRows } from './themeRows.js'
 import { type EnabledToken, enabledTokensOf } from './themeTokens.js'
 import { type FitTarget, ValueFit, specPartType } from './valueFit.js'
 
 // What a caller catches: the build's stops.
 export { BuildStop } from './buildErrors.js'
 
-/** What the stylesheet is built from: the enabled themes in order, their rows, the widths. */
+/** What the stylesheet is built from: the releases that are on in order, their rows, the widths. */
 export interface StylesheetBuildInput {
-	themeIds: string[]
+	releaseIds: string[]
 	themeRows: ThemeRows
 	collapseThresholds: CollapseThreshold[]
 }
@@ -228,7 +228,7 @@ export function buildStylesheet(
 	}
 
 	const partsCss = new ThemePartsCss()
-	const on = themesOn(themePieces(input.themeRows, input.themeIds), partsCss, findings)
+	const on = themesOn(themePieces(input.themeRows, input.releaseIds), partsCss, findings)
 	// The parts of the themes that are on, as declared: their types, for whether each value fits what
 	// it's set for, and whether each is a formula part.
 	const partsByKey = new Map(

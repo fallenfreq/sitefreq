@@ -11,59 +11,86 @@ import {
 	uniqueIndex,
 } from 'drizzle-orm/sqlite-core'
 
-// How a theme is stored: T-185's "The tables". Every row inside a theme has an id: a UUID chosen in
-// code, as installing a theme is one batch. A blank column means only "there isn't one", except
-// in `theme_settings` (its comment). Keys that refuse a delete in use are SQLite's default, no
-// action, so deleting a theme can cascade through rows that read each other.
+// How a theme is stored: T-185's "The tables", with a theme apart from its releases (T-224). Every
+// row inside a release has an id: a UUID chosen in code, as installing a release is one batch. A
+// blank column means only "there isn't one", except in `theme_settings` (its comment). Keys that
+// refuse a delete in use are SQLite's default, no action, so deleting a release can cascade
+// through rows that read each other.
 
-// ─── Themes ──────────────────────────────────────────────────────────────
-// UUID-keyed for global uniqueness — themes can be exported, shared, and
-// imported between instances without slug collisions. `name` is the
-// author's canonical display name. `activation_class` is system-assigned
-// (stable across renames; saved content references it through the cascade). It names the
-// theme, not the release, so installed themes may share one (a new version of Dark keeps
-// `theme-dark`); two enabled ones may not (`setEnabledThemes`).
+// ─── Themes and their releases ───────────────────────────────────────────
+// A theme is its ID, its author and the theme it builds on, the same in every release: a fork, or
+// one built on another parent, is a new theme. Everything else is a release's, and a release is
+// never edited.
 
 export const themes = sqliteTable(
 	'themes',
 	{
 		id: text('id', { length: 36 }).primaryKey(),
-		version: text('version', { length: 32 }).notNull().default('1.0.0'),
-		// The Sitefreq versions it works on, as its file's `engines.sitefreq` states them: `>=` the
-		// version it was made on (T-206). Its migration gave the themes already stored `>=1.0.0`.
-		sitefreqRange: text('sitefreq_range', { length: 32 }).notNull(),
-		name: text('name', { length: 256 }).notNull(),
-		activationClass: text('activation_class', { length: 64 }),
-		// The theme it builds on. Blank: a main theme.
+		// The store account that releases it. Blank: none, a site's own theme.
+		author: text('author', { length: 64 }),
+		// The theme it builds on, by the theme's ID, so it stays on whichever release of its parent
+		// is on, within its own release's `parent_versions`. Blank: a main theme. It never changes,
+		// so a main theme with children can't become a child, which would make them three deep.
 		parentThemeId: text('parent_theme_id', { length: 36 }).references(
 			(): AnySQLiteColumn => themes.id,
 		),
-		// Blank: no note.
-		note: text('note'),
 		createdAt: integer('created_at', { mode: 'timestamp' })
-			.notNull()
-			.$defaultFn(() => new Date()),
-		updatedAt: integer('updated_at', { mode: 'timestamp' })
 			.notNull()
 			.$defaultFn(() => new Date()),
 	},
 	(table) => [index('themes_parent_theme_id_idx').on(table.parentThemeId)],
 )
 
+// One installed release of a theme. `activation_class` names the theme, not the release, so
+// installed releases may share one; two that are on may not (`setEnabledThemes`).
+export const themeReleases = sqliteTable(
+	'theme_releases',
+	{
+		id: text('id', { length: 36 }).primaryKey(),
+		themeId: text('theme_id', { length: 36 })
+			.notNull()
+			.references(() => themes.id, { onDelete: 'cascade' }),
+		version: text('version', { length: 32 }).notNull(),
+		name: text('name', { length: 64 }).notNull(),
+		activationClass: text('activation_class', { length: 64 }),
+		// The releases of its theme's parent it works with. Blank: a main theme's (held by the
+		// check of what the tables store, storedCheck.ts).
+		parentVersions: text('parent_versions', { length: 32 }),
+		// The Sitefreq versions it works on, as its file's `engines.sitefreq` states them: `>=` the
+		// version it was made on (T-206).
+		sitefreqRange: text('sitefreq_range', { length: 32 }).notNull(),
+		// Blank: no note.
+		note: text('note'),
+		createdAt: integer('created_at', { mode: 'timestamp' })
+			.notNull()
+			.$defaultFn(() => new Date()),
+	},
+	(table) => [
+		uniqueIndex('theme_releases_theme_id_version_unique').on(table.themeId, table.version),
+		// The pair the enabled list points at, so a theme is on with one of its own releases.
+		uniqueIndex('theme_releases_theme_id_id_unique').on(table.themeId, table.id),
+	],
+)
+
 // ─── Enabled themes ──────────────────────────────────────────────────────
-// The installed themes whose CSS is written, in order: position 0 is the main theme, the rest
-// follow it. An installed theme not listed writes nothing. No cascade: an enabled theme can't be
-// deleted. Written only whole, by `setEnabledThemes`.
+// The themes whose CSS is written, each with the release that's on, in order: position 0 is the
+// main theme, the rest follow it. An installed release not listed writes nothing. No cascade: a
+// release that's on can't be deleted. Written only whole, by `setEnabledThemes`.
 
 export const enabledThemes = sqliteTable(
 	'enabled_themes',
 	{
-		themeId: text('theme_id', { length: 36 })
-			.primaryKey()
-			.references(() => themes.id),
+		themeId: text('theme_id', { length: 36 }).primaryKey(),
+		releaseId: text('release_id', { length: 36 }).notNull(),
 		position: integer('position').notNull(),
 	},
-	(table) => [uniqueIndex('enabled_themes_position_unique').on(table.position)],
+	(table) => [
+		foreignKey({
+			columns: [table.themeId, table.releaseId],
+			foreignColumns: [themeReleases.themeId, themeReleases.id],
+		}),
+		uniqueIndex('enabled_themes_position_unique').on(table.position),
+	],
 )
 
 // ─── The database's copy of the spec's names ─────────────────────────────
@@ -96,7 +123,7 @@ export const specParts = sqliteTable('spec_parts', {
 	name: text('name', { length: 128 }).primaryKey(),
 })
 
-// ─── A theme's parts ─────────────────────────────────────────────────────
+// ─── A release's parts ───────────────────────────────────────────────────
 // `name` in CSS spelling (`fill-alpha`, written `--sfp-<theme class>_fill-alpha`); `label` the
 // editor's; `value_type` in CSS's value definition syntax; `worked_out`: a formula part, which no
 // rule sets. Its default or formula is a whole-theme setting; the reason for it is `note` here.
@@ -105,9 +132,9 @@ export const parts = sqliteTable(
 	'parts',
 	{
 		id: text('id', { length: 36 }).primaryKey(),
-		themeId: text('theme_id', { length: 36 })
+		releaseId: text('release_id', { length: 36 })
 			.notNull()
-			.references(() => themes.id, { onDelete: 'cascade' }),
+			.references(() => themeReleases.id, { onDelete: 'cascade' }),
 		name: text('name', { length: 128 }).notNull(),
 		label: text('label', { length: 128 }).notNull(),
 		valueType: text('value_type', { length: 256 }).notNull(),
@@ -116,14 +143,18 @@ export const parts = sqliteTable(
 		// Blank: no note.
 		note: text('note'),
 	},
-	(table) => [uniqueIndex('parts_theme_id_name_unique').on(table.themeId, table.name)],
+	(table) => [
+		uniqueIndex('parts_release_id_name_unique').on(table.releaseId, table.name),
+		// The pair settings point at, so a setting can't set another release's part.
+		uniqueIndex('parts_release_id_id_unique').on(table.releaseId, table.id),
+	],
 )
 
-// ─── A theme's rules: shapes and their classes ───────────────────────────
+// ─── A release's rules: shapes and their classes ─────────────────────────
 // A rule is the shape it styles; what it sets are its settings. `shape_key` is the shape written
-// as text by one function, unique per theme, so a theme can't hold a shape twice. It repeats the
-// other columns and the class rows, so a shape is never edited once written: changing what a rule
-// styles writes a new shape and moves its settings. The app's check makes the key again and
+// as text by one function, unique per release, so a release can't hold a shape twice. It repeats
+// the other columns and the class rows, so a shape is never edited once written: changing what a
+// rule styles writes a new shape and moves its settings. The app's check makes the key again and
 // compares.
 
 // Inside an element; when a child wears classes; when something within wears them.
@@ -135,9 +166,9 @@ export const themeRules = sqliteTable(
 	'theme_rules',
 	{
 		id: text('id', { length: 36 }).primaryKey(),
-		themeId: text('theme_id', { length: 36 })
+		releaseId: text('release_id', { length: 36 })
 			.notNull()
-			.references(() => themes.id, { onDelete: 'cascade' }),
+			.references(() => themeReleases.id, { onDelete: 'cascade' }),
 		// Blank: no element named.
 		element: text('element', { length: 64 }).references(() => themeElements.name),
 		// Blank: the element itself. Text, not the spec's list: a theme made on an older release may
@@ -151,9 +182,9 @@ export const themeRules = sqliteTable(
 		note: text('note'),
 	},
 	(table) => [
-		uniqueIndex('theme_rules_theme_id_shape_key_unique').on(table.themeId, table.shapeKey),
-		// The pair settings point at, so a setting can't sit on another theme's shape.
-		uniqueIndex('theme_rules_theme_id_id_unique').on(table.themeId, table.id),
+		uniqueIndex('theme_rules_release_id_shape_key_unique').on(table.releaseId, table.shapeKey),
+		// The pair settings point at, so a setting can't sit on another release's shape.
+		uniqueIndex('theme_rules_release_id_id_unique').on(table.releaseId, table.id),
 		index('theme_rules_element_idx').on(table.element),
 	],
 )
@@ -176,33 +207,36 @@ export const themeRuleClasses = sqliteTable(
 )
 
 // ─── Settings ────────────────────────────────────────────────────────────
-// A theme giving a token, spec part, part or property a value, on a shape or (blank `rule_id`)
-// for the whole theme. The one table with blanks by kind: each row fills exactly one of its four
-// targets, a `CHECK` says so, and each scope and target pair has its own unique index (T-185's
-// "The one exception to the blank rule"). A whole-theme setting of a part is the declaring
-// theme's default or formula, or a child's theme-wide value.
+// A release giving a token, spec part, part, its parent's part or a property a value, on a shape
+// or (blank `rule_id`) for the whole theme. The one table with blanks by kind: each row fills
+// exactly one of its five targets, a `CHECK` says so, and each scope and target pair has its own
+// unique index (T-185's "The one exception to the blank rule"). A whole-theme setting of a part is
+// the release's default or formula; of its parent's part, a child's theme-wide value.
 //
-// `value` is the file's value as JSON, with each read of a part, token or spec part replaced by
-// a number whose row is in the read tables below (T-185's "A stored value"). Read and written
-// only through the stored value's schema and its one writer, never typed here. Its size limit is
-// the app's, in pieces. Unset is JSON's `null`.
+// A release's own part is its row (`part_id`, the release's own only); its parent's is its name
+// (`parent_part`), as the child stays on whichever release of its parent is on (T-204). A name the
+// parent lacks is the build's to report.
 //
-// The two `CHECK`s are SQL: a check returns nothing to the app, so it asserts no type. The final
-// one-target check is here from the first migration, as changing it rebuilds the table, and a
-// rebuild on D1 deletes the read rows (T-185's "Rebuilding `theme_settings`").
+// `value` is the file's value as JSON, with each read of a part, its parent's part, a token or a
+// spec part replaced by a number whose row is in the read tables below (T-185's "A stored value").
+// Read and written only through the stored value's schema and its one writer, never typed here.
+// Its size limit is the app's, in pieces. Unset is JSON's `null`.
+//
+// The two `CHECK`s are SQL: a check returns nothing to the app, so it asserts no type.
 
 export const themeSettings = sqliteTable(
 	'theme_settings',
 	{
 		id: text('id', { length: 36 }).primaryKey(),
-		themeId: text('theme_id', { length: 36 })
+		releaseId: text('release_id', { length: 36 })
 			.notNull()
-			.references(() => themes.id, { onDelete: 'cascade' }),
+			.references(() => themeReleases.id, { onDelete: 'cascade' }),
 		// Blank: for the whole theme.
 		ruleId: text('rule_id', { length: 36 }),
 		tokenName: text('token_name', { length: 128 }).references(() => designTokens.name),
 		specPart: text('spec_part', { length: 128 }).references(() => specParts.name),
-		partId: text('part_id', { length: 36 }).references(() => parts.id),
+		partId: text('part_id', { length: 36 }),
+		parentPart: text('parent_part', { length: 128 }),
 		property: text('property', { length: 64 }).references(() => cssProperties.name),
 		value: text('value').notNull(),
 		// Blank: no note.
@@ -210,29 +244,36 @@ export const themeSettings = sqliteTable(
 	},
 	(table) => [
 		foreignKey({
-			columns: [table.themeId, table.ruleId],
-			foreignColumns: [themeRules.themeId, themeRules.id],
+			columns: [table.releaseId, table.ruleId],
+			foreignColumns: [themeRules.releaseId, themeRules.id],
 		}).onDelete('cascade'),
+		foreignKey({
+			columns: [table.releaseId, table.partId],
+			foreignColumns: [parts.releaseId, parts.id],
+		}),
 		check(
 			'theme_settings_one_target',
-			sql`(${table.tokenName} IS NOT NULL) + (${table.specPart} IS NOT NULL) + (${table.partId} IS NOT NULL) + (${table.property} IS NOT NULL) = 1`,
+			sql`(${table.tokenName} IS NOT NULL) + (${table.specPart} IS NOT NULL) + (${table.partId} IS NOT NULL) + (${table.parentPart} IS NOT NULL) + (${table.property} IS NOT NULL) = 1`,
 		),
 		check('theme_settings_value_json', sql`json_valid(${table.value})`),
-		index('theme_settings_theme_id_rule_id_idx').on(table.themeId, table.ruleId),
+		index('theme_settings_release_id_rule_id_idx').on(table.releaseId, table.ruleId),
+		index('theme_settings_release_id_part_id_idx').on(table.releaseId, table.partId),
 		index('theme_settings_token_name_idx').on(table.tokenName),
 		index('theme_settings_spec_part_idx').on(table.specPart),
-		index('theme_settings_part_id_idx').on(table.partId),
 		index('theme_settings_property_idx').on(table.property),
 		// One per scope and target. A unique index never matches a blank, so a row with another
 		// target never clashes; the `where`s keep each index to its own rows.
-		uniqueIndex('theme_settings_theme_token_unique')
-			.on(table.themeId, table.tokenName)
+		uniqueIndex('theme_settings_release_token_unique')
+			.on(table.releaseId, table.tokenName)
 			.where(isNotNull(table.tokenName)),
-		uniqueIndex('theme_settings_theme_part_unique')
-			.on(table.themeId, table.partId)
+		uniqueIndex('theme_settings_release_part_unique')
+			.on(table.releaseId, table.partId)
 			.where(isNull(table.ruleId)),
-		uniqueIndex('theme_settings_theme_property_unique')
-			.on(table.themeId, table.property)
+		uniqueIndex('theme_settings_release_parent_part_unique')
+			.on(table.releaseId, table.parentPart)
+			.where(isNull(table.ruleId)),
+		uniqueIndex('theme_settings_release_property_unique')
+			.on(table.releaseId, table.property)
 			.where(isNull(table.ruleId)),
 		uniqueIndex('theme_settings_rule_spec_part_unique')
 			.on(table.ruleId, table.specPart)
@@ -240,6 +281,9 @@ export const themeSettings = sqliteTable(
 		uniqueIndex('theme_settings_rule_part_unique')
 			.on(table.ruleId, table.partId)
 			.where(isNotNull(table.partId)),
+		uniqueIndex('theme_settings_rule_parent_part_unique')
+			.on(table.ruleId, table.parentPart)
+			.where(isNotNull(table.parentPart)),
 		uniqueIndex('theme_settings_rule_property_unique')
 			.on(table.ruleId, table.property)
 			.where(isNotNull(table.property)),
@@ -248,9 +292,10 @@ export const themeSettings = sqliteTable(
 	],
 )
 
-// A shape a property made from parts is written on. Keyed to the setting with its property, so
-// only a property setting is joined and the property can't differ from it; a shape joins at
-// most one made property per property. A child theme's shape may join its parent's.
+// A shape a property its own release makes from parts is written on. Keyed to the setting with its
+// property, so only a property setting is joined and the property can't differ from it. The
+// setting is its own release's: the check of what the tables store holds that, as no key can
+// (storedCheck.ts).
 export const madePropertyShapes = sqliteTable(
 	'made_property_shapes',
 	{
@@ -274,9 +319,29 @@ export const madePropertyShapes = sqliteTable(
 	],
 )
 
+// A child's shape joining a property its parent makes, by name, as the child stays on whichever
+// release of its parent is on. A shape joins a property once across both tables: the check of
+// what the tables store holds that.
+export const parentMadePropertyShapes = sqliteTable(
+	'parent_made_property_shapes',
+	{
+		ruleId: text('rule_id', { length: 36 })
+			.notNull()
+			.references(() => themeRules.id, { onDelete: 'cascade' }),
+		property: text('property', { length: 64 })
+			.notNull()
+			.references(() => cssProperties.name),
+	},
+	(table) => [
+		primaryKey({ columns: [table.ruleId, table.property] }),
+		index('parent_made_property_shapes_property_idx').on(table.property),
+	],
+)
+
 // ─── What a value reads ──────────────────────────────────────────────────
 // One row per numbered read in a setting's value, a table per kind of read. The same thing read
-// twice keeps one number. A part, token or spec part still read can't be deleted.
+// twice keeps one number. A part, token or spec part still read can't be deleted. A part read is
+// of its own release's part: the check of what the tables store holds that.
 
 export const settingPartReads = sqliteTable(
 	'setting_part_reads',
@@ -296,6 +361,25 @@ export const settingPartReads = sqliteTable(
 			table.partId,
 		),
 		index('setting_part_reads_part_id_idx').on(table.partId),
+	],
+)
+
+// A read of the parent's part, by its name.
+export const settingParentPartReads = sqliteTable(
+	'setting_parent_part_reads',
+	{
+		settingId: text('setting_id', { length: 36 })
+			.notNull()
+			.references(() => themeSettings.id, { onDelete: 'cascade' }),
+		number: integer('number').notNull(),
+		partName: text('part_name', { length: 128 }).notNull(),
+	},
+	(table) => [
+		primaryKey({ columns: [table.settingId, table.number] }),
+		uniqueIndex('setting_parent_part_reads_setting_id_part_name_unique').on(
+			table.settingId,
+			table.partName,
+		),
 	],
 )
 
@@ -340,8 +424,3 @@ export const settingSpecPartReads = sqliteTable(
 		index('setting_spec_part_reads_spec_part_idx').on(table.specPart),
 	],
 )
-
-// ─── Inferred types ──────────────────────────────────────────────────────
-
-export type Theme = typeof themes.$inferSelect
-export type NewTheme = typeof themes.$inferInsert

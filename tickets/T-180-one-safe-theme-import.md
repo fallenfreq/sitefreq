@@ -137,7 +137,7 @@ comes after the owner's answers, before any code.
 ### First, the order: T-204's storage before the install
 
 T-204 (agreed 2026-12-19) changes this ticket ("What it changes"): what's installed is an ID and a
-version; the same ID and version with other contents is refused; an earlier release's version is
+version; the same ID and version is already installed (owner, 2026-12-24); an earlier release's version is
 checked against the file's; a theme's rows belong to a release, not the theme; and a child names
 its parent's parts by name instead of linking their rows. Today's tables key a theme's rows by its
 ID, hold one version an ID, and link a child's settings to its parent's part rows, which is why
@@ -190,8 +190,9 @@ What it does, in this order:
    needs Sitefreq 1.9 or later. Update the platform, then install it."). Read from the file's
    JSON before its schema, as a newer file may hold keys this release doesn't know, which the
    schema refuses before it reaches `engines`.
-2. **Already there**: the same ID and version installed with the same contents is "already
-   installed", and nothing is written. The same ID and version with other contents is refused.
+2. **Already there**: the same ID and version installed is "already installed", and nothing is
+   written, by ID and version alone: the release refuses a republished version (T-204, owner,
+   2026-12-24).
    Earlier releases of the ID installed: T-204's "A theme file's version is checked too".
 3. **Its parent**: a child installs only when a release of its parent in the child's range is
    installed, and is checked against the newest such release, on or off, as the value check needs
@@ -241,7 +242,7 @@ What it does, in this order:
   come from a piece of the installed parent being left out don't count against the child.
 - **Reading a release that's off**: the parent's newest release in range and the release the
   version check compares with aren't sent today (the rebuild sends only themes that are on). One
-  read returns a release's rows and its hash; measured with the install, and covered by the
+  read returns a release's rows; measured with the install, and covered by the
   owner's acceptance of going over 10 ms only once measured and told.
 - **Names with no key**: decorations and the words in a value (units, colour spaces, functions,
   part types, composite parts) have no database key, so an older file's made-up one is stored
