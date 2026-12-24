@@ -3,7 +3,7 @@ id: T-169
 name: 'The platform holds to the strict type rules'
 epic: Small clean-ups
 type: chore
-state: unstarted
+state: started
 priority:
 created: 2026-12-13
 completed:
@@ -26,3 +26,6 @@ rules each breaks. Counted on 2026-12-13:
 Each place gets a real type (a narrowing check, a library's own type) rather than a different way
 round the rule, and each part's exception goes once it holds. Somefreq's map demo turns off the
 same rules in its own settings; that's the site's choice, not the platform's.
+
+Since 2026-12-24 the API holds to every strict rule and its exception is gone; the client's is
+next.

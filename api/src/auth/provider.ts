@@ -2,6 +2,8 @@
 // boundary"). Only its adapter knows which provider it is: another provider is another adapter
 // meeting this contract, chosen in auth/index.ts.
 
+import { z } from 'zod'
+
 /** Who signed in. */
 export interface SignedInUser extends CurrentUser {
 	/** The provider's id for the user. */
@@ -47,23 +49,25 @@ export interface IdentityProvider {
 	 * A sign-in that comes back to `callback`. With `maxAgeSeconds`, the user proves who they are
 	 * again unless they did within that time.
 	 */
-	startSignIn(callback: string, options?: { maxAgeSeconds?: number }): Promise<SignInStart>
+	startSignIn: (callback: string, options?: { maxAgeSeconds?: number }) => Promise<SignInStart>
 	/** Finishes sign-in at the address the provider sent the browser back to. */
-	finishSignIn(
+	finishSignIn: (
 		callback: URL,
 		checks: SignInChecks,
-	): Promise<{ user: SignedInUser; tokens: ProviderTokens }>
+	) => Promise<{ user: SignedInUser; tokens: ProviderTokens }>
 	/** New tokens. Throws if the provider can't be reached. */
-	refresh(refreshToken: string): Promise<ProviderTokens | Refused>
+	refresh: (refreshToken: string) => Promise<ProviderTokens | Refused>
 	/** The user as the provider knows them now. Throws if the provider can't be reached. */
-	currentUser(accessToken: string, subject: string): Promise<CurrentUser | Refused>
+	currentUser: (accessToken: string, subject: string) => Promise<CurrentUser | Refused>
 	/** Ends a refresh token at the provider. */
-	revoke(refreshToken: string): Promise<void>
+	revoke: (refreshToken: string) => Promise<void>
 	/** Where to send the browser to end its session at the provider, coming back to `returnTo`. */
-	signOutAddress(idToken: string | null, returnTo: string): Promise<string>
+	signOutAddress: (idToken: string | null, returnTo: string) => Promise<string>
 }
 
-export type Gender = 'female' | 'male' | 'diverse'
+/** The genders a profile can hold. */
+export const gender = z.enum(['female', 'male', 'diverse'])
+export type Gender = z.infer<typeof gender>
 
 /** Your account at the provider. */
 export interface AccountProfile {
@@ -98,12 +102,12 @@ export type AccountChange = 'done' | 'refused'
  * provider can't be reached.
  */
 export interface AccountProvider {
-	profile(): Promise<AccountProfile>
-	updateProfile(changes: ProfileChanges): Promise<AccountChange>
+	profile: () => Promise<AccountProfile>
+	updateProfile: (changes: ProfileChanges) => Promise<AccountChange>
 	/** Changes the email at once and sends a code to the new address, to verify it. */
-	changeEmail(email: string): Promise<AccountChange>
-	resendEmailCode(): Promise<AccountChange>
-	verifyEmail(code: string): Promise<AccountChange>
+	changeEmail: (email: string) => Promise<AccountChange>
+	resendEmailCode: () => Promise<AccountChange>
+	verifyEmail: (code: string) => Promise<AccountChange>
 }
 
 /** Who an `AccountProvider` acts for. */
@@ -115,5 +119,5 @@ export interface AccountHolder {
 /** What an adapter gives: signing in, and each signed-in user's own account. */
 export interface Provider {
 	identity: IdentityProvider
-	account(holder: AccountHolder): AccountProvider
+	account: (holder: AccountHolder) => AccountProvider
 }

@@ -38,15 +38,4 @@ export default defineConfig([
 				},
 			]
 		: []),
-	{
-		// The API's code doesn't hold to the strict type rules yet (T-169): these are the ones it
-		// breaks.
-		files: ['api/**/*.{js,mjs,cjs,ts,mts,cts}'],
-		rules: {
-			'@typescript-eslint/consistent-type-assertions': 'off',
-			'@typescript-eslint/method-signature-style': 'off',
-			'@typescript-eslint/no-explicit-any': 'off',
-			'@typescript-eslint/no-non-null-assertion': 'off',
-		},
-	},
 ])

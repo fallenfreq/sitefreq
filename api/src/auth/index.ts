@@ -42,11 +42,11 @@ const sealingSettings = z.object({
 /** The session a request carries, read when first asked for, once. */
 export interface RequestSession {
 	/** Who's signed in, as last known; null if no one. */
-	user(): Promise<SessionUser | null>
+	user: () => Promise<SessionUser | null>
 	/** The same, vouched for by the provider in the last 10 minutes (calls that need sign-in). */
-	checkedUser(): Promise<SessionUser | null>
+	checkedUser: () => Promise<SessionUser | null>
 	/** Your account at the provider, with the session's own token (account calls). */
-	account(): Promise<{ user: SessionUser; account: AccountProvider } | null>
+	account: () => Promise<{ user: SessionUser; account: AccountProvider } | null>
 	/** Whether it was asked for: the response then depends on the cookie. */
 	readonly used: boolean
 }

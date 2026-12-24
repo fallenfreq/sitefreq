@@ -1,13 +1,14 @@
 import { z } from 'zod'
 import { oidcProvider, type OidcSettings } from '../auth/oidc.js'
-import type {
-	AccountChange,
-	AccountHolder,
-	AccountProfile,
-	AccountProvider,
-	Gender,
-	ProfileChanges,
-	Provider,
+import {
+	type AccountChange,
+	type AccountHolder,
+	type AccountProfile,
+	type AccountProvider,
+	gender,
+	type Gender,
+	type ProfileChanges,
+	type Provider,
 } from '../auth/provider.js'
 
 // The only code that knows Zitadel (docs/auth.md, "Zitadel (the current provider)"): its own
@@ -161,8 +162,7 @@ const v1Profile = (profile: Required<ProfileChanges>) => ({
 })
 
 function genderOf(zitadelGender: string): Gender | null {
-	const entry = Object.entries(genders).find(([, value]) => value === zitadelGender)
-	return entry ? (entry[0] as Gender) : null
+	return gender.options.find((name) => genders[name] === zitadelGender) ?? null
 }
 
 // What Zitadel says it refused, safe to log.

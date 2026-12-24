@@ -1,6 +1,6 @@
 import { TRPCError } from '@trpc/server'
 import { z } from 'zod'
-import type { AccountChange } from '../../auth/provider.js'
+import { gender, type AccountChange } from '../../auth/provider.js'
 import { signedInRecently } from '../../auth/sessions.js'
 import { accountProcedure, router } from '../../config/trpc.js'
 import { definedFields } from '../../lib/index.js'
@@ -14,7 +14,7 @@ const profileChanges = z.object({
 	displayName: z.string().trim().max(200),
 	nickname: z.string().trim().max(200),
 	language: z.string().max(10),
-	gender: z.enum(['female', 'male', 'diverse']).nullable(),
+	gender: gender.nullable(),
 })
 
 // The provider didn't accept the input: said to you as `refusal`, which the page shows as it is.

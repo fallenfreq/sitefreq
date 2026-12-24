@@ -58,21 +58,21 @@ provider (their ids differ) and every session ending once; those are migration t
 
 ### Files
 
-| File                               | Its one job                                                                                                                                              |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `api/src/auth/provider.ts`         | The contract: `IdentityProvider`, `AccountProvider` and the types they return, in our terms. No code.                                                    |
-| `api/src/auth/oidc.ts`             | The standard OpenID Connect part of `IdentityProvider`, for any compliant provider (`openid-client` 6), with hooks for scopes and for claims → our user. |
-| `api/src/providers/zitadel.ts`     | The only code that knows Zitadel: its scopes, its role claim → our roles, and its `AccountProvider` (Zitadel's user API).                                |
-| `api/src/auth/index.ts`            | Puts sign-in together from its settings: chooses the adapter (one import and call), cookies, origins, the session store.                                 |
-| `api/src/auth/sessions.ts`         | Session rows in D1: create, read, refresh (one at a time), re-check, end. Uses `IdentityProvider`. No HTTP.                                              |
-| `api/src/auth/sealing.ts`          | Encrypting tokens at rest (WebCrypto). No imports, so unit tests load it directly.                                                                       |
-| `api/src/auth/http.ts`             | Cookies (names, attributes, clearing), the return-path rule, the cross-site request check. No imports, unit-tested.                                      |
-| `api/src/schemas/session.ts`       | The `sessions` table.                                                                                                                                    |
-| `api/src/server/signIn.ts`         | `/auth/login`, `/auth/callback` (GET), `/auth/logout` (POST): thin, calls the modules above.                                                             |
-| `api/src/routes/session/router.ts` | `session.get`: who you are (name, email, roles) or nothing. Public.                                                                                      |
-| `api/src/routes/account/router.ts` | `account.*`: your profile and email, through `AccountProvider`, with the session's token and the session's user id (never one from input).               |
-| `api/src/server/calls.ts`          | Rejects cross-site requests; gives the context a session loader.                                                                                         |
-| `api/src/config/trpc.ts`           | `secureProcedure` / `adminProcedure` / `accountProcedure` read the session (once per request, only when used).                                           |
+| File                               | Its one job                                                                                                                                                                |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api/src/auth/provider.ts`         | The contract: `IdentityProvider`, `AccountProvider` and the types they return, in our terms. Its only code is the genders' list, which the account form's check reads too. |
+| `api/src/auth/oidc.ts`             | The standard OpenID Connect part of `IdentityProvider`, for any compliant provider (`openid-client` 6), with hooks for scopes and for claims → our user.                   |
+| `api/src/providers/zitadel.ts`     | The only code that knows Zitadel: its scopes, its role claim → our roles, and its `AccountProvider` (Zitadel's user API).                                                  |
+| `api/src/auth/index.ts`            | Puts sign-in together from its settings: chooses the adapter (one import and call), cookies, origins, the session store.                                                   |
+| `api/src/auth/sessions.ts`         | Session rows in D1: create, read, refresh (one at a time), re-check, end. Uses `IdentityProvider`. No HTTP.                                                                |
+| `api/src/auth/sealing.ts`          | Encrypting tokens at rest (WebCrypto). No imports, so unit tests load it directly.                                                                                         |
+| `api/src/auth/http.ts`             | Cookies (names, attributes, clearing), the return-path rule, the cross-site request check. No imports, unit-tested.                                                        |
+| `api/src/schemas/session.ts`       | The `sessions` table.                                                                                                                                                      |
+| `api/src/server/signIn.ts`         | `/auth/login`, `/auth/callback` (GET), `/auth/logout` (POST): thin, calls the modules above.                                                                               |
+| `api/src/routes/session/router.ts` | `session.get`: who you are (name, email, roles) or nothing. Public.                                                                                                        |
+| `api/src/routes/account/router.ts` | `account.*`: your profile and email, through `AccountProvider`, with the session's token and the session's user id (never one from input).                                 |
+| `api/src/server/calls.ts`          | Rejects cross-site requests; gives the context a session loader.                                                                                                           |
+| `api/src/config/trpc.ts`           | `secureProcedure` / `adminProcedure` / `accountProcedure` read the session (once per request, only when used).                                                             |
 
 Static files are served without the server (`docs/hosting.md`, "The Worker"), so none of this runs for them.
 

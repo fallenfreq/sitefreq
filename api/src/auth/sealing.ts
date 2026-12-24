@@ -8,8 +8,8 @@ const encoder = new TextEncoder()
 const decoder = new TextDecoder()
 
 export interface Sealer {
-	seal(plain: string, place: string): Promise<string>
-	open(sealed: string, place: string): Promise<string>
+	seal: (plain: string, place: string) => Promise<string>
+	open: (sealed: string, place: string) => Promise<string>
 }
 
 // `previous` opens values sealed before the secret was rotated; nothing new is sealed with it.

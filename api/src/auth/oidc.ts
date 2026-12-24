@@ -17,7 +17,7 @@ export interface OidcAdapter {
 	/** Scopes beyond `openid profile email offline_access`. */
 	scopes: string[]
 	/** Our roles, from the provider's user info. */
-	roles(claims: Readonly<Record<string, unknown>>): string[]
+	roles: (claims: Readonly<Record<string, unknown>>) => string[]
 }
 
 const SCOPES = ['openid', 'profile', 'email', 'offline_access']

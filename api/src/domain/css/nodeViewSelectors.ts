@@ -157,9 +157,8 @@ function linksFrom(boxes: string[], comb: Combinator, relative: boolean): string
 }
 
 function fold(alternatives: string[]): string {
-	return alternatives.length === 1
-		? (alternatives[0] as string)
-		: `:is(${alternatives.join(', ')})`
+	const [only, ...rest] = alternatives
+	return only !== undefined && rest.length === 0 ? only : `:is(${alternatives.join(', ')})`
 }
 
 function join(link: string, compoundText: string): string {

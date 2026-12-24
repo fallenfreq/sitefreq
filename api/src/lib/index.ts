@@ -25,14 +25,19 @@ export async function mustExist(db: Db, key: SQLiteColumn, id: number, notFound:
 	if (!row) throw new NotFoundError(notFound)
 }
 
+// Each value but `undefined`, written so TypeScript can follow it in a generic function (an
+// `Exclude` of `undefined` it can't).
 type WithDefinedValues<T extends object> = {
-	[K in keyof T]?: Exclude<T[K], undefined>
+	[K in keyof T]?: NonNullable<T[K]> | (T[K] & null)
 }
 
 export function definedFields<T extends object>(obj: T): WithDefinedValues<T> {
-	return Object.fromEntries(
-		Object.entries(obj).filter(([, v]) => v !== undefined),
-	) as WithDefinedValues<T>
+	const defined: WithDefinedValues<T> = {}
+	for (const key in obj) {
+		const value = obj[key]
+		if (Object.hasOwn(obj, key) && value !== undefined) defined[key] = value
+	}
+	return defined
 }
 
 // The slug with its ending, both within the column's length: the slug is cut to make room, and
