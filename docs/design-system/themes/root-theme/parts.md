@@ -345,9 +345,9 @@ the colour the box resets to (`base-text-color`) at its [alpha](../../../glossar
 ```text
 shown-text-color   What a state or a combination shows instead: current's and selected's colour
                    text, a tinted box's surrounding text, a drag handle's accent ink.
-text-color         What a colour or a fill says a box's text is.
-base-text-color    The text a box resets to: a surface's or a field's own text colour, a link's
-                   accent text. Its default is the colour around the box.
+text-color         What a colour or a fill says a box's text is, a link's accent text included.
+base-text-color    The text a box resets to: a surface's or a field's own text colour. Its default
+                   is the colour around the box.
 text-alpha         How strongly the plain text shows: quiet text at 70%, strong enough to read on
                    every surface, and full under the pointer. A colour's or a state's text isn't
                    faded (the text colour shows it at full): quiet says less by dropping the edge

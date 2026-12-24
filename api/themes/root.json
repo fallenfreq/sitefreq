@@ -6,7 +6,7 @@
 	"id": "01000000-0000-7000-8000-000000000000",
 	"name": "Root",
 	"class": "theme-root",
-	"version": "2.134.0",
+	"version": "2.135.0",
 	"note": "Sitefreq's own main theme: a soft lilac brand on a light grey page, with what's raised off it white and lifted by its shadow.",
 	"tokens": {
 		"--sf-alpha-1": {
@@ -937,7 +937,7 @@
 			"label": "Base text colour",
 			"type": "<color>",
 			"default": "currentcolor",
-			"note": "The text a box resets to: a surface's or a field's own text colour, a link's accent text. Its default is the colour around the box."
+			"note": "The text a box resets to: a surface's or a field's own text colour. Its default is the colour around the box."
 		},
 		"block-padding": {
 			"label": "Block padding",
@@ -1256,7 +1256,7 @@
 		"text-color": {
 			"label": "Text colour",
 			"type": "<color>",
-			"note": "What a colour or a fill says a box's text is."
+			"note": "What a colour or a fill says a box's text is, a link's accent text included."
 		},
 		"text-mix": {
 			"label": "Text mix",
@@ -1873,7 +1873,7 @@
 			],
 			"element": "a",
 			"parts": {
-				"base-text-color": {
+				"text-color": {
 					"value": {
 						"part": "colored-text-color"
 					}
@@ -1887,7 +1887,7 @@
 			"makes": [
 				"color"
 			],
-			"note": "A text link: the accent's text, underlined, so it reads as a link."
+			"note": "A text link: the accent's text, underlined, so it reads as a link. The accent's text is a colour's text, so quiet doesn't fade it (text-alpha)."
 		},
 		{
 			"classes": [
@@ -1900,6 +1900,9 @@
 				},
 				"holds-text": {
 					"value": 1
+				},
+				"text-color": {
+					"value": null
 				}
 			},
 			"specParts": {

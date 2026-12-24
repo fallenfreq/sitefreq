@@ -85,10 +85,12 @@ reaches 3:1 on the page, so the page's colour reaches 3:1 on it, whatever the th
 
 **Text links** (`a.sf`: every link the editor makes in a page, and a text link on the app's
 screens) are the accent's text, underlined, from `a.sf`'s rule in `sf-element`. A link drawn as a
-button (`a.sf-button`) has `button.sf`'s look instead. The text link's rule sets `color` itself, with no text [part](../../../glossary.md#part), and any class on the link that sets a colour
-beats it. A [theme](../../../glossary.md#theme) that changes `--sf-accent` moves the links' colour
-with it; to give links a colour of their own, such as the accent's fill unmixed, it writes its own
-rule on the same selector ("Values" says where to read it), scoped to the theme, setting `color`.
+button (`a.sf-button`) has `button.sf`'s look instead. The text link's rule sets its text colour
+[part](../../../glossary.md#part) (`text-color`), as a colour's text does, so a [quiet](../../../glossary.md#loudness) link isn't
+faded (parts.md, "Text parts"), and any class on the link that sets a colour beats it. A
+[theme](../../../glossary.md#theme) that changes `--sf-accent` moves the links' colour with it; to
+give links a colour of their own, such as the accent's fill unmixed, it writes its own rule on the
+same selector ("Values" says where to read it), scoped to the theme, setting `text-color`.
 
 **A variant on a box** steps up with [loudness](../../../glossary.md#loudness): a
 [variant](../../../glossary.md#variant) alone colours the text; `sf-loudness-2` gives it a tint and
