@@ -3,10 +3,10 @@ id: T-226
 name: 'An accent colour beside the brand'
 epic: 'Theme and classes'
 type: feature
-state: started
+state: done
 priority:
 created: 2026-12-23
-completed:
+completed: 2026-12-24
 related: [T-192, T-223, T-225, T-230]
 ---
 
@@ -120,7 +120,7 @@ to judge, each a small app change of its own:
 - The block counter while dragging several blocks, loud primary (a count of what's picked).
   Done (owner, 2026-12-24): loud, in the accent's fill and its text, so it pops.
 
-**Built (2026-12-23, branch t226-accent, not committed).** Plan points 1 to 4: the spec's three
+**Built (2026-12-23, branch t226-accent).** Plan points 1 to 4: the spec's three
 tokens with their defaults, its brand-and-accent section and glossary entry, a minor release
 (2.1.0) with its names migration; Root reads the accent for every use listed, the switch's knob
 icon in the page's colour, Root 2.133.0; the map's dot; Lilac 0.2.0 with brand violet and ink deep
