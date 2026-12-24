@@ -661,7 +661,8 @@ the owner (sixth to eighth reviews)".
 - **Limits and checks the app holds, not the tables**, so lifting or changing one changes no
   table: two levels of themes; the safety limit of 8 levels and 300 pieces per value (every
   word, number, separator and function a piece; owner item 1); a formula that reads itself; a
-  worked-out part set by a rule; a token set on a shape; a whole-theme setting on a spec part or
+  worked-out part set by a rule (a warning, at install too: owner, 2026-12-24, T-180); a token set
+  on a shape; a whole-theme setting on a spec part or
   on a parent's formula part (above); a theme-wide value reading anything but tokens, as it is
   written where its theme starts, so a part it read would be that element's, not the reading box's
   (owner, 2026-12-17); a part read or set that isn't the theme's own, its parent's

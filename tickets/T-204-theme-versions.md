@@ -64,8 +64,8 @@ Agreed with the owner, 2026-12-19. Research with sources:
   site may have skipped releases: one on 2.3.0 can install 2.5.0. A version that claims a smaller
   change is refused with a message (owner, 2026-12-22, T-180). An ID and version already installed is "already
   installed", by ID and version alone: a published version's contents never change, as the release
-  refuses a republished version, as npm does (T-224's release record for the platform's themes, T-160
-  for others'). Once refused at install by contents (review 1, items 6 and 8); moved to the release,
+  refuses a republished version, as npm does (T-224's release record for the platform's themes, the
+  theme store for others'). Once refused at install by contents (review 1, items 6 and 8); moved to the release,
   where it can happen (owner, 2026-12-24).
 - **A theme's parent never changes** (owner, 2026-12-24): it belongs to the theme, not a release, as
   the author does. A main theme stays one and a child keeps its parent, so themes stay two levels
@@ -129,11 +129,8 @@ Agreed with the owner, 2026-12-19. Research with sources:
 ### Costs
 
 - A publish makes a whole version: Cloudflare counts each row written, and one more for each
-  index the row is in (D1's pricing page). Root and Dark were 2,706 rows together (T-180's
-  "Measure first"), and the settings table has about a dozen indexes, so a publish of Root is
-  likely several times that, against the free plan's 100,000 writes a day (review 1, item 5:
-  an estimate). Measure one publish of Root (with T-180's measurement) so the documented number
-  is true. Draft saves write only the changes. Old versions stay until an admin deletes them (an
+  index the row is in (D1's pricing page). An install of Root counts as 16,504 writes (T-180's "The
+  measurement", 2026-12-24), so about six a day fit the free plan's 100,000. Draft saves write only the changes. Old versions stay until an admin deletes them (an
   off one can be).
 - Each version stays whole, simple to read, build and delete (owner, 2026-12-19). A publish is an
   admin's act on their own Cloudflare account, so the limit is theirs to know: documented, and
