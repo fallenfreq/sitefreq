@@ -118,6 +118,7 @@ to judge, each a small app change of its own:
   Root had never drawn a plain tag at loudness 2, so it now gives one a button's light wash
   (Root 2.134.0).
 - The block counter while dragging several blocks, loud primary (a count of what's picked).
+  Done (owner, 2026-12-24): loud, in the accent's fill and its text, so it pops.
 
 **Built (2026-12-23, branch t226-accent, not committed).** Plan points 1 to 4: the spec's three
 tokens with their defaults, its brand-and-accent section and glossary entry, a minor release

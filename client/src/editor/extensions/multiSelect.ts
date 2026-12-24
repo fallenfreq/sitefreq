@@ -286,9 +286,10 @@ const createMultiDragPreview = (view: EditorView, sorted: NodePos[]): HTMLElemen
 	wrap.style.cssText =
 		'position:fixed;top:0;left:0;pointer-events:none;opacity:0.001;overflow:hidden;max-width:480px;'
 
+	// A count of what's picked, in the accent so it pops: not the brand, which is the main thing to do.
 	const count = document.createElement('span')
 	count.className =
-		'sf-counter sf-single-line sf-size-2xs sf-text-xs sf-loudness-3 sf-variant-primary'
+		'sf-counter sf-single-line sf-size-2xs sf-text-xs sf-loudness-3 sf-bg-accent sf-color-fg_on_accent'
 	count.textContent = `${sorted.length} blocks`
 	count.style.alignSelf = 'start'
 	wrap.appendChild(count)
