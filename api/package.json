@@ -45,7 +45,7 @@
 		"compile": "node scripts/maintainerDocs.ts && tsc --build --noCheck",
 		"maintainer-docs": "node scripts/maintainerDocs.ts",
 		"maintainer-docs:watch": "node --watch-path=../docs --watch-path=../shared/docs.ts --watch-path=../design-system/docs.ts scripts/maintainerDocs.ts",
-		"type-check": "tsc -p tsconfig.check.json",
+		"type-check": "tsc --pretty -p tsconfig.check.json && tsc --pretty -p scripts/tsconfig.json",
 		"test": "pnpm run compile && node --test 'test/*.test.mjs'",
 		"themes:schema": "pnpm run compile && node scripts/themeSchema.ts",
 		"release": "pnpm run compile && node scripts/release.ts",

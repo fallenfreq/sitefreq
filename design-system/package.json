@@ -23,6 +23,7 @@
 		"./validator/test/readCssExample": "./validator/test/readCssExample.mjs"
 	},
 	"scripts": {
+		"type-check": "tsc --pretty -p tsconfig.json",
 		"test": "node --test 'test/*.test.mjs' 'validator/test/*.test.mjs'",
 		"properties:longhands": "node scripts/themePropertyLonghands.mjs"
 	},

@@ -73,7 +73,7 @@ The layout checks build their own from the code as it is.
 | `pnpm dev`                  | Build the site and API as you edit; serve the site at 8788                                                                                                                                     |
 | `pnpm dev:vite:site`        | Vite at 5173, with hot reload, passing API calls to 8788                                                                                                                                       |
 | `pnpm build`                | Build site + API side by side, no type check. Cloudflare's build                                                                                                                               |
-| `pnpm typecheck`            | Type-check staged packages (`--all`: every package). Pre-commit runs it                                                                                                                        |
+| `pnpm typecheck`            | Type-check staged packages and the packages that depend on them (`--all`: every package). Pre-commit runs it                                                                                   |
 | `pnpm test`                 | Tests: `test`, `design-system/`, `client/`, `api/` (builds the API first), `somefreq/`                                                                                                         |
 | `pnpm test:ui`              | Browser checks (Playwright): the platform's, in Chrome and WebKit, against the test site (`client/e2e`); then Somefreq's, in Chrome (`somefreq/e2e`)                                           |
 | `pnpm docs:lists`           | Make the design system pages' class, token, rule and name lists from `design-system/vocabulary.ts`, `design-system/tokens.ts`, `design-system/validator/rules/` and `design-system/layouts.ts` |
@@ -95,10 +95,11 @@ The layout checks build their own from the code as it is.
 
 ## Checks
 
-Each package's type check extends the root's `tsconfig.base.json`, the strict settings they all
-share.
+Each package with types has a `type-check` script, whose settings extend the root's
+`tsconfig.base.json`, the strict settings they all share.
 Checks run at two points. On commit, the hook lints and formats the staged files and
-type-checks the packages they touch, and a second checks the message (`CONTRIBUTING.md`,
+type-checks the packages they touch and every package that depends on them (pnpm's graph), and a
+second checks the message (`CONTRIBUTING.md`,
 "Commits"). On every push to `main` and every pull request, GitHub
 Actions (`.github/workflows/checks.yml`) lints and checks formatting across the repo, then
 builds, type-checks every package and runs the tests.

@@ -10,6 +10,9 @@
 		"./stamp": "./stamp.ts",
 		"./stylesheet": "./stylesheet.ts"
 	},
+	"scripts": {
+		"type-check": "tsc --pretty -p tsconfig.json"
+	},
 	"dependencies": {
 		"@sitefreq/design-system": "workspace:*"
 	}
