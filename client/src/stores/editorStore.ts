@@ -430,12 +430,17 @@ export const useEditorStore = defineStore('editor', () => {
 	/**
 	 * Whether the page on screen has edits Save would keep: whoever edits could save, and it differs
 	 * from how it opened or was last saved (undoing back to that is no edit), or the code view holds
-	 * code not yet put into it. Leaving asks first, and the top bar says so.
+	 * code not yet put into it, or a new page has a name, which only its first save keeps. Leaving
+	 * asks first, and the top bar says so.
 	 */
 	const hasUnsavedChanges = computed(() => {
 		const open = page.value
 		if (!open || !couldSave.value) return false
-		return !open.doc.eq(open.savedDoc) || (isCodeView.value && code.value !== pageCode.value)
+		return (
+			!open.doc.eq(open.savedDoc)
+			|| (open.pageId === null && open.name !== null)
+			|| (isCodeView.value && code.value !== pageCode.value)
+		)
 	})
 
 	return {

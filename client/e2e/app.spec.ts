@@ -691,6 +691,32 @@ test('leaving with code not yet put into the page asks first', async ({ page, th
 	await expect(leaveQuestion(page)).toBeVisible()
 })
 
+// A new page's name is kept only by its first Save, so a name typed and nothing else is an edit
+// too: leaving dropped it without asking.
+test('leaving a new page with only its name typed asks first', async ({ page, themeClass }) => {
+	await openStored(page, themeClass, oneParagraph)
+	const name = bars(page).getByRole('textbox')
+	const question = leaveQuestion(page)
+	// Opened from a page outside the editor, for Exit to go back to.
+	await moveTo(page, '/about')
+	await moveTo(page, '/editor')
+	await expect(name).toHaveValue('')
+	await pressExit(page)
+	await expect(page, 'nothing typed').toHaveURL(/\/about$/)
+	await expect(question, 'nothing typed').toHaveCount(0)
+
+	await moveTo(page, '/editor')
+	await expect(name).toHaveValue('')
+	await name.fill('Named')
+	await name.press('Enter')
+	await pressExit(page)
+	await expect(question).toBeVisible()
+	await question.getByRole('button', { name: 'Cancel' }).click()
+	await expect(page).toHaveURL(/\/editor$/)
+	await expect(name).toHaveValue('Named')
+	expect(await closingAsks(page), 'closing the tab').toBe(true)
+})
+
 // Only edits Save would keep are asked about: none for a page as it opened, undone back to it, or
 // saved (what's typed while it saves isn't), and none for a visitor, who can't save.
 test('leaving asks only about edits Save would keep', async ({ page, themeClass }) => {
