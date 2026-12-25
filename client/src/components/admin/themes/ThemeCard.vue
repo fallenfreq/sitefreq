@@ -46,14 +46,37 @@
 				</SfOverflowMenu>
 			</div>
 		</div>
+		<div v-if="theme.update" class="sl-cluster sf-gap-sm">
+			<p class="sf-text-sm">{{ updateWords }}</p>
+			<SfButton
+				v-if="theme.update.refusal === undefined"
+				size="xs"
+				:loudness="2"
+				variant="primary"
+				:disabled="locked"
+				:aria-label="`Update ${theme.release.name} to ${theme.update.version}`"
+				@click="$emit('use', theme.update.version)"
+				>Update</SfButton
+			>
+		</div>
+		<ThemeVersions
+			v-if="theme.versions.length"
+			:name="theme.release.name"
+			:versions="theme.versions"
+			:locked="locked"
+			@use="$emit('use', $event)"
+			@delete="(releaseId, version) => $emit('delete', releaseId, version)"
+		/>
 	</article>
 </template>
 
 <script setup lang="ts">
+import ThemeVersions from '#/components/admin/themes/ThemeVersions.vue'
+import SfButton from '#/components/ui/SfButton.vue'
 import SfMenuItem from '#/components/ui/SfMenuItem.vue'
 import SfOverflowMenu from '#/components/ui/SfOverflowMenu.vue'
 import SfSwitch from '#/components/ui/SfSwitch.vue'
-import type { ShownTheme } from '#/composables/useThemeDraft'
+import type { ShownTheme } from '#/composables/useThemeCards'
 import { DARK_THEME_CLASS } from '#/constants/theme'
 import { computed, ref, useId } from 'vue'
 
@@ -63,19 +86,30 @@ const { theme, locked = false } = defineProps<{
 	/** Nothing can be changed for now. */
 	locked?: boolean
 }>()
-defineEmits<{ switch: []; makeMain: []; move: [by: -1 | 1] }>()
+defineEmits<{
+	switch: []
+	makeMain: []
+	move: [by: -1 | 1]
+	/** Go to this version, newer or older. */
+	use: [version: string]
+	delete: [releaseId: string, version: string]
+}>()
 
+const CONTROLS = {
+	switch: '[role="switch"]:not(:disabled)',
+	menu: '[popovertarget]',
+	versions: 'summary',
+}
 const card = ref<HTMLElement | null>(null)
 defineExpose({
 	themeId: computed(() => theme.release.themeId),
-	/** Focuses its switch or its menu's button, for whoever pressed it before the card moved; the
-	 * other when that one's gone or can't be pressed, else the card. */
-	focus(control: 'switch' | 'menu') {
-		const [first, second] = ['[role="switch"]', '[popovertarget]'].map((selector) =>
-			card.value?.querySelector<HTMLElement>(`${selector}:not(:disabled)`),
-		)
-		const target = control === 'switch' ? (first ?? second) : (second ?? first)
-		;(target ?? card.value)?.focus()
+	/** Focuses the control last pressed in it, for whoever pressed it before the card changed: another
+	 * of its controls when that one's gone or can't be pressed, else the card. */
+	focus(control: keyof typeof CONTROLS) {
+		const found = [CONTROLS[control], ...Object.values(CONTROLS)]
+			.map((selector) => card.value?.querySelector<HTMLElement>(selector))
+			.find(Boolean)
+		;(found ?? card.value)?.focus()
 	},
 })
 
@@ -88,6 +122,14 @@ const about = computed(() => {
 	if (theme.isMain) return `${by} Styles the whole site.`
 	if (activationClass === DARK_THEME_CLASS) return `${by} Styles the site in dark mode.`
 	return `${by} Styles the parts of a page with the class ${activationClass ?? ''}.`
+})
+const updateWords = computed(() => {
+	if (!theme.update) return ''
+	const { version, withIt, refusal, comesWith } = theme.update
+	if (refusal !== undefined && comesWith !== undefined)
+		return `${version} comes with ${comesWith}'s update.`
+	if (refusal !== undefined) return `${version} is out, but can't be used yet. ${refusal}.`
+	return `${version} is ready.${withIt.length > 0 ? ` With it: ${withIt.join(', ')}.` : ''}`
 })
 const whyNot = computed(
 	() => `Can't be turned ${theme.isOn ? 'off' : 'on'}. ${theme.switchRefusal ?? ''}.`,

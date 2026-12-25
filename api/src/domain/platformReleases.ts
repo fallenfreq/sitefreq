@@ -1,0 +1,32 @@
+// What this Sitefreq brings: Root's and Dark's releases, as the list's rules read them, so the themes
+// page can offer one that isn't installed yet (T-232). Straight from their files, unchecked, in a file
+// of its own: the page lists them without loading the install.
+import darkFile from '../../themes/dark.json' with { type: 'json' }
+import rootFile from '../../themes/root.json' with { type: 'json' }
+import type { EnabledTheme, ListedRelease } from './enabledList.js'
+
+/** The releases this Sitefreq brings, a parent before its child. */
+export const platformReleases: readonly (ListedRelease & { author: string | null })[] = [
+	{
+		themeId: rootFile.id,
+		version: rootFile.version,
+		name: rootFile.name,
+		author: rootFile.author,
+		activationClass: rootFile.class,
+		parentThemeId: null,
+		parentVersions: null,
+	},
+	{
+		themeId: darkFile.id,
+		version: darkFile.version,
+		name: darkFile.name,
+		author: darkFile.author,
+		activationClass: darkFile.class,
+		parentThemeId: darkFile.parent.id,
+		parentVersions: darkFile.parent.versions,
+	},
+]
+
+/** Whether this Sitefreq brings this release, so it's always there to turn on. */
+export const isPlatformRelease = ({ themeId, version }: EnabledTheme): boolean =>
+	platformReleases.some((release) => release.themeId === themeId && release.version === version)

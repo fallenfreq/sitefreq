@@ -5,6 +5,9 @@ import { drizzle } from 'drizzle-orm/d1'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import semver from 'semver'
+import { joinedRows } from '../dist/domain/joinedRows.js'
+import { installPlatformRelease, platformReleaseRows } from '../dist/domain/platformInstall.js'
+import { isPlatformRelease, platformReleases } from '../dist/domain/platformReleases.js'
 import { seed } from '../dist/domain/seed.js'
 import { readSiteDesign, readStoredStylesheet } from '../dist/domain/siteDesign.js'
 import { buildStylesheet } from '../dist/domain/stylesheetBuilder.js'
@@ -304,4 +307,108 @@ test("only an admin's page of this release reads, publishes or deletes", async (
 			{ code },
 		)
 	}
+})
+
+test('the releases Sitefreq brings are listed as their files have them', () => {
+	assert.deepEqual(
+		platformReleases,
+		[root, dark].map((file) => ({
+			themeId: file.id,
+			version: file.version,
+			name: file.name,
+			author: file.author,
+			activationClass: file.class,
+			parentThemeId: file.parent?.id ?? null,
+			parentVersions: file.parent?.versions ?? null,
+		})),
+	)
+	assert.equal(isPlatformRelease({ themeId: root.id, version: root.version }), true)
+	assert.equal(isPlatformRelease({ themeId: root.id, version: NEXT_ROOT }), false)
+})
+
+// A site on a Root and Dark from before the last update, and an admin's page updating it.
+const OLD_ROOT = { ...root, version: '2.0.0' }
+const OLD_DARK = { ...dark, version: '1.0.0', parent: { ...dark.parent, versions: '^2.0.0' } }
+async function olderSite() {
+	const at = await site()
+	const older = [await storeFile(at.db, OLD_ROOT), await storeFile(at.db, OLD_DARK)]
+	await at.publish(older, '.older {}')
+	for (const file of [dark, root]) await at.remove(await at.idOf(file.id, file.version))
+	return at
+}
+const NEWEST = platformReleases.map(({ themeId, version }) => ({ themeId, version }))
+// As themesPublish.ts sends it: each save made from the version the one before it made.
+async function update(at, beforeSave = () => Promise.resolve()) {
+	let { version } = await at.read()
+	const releaseIds = []
+	let saves = 0
+	for (const release of NEWEST)
+		releaseIds.push(
+			await installPlatformRelease(release, {
+				installState: (themeId) => at.calls.installState({ themeId }),
+				releaseRows: (ids) => at.calls.releaseRows({ releaseIds: ids }),
+				storeRelease: async ({ rows }) => {
+					await beforeSave(saves++)
+					await at.calls.installTheme({ ...at.save, rows, madeFromVersion: version })
+					version++
+				},
+			}),
+		)
+	await beforeSave(saves)
+	const css = '.newest {}'
+	await at.publish(releaseIds, css, { madeFromVersion: version })
+}
+
+test('an update installs Root, then the Dark built on it, and turns both on', async () => {
+	const at = await olderSite()
+	assert.deepEqual(on(await at.read()), [`${root.id} 2.0.0`, `${dark.id} 1.0.0`])
+	await update(at)
+	assert.deepEqual(on(await at.read()), [ROOT, DARK])
+	// The older ones stay, to go back to.
+	assert.equal((await at.read()).releases.length, 4)
+})
+
+test('an update stopped at any save leaves the site as it was, and the next one finishes', async () => {
+	for (const stopAt of [0, 1, 2]) {
+		const at = await olderSite()
+		await assert.rejects(
+			update(at, async (save) => {
+				if (save === stopAt) throw new Error('The tab closed')
+			}),
+			/The tab closed/,
+		)
+		assert.deepEqual(on(await at.read()), [`${root.id} 2.0.0`, `${dark.id} 1.0.0`])
+		assert.equal((await readStoredStylesheet(at.db)).css, '.older {}')
+		await update(at)
+		assert.deepEqual(on(await at.read()), [ROOT, DARK])
+		assert.equal((await at.read()).releases.length, 4, 'nothing twice')
+	}
+})
+
+test("an update refuses the rest once anyone else has saved, whichever save it's at", async () => {
+	for (const cutInAt of [0, 1, 2]) {
+		const at = await olderSite()
+		const theirs = [await at.idOf(root.id, '2.0.0')]
+		await assert.rejects(
+			update(at, async (save) => {
+				if (save === cutInAt)
+					await at.publish(theirs, '.theirs {}', { savedFrom: OTHER_TAB })
+			}),
+			{ code: 'CONFLICT' },
+		)
+		assert.deepEqual(on(await at.read()), [`${root.id} 2.0.0`])
+		assert.equal((await readStoredStylesheet(at.db)).css, '.theirs {}')
+	}
+})
+
+test('a stylesheet built from the files is the one built from them installed', async () => {
+	const at = await site()
+	const stored = await readSiteDesign(at.db)
+	const rows = NEWEST.map(platformReleaseRows)
+	const fromFiles = buildStylesheet({
+		releaseIds: rows.map(({ releaseRows }) => releaseRows[0].id),
+		themeRows: joinedRows(rows),
+		collapseThresholds: stored.collapseThresholds,
+	})
+	assert.deepEqual(fromFiles, buildStylesheet(stored))
 })

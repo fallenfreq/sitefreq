@@ -20,6 +20,8 @@ interface Release {
 	themeId: string
 	version: string
 	name: string
+	note: string | null
+	parentVersions: string | null
 }
 interface Design {
 	releaseIds: string[]
@@ -74,18 +76,48 @@ const sentIds = (input: Json): string[] =>
 		? JSON.parse(JSON.stringify(input['releaseIds']))
 		: []
 
+const field = (input: Json, name: string): Json | undefined =>
+	typeof input === 'object' && input !== null && !Array.isArray(input) ? input[name] : undefined
+
 // The site's server: which releases are on, the stylesheet visitors get, and what was sent.
-async function site(page: Page, more: Record<string, Reply> = {}) {
+async function site(
+	page: Page,
+	more: Record<string, Reply> = {},
+	// The versions Root and Dark are at when they're from before an update: the ones the checks are
+	// built from are then what this Sitefreq brings.
+	older?: Record<string, string>,
+) {
 	const releases = design.releaseIds.flatMap((id) =>
-		design.themeRows.releaseRows.filter((row) => row.id === id),
+		design.themeRows.releaseRows
+			.filter((row) => row.id === id)
+			.map((row) => ({
+				...row,
+				version: older?.[row.name] ?? row.version,
+				parentVersions: older && row.parentVersions ? '^2.0.0' : row.parentVersions,
+			})),
 	)
+	// The rows of each release installed since.
+	const installed = new Map<string, Json>()
 	const at = {
 		version: 7,
 		on: [...design.releaseIds],
 		css: file('SF_TEST_STYLESHEET'),
 		published: [] as Json[],
+		/** Every design save, in order: what it was, and the version it was made from. */
+		saves: [] as string[],
 		/** How the stylesheet is answered from now on. */
 		stylesheet: 'at once' as 'at once' | 'slowly' | 'not at all',
+		/** A theme here works only with the Root this Sitefreq brings. */
+		needsNewRoot: (name: string) => {
+			const row = releases.find((release) => release.name === name)
+			const built = design.themeRows.releaseRows.find((release) => release.name === name)
+			if (row && built) row.parentVersions = built.parentVersions
+		},
+		/** Another version of a theme here, off, by its name. */
+		alsoInstalled: (name: string, version: string) => {
+			const row = releases.find((release) => release.name === name)
+			if (row) releases.push({ ...row, id: crypto.randomUUID(), version })
+		},
 		/** Turns themes on as another admin would, by name, with a stylesheet marked as theirs. */
 		changeElsewhere: (names: string[]) => {
 			at.on = releases.filter(({ name }) => names.includes(name)).map(({ id }) => id)
@@ -123,13 +155,45 @@ async function site(page: Page, more: Record<string, Reply> = {}) {
 				collapseThresholds: design.collapseThresholds,
 				warnings: { list: [], more: 0 },
 			}),
-		'siteDesign.releaseRows': (_, input) => rowsOf(sentIds(input)[0] ?? ''),
+		'siteDesign.releaseRows': (_, input) => {
+			const [id = ''] = sentIds(input)
+			return installed.get(id) ?? rowsOf(id)
+		},
+		'siteDesign.installState': (_, input) => {
+			const themeId = field(input, 'themeId')
+			const theme = design.themeRows.themeRows.find(({ id }) => id === themeId)
+			return asJson({
+				version: at.version,
+				theme: { ...theme, releases: releases.filter((row) => row.themeId === themeId) },
+			})
+		},
+		'siteDesign.installTheme': (_, input) => {
+			const sent: { rows: { themeRows: { id: string }[]; releaseRows: Release[] } } =
+				JSON.parse(JSON.stringify(input))
+			const [release] = sent.rows.releaseRows
+			const [theme] = sent.rows.themeRows
+			if (!release || !theme) throw new Error('An install sends a release')
+			releases.push({ ...release, themeId: theme.id })
+			installed.set(release.id, field(input, 'rows') ?? null)
+			at.saves.push(`install ${release.name} from ${String(field(input, 'madeFromVersion'))}`)
+			at.version++
+			return null
+		},
+		'siteDesign.deleteRelease': (_, input) => {
+			const at_ = releases.findIndex(({ id }) => id === field(input, 'releaseId'))
+			const [gone] = releases.splice(at_, 1)
+			at.saves.push(
+				`delete ${gone?.name ?? 'nothing'} ${gone?.version ?? ''} from ${String(field(input, 'madeFromVersion'))}`,
+			)
+			at.version++
+			return null
+		},
 		'siteDesign.publishThemes': (_, input) => {
+			at.saves.push(`publish from ${String(field(input, 'madeFromVersion'))}`)
 			at.published.push(input)
 			at.on = sentIds(input)
 			at.version++
-			if (typeof input === 'object' && input !== null && 'css' in input)
-				at.css = String(input['css'])
+			at.css = String(field(input, 'css'))
 			return null
 		},
 		...more,
@@ -161,6 +225,7 @@ const drawnWith = (page: Page, themeClass: string) =>
 		themeClass,
 	)
 const DARK = 'theme-dark'
+const OLDER = { Root: '2.0.0', Dark: '1.0.0' }
 // A class only a stylesheet published by another admin has.
 const ELSEWHERE = 'theme-elsewhere'
 
@@ -327,18 +392,18 @@ test("changes that can't be built say why, and the page stays as it was drawn", 
 	page,
 }) => {
 	const [root] = design.releaseIds
-	await site(page, {
-		// Root's class can't be read, which stops any build.
-		'siteDesign.releaseRows': (_, input) => {
-			const [id = ''] = sentIds(input)
-			const text = JSON.stringify(rowsOf(id))
-			return JSON.parse(
-				id === root
-					? text.replace('"activationClass":"theme-root"', '"activationClass":null')
-					: text,
-			)
-		},
-	})
+	const broken: Reply = (_, input) => {
+		const [id = ''] = sentIds(input)
+		const text = JSON.stringify(rowsOf(id))
+		return JSON.parse(
+			id === root
+				? text.replace('"activationClass":"theme-root"', '"activationClass":null')
+				: text,
+		)
+	}
+	// Root's class can't be read, which stops any build. An older Root: this Sitefreq's own is built
+	// from its file, not from what's stored.
+	await site(page, { 'siteDesign.releaseRows': broken }, OLDER)
 	await page.goto('/admin/themes')
 	await themeSwitch(page, 'Dark').click()
 	await expect(bar(page).getByRole('status')).toContainText('The main theme, Root, has no class')
@@ -431,8 +496,15 @@ test('the bar sits at the bottom of the screen, below the footer at the end, wit
 
 test('a visitor and a signed-in non-admin get no bar and download none of it', async ({ page }) => {
 	const loaded: string[] = []
-	page.on('request', (request) => {
-		if (/ThemeDraftBar|stylesheetBuilder/.test(request.url())) loaded.push(request.url())
+	// Chunks take their names from what's in them, which can change: the themes' own files are told by
+	// Root's note, which only they hold.
+	const note = design.themeRows.releaseRows.find(({ name }) => name === 'Root')?.note
+	if (!note) throw new Error("Root's file has no note")
+	page.on('response', async (response) => {
+		const url = response.url()
+		if (!url.endsWith('.js')) return
+		const isTheirs = /ThemeDraftBar|stylesheetBuilder|platformInstall|ThemesView/.test(url)
+		if (isTheirs || (await response.text()).includes(note.slice(0, 40))) loaded.push(url)
 	})
 	await page.addInitScript(() =>
 		sessionStorage.setItem(
@@ -621,4 +693,143 @@ test('once published, a connection lost before anything else is read changes not
 	await expect(bar(page)).toHaveCount(0)
 	await expect(names(page, 'On')).toHaveText(['Root', 'Test'])
 	expect(await drawnWith(page, DARK)).toBe(false)
+})
+
+const card = (page: Page, name: string) => page.getByRole('article', { name, exact: true })
+
+test('an update turns on what Sitefreq brings, with the themes built on it, and can be gone back from', async ({
+	page,
+}) => {
+	const at = await site(page, {}, OLDER)
+	await page.goto('/admin/themes')
+	await expect(card(page, 'Root')).toContainText('is ready. With it: Dark updated to')
+	await expect(card(page, 'Dark')).toContainText("comes with Root's update.")
+	await card(page, 'Root').getByRole('button', { name: 'Update Root to' }).click()
+	await expect(card(page, 'Root').getByText('Versions')).toBeFocused()
+	await expect(bar(page)).toContainText(/Root updated to .*, Dark updated to /)
+	await expect(card(page, 'Root')).not.toContainText('is ready')
+	expect(at.saves, 'nothing is stored before Publish').toEqual([])
+
+	await publish(page).click()
+	await expect(bar(page)).toHaveCount(0)
+	expect(at.saves).toEqual(['install Root from 7', 'install Dark from 8', 'publish from 9'])
+
+	// Back to the one before, Dark with it.
+	await card(page, 'Root').getByText('Versions').click()
+	await expect(card(page, 'Root')).toContainText('Visitors have this one')
+	await expect(card(page, 'Root')).toContainText('With it: Dark back to 1.0.0')
+	await card(page, 'Root').getByRole('button', { name: 'Go back to Root 2.0.0' }).click()
+	await expect(bar(page)).toContainText('Root back to 2.0.0, Dark back to 1.0.0')
+	await publish(page).click()
+	await expect(bar(page)).toHaveCount(0)
+	expect(at.on).toEqual(design.releaseIds)
+	expect(at.saves.slice(3), 'nothing is installed twice').toEqual(['publish from 10'])
+})
+
+test('an update refused halfway says so, and the next press finishes it', async ({ page }) => {
+	let refuse = true
+	const at = await site(page, {}, OLDER)
+	await page.route('**/trpc/siteDesign.publishThemes*', (route) => {
+		if (!refuse) return route.fallback()
+		refuse = false
+		return route.fulfill({
+			status: 409,
+			json: [new Refusal('CONFLICT', 'The design was saved somewhere else').answer],
+		})
+	})
+	await page.goto('/admin/themes')
+	await card(page, 'Root').getByRole('button', { name: 'Update Root to' }).click()
+	await publish(page).click()
+	await expect(page.getByRole('alert')).toContainText('The design was saved somewhere else')
+	await publish(page).click()
+	await expect(bar(page)).toHaveCount(0)
+	expect(at.saves).toEqual(['install Root from 7', 'install Dark from 8', 'publish from 9'])
+})
+
+test('a version nothing uses is deleted once confirmed, and one in use or brought by Sitefreq is not offered', async ({
+	page,
+}) => {
+	const at = await site(page, {}, OLDER)
+	await page.goto('/admin/themes')
+	const versions = card(page, 'Root').getByText('Versions')
+	await versions.click()
+	const remove = card(page, 'Root').getByRole('button', { name: 'Delete Root 2.0.0' })
+	await expect(card(page, 'Root')).toContainText('2.0.0 Visitors have this one')
+	await expect(card(page, 'Root').getByRole('button', { name: /^Delete/ })).toHaveCount(0)
+
+	// Off in the admin's changes, but visitors still have it.
+	await card(page, 'Root').getByRole('button', { name: 'Update Root to' }).click()
+	await expect(remove).toHaveCount(0)
+	await publish(page).click()
+	await expect(bar(page)).toHaveCount(0)
+
+	await remove.click()
+	await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
+	await expect(remove).toBeVisible()
+	await remove.click()
+	await expect(page.getByRole('dialog')).toContainText('Delete Root 2.0.0?')
+	let held = true
+	await page.route('**/trpc/siteDesign.deleteRelease*', async (route) => {
+		await expect.poll(() => held).toBe(false)
+		return route.fallback()
+	})
+	await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
+	// Nothing else is changed while it runs: a second save would be from an old version, and refused.
+	await expect(remove).toBeDisabled()
+	await expect(themeSwitch(page, 'Dark')).toBeDisabled()
+	held = false
+	await expect(remove).toHaveCount(0)
+	await expect(card(page, 'Root')).toBeFocused()
+	expect(at.saves.at(-1)).toBe('delete Root 2.0.0 from 10')
+	// Only the one there is, which Sitefreq brings: no list of versions.
+	await expect(versions).toHaveCount(0)
+})
+
+test('going back says beforehand which themes it would turn off', async ({ page }) => {
+	const at = await site(page)
+	// Before the ones Dark and Test work with.
+	at.alsoInstalled('Root', '2.0.0')
+	await page.goto('/admin/themes')
+	await card(page, 'Root').getByText('Versions').click()
+	await expect(card(page, 'Root')).toContainText('With it: Dark off, Test off')
+	await card(page, 'Root').getByRole('button', { name: 'Go back to Root 2.0.0' }).click()
+	await expect(names(page, 'On')).toHaveText(['Root'])
+	await expect(names(page, 'Off')).toHaveText(['Dark', 'Test'])
+	await expect(bar(page)).toContainText('Root back to 2.0.0, Dark off, Test off')
+})
+
+test("a theme's last version takes it along, and focus stays on the page", async ({ page }) => {
+	const at = await site(page)
+	at.changeElsewhere(['Root', 'Dark'])
+	await page.goto('/admin/themes')
+	await card(page, 'Test').getByText('Versions').click()
+	await card(page, 'Test').getByRole('button', { name: 'Delete Test' }).click()
+	await expect(page.getByRole('dialog')).toContainText("It's the only version, so the theme goes")
+	await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
+	await expect(card(page, 'Test')).toHaveCount(0)
+	// The box the themes are in, so Tab goes on to them.
+	await expect
+		.poll(() =>
+			page.evaluate(
+				() =>
+					document.activeElement !== document.body
+					&& document.activeElement?.contains(document.querySelector('article')),
+			),
+		)
+		.toBe(true)
+})
+
+test('undoing an update by hand says too what goes with it', async ({ page }) => {
+	const at = await site(page, {}, OLDER)
+	// Off, and works only with the Root the update brings.
+	at.changeElsewhere(['Root', 'Dark'])
+	at.needsNewRoot('Test')
+	await page.goto('/admin/themes')
+	await card(page, 'Root').getByRole('button', { name: 'Update Root to' }).click()
+	await themeSwitch(page, 'Test').click()
+	await expect(bar(page)).toContainText('Test on')
+	await card(page, 'Root').getByText('Versions').click()
+	await expect(card(page, 'Root')).toContainText(
+		'2.0.0 Visitors have this one. With it: Dark back to 1.0.0, Test off.',
+	)
 })

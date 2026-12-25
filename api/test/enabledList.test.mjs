@@ -8,6 +8,8 @@ import {
 	listRefusal,
 	madeMain,
 	moved,
+	newerRelease,
+	newestFirst,
 	switchedTo,
 	turnedOff,
 	turnedOn,
@@ -168,4 +170,17 @@ test('what a change does is said in words', () => {
 		'Root off',
 		'Sea the main theme',
 	])
+})
+
+test("a theme's releases come newest first, and only a newer one is an update", () => {
+	assert.deepEqual(
+		newestFirst('Root', RELEASES).map(({ version }) => version),
+		['3.0.0', '2.10.0', '2.9.0', '2.0.0'],
+	)
+	const [root] = on('Root 2.9.0')
+	const [newest] = on('Root 3.0.0')
+	assert.equal(newerRelease(root, RELEASES)?.version, '3.0.0')
+	assert.equal(newerRelease(newest, RELEASES), undefined)
+	// Newer than any here, as after a rollback of Sitefreq.
+	assert.equal(newerRelease({ ...newest, version: '3.1.0' }, RELEASES), undefined)
 })

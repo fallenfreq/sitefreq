@@ -17,12 +17,12 @@
 					</p>
 				</div>
 				<div class="sl-cluster sf-gap-xs">
-					<SfButton :disabled="isEnding" @click="onDiscard">Discard</SfButton>
+					<SfButton :disabled="isSaving" @click="onDiscard">Discard</SfButton>
 					<SfButton
 						:loudness="3"
 						variant="primary"
 						:disabled="problem !== undefined"
-						:loading="isEnding"
+						:loading="isSaving"
 						@click="onPublish"
 						>Publish</SfButton
 					>
@@ -34,16 +34,19 @@
 
 <script setup lang="ts">
 import SfButton from '#/components/ui/SfButton.vue'
+import { useDraftPreview } from '#/composables/useDraftPreview'
 import { useDraftPublish } from '#/composables/useDraftPublish'
 import { useHeightVariable } from '#/composables/useHeightVariable'
 import { useThemeDraft } from '#/composables/useThemeDraft'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
 // An admin's unpublished changes to the site's themes, on every page but the editor while there are
 // any (App.vue). While it's shown, the page is drawn with them.
 const draft = useThemeDraft()
-const { changes, isEnding } = draft
-const { problem, onPublish, onDiscard } = useDraftPublish(draft)
+const { changes, isSaving, draftProblem } = draft
+const { previewProblem } = useDraftPreview(draft)
+const { onPublish, onDiscard } = useDraftPublish(draft)
+const problem = computed(() => draftProblem.value ?? previewProblem.value)
 
 // What sits at the screen's bottom keeps above it: toasts, a stored page's Edit button.
 const bar = ref<HTMLElement | null>(null)

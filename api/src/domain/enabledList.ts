@@ -125,18 +125,36 @@ function newestThatWorks(
 	list: EnabledList,
 	releases: readonly ListedRelease[],
 ): { version: string; works: boolean } | undefined {
-	const newestFirst = releases
-		.filter((release) => release.themeId === themeId)
-		.toSorted((a, b) => semver.rcompare(a.version, b.version))
-	const [newest] = newestFirst
+	const ofTheme = newestFirst(themeId, releases)
+	const [newest] = ofTheme
 	if (!newest) return undefined
 	const parentOn = list.find((enabled) => enabled.themeId === newest.parentThemeId)
-	const working = newestFirst.find(
+	const working = ofTheme.find(
 		(release) =>
 			release.parentThemeId === null
 			|| (parentOn !== undefined && worksWith(release, parentOn.version)),
 	)
 	return { version: (working ?? newest).version, works: working !== undefined }
+}
+
+export const isOlderVersion = (version: string, than: string): boolean => semver.lt(version, than)
+
+/** A theme's releases, newest first. */
+export const newestFirst = <Release extends EnabledTheme>(
+	themeId: string,
+	releases: readonly Release[],
+): Release[] =>
+	releases
+		.filter((release) => release.themeId === themeId)
+		.toSorted((a, b) => semver.rcompare(a.version, b.version))
+
+/** A theme's newest release, if it's newer than this one. */
+export function newerRelease<Release extends EnabledTheme>(
+	{ themeId, version }: EnabledTheme,
+	releases: readonly Release[],
+): Release | undefined {
+	const [newest] = newestFirst(themeId, releases)
+	return newest && semver.gt(newest.version, version) ? newest : undefined
 }
 
 const parentOf = (themeId: string, releases: readonly ListedRelease[]) =>
@@ -172,7 +190,7 @@ export function switchedTo(
 	releases: readonly ListedRelease[],
 ): EnabledList {
 	const goesBack = list.some(
-		(enabled) => enabled.themeId === themeId && semver.lt(version, enabled.version),
+		(enabled) => enabled.themeId === themeId && isOlderVersion(version, enabled.version),
 	)
 	const switched = list.map((enabled) =>
 		enabled.themeId === themeId ? { themeId, version } : enabled,
@@ -222,7 +240,7 @@ export function listChanges(
 		const before = inList(from, themeId)
 		if (!before) return [`${name} on`]
 		if (before.version === version) return []
-		return semver.lt(version, before.version)
+		return isOlderVersion(version, before.version)
 			? [`${name} back to ${version}`]
 			: [`${name} updated to ${version}`]
 	})

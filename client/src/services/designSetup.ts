@@ -1,4 +1,4 @@
-import { designSaveFrom } from '#/services/designSaves'
+import { designSaveFrom, installReads } from '#/services/designSaves'
 import { trpc } from '#/trpc'
 
 // A new site's design (T-181): the first admin to open the site installs Root and Dark and turns them
@@ -12,8 +12,7 @@ export async function setUpDesign(stamp: string): Promise<void> {
 	const { installPlatformThemes } = await import('@sitefreq/api/platformInstall')
 	const save = designSaveFrom(stamp)
 	const releaseIds = await installPlatformThemes({
-		installState: (themeId) => trpc.siteDesign.installState.query({ themeId }),
-		releaseRows: (ids) => trpc.siteDesign.releaseRows.query({ releaseIds: ids }),
+		...installReads,
 		storeRelease: (checked) => trpc.siteDesign.installTheme.mutate({ ...save, ...checked }),
 	})
 	// The design's version, which each install raised.

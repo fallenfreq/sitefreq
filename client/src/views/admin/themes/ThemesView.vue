@@ -12,7 +12,8 @@
 			state="empty"
 			message="This site's design is being set up."
 		/>
-		<template v-else>
+		<!-- Takes focus when the theme last pressed has gone. -->
+		<div v-else ref="page" class="sl-stack sf-gap-lg" tabindex="-1">
 			<section
 				v-for="{ title, themes } in lists"
 				:key="title"
@@ -25,13 +26,18 @@
 					:key="theme.release.themeId"
 					ref="cards"
 					:theme="theme"
-					:locked="isEnding"
+					:locked="isSaving"
 					@switch="onEdit(theme, 'switch', onSwitch)"
 					@make-main="onEdit(theme, 'menu', onMakeMain)"
 					@move="(by) => onEdit(theme, 'menu', (id) => onMove(id, by))"
+					@use="
+						(version) =>
+							onEdit(theme, 'versions', (themeId) => onUse({ themeId, version }))
+					"
+					@delete="(releaseId, version) => onDelete(theme, releaseId, version)"
 				/>
 			</section>
-		</template>
+		</div>
 	</SfPageShell>
 </template>
 
@@ -39,23 +45,20 @@
 import ThemeCard from '#/components/admin/themes/ThemeCard.vue'
 import SfPageShell from '#/components/ui/SfPageShell.vue'
 import SfStatusDisplay from '#/components/ui/SfStatusDisplay.vue'
-import { useThemeDraft, type ShownTheme } from '#/composables/useThemeDraft'
+import { useReloadingMutation } from '#/composables/useReloadingMutation'
+import { useThemeCards, type ShownTheme } from '#/composables/useThemeCards'
+import { useThemeDraft } from '#/composables/useThemeDraft'
 import { announce } from '#/services/announce'
+import { showConfirm } from '#/services/promptModal'
+import { siteThemesKey } from '#/services/siteThemes'
+import { deleteRelease, themesSaveKey } from '#/services/themesSaves'
 import { computed, nextTick, useTemplateRef } from 'vue'
 
 // Which themes are on, in order, and those that are off. A change is the admin's alone until they
 // publish it, from the bar on every page (ThemeDraftBar.vue).
-const {
-	isPending,
-	isLoadingError,
-	themesOn,
-	themesOff,
-	isEnding,
-	changes,
-	onSwitch,
-	onMakeMain,
-	onMove,
-} = useThemeDraft()
+const draft = useThemeDraft()
+const { isPending, isLoadingError, isSaving, changes } = draft
+const { themesOn, themesOff, onSwitch, onMakeMain, onMove, onUse } = useThemeCards(draft)
 
 const lists = computed(() =>
 	[
@@ -64,18 +67,43 @@ const lists = computed(() =>
 	].filter(({ themes }) => themes.length > 0),
 )
 
-// A change moves its theme's card, and focus is lost as it moves: it's given back to what was
-// pressed, so the next press is where the last was.
+// What was pressed may move with its card, or go: focus is given back to it, or to what's nearest, so
+// the next press is where the last was.
+const page = useTemplateRef('page')
 const cards = useTemplateRef<InstanceType<typeof ThemeCard>[]>('cards')
+type Control = 'switch' | 'menu' | 'versions'
+async function focusTheme(themeId: string, control: Control) {
+	await nextTick()
+	const card = cards.value?.find((shown) => shown.themeId === themeId)
+	if (card) card.focus(control)
+	else page.value?.focus()
+}
+
 async function onEdit(
 	{ release: { themeId } }: ShownTheme,
-	control: 'switch' | 'menu',
+	control: Control,
 	edit: (themeId: string) => void,
 ) {
 	edit(themeId)
 	// It shows in the bar, away from what was pressed.
 	announce(changes.value || 'No changes to publish')
-	await nextTick()
-	cards.value?.find((card) => card.themeId === themeId)?.focus(control)
+	await focusTheme(themeId, control)
+}
+
+const deletion = useReloadingMutation(siteThemesKey, deleteRelease, themesSaveKey)
+async function onDelete(
+	{ release: { name, themeId }, versions }: ShownTheme,
+	releaseId: string,
+	version: string,
+) {
+	const only = versions.length === 1 ? " It's the only version, so the theme goes with it." : ''
+	const isSure = await showConfirm(`Delete ${name} ${version}?${only} This cannot be undone.`, {
+		okText: 'Delete',
+	})
+	if (!isSure) return
+	deletion.mutate(releaseId, {
+		onSuccess: () => announce(`${name} ${version} deleted`),
+		onSettled: () => focusTheme(themeId, 'versions'),
+	})
 }
 </script>

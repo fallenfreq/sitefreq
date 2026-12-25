@@ -27,6 +27,10 @@
 			"types": "./dist/domain/joinedRows.d.ts",
 			"default": "./dist/domain/joinedRows.js"
 		},
+		"./platformReleases": {
+			"types": "./dist/domain/platformReleases.d.ts",
+			"default": "./dist/domain/platformReleases.js"
+		},
 		"./platformInstall": {
 			"types": "./dist/domain/platformInstall.d.ts",
 			"default": "./dist/domain/platformInstall.js"

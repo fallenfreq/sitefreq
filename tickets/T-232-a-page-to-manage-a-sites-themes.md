@@ -325,4 +325,16 @@ by hand; the notice's router.
   sheet; focus lost as a card moves; what changed not read out. Found on the way: the reload never read the
   stylesheet to its end, so Chrome could keep the request open. The checks were seen to catch four of these put
   back. A draft stays in the tab after signing out: accepted, as only an admin sees it.
-- **Next:** step 5, updates, versions, deleting.
+- **Step 5, built 2026-12-25.** First two things step 4 left patched (owner, 2026-12-24: at the foundation, not
+  patched): drawing the changes (`useDraftPreview`) is apart from publishing them (`useDraftPublish`), and a publish
+  makes calls of its own rather than using the page's reads, so offline it fails at once with no special case.
+  Then updates, going back and deleting. What Sitefreq brings is listed from its files (`platformReleases.ts`,
+  `knownReleases.ts`), built from them (`themesBuild.ts`) and installed by the publish (`themesSaves.ts`), each save
+  made from the version the one before it made. On a card, "Versions" is a disclosure rather than a menu's
+  item, and lists what can be deleted.
+  Reviewed: publishing, going back and two tabs at once were sound. Taken, at their causes: deleting had no lock,
+  so a publish pressed meanwhile made it fail (publishing, discarding and deleting now share one,
+  `themesSaves.ts`); going back didn't say beforehand what else it changed (one function says it, for updates too);
+  what's known after a publish left out what it had installed. The cards' logic is apart from the draft
+  (`useThemeCards`).
+- **Next:** step 6, Dark off; warnings and the notice.
