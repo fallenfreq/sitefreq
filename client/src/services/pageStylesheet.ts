@@ -18,6 +18,27 @@ function applyStored(): void {
 	if (sheet) sheet.media.mediaText = preview ? 'not all' : 'all'
 }
 
+const watchers = new Set<(sheet: CSSStyleSheet) => void>()
+
+/** Calls `watcher` with the stylesheet the page is drawn with, now and each time that changes.
+ * Returns a function that stops it. */
+export function watchPageStylesheet(watcher: (sheet: CSSStyleSheet) => void): () => void {
+	watchers.add(watcher)
+	tell(watcher)
+	return () => watchers.delete(watcher)
+}
+
+// There's no sheet where the stored one didn't load.
+function tell(watcher: (sheet: CSSStyleSheet) => void): void {
+	const sheet = (preview ?? storedLink())?.sheet
+	if (sheet) watcher(sheet)
+}
+
+function changed(): void {
+	readPageThemes()
+	for (const watcher of watchers) tell(watcher)
+}
+
 /** Draws the page with this CSS instead of the stored stylesheet, until given `null`. */
 export function showPreview(css: string | null): void {
 	if (css === null) {
@@ -34,7 +55,7 @@ export function showPreview(css: string | null): void {
 		preview.textContent = css
 	}
 	applyStored()
-	readPageThemes()
+	changed()
 }
 
 /** Tells pageThemesStore which themes the page is drawn with, as its stylesheet says: as the app
@@ -88,5 +109,5 @@ async function reloadStylesheet(): Promise<void> {
 	await loaded
 	old.remove()
 	applyStored()
-	readPageThemes()
+	changed()
 }

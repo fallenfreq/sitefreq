@@ -356,4 +356,8 @@ by hand; the notice's router.
   any text up to its column's 256 characters. It's now at most 64, as its class is, and one line with no space at
   either end; a part's label, the other name people read, takes the same rule at its 128 (`shownName.ts`, in
   the file's schema and again on the server). One that breaks it is refused, not trimmed.
+- **Brought up to date with main, 2026-12-25** (the accent, Lilac, the theme states page). The states page
+  rewrote only the stored stylesheet, so its hovered and focused columns were wrong while an admin looked at
+  unpublished changes; `pageStylesheet.ts`, which makes every change to the page's stylesheet, now tells it of each.
+  Somefreq's check of its own themes goes through the install's check, and Lilac passes it with no warnings.
 - **Next:** by hand, signed in, once it runs on the main checkout.

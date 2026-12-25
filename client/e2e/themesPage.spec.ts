@@ -1,7 +1,15 @@
 import type { Page, Route } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { expect, test } from './fixtures'
-import { fakeReplies, Refusal, steadyRequests, useTheme, type Json, type Reply } from './helpers'
+import {
+	fakeReplies,
+	finishFades,
+	Refusal,
+	steadyRequests,
+	useTheme,
+	type Json,
+	type Reply,
+} from './helpers'
 
 // The themes page and the bar of unpublished changes (T-232). No check here can sign in, so the calls
 // are faked by a small server that keeps which themes are on; the real one's side is the API's tests
@@ -287,6 +295,32 @@ test('a change shows at once to the admin alone, on other pages and after a relo
 	expect(at.published).toEqual([
 		expect.objectContaining({ releaseIds: [root, test], madeFromVersion: 7, css: at.css }),
 	])
+})
+
+test('the theme states page shows each state in the changes too', async ({ page }) => {
+	await site(page)
+	await page.goto('/admin/themes')
+	await themeSwitch(page, 'Dark').click()
+	await expect(publish(page)).toBeEnabled()
+	await page.goto('/admin/themes/states')
+	const button = (state: string) =>
+		page.locator(`[data-cell="sf-button:${state}"]`).getByRole('link')
+	const fill = (state: string) =>
+		button(state).evaluate((element) => getComputedStyle(element).backgroundColor)
+	// Drawn with the changes, then with what visitors have again.
+	for (const themes of ['theirs', 'stored']) {
+		if (themes === 'stored') await bar(page).getByRole('button', { name: 'Discard' }).click()
+		await expect.poll(() => drawnWith(page, DARK)).toBe(themes === 'stored')
+		await page.mouse.move(0, 0)
+		await finishFades(page)
+		const hovered = await fill('sf-on-hover')
+		await button('rest').hover()
+		await finishFades(page)
+		expect(await fill('rest'), themes).toBe(hovered)
+		await page.mouse.move(0, 0)
+		await finishFades(page)
+		expect(await fill('rest'), themes).not.toBe(hovered)
+	}
 })
 
 test('discarding puts back what visitors have', async ({ page }) => {

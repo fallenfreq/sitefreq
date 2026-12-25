@@ -1,4 +1,4 @@
-import { STYLESHEET_PATH } from '@sitefreq/shared/stylesheet'
+import { watchPageStylesheet } from '#/services/pageStylesheet'
 
 // The theme states page shows hover, pressed and focus on many elements at once, which a pointer or
 // focus can't: each is on one element at a time. As Storybook's pseudo-states add-on does, it
@@ -42,40 +42,15 @@ function rewriteRules(rules: CSSRuleList): void {
 	}
 }
 
-function rewriteSheet(sheet: CSSStyleSheet | null): boolean {
-	if (!sheet || rewritten.has(sheet)) return false
-	rewriteRules(sheet.cssRules)
-	rewritten.add(sheet)
-	return true
-}
-
-const siteStylesheetLinks = () =>
-	document.querySelectorAll<HTMLLinkElement>(`link[rel="stylesheet"][href="${STYLESHEET_PATH}"]`)
-
 /**
- * Rewrites the site's stylesheet now, and again each time an admin's rebuild puts a new one in
- * place (it swaps the link, with no event of its own). Calls `changed` after each rewrite once the
- * page is showing. Returns a function that stops watching.
+ * Rewrites the stylesheet the page is drawn with, now and each time another takes its place (a
+ * rebuild, or a preview of unpublished themes), and calls `changed` after each. Returns a function
+ * that stops it.
  */
 export function forceStates(changed: () => void): () => void {
-	const rewriteLink = (link: HTMLLinkElement) => {
-		if (rewriteSheet(link.sheet)) changed()
-		else if (!link.sheet)
-			link.addEventListener('load', () => rewriteSheet(link.sheet) && changed(), {
-				once: true,
-			})
-	}
-	for (const link of siteStylesheetLinks()) rewriteLink(link)
-	const watch = new MutationObserver((records) => {
-		for (const { addedNodes } of records)
-			for (const node of addedNodes)
-				if (
-					node instanceof HTMLLinkElement
-					&& node.rel === 'stylesheet'
-					&& node.matches(`[href="${STYLESHEET_PATH}"]`)
-				)
-					rewriteLink(node)
+	return watchPageStylesheet((sheet) => {
+		if (!rewritten.has(sheet)) rewriteRules(sheet.cssRules)
+		rewritten.add(sheet)
+		changed()
 	})
-	watch.observe(document.head, { childList: true })
-	return () => watch.disconnect()
 }
