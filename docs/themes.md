@@ -66,7 +66,7 @@ A theme file is one release of a theme. Four of its keys say which:
 - `parent`, for a theme built on another, is the parent theme's ID, the same in every release of the
   theme (one built on another parent is a new theme, with an ID of its own), and the releases of it the
   theme works with, in npm's form: `^` a release of the parent. It's written when the theme is
-  published.
+  released.
 
 A site may have several releases of one theme installed side by side, and one of them on. A
 theme built on another reads its parent's parts and made properties by name, so it stays on
@@ -283,8 +283,8 @@ in a release first (its mark in the design system's lists, or the platform's lis
 Root and Dark are versioned by the platform's releases: the record holds each one's version, file
 hash and what its children and pages rely on (its class, its parts and the properties it makes),
 so `pnpm test` fails on any edit to Root or Dark until a release. The release writes each one's
-`engines` when the last change for themes rises, then its version, risen from the record's as a
-published theme's is: a major when something relied on goes or changes, a minor when something is
+`engines` when the last change for themes rises, then its version, risen from the record's as any
+released theme's is: a major when something relied on goes or changes, a minor when something is
 added, a patch for anything else. Dark's `parent.versions` is written `^` Root's new version only
 when Dark changes too or Root's leaves its range, as the app writes a child's range when the child
-is published.
+is released.

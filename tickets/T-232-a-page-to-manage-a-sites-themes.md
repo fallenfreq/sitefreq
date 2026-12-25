@@ -363,4 +363,6 @@ by hand; the notice's router.
   Reviewed after the move by a separate agent: ready to go live. Taken: the "Main theme" label is plain, as main's
   labels are since T-226. Accepted: a name of only invisible characters passes, as Persian and joined emoji need
   some of them, and only an admin adding such a file could cause it.
+- **Wording, 2026-12-25** (owner). In the docs an author releases a theme; a site's changes are published. The
+  bar's button stays "Publish": the bar around it says what's published, and that only the admin sees it until then.
 - **Next:** by hand, signed in, once it runs on the main checkout.
