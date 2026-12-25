@@ -19,7 +19,9 @@ theme's fault in a build becomes a warning on that one piece (docs/themes.md, "C
 platform update promises"); and the check before an install, which runs in the browser, answers
 refused with every reason, already installed, or ready with its warnings (docs/themes.md,
 "Installing a theme"). What the server refuses of the install itself is a refusal: the design saved
-somewhere else since the check, a page from an older release, or a theme too large for one write.
+somewhere else since the check, a page from an older release, or a theme too large for one write. So are
+the rules of which themes can be on: the themes page asks them what a change would make, and shows the
+reason beside a control that can't be used, and the server refuses by them.
 
 ## On the server
 

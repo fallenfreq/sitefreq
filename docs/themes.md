@@ -104,7 +104,8 @@ new ID is a theme of its own, and gets none of them.
 ## Installing a theme
 
 A theme installs whole or not at all, and arrives off, so nothing visitors see changes until it's
-switched on. Only Sitefreq's own themes are installed so far: there's no screen to install another.
+switched on. An admin adds one from its file on the themes page ("Managing a site's themes", below),
+which says every reason a file is refused.
 
 The install stops at the first of these that refuses the file, and says what's wrong there:
 
@@ -154,6 +155,61 @@ removed some other way, by a change to its database, the next admin visit sets i
 **For maintainers.** The page's part is `client/src/services/designSetup.ts`; the server's, the "new"
 answer and turning the themes on, is in `api/src/domain/siteDesign.ts`.
 
+## Managing a site's themes
+
+The themes page (`/admin/themes`) lists a site's themes: those that are on, in order, the first the
+main theme, then those that are off.
+
+**A change is the admin's alone until it's published.** Turning a theme on or off, the order, the main
+theme and going to another version each show at once on every page but the editor, for that admin only,
+with a bar to publish or discard them. The editor is drawn as visitors have the site, as what it offers
+an author comes from the published design. Publishing stores which themes are on and the stylesheet
+built from them together, so visitors get both or neither.
+
+**Only what can be done is offered**, by the same rules the server holds a list to: at least one theme is
+on; a theme built on another comes after it, on a release of it that it works with; no two share a class;
+a theme is on at one release. A switch that can't be moved says why. Turning a theme off, or going to another
+release of it, takes those built on it along where it must: each version says beforehand what goes with it, and
+the bar says all that's changed.
+
+**If the themes are changed somewhere else meanwhile**, the changes can only be discarded, never
+published over the others.
+
+**A newer Root or Dark** that came with an update of Sitefreq is offered on its card, never switched to by
+itself. It's installed when it's published, so a site that doesn't take it stores nothing. The release before
+stays, to go back to, until it's deleted.
+
+**Deleting** is of a release that's off, and takes the theme with its last one. A theme isn't deleted while
+one built on it is installed, and what this Sitefreq brings can only be turned off. Deleting a theme the size of
+Root counts for about 2,700 of the free plan's 100,000 rows a day.
+
+### Making a theme of your own from another
+
+To change a few things and keep getting the theme's releases, build a theme on it: a file with an `id`
+of its own, its `parent`, and only what it changes.
+
+To take a theme over whole, make a copy of its file (a fork). It's then a theme of its own, and gets none of
+the original's releases:
+
+1. Give it a new `id` (a UUID), or it's taken for a release of the original, and the original's release with
+   that version is never offered.
+2. Give it a `name` and a `class` of its own. With the original's class it takes the original's place on pages, and
+   the two can't be on together.
+3. Set `version` to `1.0.0`, and leave `author` out.
+
+Then add the file on the themes page.
+
+## What relies on a theme
+
+A theme can be off, so what relies on one asks whether it's on: `usePageThemesStore()`, by the theme's
+class (`isThemeOn('theme-dark')`). It's about the page as it's drawn, an admin's unpublished changes included. The
+stylesheet says which themes it was built from, in `--sitefreq-themes-on` on the root, and the store reads it from
+there; where a stylesheet doesn't say, every theme is taken to be on.
+
+Dark mode is the example. With Dark off, the page is light whatever the device asks for, and everything that
+follows `useDarkModeStore()` is right with no check of its own. A visitor sees no dark mode switch; an admin sees
+one that can't be pressed, which says why.
+
 ## Checks, and what a platform update promises
 
 A theme file states the Sitefreq versions it works on, as npm's `engines` does:
@@ -161,12 +217,12 @@ A theme file states the Sitefreq versions it works on, as npm's `engines` does:
 a release is decided by checking what it holds, never its version: the version is read only to
 advise after a rollback.
 
-| When              | What's checked                                                                                                                                                                                                                                                                                                                                            | If it fails                                                                                                                                          |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Writing the file  | The published schema, in a code editor: the file's shape, and each name against this release's (a deprecated one is marked so)                                                                                                                                                                                                                            | The editor marks it, and says why on hover                                                                                                           |
-| Install           | The same schema, then each step of "Installing a theme" above, every build's checks among them                                                                                                                                                                                                                                                            | The file is refused whole, each fault said at its place; what's only untidy is a warning                                                             |
-| A platform update | Nothing of its own: the first admin page opened after it rebuilds the stylesheet, and that build checks every theme that's on                                                                                                                                                                                                                             | As for every build                                                                                                                                   |
-| Every build       | Each piece of each theme that's on, on its own: each name against this release, whether a value would load from elsewhere, whether each property is set where a theme may set it, whether a property is both made from parts and set plainly, whether each value fits what it's set for, and whether themes stack and use formulas as Sitefreq holds them | The piece is kept as stored, left out, or never written, each with a warning naming it; every admin page shows the warnings until the design changes |
+| When              | What's checked                                                                                                                                                                                                                                                                                                                                            | If it fails                                                                                                                                                                                     |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Writing the file  | The published schema, in a code editor: the file's shape, and each name against this release's (a deprecated one is marked so)                                                                                                                                                                                                                            | The editor marks it, and says why on hover                                                                                                                                                      |
+| Install           | The same schema, then each step of "Installing a theme" above, every build's checks among them                                                                                                                                                                                                                                                            | The file is refused whole, each fault said at its place; what's only untidy is a warning                                                                                                        |
+| A platform update | Nothing of its own: the first admin page opened after it rebuilds the stylesheet, and that build checks every theme that's on                                                                                                                                                                                                                             | As for every build                                                                                                                                                                              |
+| Every build       | Each piece of each theme that's on, on its own: each name against this release, whether a value would load from elsewhere, whether each property is set where a theme may set it, whether a property is both made from parts and set plainly, whether each value fits what it's set for, and whether themes stack and use formulas as Sitefreq holds them | The piece is kept as stored, left out, or never written, each with a warning naming it on its theme's card (the themes page), and every admin page says there are some until the design changes |
 
 A piece this release doesn't support is kept as stored when Sitefreq can still write it, as a
 browser keeps the CSS it can read and drops the rest: a property, an element, a unit, a function or

@@ -7,7 +7,7 @@ state: unstarted
 priority:
 created: 2026-12-12
 completed:
-related: [T-151, T-158, T-159, T-160, T-161, T-163, T-164, T-165, T-177, T-181, T-201, T-206]
+related: [T-151, T-158, T-159, T-160, T-161, T-163, T-164, T-165, T-177, T-181, T-201, T-206, T-232]
 ---
 
 A placeholder for one stage of the platform split. The stages, in order: the site apart from the platform (T-165, then T-151 to T-158), safe setup and themes (T-159), a release others can install (T-160), Somefreq as an outside site (T-161), updating a site (T-162), setting up a site (T-163); the design system on its own comes later (T-164). When a stage starts, its part of the plan is checked against the code of the day and cut into session-sized tickets, and this one is closed.
@@ -29,10 +29,9 @@ the themes that are on, with any newer release of those themes, installed or com
 update, and the choice to stop; no new warnings, no notice. It's a command today; the main way will be the admin screens, as in
 WordPress (owner, 2026-12-20). The build already runs in the admin's browser, so the update screen
 can run the new release's build there; how it gets that code is this ticket's to settle. The
-platform's new theme releases are installed by the first admin visit after the deploy, not by the
-update (T-181). From T-206 too: the admin screens show a build's full list of warnings, grouped by
-theme; until then every admin page shows one warning notice, with the first warning and how many
-more there are (owner, 2026-12-21: fine to ship so).
+platform's new theme releases aren't installed by the update: the themes page offers them, and installs one
+when it's published (T-232). From T-206 too: the admin screens show a build's full list of warnings, grouped by
+theme (built in T-232, on each theme's card).
 
 As the owner's plan (9 November 2026) has it, written against the code of 13 October; the experiments and probes it cites are kept by the owner outside the repo.
 

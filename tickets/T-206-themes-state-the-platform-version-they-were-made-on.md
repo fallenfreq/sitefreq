@@ -7,7 +7,7 @@ state: done
 priority:
 created: 2026-12-19
 completed: 2026-12-21
-related: [T-162, T-177, T-179, T-180, T-181, T-201, T-204, T-208, T-209, T-227]
+related: [T-162, T-177, T-179, T-180, T-181, T-201, T-204, T-208, T-209, T-227, T-232]
 ---
 
 ## Who it's for and the problem
@@ -220,8 +220,8 @@ Waits on unbuilt work, as a line in that ticket: publish writes `engines`, the p
 releases, offering a newer release, opening a theme to fix it, a draft's skipped changes (T-204);
 install's refusal and its list to confirm, its checks written to check one piece at a time so
 every build runs them too, and the main theme's token check (T-180); the notice
-before an update (T-162); the release's names by its migration, and the first admin visit after a
-deploy installing the platform's new theme releases (T-181).
+before an update (T-162); the release's names by its migration, and a newer
+release of the platform's themes offered to an admin (T-232).
 
 1. **Versions and the record.** The platform has one version, shared by its packages (as Vue's
    and Angular's are) and read from one place by the server and the browser's builder, from

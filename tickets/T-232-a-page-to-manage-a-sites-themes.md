@@ -7,7 +7,7 @@ state: started
 priority:
 created: 2026-12-24
 completed:
-related: [T-159, T-162, T-163, T-177, T-180, T-181, T-182, T-201, T-204, T-206, T-224]
+related: [T-159, T-162, T-163, T-177, T-180, T-181, T-182, T-201, T-204, T-206, T-224, T-227]
 ---
 
 ## Who it's for and the problem
@@ -232,6 +232,8 @@ warning already, and going back is "Versions".
   published: the bar says which, by the list's own rules, and offers Discard.
 - With nothing unpublished, a page open while somebody else publishes keeps its look until it's reloaded, as a
   visitor's does; the list of themes is up to date.
+- **An author a theme's file names isn't checked** (as the owner's answer on an edited Root, 2026-12-24: whose a
+  theme is, is the store's to hold), so the page doesn't show it: it says only which themes come with Sitefreq.
 - A warning names at most three of its pieces, as stored (T-206).
 
 ### Checks
@@ -340,4 +342,14 @@ by hand; the notice's router.
   `SiteNav` counted a column for whatever a site gives its end, and now makes room only for what shows; and a
   tooltip's words went on the box round its control, where a screen reader misses them, and now go on the control,
   for every one that adds to its control's name.
-- **Next:** step 7, Add theme.
+- **Step 7, built 2026-12-25.** `AddTheme`, below the lists: a file is checked as any install is, then added,
+  off, with what was untidy, or refused with every reason. One built on a Root the site hasn't is told to update
+  Root first. A file made before Sitefreq 4.0 is refused (T-227), Lilac's as it stands on its branch among them.
+- **Step 8, written 2026-12-25.** `docs/themes.md` ("Managing a site's themes", with making a fork from a file, and
+  "What relies on a theme"), `docs/sites.md`, `docs/errors.md`, and what T-162, T-163, T-204 and T-206 said
+  otherwise. Somefreq no longer needs `pnpm seed:live` after a release that changes Root or Dark.
+  The whole was then reviewed by an agent new to it: sound, with no patch in step 6's last fixes. Taken: the size
+  limit is one rule the install's check and the server share, so a theme too large says so with the other reasons;
+  "update Root" says to publish it too; "the same release" is written once (`isSameRelease`); a long name or a
+  file with thousands of faults no longer breaks the page; closing what was said keeps focus.
+- **Next:** by hand, signed in, once it runs on the main checkout.

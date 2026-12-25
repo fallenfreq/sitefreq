@@ -7,7 +7,7 @@ state: unstarted
 priority:
 created: 2026-12-19
 completed:
-related: [T-159, T-160, T-177, T-179, T-180, T-181, T-185, T-201, T-206, T-224]
+related: [T-159, T-160, T-177, T-179, T-180, T-181, T-185, T-201, T-206, T-224, T-232]
 ---
 
 ## Who it's for and the problem
@@ -120,8 +120,8 @@ Agreed with the owner, 2026-12-19. Research with sources:
 
 - A change of look is a patch: the version guards what depends on a theme, not its look (Elm's
   diff misses visual changes the same way; Shopify calls a visual change minor).
-- After a change that breaks themes (T-206), a platform update installs the new Root off,
-  as any release, so each site keeps the Root that's on, built keeping what still works, until
+- After a change that breaks themes (T-206), a platform update offers the new Root on the themes page
+  (T-232), installed when it's published, so each site keeps the Root that's on, built keeping what still works, until
   an admin switches the new one in (one publish); the warning offers it. The platform
   never switches a theme by itself, which would change a site's look unasked. A site that forked
   Root redoes its edits on the new Root (owner, 2026-12-19; review 1, item 12).

@@ -7,7 +7,7 @@ state: unstarted
 priority:
 created: 2026-12-12
 completed:
-related: [T-151, T-158, T-159, T-160, T-161, T-162, T-164, T-165, T-181]
+related: [T-151, T-158, T-159, T-160, T-161, T-162, T-164, T-165, T-181, T-232]
 ---
 
 A placeholder for one stage of the platform split. The stages, in order: the site apart from the platform (T-165, then T-151 to T-158), safe setup and themes (T-159), a release others can install (T-160), Somefreq as an outside site (T-161), updating a site (T-162), setting up a site (T-163); the design system on its own comes later (T-164). When a stage starts, its part of the plan is checked against the code of the day and cut into session-sized tickets, and this one is closed.
@@ -19,8 +19,8 @@ Must meet the rule in the root README, "Who it's for": a site owner who doesn't 
 up their site. The plan's installer below runs in a terminal with Cloudflare's own tools, so it
 needs a way for them.
 
-From T-181: the platform's theme releases are installed by first setup and by the first admin
-visit after each deploy, only the newest, not by the plan's install/update step or a migration.
+From T-181 and T-232: the platform's theme releases are installed by first setup, and a newer one when an
+admin publishes it from the themes page, not by the plan's install/update step or a migration.
 
 ## The plan's part
 
