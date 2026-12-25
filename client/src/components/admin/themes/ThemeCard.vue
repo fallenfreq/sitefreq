@@ -12,7 +12,7 @@
 					<span class="sf-text-sm sf-loudness-1">{{ theme.release.version }}</span>
 					<span
 						v-if="theme.isMain"
-						class="sf-status sf-single-line sf-size-2xs sf-loudness-2 sf-variant-primary"
+						class="sf-status sf-single-line sf-size-2xs sf-loudness-2"
 						>Main theme</span
 					>
 				</div>

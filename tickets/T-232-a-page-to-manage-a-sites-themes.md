@@ -7,7 +7,7 @@ state: started
 priority:
 created: 2026-12-24
 completed:
-related: [T-159, T-162, T-163, T-177, T-180, T-181, T-182, T-201, T-204, T-206, T-224, T-227]
+related: [T-159, T-162, T-163, T-177, T-180, T-181, T-182, T-201, T-204, T-206, T-224, T-226, T-227]
 ---
 
 ## Who it's for and the problem
@@ -360,4 +360,7 @@ by hand; the notice's router.
   rewrote only the stored stylesheet, so its hovered and focused columns were wrong while an admin looked at
   unpublished changes; `pageStylesheet.ts`, which makes every change to the page's stylesheet, now tells it of each.
   Somefreq's check of its own themes goes through the install's check, and Lilac passes it with no warnings.
+  Reviewed after the move by a separate agent: ready to go live. Taken: the "Main theme" label is plain, as main's
+  labels are since T-226. Accepted: a name of only invisible characters passes, as Persian and joined emoji need
+  some of them, and only an admin adding such a file could cause it.
 - **Next:** by hand, signed in, once it runs on the main checkout.
