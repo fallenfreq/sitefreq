@@ -3,10 +3,10 @@ id: T-224
 name: 'A theme stored apart from its releases'
 epic: 'Split: safe setup and themes'
 type: feature
-state: started
+state: done
 priority:
 created: 2026-12-22
-completed:
+completed: 2026-12-25
 related: [T-159, T-160, T-179, T-180, T-181, T-185, T-190, T-201, T-204, T-206]
 ---
 
@@ -338,3 +338,7 @@ could mean a Sitefreq release).
   before the table is made, as changing it later rebuilds the table. Somefreq's Lilac is in the new format, as
   1.0.0 (it was 0.2.0, and releases start at 1.0.0). Dark works with Root from 2.135.0, whose new part it sets. The stylesheet is still byte for byte main's, from the seed and
   with Lilac on (243,476 and 249,428 characters).
+- **Live, 2026-12-25** (7edccfeb), after a separate agent reviewed what moving it to today's main had changed: no
+  problems. All 1,490 browser checks passed. Live's stylesheet is byte for byte what it was, before and after an
+  admin's rebuild. One thing "Accepted limits" had wrong: between the migration and the push, a rebuild by the running
+  code stores no stop; its read fails, and an admin is told the stylesheet couldn't be updated.
