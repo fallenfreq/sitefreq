@@ -3,6 +3,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
+	isSameList,
+	listChanges,
 	listRefusal,
 	madeMain,
 	moved,
@@ -129,4 +131,41 @@ test('a list naming a release that is not there is refused, and so is one too lo
 	const many = Array.from({ length: 34 }, (_, i) => main(`T${i}`, '1.0.0'))
 	assert.equal(listRefusal(many, many), 'At most 33 themes can be on')
 	assert.equal(listRefusal(many.slice(1), many), undefined)
+})
+
+test('two lists are the same with the same themes at the same releases in the same order', () => {
+	const list = on('Root 2.0.0', 'Dark 1.0.0')
+	assert.equal(isSameList(list, on('Root 2.0.0', 'Dark 1.0.0')), true)
+	for (const other of [
+		on('Root 2.0.0'),
+		on('Dark 1.0.0', 'Root 2.0.0'),
+		on('Root 2.0.0', 'Dark 1.9.0'),
+		on('Root 2.0.0', 'Dark 1.0.0', 'Sea 1.0.0'),
+	])
+		assert.equal(isSameList(list, other), false)
+})
+
+test('what a change does is said in words', () => {
+	const changes = (from, to) => listChanges(from, to, RELEASES)
+	const list = on('Root 2.9.0', 'Dark 1.9.0', 'Sea 1.0.0')
+	assert.deepEqual(changes(list, list), [])
+	assert.deepEqual(changes(list, on('Root 2.9.0', 'Sea 1.0.0')), ['Dark off'])
+	assert.deepEqual(changes(on('Root 2.9.0'), on('Root 2.9.0', 'Sea 1.0.0')), ['Sea on'])
+	assert.deepEqual(changes(list, on('Root 2.10.0', 'Dark 1.10.0', 'Sea 1.0.0')), [
+		'Root updated to 2.10.0',
+		'Dark updated to 1.10.0',
+	])
+	assert.deepEqual(changes(list, on('Root 2.0.0', 'Dark 1.0.0', 'Sea 1.0.0')), [
+		'Root back to 2.0.0',
+		'Dark back to 1.0.0',
+	])
+	assert.deepEqual(changes(list, on('Root 2.9.0', 'Sea 1.0.0', 'Dark 1.9.0')), ['a new order'])
+	assert.deepEqual(changes(list, on('Sea 1.0.0', 'Root 2.9.0', 'Dark 1.9.0')), [
+		'Sea the main theme',
+	])
+	// A theme gone from between two isn't a new order.
+	assert.deepEqual(changes(on('Root 2.9.0', 'Sea 1.0.0'), on('Sea 1.0.0')), [
+		'Root off',
+		'Sea the main theme',
+	])
 })

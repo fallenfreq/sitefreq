@@ -1,0 +1,624 @@
+import type { Page, Route } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+import { expect, test } from './fixtures'
+import { fakeReplies, Refusal, steadyRequests, useTheme, type Json, type Reply } from './helpers'
+
+// The themes page and the bar of unpublished changes (T-232). No check here can sign in, so the calls
+// are faked by a small server that keeps which themes are on; the real one's side is the API's tests
+// (api/test/themesPage.test.mjs). The themes are the ones the checks' stylesheet is built from: Root,
+// Dark and a test theme, both built on Root. A page's look is told by what each theme's tokens come to.
+
+const admin = { name: 'Admin', email: 'admin@example.test', roles: ['admin'] }
+
+function file(variable: string): string {
+	const path = process.env[variable]
+	if (!path) throw new Error(`No ${variable}: globalSetup.ts sets it`)
+	return readFileSync(path, 'utf8')
+}
+interface Release {
+	id: string
+	themeId: string
+	version: string
+	name: string
+}
+interface Design {
+	releaseIds: string[]
+	themeRows: {
+		themeRows: { id: string; author: string | null; parentThemeId: string | null }[]
+		releaseRows: Release[]
+		partRows: { releaseId: string }[]
+		ruleRows: { id: string; releaseId: string }[]
+		classRows: { ruleId: string }[]
+		settingRows: { id: string; releaseId: string }[]
+		madeRows: { ruleId: string }[]
+		parentMadeRows: { ruleId: string }[]
+		partReads: { settingId: string }[]
+		parentPartReads: { settingId: string }[]
+		tokenReads: { settingId: string }[]
+		specPartReads: { settingId: string }[]
+	}
+	collapseThresholds: Json
+}
+const design: Design = JSON.parse(file('SF_TEST_DESIGN')).input
+const asJson = (value: unknown): Json => JSON.parse(JSON.stringify(value))
+
+// One release's rows, as the server reads them.
+function rowsOf(id: string): Json {
+	const { themeRows: all } = design
+	const release = all.releaseRows.filter((row) => row.id === id)
+	const rules = all.ruleRows.filter((row) => row.releaseId === id)
+	const settings = all.settingRows.filter((row) => row.releaseId === id)
+	const ruleIds = new Set(rules.map((row) => row.id))
+	const settingIds = new Set(settings.map((row) => row.id))
+	const ofRules = <Row extends { ruleId: string }>(rows: Row[]) =>
+		rows.filter((row) => ruleIds.has(row.ruleId))
+	const ofSettings = <Row extends { settingId: string }>(rows: Row[]) =>
+		rows.filter((row) => settingIds.has(row.settingId))
+	return asJson({
+		themeRows: all.themeRows.filter((row) => row.id === release[0]?.themeId),
+		releaseRows: release,
+		partRows: all.partRows.filter((row) => row.releaseId === id),
+		ruleRows: rules,
+		classRows: ofRules(all.classRows),
+		settingRows: settings,
+		madeRows: ofRules(all.madeRows),
+		parentMadeRows: ofRules(all.parentMadeRows),
+		partReads: ofSettings(all.partReads),
+		parentPartReads: ofSettings(all.parentPartReads),
+		tokenReads: ofSettings(all.tokenReads),
+		specPartReads: ofSettings(all.specPartReads),
+	})
+}
+const sentIds = (input: Json): string[] =>
+	typeof input === 'object' && input !== null && 'releaseIds' in input
+		? JSON.parse(JSON.stringify(input['releaseIds']))
+		: []
+
+// The site's server: which releases are on, the stylesheet visitors get, and what was sent.
+async function site(page: Page, more: Record<string, Reply> = {}) {
+	const releases = design.releaseIds.flatMap((id) =>
+		design.themeRows.releaseRows.filter((row) => row.id === id),
+	)
+	const at = {
+		version: 7,
+		on: [...design.releaseIds],
+		css: file('SF_TEST_STYLESHEET'),
+		published: [] as Json[],
+		/** How the stylesheet is answered from now on. */
+		stylesheet: 'at once' as 'at once' | 'slowly' | 'not at all',
+		/** Turns themes on as another admin would, by name, with a stylesheet marked as theirs. */
+		changeElsewhere: (names: string[]) => {
+			at.on = releases.filter(({ name }) => names.includes(name)).map(({ id }) => id)
+			at.css = `${file('SF_TEST_STYLESHEET')}\n@scope (.${ELSEWHERE}) { p { color: red; } }`
+			at.version++
+		},
+	}
+	await steadyRequests(page)
+	await page.route('**/styles/sf-system*', async (route) => {
+		if (at.stylesheet === 'not at all') return route.abort()
+		if (at.stylesheet === 'slowly') await new Promise((done) => setTimeout(done, 800))
+		return route.fulfill({
+			contentType: 'text/css',
+			headers: { 'cache-control': 'no-store' },
+			body: at.css,
+		})
+	})
+	await fakeReplies(page, {
+		'session.get': admin,
+		'siteDesign.themes': () =>
+			asJson({
+				version: at.version,
+				enabled: at.on.map((id) => {
+					const { themeId, version } = releases.find((row) => row.id === id) ?? {}
+					return { themeId, version }
+				}),
+				releases: releases.map((row) => {
+					const theme = design.themeRows.themeRows.find(({ id }) => id === row.themeId)
+					return {
+						...row,
+						author: theme?.author,
+						parentThemeId: theme?.parentThemeId,
+					}
+				}),
+				collapseThresholds: design.collapseThresholds,
+				warnings: { list: [], more: 0 },
+			}),
+		'siteDesign.releaseRows': (_, input) => rowsOf(sentIds(input)[0] ?? ''),
+		'siteDesign.publishThemes': (_, input) => {
+			at.published.push(input)
+			at.on = sentIds(input)
+			at.version++
+			if (typeof input === 'object' && input !== null && 'css' in input)
+				at.css = String(input['css'])
+			return null
+		},
+		...more,
+	})
+	return at
+}
+
+const bar = (page: Page) => page.getByRole('region', { name: 'Unpublished changes' })
+const themeSwitch = (page: Page, name: string) =>
+	page.getByRole('main').getByRole('switch', { name, exact: true })
+const publish = (page: Page) => bar(page).getByRole('button', { name: 'Publish' })
+const names = (page: Page, list: string) =>
+	page.getByRole('region', { name: list, exact: true }).getByRole('heading', { level: 3 })
+// Whether the page is drawn with a theme: its class's own area, in the stylesheets that apply.
+const drawnWith = (page: Page, themeClass: string) =>
+	page.evaluate(
+		(name) =>
+			[...document.styleSheets].some((sheet) => {
+				if (!matchMedia(sheet.media.mediaText || 'all').matches) return false
+				if (sheet.href && new URL(sheet.href).origin !== location.origin) return false
+				const holds = (rules: CSSRuleList): boolean =>
+					[...rules].some((rule) => {
+						if (rule instanceof CSSScopeRule && rule.start?.includes(`.${name}`))
+							return true
+						return rule instanceof CSSGroupingRule && holds(rule.cssRules)
+					})
+				return holds(sheet.cssRules)
+			}),
+		themeClass,
+	)
+const DARK = 'theme-dark'
+// A class only a stylesheet published by another admin has.
+const ELSEWHERE = 'theme-elsewhere'
+
+test('the themes are listed on, in order, and off, and only what can be done is offered', async ({
+	page,
+	themeClass,
+}) => {
+	await site(page)
+	await page.goto('/admin/themes')
+	await useTheme(page, themeClass)
+	await expect(names(page, 'On')).toHaveText(['Root', 'Dark', 'Test'])
+	await expect(page.getByRole('article', { name: 'Root' }).getByText('Main theme')).toBeVisible()
+	// Both others are built on Root: with it off there'd be none.
+	await expect(themeSwitch(page, 'Root')).toBeDisabled()
+	await expect(themeSwitch(page, 'Root')).toHaveAccessibleDescription(
+		"Can't be turned off. A site needs at least one theme on.",
+	)
+	await expect(bar(page)).toHaveCount(0)
+
+	await themeSwitch(page, 'Dark').click()
+	await expect(names(page, 'On')).toHaveText(['Root', 'Test'])
+	await expect(names(page, 'Off')).toHaveText(['Dark'])
+	await expect(themeSwitch(page, 'Dark')).toBeEnabled()
+	await expect(bar(page)).toContainText('Dark off')
+})
+
+test('a change shows at once to the admin alone, on other pages and after a reload, until published', async ({
+	page,
+}) => {
+	const at = await site(page)
+	await page.goto('/admin/themes')
+	expect(await drawnWith(page, DARK)).toBe(true)
+	const visitors = at.css
+	await themeSwitch(page, 'Dark').click()
+	await expect.poll(() => drawnWith(page, DARK)).toBe(false)
+	expect(at.css).toBe(visitors)
+
+	await page.goto('/glossary')
+	await expect(bar(page)).toContainText('Dark off')
+	await expect.poll(() => drawnWith(page, DARK)).toBe(false)
+
+	await publish(page).click()
+	await expect(page.getByText('Published. Visitors see it')).toBeVisible()
+	await expect(bar(page)).toHaveCount(0)
+	expect(await drawnWith(page, DARK)).toBe(false)
+	expect(at.css).not.toContain(`@scope (.${DARK})`)
+	const [root, , test] = design.releaseIds
+	expect(at.published).toEqual([
+		expect.objectContaining({ releaseIds: [root, test], madeFromVersion: 7, css: at.css }),
+	])
+})
+
+test('discarding puts back what visitors have', async ({ page }) => {
+	const at = await site(page)
+	await page.goto('/admin/themes')
+	await themeSwitch(page, 'Dark').click()
+	await expect.poll(() => drawnWith(page, DARK)).toBe(false)
+	// Nobody has published since, so it's drawn at once with what the page already has.
+	at.stylesheet = 'slowly'
+	await bar(page).getByRole('button', { name: 'Discard' }).click()
+	await expect(bar(page)).toHaveCount(0)
+	expect(await drawnWith(page, DARK)).toBe(true)
+	await expect(themeSwitch(page, 'Dark')).toBeChecked()
+	expect(at.published).toEqual([])
+	await page.reload()
+	await expect(themeSwitch(page, 'Dark')).toBeChecked()
+	await expect(bar(page)).toHaveCount(0)
+})
+
+test('the order changes from the menu, and quick changes end on the last', async ({ page }) => {
+	const at = await site(page)
+	await page.goto('/admin/themes')
+	const moveTestUp = async () => {
+		await page.getByRole('button', { name: 'Actions for Test' }).click()
+		await page.getByRole('button', { name: 'Move up' }).locator('visible=true').click()
+	}
+	await moveTestUp()
+	await expect(names(page, 'On')).toHaveText(['Root', 'Test', 'Dark'])
+	await expect(bar(page)).toContainText('A new order')
+	await themeSwitch(page, 'Test').click()
+	await themeSwitch(page, 'Dark').click()
+	await themeSwitch(page, 'Test').click()
+	await publish(page).click()
+	await expect(bar(page)).toHaveCount(0)
+	const [root, , test] = design.releaseIds
+	expect(at.on).toEqual([root, test])
+	expect(at.css).toContain('@scope (.theme-test)')
+	expect(at.css).not.toContain(`@scope (.${DARK})`)
+})
+
+test('the editor is drawn with what visitors have, and the changes are there after it', async ({
+	page,
+}) => {
+	await site(page)
+	await page.goto('/admin/themes')
+	await themeSwitch(page, 'Dark').click()
+	await expect.poll(() => drawnWith(page, DARK)).toBe(false)
+	await page.goto('/editor')
+	await expect(page.locator('.tiptap[contenteditable="true"]')).toBeVisible()
+	await expect(bar(page)).toHaveCount(0)
+	expect(await drawnWith(page, DARK)).toBe(true)
+	await page.goto('/admin/themes')
+	await expect(bar(page)).toContainText('Dark off')
+})
+
+test('themes changed somewhere else since are said, not published over', async ({ page }) => {
+	const at = await site(page)
+	await page.goto('/admin/themes')
+	await themeSwitch(page, 'Dark').click()
+	await expect(publish(page)).toBeEnabled()
+	// The bar reads the themes as it shows, which would find it out too.
+	await page.waitForLoadState('networkidle')
+	at.changeElsewhere(['Root', 'Dark'])
+	// Found out as it's pressed.
+	await publish(page).click()
+	await expect(bar(page).getByRole('status')).toContainText('changed somewhere else')
+	await expect(publish(page)).toBeDisabled()
+	expect(at.published).toEqual([])
+	at.stylesheet = 'slowly'
+	await bar(page).getByRole('button', { name: 'Discard' }).click()
+	// Until it's over, nothing pressed can bring the changes back.
+	await expect(themeSwitch(page, 'Root')).toBeDisabled()
+	await expect(themeSwitch(page, 'Test')).toBeDisabled()
+	await expect(bar(page)).toHaveCount(0)
+	expect(await drawnWith(page, ELSEWHERE), "drawn with the other admin's look").toBe(true)
+	await expect(names(page, 'On')).toHaveText(['Root', 'Dark'])
+})
+
+test('a publish refused says why and can be tried again; one whose answer was lost is known to be done', async ({
+	page,
+}) => {
+	let refuse = true
+	const at = await site(page, {
+		'siteDesign.publishThemes': () => {
+			if (refuse) return new Refusal('CONFLICT', 'The design was saved somewhere else')
+			return null
+		},
+	})
+	await page.goto('/admin/themes')
+	await themeSwitch(page, 'Dark').click()
+	await publish(page).click()
+	await expect(page.getByRole('alert')).toContainText('The design was saved somewhere else')
+	await expect(publish(page)).toBeEnabled()
+	refuse = false
+
+	// Stored, and the connection dropped before the answer.
+	await page.route('**/trpc/siteDesign.publishThemes*', (route) => {
+		at.changeElsewhere(['Root', 'Test'])
+		return route.abort()
+	})
+	await publish(page).click()
+	await expect(
+		page.getByRole('alert').filter({ hasText: "Couldn't get an answer" }),
+	).toBeVisible()
+	at.stylesheet = 'slowly'
+	await publish(page).click()
+	await expect(page.getByText('Published. Visitors see it')).toBeVisible()
+	await expect(bar(page)).toHaveCount(0)
+	expect(await drawnWith(page, ELSEWHERE), 'drawn with what was published').toBe(true)
+	await expect(names(page, 'On')).toHaveText(['Root', 'Test'])
+})
+
+test("changes that can't be built say why, and the page stays as it was drawn", async ({
+	page,
+}) => {
+	const [root] = design.releaseIds
+	await site(page, {
+		// Root's class can't be read, which stops any build.
+		'siteDesign.releaseRows': (_, input) => {
+			const [id = ''] = sentIds(input)
+			const text = JSON.stringify(rowsOf(id))
+			return JSON.parse(
+				id === root
+					? text.replace('"activationClass":"theme-root"', '"activationClass":null')
+					: text,
+			)
+		},
+	})
+	await page.goto('/admin/themes')
+	await themeSwitch(page, 'Dark').click()
+	await expect(bar(page).getByRole('status')).toContainText('The main theme, Root, has no class')
+	await expect(publish(page)).toBeDisabled()
+	expect(await drawnWith(page, DARK)).toBe(true)
+})
+
+test('a rebuild after an update leaves an admin looking at their changes', async ({ page }) => {
+	const at = await site(page)
+	await page.goto('/admin/themes')
+	await themeSwitch(page, 'Dark').click()
+	await expect.poll(() => drawnWith(page, DARK)).toBe(false)
+	const stamp = await (await page.request.get('/sitefreq-stamp.txt')).text()
+	let rebuilt = false
+	await fakeReplies(page, {
+		'siteDesign.rebuildInput': {
+			state: 'due',
+			version: 7,
+			buildStamp: stamp,
+			input: asJson(design),
+		},
+		'siteDesign.storeStylesheet': () => {
+			rebuilt = true
+			at.version++
+			return null
+		},
+	})
+	// The faked calls behind still answer the rest.
+	await page.reload()
+	await expect.poll(() => rebuilt).toBe(true)
+	await expect(bar(page)).toContainText('Dark off')
+	await page.waitForLoadState('networkidle')
+	expect(await drawnWith(page, DARK)).toBe(false)
+	await publish(page).click()
+	await expect(bar(page)).toHaveCount(0)
+	expect(at.published).toEqual([expect.objectContaining({ madeFromVersion: 8 })])
+})
+
+test('the bar sits at the bottom of the screen, below the footer at the end, with toasts above it', async ({
+	page,
+	themeClass,
+}) => {
+	await site(page, {
+		'siteDesign.rebuildInput': {
+			state: 'built',
+			warnings: {
+				list: [
+					{
+						themeId: 'x',
+						theme: 'Test',
+						outcome: 'kept',
+						cause: 'A cause',
+						pieces: ['a piece'],
+						more: 0,
+					},
+				],
+				more: 0,
+			},
+		},
+	})
+	for (const width of [1440, 390]) {
+		await page.setViewportSize({ width, height: 700 })
+		await page.goto('/admin/themes')
+		await useTheme(page, themeClass)
+		if ((await bar(page).count()) === 0) await themeSwitch(page, 'Dark').click()
+		await expect(bar(page)).toBeInViewport({ ratio: 1 })
+		const at = async (locator = bar(page)) => {
+			const box = await locator.boundingBox()
+			if (!box) throw new Error('Not shown')
+			return box
+		}
+		const shown = await at()
+		expect(Math.round(shown.y + shown.height)).toBe(700)
+		expect(Math.round(shown.width)).toBe(width)
+		const toast = page.getByText("The site's themes have warnings")
+		await expect(toast).toBeVisible()
+		const message = await at(toast)
+		expect(message.y + message.height).toBeLessThanOrEqual(shown.y)
+
+		await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+		const footer = await at(page.getByRole('contentinfo'))
+		expect(footer.y + footer.height).toBeLessThanOrEqual((await at()).y + 1)
+		expect(
+			await page.evaluate(
+				() => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+			),
+		).toBe(true)
+	}
+})
+
+test('a visitor and a signed-in non-admin get no bar and download none of it', async ({ page }) => {
+	const loaded: string[] = []
+	page.on('request', (request) => {
+		if (/ThemeDraftBar|stylesheetBuilder/.test(request.url())) loaded.push(request.url())
+	})
+	await page.addInitScript(() =>
+		sessionStorage.setItem(
+			'themeDraft',
+			JSON.stringify({
+				madeFrom: [{ themeId: 'a', version: '1.0.0' }],
+				wanted: [{ themeId: 'b', version: '1.0.0' }],
+			}),
+		),
+	)
+	await steadyRequests(page)
+	for (const session of [null, { ...admin, roles: [] }]) {
+		await page.unrouteAll({ behavior: 'wait' })
+		await steadyRequests(page)
+		await fakeReplies(page, { 'session.get': session })
+		await page.goto('/')
+		await page.waitForLoadState('networkidle')
+		await expect(bar(page)).toHaveCount(0)
+	}
+	expect(loaded).toEqual([])
+})
+
+test('nothing can be changed or published again while a publish runs, and its look stays after it', async ({
+	page,
+}) => {
+	let held = true
+	const at = await site(page)
+	await page.route('**/trpc/siteDesign.publishThemes*', async (route) => {
+		await expect.poll(() => held).toBe(false)
+		return route.fallback()
+	})
+	await page.goto('/admin/themes')
+	await themeSwitch(page, 'Dark').click()
+	await expect.poll(() => drawnWith(page, DARK)).toBe(false)
+	await publish(page).click()
+	await expect(themeSwitch(page, 'Test')).toBeDisabled()
+	await expect(page.getByRole('button', { name: 'Actions for Test' })).toHaveCount(0)
+	await expect(bar(page).getByRole('button', { name: 'Discard' })).toBeDisabled()
+	await publish(page).click({ force: true })
+	at.stylesheet = 'slowly'
+	held = false
+	// Locked until the new look is in place, not just until it's stored.
+	await expect(page.getByText('Published. Visitors see it')).toBeVisible()
+	expect(await themeSwitch(page, 'Test').isDisabled()).toBe(true)
+	// The old look at no moment on the way.
+	await expect
+		.poll(async () => {
+			expect(await drawnWith(page, DARK)).toBe(false)
+			return bar(page).count()
+		})
+		.toBe(0)
+	expect(await drawnWith(page, DARK)).toBe(false)
+	expect(at.published).toHaveLength(1)
+	await expect(themeSwitch(page, 'Test')).toBeEnabled()
+})
+
+test("a look that's published but can't be loaded says so", async ({ page }) => {
+	const at = await site(page)
+	await page.goto('/admin/themes')
+	await themeSwitch(page, 'Dark').click()
+	await expect(publish(page)).toBeEnabled()
+	at.stylesheet = 'not at all'
+	await publish(page).click()
+	await expect(page.getByText('Published. Visitors see it')).toBeVisible()
+	await expect(page.getByRole('alert')).toContainText("The site's new look couldn't be loaded")
+	await expect(bar(page)).toHaveCount(0)
+	await expect(names(page, 'On')).toHaveText(['Root', 'Test'])
+})
+
+test('going to the editor and back by the site itself draws each as it should be', async ({
+	page,
+}) => {
+	await site(page, { 'adminPages.list': [], 'adminTags.list': [], listTagAssignments: [] })
+	await page.goto('/admin/themes')
+	await themeSwitch(page, 'Dark').click()
+	await page.goto('/admin/pages')
+	await expect.poll(() => drawnWith(page, DARK)).toBe(false)
+	await page.getByRole('button', { name: 'New page' }).click()
+	await expect(page.locator('.tiptap[contenteditable="true"]')).toBeVisible()
+	await expect(bar(page)).toHaveCount(0)
+	expect(await drawnWith(page, DARK)).toBe(true)
+	await page.goBack()
+	await expect(bar(page)).toContainText('Dark off')
+	await expect.poll(() => drawnWith(page, DARK)).toBe(false)
+})
+
+test('focus stays with the theme changed, and the change is read out', async ({ page }) => {
+	await site(page)
+	await page.goto('/admin/themes')
+	await themeSwitch(page, 'Dark').focus()
+	await page.keyboard.press('Space')
+	await expect(names(page, 'Off')).toHaveText(['Dark'])
+	await expect(themeSwitch(page, 'Dark')).toBeFocused()
+	await expect(page.locator('.announcer').getByText('Dark off')).toHaveCount(1)
+	await page.keyboard.press('Space')
+	await expect(themeSwitch(page, 'Dark')).toBeFocused()
+	await expect(names(page, 'On')).toHaveText(['Root', 'Test', 'Dark'])
+	const actions = page.getByRole('button', { name: 'Actions for Dark' })
+	await actions.focus()
+	await page.keyboard.press('Enter')
+	await page.getByRole('button', { name: 'Move up' }).locator('visible=true').press('Enter')
+	await expect(names(page, 'On')).toHaveText(['Root', 'Dark', 'Test'])
+	await expect(page.getByRole('button', { name: 'Actions for Dark' })).toBeFocused()
+	// The order it had, so there's nothing left to publish.
+	await expect(bar(page)).toHaveCount(0)
+})
+
+test('a browser that blocks storage shows every page, and changes can still be made', async ({
+	page,
+}) => {
+	await page.addInitScript(() =>
+		Object.defineProperty(window, 'sessionStorage', {
+			get() {
+				throw new DOMException('Blocked', 'SecurityError')
+			},
+		}),
+	)
+	const at = await site(page)
+	await page.goto('/admin/themes')
+	await themeSwitch(page, 'Dark').click()
+	await publish(page).click()
+	await expect(bar(page)).toHaveCount(0)
+	expect(at.published).toHaveLength(1)
+})
+
+test('a publish finishes, look included, for an admin who has gone to the editor', async ({
+	page,
+}) => {
+	let held = true
+	await site(page, { 'adminPages.list': [], 'adminTags.list': [], listTagAssignments: [] })
+	await page.route('**/trpc/siteDesign.publishThemes*', async (route) => {
+		await expect.poll(() => held).toBe(false)
+		return route.fallback()
+	})
+	await page.goto('/admin/themes')
+	await themeSwitch(page, 'Dark').click()
+	await page.goto('/admin/pages')
+	await publish(page).click()
+	await page.getByRole('button', { name: 'New page' }).click()
+	await expect(page.locator('.tiptap[contenteditable="true"]')).toBeVisible()
+	expect(await drawnWith(page, DARK)).toBe(true)
+	held = false
+	await expect.poll(() => drawnWith(page, DARK)).toBe(false)
+	await page.goBack()
+	await expect(page.getByRole('button', { name: 'New page' })).toBeVisible()
+	await expect(bar(page)).toHaveCount(0)
+})
+
+test('published offline, it says so at once and can be tried again', async ({ page, context }) => {
+	const at = await site(page)
+	await page.goto('/admin/themes')
+	await themeSwitch(page, 'Dark').click()
+	await expect.poll(() => drawnWith(page, DARK)).toBe(false)
+	await page.waitForLoadState('networkidle')
+	// The page's own calls are answered here, so going offline is told to the page and they fail.
+	const lost = (route: Route) => route.abort()
+	await page.route('**/trpc/**', lost)
+	await context.setOffline(true)
+	// Coming back to the tab starts a read of its own, which waits for the connection.
+	await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+	await publish(page).click()
+	await expect(
+		page.getByRole('alert').filter({ hasText: "Couldn't get an answer" }),
+	).toBeVisible()
+	await expect(publish(page)).toBeEnabled()
+	expect(at.published).toEqual([])
+	await context.setOffline(false)
+	await page.unroute('**/trpc/**', lost)
+	await publish(page).click()
+	await expect(bar(page)).toHaveCount(0)
+	expect(at.published).toHaveLength(1)
+})
+
+test('once published, a connection lost before anything else is read changes nothing said', async ({
+	page,
+}) => {
+	const at = await site(page)
+	await page.goto('/admin/themes')
+	await themeSwitch(page, 'Dark').click()
+	await expect.poll(() => drawnWith(page, DARK)).toBe(false)
+	await page.route('**/trpc/siteDesign.themes*', (route) =>
+		at.published.length > 0 ? route.abort() : route.fallback(),
+	)
+	await publish(page).click()
+	await expect(page.getByText('Published. Visitors see it')).toBeVisible()
+	await expect(bar(page)).toHaveCount(0)
+	await expect(names(page, 'On')).toHaveText(['Root', 'Test'])
+	expect(await drawnWith(page, DARK)).toBe(false)
+})

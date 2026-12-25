@@ -2,6 +2,7 @@ import { designSaveFrom, pageStamp } from '#/services/designSaves'
 import { setUpDesign } from '#/services/designSetup'
 import { errorMessage } from '#/services/errors'
 import { showStoredStylesheet } from '#/services/pageStylesheet'
+import { reloadSiteThemes } from '#/services/siteThemes'
 import { buildInPage } from '#/services/stylesheetBuild'
 import { notify } from '#/services/toast'
 import { trpc } from '#/trpc'
@@ -49,10 +50,13 @@ export async function rebuildStylesheetIfDue(): Promise<void> {
 		const build = await buildInPage(answer.input)
 		if ('stop' in build) {
 			await trpc.siteDesign.storeBuildStop.mutate({ ...save, ...build.stop })
+			void reloadSiteThemes()
 			showStop(build.stop.why)
 			return
 		}
 		await trpc.siteDesign.storeStylesheet.mutate({ ...build.built, ...save })
+		// The design's version rose, and a new site's first themes are on.
+		void reloadSiteThemes()
 		await showStoredStylesheet()
 		showWarnings(build.built.warnings)
 	} catch (error) {

@@ -84,10 +84,11 @@ const onFocusOut = (event: FocusEvent) => {
 
 <style scoped>
 @layer ui {
-	/* Bottom corner, off the screen edges by the page margin; clear of the browser's
-	   popover box styles. */
+	/* Bottom corner, off the screen edges by the page margin, above the bar of unpublished theme
+	   changes while it's shown; clear of the browser's popover box styles. */
 	.toast-region {
-		inset: auto var(--sf-spacing_page) var(--sf-spacing_page) auto;
+		inset: auto var(--sf-spacing_page)
+			calc(var(--sf-spacing_page) + var(--theme-draft-bar-height, 0px)) auto;
 		margin: 0;
 		padding: 0;
 		border: 0;

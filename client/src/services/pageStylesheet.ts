@@ -1,26 +1,83 @@
 import { useThemeTokensStore } from '#/stores/themeTokensStore'
 import { STYLESHEET_PATH } from '@sitefreq/shared/stylesheet'
 
-// The stylesheet the page is drawn with.
+// The stylesheet the page is drawn with: the stored one or, in its place, one an admin's page built
+// from unpublished changes. All that changes it is here, so neither replaces the other by accident.
 
-/** Shows the stored stylesheet as it is now, with the token list stored with it, which the editor's
- * options come from. */
-export async function showStoredStylesheet(): Promise<void> {
-	await Promise.all([reloadStylesheet(), useThemeTokensStore().hydrate()])
+// Drawn with instead of the stored one while there is one. The stored one stays in the page, for no
+// screen, so it's back at once.
+let preview: HTMLStyleElement | null = null
+const storedLinks = () => [
+	...document.querySelectorAll<HTMLLinkElement>(
+		`link[rel="stylesheet"][href="${STYLESHEET_PATH}"]`,
+	),
+]
+// Through its loaded sheet, never the link's own `media`: Safari downloads the file again when that
+// changes, and leaves the page unstyled meanwhile.
+function applyStored({ sheet }: HTMLLinkElement): void {
+	if (sheet) sheet.media.mediaText = preview ? 'not all' : 'all'
 }
 
-// Loads the stored stylesheet afresh, past the browser's copy, and puts it in place of the page's:
-// the new link is added first and the old one dropped once it has loaded, so the page is never
-// unstyled.
+/** Draws the page with this CSS instead of the stored stylesheet, until given `null`. */
+export function showPreview(css: string | null): void {
+	if (css === null) {
+		preview?.remove()
+		preview = null
+	} else {
+		if (!preview) {
+			preview = document.createElement('style')
+			// In the stored one's place, as cascade layers take their order from what comes first.
+			const [stored] = storedLinks()
+			if (stored) stored.insertAdjacentElement('afterend', preview)
+			else document.head.insertAdjacentElement('afterbegin', preview)
+		}
+		preview.textContent = css
+	}
+	storedLinks().forEach(applyStored)
+}
+
+// The page waits for it once a publish is stored, so not for long.
+const ANSWER_WITHIN = 10_000
+
+// One after another, so the last asked for is the one that stays.
+let lastReload: Promise<unknown> = Promise.resolve()
+
+/** Loads the stored stylesheet as it is now, with the token list stored with it, which the editor's
+ * options come from. The page is drawn with it at once, or once no preview is shown. */
+export function showStoredStylesheet(): Promise<void> {
+	const reload = lastReload.then(async () => {
+		await Promise.all([reloadStylesheet(), useThemeTokensStore().hydrate()])
+	})
+	lastReload = reload.catch(() => undefined)
+	return reload
+}
+
+// Past the browser's copy, then in place of the page's: the new link loads for no screen, and takes
+// over from the old one in one go, so the page is never unstyled.
 async function reloadStylesheet(): Promise<void> {
-	await fetch(STYLESHEET_PATH, { cache: 'reload' })
-	const old = document.querySelector<HTMLLinkElement>(
-		`link[rel="stylesheet"][href="${STYLESHEET_PATH}"]`,
-	)
+	const answer = await fetch(STYLESHEET_PATH, {
+		cache: 'reload',
+		signal: AbortSignal.timeout(ANSWER_WITHIN),
+	})
+	if (!answer.ok) throw new Error(`The site's stylesheet answered ${answer.status}`)
+	// To its end, or the request can stay open, and the copy the link reads unfinished.
+	await answer.arrayBuffer()
+	const [old] = storedLinks()
 	if (!old) return
 	const fresh = document.createElement('link')
 	fresh.rel = 'stylesheet'
 	fresh.href = STYLESHEET_PATH
-	fresh.addEventListener('load', () => old.remove(), { once: true })
-	old.parentNode?.insertBefore(fresh, old.nextSibling)
+	fresh.media = 'not all'
+	const loaded = new Promise<void>((resolve, reject) => {
+		fresh.addEventListener('load', () => resolve(), { once: true })
+		const failed = () => {
+			fresh.remove()
+			reject(new Error("The site's stylesheet didn't load"))
+		}
+		fresh.addEventListener('error', failed, { once: true })
+	})
+	old.insertAdjacentElement('afterend', fresh)
+	await loaded
+	applyStored(fresh)
+	old.remove()
 }

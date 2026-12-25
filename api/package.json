@@ -23,6 +23,10 @@
 			"types": "./dist/domain/enabledList.d.ts",
 			"default": "./dist/domain/enabledList.js"
 		},
+		"./joinedRows": {
+			"types": "./dist/domain/joinedRows.d.ts",
+			"default": "./dist/domain/joinedRows.js"
+		},
 		"./platformInstall": {
 			"types": "./dist/domain/platformInstall.d.ts",
 			"default": "./dist/domain/platformInstall.js"

@@ -32,10 +32,11 @@ const { page, notFound, loadFailed } = usePage(() => paramString(route.params['s
 
 <style scoped>
 @layer ui {
-	/* Floats over the page on the page's own margin. */
+	/* Floats over the page on the page's own margin, above the bar of unpublished theme changes while
+	   it's shown. */
 	.preview-edit {
 		position: fixed;
-		bottom: var(--sf-spacing_page);
+		bottom: calc(var(--sf-spacing_page) + var(--theme-draft-bar-height, 0px));
 		right: var(--sf-spacing_page);
 		z-index: var(--z-toolbar);
 	}

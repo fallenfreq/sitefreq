@@ -16,6 +16,14 @@ export interface EnabledTheme {
 /** The themes that are on, in order. */
 export type EnabledList = readonly EnabledTheme[]
 
+/** Whether two lists have the same themes on, at the same releases, in the same order. */
+export const isSameList = (a: EnabledList, b: EnabledList): boolean =>
+	a.length === b.length
+	&& a.every(({ themeId, version }, at) => {
+		const other = b[at]
+		return other?.themeId === themeId && other.version === version
+	})
+
 /** What the rules read of a release. */
 export interface ListedRelease extends EnabledTheme {
 	name: string
@@ -199,4 +207,47 @@ export function madeMain(
 		? list
 		: turnedOn(list, themeId, releases)
 	return on.toSorted((a, b) => Number(b.themeId === themeId) - Number(a.themeId === themeId))
+}
+
+/** What changing one list to another does, each in words for an admin: "Dark off". */
+export function listChanges(
+	from: EnabledList,
+	to: EnabledList,
+	releases: readonly ListedRelease[],
+): string[] {
+	const inList = (list: EnabledList, themeId: string) =>
+		list.find((theme) => theme.themeId === themeId)
+	const switches = to.flatMap(({ themeId, version }) => {
+		const name = nameOf(themeId, releases)
+		const before = inList(from, themeId)
+		if (!before) return [`${name} on`]
+		if (before.version === version) return []
+		return semver.lt(version, before.version)
+			? [`${name} back to ${version}`]
+			: [`${name} updated to ${version}`]
+	})
+	const off = from.filter(({ themeId }) => !inList(to, themeId))
+	return [
+		...switches,
+		...off.map(({ themeId }) => `${nameOf(themeId, releases)} off`),
+		...orderChange(from, to, releases),
+	]
+}
+
+// The main theme's change says the order's too, as it's the first.
+function orderChange(
+	from: EnabledList,
+	to: EnabledList,
+	releases: readonly ListedRelease[],
+): string[] {
+	const [main] = to
+	if (main && main.themeId !== from[0]?.themeId)
+		return [`${nameOf(main.themeId, releases)} the main theme`]
+	// The themes on both before and after, in the first list's order.
+	const inBoth = (list: EnabledList, other: EnabledList) =>
+		list
+			.map(({ themeId }) => themeId)
+			.filter((id) => other.some(({ themeId }) => themeId === id))
+			.join()
+	return inBoth(from, to) === inBoth(to, from) ? [] : ['a new order']
 }

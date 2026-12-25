@@ -231,8 +231,10 @@ warning already, and going back is "Versions".
   doing. It counts as that release, so Sitefreq's real one of that version isn't offered, and a publish may
   draw from Sitefreq's file instead of theirs. The docs say how to make a fork, with an ID of its own; the theme
   editor will make them, and the theme store will let only a theme's owner publish it.
-- Changes naming a release that a later Sitefreq no longer brings are dropped at the next load, and it says
-  which and why.
+- Changes naming a release that's gone (deleted, or one a later Sitefreq no longer brings) can't be
+  published: the bar says which, by the list's own rules, and offers Discard.
+- With nothing unpublished, a page open while somebody else publishes keeps its look until it's reloaded, as a
+  visitor's does; the list of themes is up to date.
 - A warning names at most three of its pieces, as stored (T-206).
 
 ### Checks
@@ -309,4 +311,18 @@ by hand; the notice's router.
   `designSaves.ts`, `useReloadingMutation.ts`, `useHeightVariable.ts`. An install's calls stay in `designSetup.ts`
   until step 5 needs them too. The browser checks of what they came from pass in all four settings.
   Reviewed: a move, with one untrue comment and one needless part, both fixed.
-- **Next:** step 4, the draft and the page: turning on and off, order, the main theme, publish.
+- **Step 4, built 2026-12-24.** The page, its card, the bar, the draft's store and the two composables. Where it
+  differs from the plan: Publish first reads the themes again, which settles a lost answer, a rebuild since and
+  somebody else's change in one step, and then waits for the build of its own list, so nothing tracks whether a
+  build is the right one. The bar's box spans the screen in an `sl-inset`, as the spec's table has it for a bar
+  lined up with the page. What a change does in words is `listChanges`, beside the rules. Rows of releases are
+  joined by `joinedRows`, out of the install's check.
+  Reviewed in the running page, then partly redesigned: the changes ended in four places, of which one read the
+  new stylesheet, so an admin could be left looking at the old one. Publishing and discarding are now one
+  write each, from the press until the changes are over: they finish whatever page the admin goes to, and nothing
+  is edited meanwhile. Also taken: a page left blank where storage is blocked; Safari downloading a
+  stylesheet again when its link's `media` changes, leaving the page unstyled, so it's switched through its loaded
+  sheet; focus lost as a card moves; what changed not read out. Found on the way: the reload never read the
+  stylesheet to its end, so Chrome could keep the request open. The checks were seen to catch four of these put
+  back. A draft stays in the tab after signing out: accepted, as only an admin sees it.
+- **Next:** step 5, updates, versions, deleting.

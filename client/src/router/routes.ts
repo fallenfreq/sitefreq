@@ -66,7 +66,13 @@ export const platformRoutes: readonly RouteRecordRaw[] = [
 		component: () => import('../views/admin/AdminCollectionsView.vue'),
 	},
 	{
-		// The theme editor's pages are under /admin/themes/; this is its first.
+		path: '/admin/themes',
+		name: 'admin-themes',
+		meta: { signIn: true, role: 'admin' },
+		component: () => import('../views/admin/themes/ThemesView.vue'),
+	},
+	{
+		// The theme editor's pages are to be under /admin/themes/; this is its first.
 		path: '/admin/themes/states',
 		name: 'admin-theme-states',
 		meta: { signIn: true, role: 'admin' },

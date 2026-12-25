@@ -16,6 +16,12 @@
 			</RouterLink>
 			<RouterLink
 				class="sf sf-button sf-loudness-3 sf-on-hover"
+				:to="{ name: 'admin-themes' }"
+			>
+				Manage themes
+			</RouterLink>
+			<RouterLink
+				class="sf sf-button sf-loudness-3 sf-on-hover"
 				:to="{ name: 'admin-theme-states' }"
 			>
 				Theme states

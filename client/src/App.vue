@@ -5,8 +5,10 @@ import SiteNav from '#/components/SiteNav.vue'
 import SfAnnouncer from '#/components/ui/SfAnnouncer.vue'
 import SfToasts from '#/components/ui/SfToasts.vue'
 import { useSyntaxHighlighting } from '#/composables/editor/syntaxHighlighting'
+import { useIsAdmin } from '#/composables/useIsAdmin'
 import { useSiteSettings } from '#/siteSettings'
-import { computed } from 'vue'
+import { useThemeDraftStore } from '#/stores/themeDraftStore'
+import { computed, defineAsyncComponent } from 'vue'
 import { RouterLink, RouterView, START_LOCATION, useRouter } from 'vue-router'
 import { useScrollRestoration } from 'vue-router/experimental'
 
@@ -14,6 +16,14 @@ import { useScrollRestoration } from 'vue-router/experimental'
 // (else SiteNav with the brand), the brand in that SiteNav (else the title, linking home) and its
 // footer (else the plain footer with the title).
 const { title, navigation, brand, footer } = useSiteSettings()
+
+// An admin's unpublished theme changes, on every page but the editor, which works from what's
+// published. The bar draws the page with them, and visitors never download it.
+const isAdmin = useIsAdmin()
+const themeDraft = useThemeDraftStore()
+const ThemeDraftBar = defineAsyncComponent(
+	() => import('#/components/admin/themes/ThemeDraftBar.vue'),
+)
 
 // Code block colours on every page, not only in the editor.
 useSyntaxHighlighting()
@@ -52,6 +62,7 @@ const isEditor = computed(() => {
 				<BasicFooter v-else :title class="app-footer" />
 			</template>
 		</div>
+		<ThemeDraftBar v-if="isAdmin && themeDraft.draft && !isEditor" />
 	</div>
 	<PromptModal />
 	<SfToasts />

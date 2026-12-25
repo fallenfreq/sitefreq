@@ -12,6 +12,7 @@ import { LAST_CHANGE_FOR_THEMES, PLATFORM_VERSION } from '../version.js'
 import { BuildStop } from './buildErrors.js'
 import { type Finding, severityOf } from './buildWarnings.js'
 import { COLLAPSE_THRESHOLDS } from './collapseThresholdDefaults.js'
+import { joinedRows } from './joinedRows.js'
 import { stylesheetPass } from './stylesheetBuilder.js'
 import { MAX_STYLESHEET_BYTES } from './stylesheetLimit.js'
 import { type ThemeFile, releaseVersion, themeId } from './themeFile.js'
@@ -232,21 +233,6 @@ async function parentRelease(
 
 // ─── The build's pass ────────────────────────────────────────────────────
 
-const together = (a: ThemeRows, b: ThemeRows): ThemeRows => ({
-	themeRows: [...a.themeRows, ...b.themeRows],
-	releaseRows: [...a.releaseRows, ...b.releaseRows],
-	partRows: [...a.partRows, ...b.partRows],
-	ruleRows: [...a.ruleRows, ...b.ruleRows],
-	classRows: [...a.classRows, ...b.classRows],
-	settingRows: [...a.settingRows, ...b.settingRows],
-	madeRows: [...a.madeRows, ...b.madeRows],
-	parentMadeRows: [...a.parentMadeRows, ...b.parentMadeRows],
-	partReads: [...a.partReads, ...b.partReads],
-	parentPartReads: [...a.parentPartReads, ...b.parentPartReads],
-	tokenReads: [...a.tokenReads, ...b.tokenReads],
-	specPartReads: [...a.specPartReads, ...b.specPartReads],
-})
-
 // What the pass finds in the file, alone or after its parent's release; or why it stopped. Its
 // widths are the platform's own, as nothing it finds depends on them.
 function findingsOf(
@@ -254,7 +240,7 @@ function findingsOf(
 	rows: ThemeRows,
 	parentRows: ThemeRows | undefined,
 ): { findings: Finding[] } | { refused: string } {
-	const themeRows = parentRows ? together(parentRows, rows) : rows
+	const themeRows = joinedRows(parentRows ? [parentRows, rows] : [rows])
 	try {
 		const { findings } = stylesheetPass({
 			releaseIds: themeRows.releaseRows.map(({ id }) => id),
