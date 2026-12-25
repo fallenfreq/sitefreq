@@ -44,7 +44,7 @@ time with the owner, who wants to understand them first.
    way. **Done (owner, 2026-12-25, after mocks):** stepping every fill away from its text was
    turned down as dull. Instead those colours fade towards the page's text (a fill fade colour,
    set per colour in Root and Dark), and the others keep the fade: 5.17:1 at least, light and
-   dark.
+   dark. Dark 1.0.1.
 5. **A text link pressed at loudness 2, 4.13:1.** Root's loudness-2 hover and press steps go one
    past a resting wash, but only buttons, links drawn as buttons, chips, tags and statuses have one,
    so a text link skips a step. **Accepted limit (owner, 2026-12-25):** loudness 2 changes nothing
