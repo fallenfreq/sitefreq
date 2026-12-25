@@ -399,7 +399,8 @@ coloured thing keeps its colour and a loud one its fill's text, one rule each. A
 the text around it, and drops a solid fill's own text with the fill: current on a tinted avatar
 shows its colour's text, not white initials on the tint. A menu's parent item (`sf-on-ancestor`)
 shows what current does, with no light: on a loud box, its fill's text, as a colour's text is mixed
-to read on the page.
+to read on the page. On a washed box (`sf-loudness-2`) it keeps the box's own text, as the wash
+follows the text and would darken under the brand's.
 
 Why: hover sets full alpha and a step, and leaves the colour: a warning stays amber under the
 pointer, a step towards the text colour, on a tint in its colour. Setting the text back to its

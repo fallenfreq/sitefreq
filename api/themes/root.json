@@ -6884,6 +6884,18 @@
 		},
 		{
 			"classes": [
+				"sf-loudness-2",
+				"sf-on-ancestor"
+			],
+			"parts": {
+				"shown-text-color": {
+					"value": null
+				}
+			},
+			"note": "A washed box keeps its own text, as a box with a fill does: its wash follows its text, so the brand's text darkened the wash under it (4.42:1)."
+		},
+		{
+			"classes": [
 				"sf-on-targeted"
 			],
 			"parts": {

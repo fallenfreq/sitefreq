@@ -177,6 +177,12 @@ const CASES: {
 		least: 4.5,
 	},
 	{
+		name: "a menu's parent item at loudness 2",
+		html: '<button class="sf sf-loudness-2 sf-on-ancestor">Collections</button>',
+		part: 'words',
+		least: 4.5,
+	},
+	{
 		name: "a menu's parent item on a loud brand button",
 		html: '<button class="sf sf-loudness-3 sf-variant-primary sf-on-ancestor">Collections</button>',
 		part: 'words',
