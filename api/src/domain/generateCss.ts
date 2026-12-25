@@ -8,6 +8,7 @@ import {
 	findToken,
 } from '@sitefreq/design-system/tokens'
 import { VOCABULARY } from '@sitefreq/design-system/vocabulary'
+import { THEMES_ON_PROPERTY } from '@sitefreq/shared/stylesheet'
 import { byCodeUnit } from './codeUnits.js'
 import type { CollapseThreshold } from './collapseThresholds.js'
 import { blockSpacing } from './css/blockSpacing.js'
@@ -92,6 +93,7 @@ export function emitStylesheet(design: KeptDesign): string {
 
 	const sections = [
 		HEADER,
+		emitThemesOn(themes),
 		RESET,
 		design.registrations,
 		emitThemeReset(starts, design, bands),
@@ -126,6 +128,10 @@ export function emitStylesheet(design: KeptDesign): string {
 
 const HEADER = `/* Built from the site's design, stored, and sent as stored. */
 @layer reset, ui, sf-element, sf-bundle, sf-variant, sf-context, sf-semantic, sf-utility, sf-state, sl-layout, high-contrast;`
+
+// What's written says which themes it's written from, for a page to read (T-232).
+const emitThemesOn = (themes: readonly KeptTheme[]): string =>
+	`:root { ${THEMES_ON_PROPERTY}: ${themes.map((theme) => theme.class).join(' ')}; }`
 
 // ─── Where each theme applies ───────────────────────────────────────────
 // The one place that says where themes start: the page and every element wearing an enabled

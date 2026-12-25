@@ -412,3 +412,14 @@ test('a stylesheet built from the files is the one built from them installed', a
 	})
 	assert.deepEqual(fromFiles, buildStylesheet(stored))
 })
+
+test('the stylesheet says which themes it was built from, in order', async () => {
+	const at = await site()
+	const said = async () =>
+		/^:root \{ --sitefreq-themes-on: (.*); \}$/m.exec(
+			buildStylesheet(await readSiteDesign(at.db)).css,
+		)?.[1]
+	assert.equal(await said(), 'theme-root theme-dark')
+	await at.publish([await at.idOf(root.id, root.version)], '.a {}')
+	assert.equal(await said(), 'theme-root')
+})

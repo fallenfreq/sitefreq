@@ -1,5 +1,6 @@
+import { usePageThemesStore } from '#/stores/pageThemesStore'
 import { useThemeTokensStore } from '#/stores/themeTokensStore'
-import { STYLESHEET_PATH } from '@sitefreq/shared/stylesheet'
+import { STYLESHEET_PATH, THEMES_ON_PROPERTY } from '@sitefreq/shared/stylesheet'
 
 // The stylesheet the page is drawn with: the stored one or, in its place, one an admin's page built
 // from unpublished changes. All that changes it is here, so neither replaces the other by accident.
@@ -7,14 +8,13 @@ import { STYLESHEET_PATH } from '@sitefreq/shared/stylesheet'
 // Drawn with instead of the stored one while there is one. The stored one stays in the page, for no
 // screen, so it's back at once.
 let preview: HTMLStyleElement | null = null
-const storedLinks = () => [
-	...document.querySelectorAll<HTMLLinkElement>(
-		`link[rel="stylesheet"][href="${STYLESHEET_PATH}"]`,
-	),
-]
+// The one in use: a fresh one loads after it in the page, and is this once it has taken over.
+const storedLink = () =>
+	document.querySelector<HTMLLinkElement>(`link[rel="stylesheet"][href="${STYLESHEET_PATH}"]`)
 // Through its loaded sheet, never the link's own `media`: Safari downloads the file again when that
 // changes, and leaves the page unstyled meanwhile.
-function applyStored({ sheet }: HTMLLinkElement): void {
+function applyStored(): void {
+	const sheet = storedLink()?.sheet
 	if (sheet) sheet.media.mediaText = preview ? 'not all' : 'all'
 }
 
@@ -27,13 +27,21 @@ export function showPreview(css: string | null): void {
 		if (!preview) {
 			preview = document.createElement('style')
 			// In the stored one's place, as cascade layers take their order from what comes first.
-			const [stored] = storedLinks()
+			const stored = storedLink()
 			if (stored) stored.insertAdjacentElement('afterend', preview)
 			else document.head.insertAdjacentElement('afterbegin', preview)
 		}
 		preview.textContent = css
 	}
-	storedLinks().forEach(applyStored)
+	applyStored()
+	readPageThemes()
+}
+
+/** Tells pageThemesStore which themes the page is drawn with, as its stylesheet says: as the app
+ * starts, and here each time that changes. */
+export function readPageThemes(): void {
+	const said = getComputedStyle(document.documentElement).getPropertyValue(THEMES_ON_PROPERTY)
+	usePageThemesStore().classes = said.trim() === '' ? undefined : new Set(said.trim().split(' '))
 }
 
 // The page waits for it once a publish is stored, so not for long.
@@ -62,7 +70,7 @@ async function reloadStylesheet(): Promise<void> {
 	if (!answer.ok) throw new Error(`The site's stylesheet answered ${answer.status}`)
 	// To its end, or the request can stay open, and the copy the link reads unfinished.
 	await answer.arrayBuffer()
-	const [old] = storedLinks()
+	const old = storedLink()
 	if (!old) return
 	const fresh = document.createElement('link')
 	fresh.rel = 'stylesheet'
@@ -78,6 +86,7 @@ async function reloadStylesheet(): Promise<void> {
 	})
 	old.insertAdjacentElement('afterend', fresh)
 	await loaded
-	applyStored(fresh)
 	old.remove()
+	applyStored()
+	readPageThemes()
 }

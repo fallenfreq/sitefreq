@@ -1,9 +1,10 @@
 <template>
 	<!-- The nav is the container: its links give way to a menu button when it is narrow.
-	     Its columns are the brand plus one per group that shows, so no empty column adds a gap. -->
+	     The brand takes the room there is; each thing that shows after it makes a column of its own, so
+	     what's hidden, or draws nothing, leaves no gap. -->
 	<nav
 		class="site-nav sl-columns sl-align-y-center sf-gap-sm sf-depth-1"
-		:style="`--sl-cols: 1fr repeat(${groupCount}, auto)`"
+		style="--sl-cols: 1fr"
 		:aria-label="label"
 	>
 		<div><slot name="brand" /></div>
@@ -20,7 +21,7 @@
 			</li>
 		</ul>
 
-		<div v-if="$slots['end']"><slot name="end" /></div>
+		<slot name="end" />
 
 		<div v-if="inlineItems.length" class="sl-show-below-sm">
 			<SfPopover class="sf-size-xs" align="end" close-on-click>
@@ -97,7 +98,7 @@ const props = withDefaults(
 	}>(),
 	{ label: 'Main' },
 )
-const slots = defineSlots<{
+defineSlots<{
 	/** The site's name or logo, at the start. */
 	brand?(): unknown
 	/** Anything after the links and the account button, such as a DarkModeSwitch. */
@@ -118,17 +119,15 @@ const items = computed<NavItem[]>(() => [
 ])
 const inlineItems = computed(() => items.value.filter((item) => !item.alwaysShown))
 const alwaysShownItems = computed(() => items.value.filter((item) => item.alwaysShown))
-// The inline links and the menu button never show together, so they share a column.
-const groupCount = computed(
-	() =>
-		(inlineItems.value.length ? 1 : 0)
-		+ (alwaysShownItems.value.length ? 1 : 0)
-		+ (slots['end'] ? 1 : 0),
-)
 </script>
 
 <style>
 @layer ui {
+	.site-nav {
+		grid-auto-flow: column;
+		grid-auto-columns: auto;
+	}
+
 	.nav-icon-btn {
 		display: inline-flex;
 		align-items: center;

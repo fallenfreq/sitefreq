@@ -59,6 +59,15 @@
 				>Update</SfButton
 			>
 		</div>
+		<details v-if="theme.warnings.length" class="sf sf-is-warning sf-text-sm">
+			<summary class="sf sf-is-contained sf-on-hover sf-on-active">
+				{{ theme.warnings.length }}
+				{{ theme.warnings.length === 1 ? 'warning' : 'warnings' }}
+			</summary>
+			<ul class="sf">
+				<li v-for="warning in theme.warnings" :key="warning">{{ warning }}</li>
+			</ul>
+		</details>
 		<ThemeVersions
 			v-if="theme.versions.length"
 			:name="theme.release.name"
@@ -98,7 +107,7 @@ defineEmits<{
 const CONTROLS = {
 	switch: '[role="switch"]:not(:disabled)',
 	menu: '[popovertarget]',
-	versions: 'summary',
+	versions: '.theme-versions > summary',
 }
 const card = ref<HTMLElement | null>(null)
 defineExpose({

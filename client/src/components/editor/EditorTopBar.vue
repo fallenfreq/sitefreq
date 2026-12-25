@@ -53,8 +53,14 @@
 			<!-- The page's warnings (pageWarnings.ts): each press selects the next block with one. The
 			     number is a count, quiet as the button is; it wears the warnings' colour too, as quiet
 			     fades the text a box takes from the one around it. -->
-			<SfTooltip v-if="shownWarnings" text="Next warning" class="sl-hide-below-xs">
+			<SfTooltip
+				v-if="shownWarnings"
+				v-slot="{ described }"
+				text="Next warning"
+				class="sl-hide-below-xs"
+			>
 				<SfButton
+					v-bind="described"
 					size="xs"
 					:loudness="1"
 					:variant="warningVariant"
@@ -112,13 +118,15 @@
 					<li><SfMenuItem to="/docs">Docs</SfMenuItem></li>
 					<!-- A setting (Dark mode), apart from the actions above. In pink mode the switch is
 					     disabled but its row still lights up, as a label can't be disabled. -->
-					<li aria-hidden="true"><hr class="sf" /></li>
-					<li>
-						<SfMenuItem as="label">
-							Dark mode
-							<template #end><DarkModeSwitch /></template>
-						</SfMenuItem>
-					</li>
+					<template v-if="darkMode.isSwitchShown">
+						<li aria-hidden="true"><hr class="sf" /></li>
+						<li>
+							<SfMenuItem as="label">
+								Dark mode
+								<template #end><DarkModeSwitch /></template>
+							</SfMenuItem>
+						</li>
+					</template>
 				</SfOverflowMenu>
 			</SfBadge>
 		</div>
@@ -141,6 +149,7 @@ import SfOverflowMenu from '#/components/ui/SfOverflowMenu.vue'
 import { useHeightVariable } from '#/composables/useHeightVariable'
 import { nextWarned, pageWarnings, warningVariantOf } from '#/editor/extensions/pageWarnings'
 import { editorTopBarHeight } from '#/editor/extensions/scrollClearOfEditorTopBar'
+import { useDarkModeStore } from '#/stores/darkModeStore'
 import { useDragHandleStore } from '#/stores/dragHandleStore'
 import { useEditorStore } from '#/stores/editorStore'
 import type { Editor } from '@tiptap/vue-3'
@@ -159,6 +168,7 @@ const bar = ref<HTMLElement | null>(null)
 useHeightVariable('--editor-top-bar-height', bar, editorTopBarHeight)
 
 const store = useEditorStore()
+const darkMode = useDarkModeStore()
 const { page: open, isCodeView } = storeToRefs(store)
 const currentName = computed(() => open.value?.name ?? null)
 const saveStatus = computed(() => open.value?.saveStatus ?? 'idle')

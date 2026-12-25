@@ -1,5 +1,5 @@
 <template>
-	<details class="sf sf-text-sm">
+	<details class="theme-versions sf sf-text-sm">
 		<summary class="sf sf-is-contained sf-on-hover sf-on-active">Versions</summary>
 		<ul class="sl-stack sf-gap-xs sf-padding-xs">
 			<li

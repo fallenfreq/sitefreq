@@ -2,13 +2,13 @@
 	<!-- A small toolbar button. mousedown.prevent keeps focus, and so the selection, in the
 	     editor; current, disabled and click pass through to SfButton. Its tooltip shows on hover
 	     and, for a button without text (an icon, a swatch), is its name. -->
-	<SfTooltip :text="tooltip">
+	<SfTooltip v-slot="{ described }" :text="tooltip">
 		<SfButton
 			class="sf-is-contained"
 			:class="{ 'sf-icon': label === undefined }"
 			size="xs"
 			:aria-label="label === undefined ? tooltip : undefined"
-			v-bind="$attrs"
+			v-bind="{ ...(label !== undefined && described), ...$attrs }"
 			@mousedown.prevent
 		>
 			<template v-if="label !== undefined">{{ label }}</template>

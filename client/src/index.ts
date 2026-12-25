@@ -18,6 +18,7 @@ export { hasRole, signIn, signOut, signedIn, whenSignInKnown } from './services/
 export { notify } from './services/toast'
 export { useSiteSettings, type SiteSettings, type StartedSiteSettings } from './siteSettings'
 export { useDarkModeStore } from './stores/darkModeStore'
+export { usePageThemesStore } from './stores/pageThemesStore'
 export { createSiteTrpcClient, trpc } from './trpc'
 
 // Components: TypeDoc can't read a .vue file, so each is @hidden from it, and the reference's

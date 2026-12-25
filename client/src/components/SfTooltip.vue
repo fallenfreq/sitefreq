@@ -2,14 +2,15 @@
 	<span
 		class="tooltip-root"
 		:style="`anchor-name: ${anchor}`"
-		:aria-describedby="text ? id : undefined"
 		@mouseenter="onEnter"
 		@mouseleave="onLeave"
 		@touchstart.passive="onTouchStart"
 		@touchend="onTouchEnd"
 		@touchcancel="onTouchEnd"
 	>
-		<slot />
+		<!-- `described` goes on the control (`v-bind`), so a screen reader reads the tooltip as the
+		     control's description. A control the tooltip only names has it as its name already. -->
+		<slot :described="{ 'aria-describedby': text ? id : undefined }" />
 		<!-- A manual popover in the top layer, so it shows above open panels and menus too. -->
 		<span
 			v-if="text"
@@ -31,6 +32,9 @@
 import { useAnchorFallback } from '#/composables/useAnchorFallback'
 import { onUnmounted, ref, useId, watch } from 'vue'
 
+defineSlots<{
+	default?(props: { described: { 'aria-describedby': string | undefined } }): unknown
+}>()
 const props = defineProps<{
 	text: string
 	placement?: 'top' | 'bottom' | 'left' | 'right'

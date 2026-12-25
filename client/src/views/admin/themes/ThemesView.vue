@@ -37,6 +37,10 @@
 					@delete="(releaseId, version) => onDelete(theme, releaseId, version)"
 				/>
 			</section>
+			<p v-if="siteThemes?.warnings.more" class="sf-text-sm sf-loudness-1">
+				And {{ siteThemes.warnings.more }} more
+				{{ siteThemes.warnings.more === 1 ? 'warning' : 'warnings' }}, too many to keep.
+			</p>
 		</div>
 	</SfPageShell>
 </template>
@@ -57,7 +61,7 @@ import { computed, nextTick, useTemplateRef } from 'vue'
 // Which themes are on, in order, and those that are off. A change is the admin's alone until they
 // publish it, from the bar on every page (ThemeDraftBar.vue).
 const draft = useThemeDraft()
-const { isPending, isLoadingError, isSaving, changes } = draft
+const { siteThemes, isPending, isLoadingError, isSaving, changes } = draft
 const { themesOn, themesOff, onSwitch, onMakeMain, onMove, onUse } = useThemeCards(draft)
 
 const lists = computed(() =>

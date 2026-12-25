@@ -7,8 +7,10 @@ import { createSiteRouter } from '#/router/index'
 import { pagePlace } from '#/router/pagePlace'
 import { joinRoutes } from '#/router/routes'
 import { notifyError, notifyNotLoaded } from '#/services/errors'
+import { readPageThemes } from '#/services/pageStylesheet'
 import { hasRole, whenSignInKnown } from '#/services/session'
 import { rebuildStylesheetIfDue } from '#/services/stylesheetRebuild'
+import { notify } from '#/services/toast'
 import { siteSettingsKey, type SiteSettings } from '#/siteSettings'
 import { useThemeTokensStore } from '#/stores/themeTokensStore'
 import { VueQueryPlugin } from '@tanstack/vue-query'
@@ -26,13 +28,6 @@ export function createSiteApp(settings: SiteSettings = {}): App {
 	// Frozen: what the site gave is what every component reads (siteSettings.ts).
 	const started = Object.freeze({ ...settings, title: settings.title ?? 'My site' })
 	document.title = started.title
-
-	// Not waited for: the app shows now and follows sign-in when it's known; pages that need it
-	// wait for it themselves (router). An admin's page then rebuilds the stylesheet if this release
-	// didn't build it.
-	void whenSignInKnown().then(() => {
-		if (hasRole('admin')) void rebuildStylesheetIfDue()
-	})
 
 	const app = createApp(AppFrame)
 	// What a component's code didn't catch (its handlers, hooks, watchers, render) says so, as a
@@ -60,12 +55,38 @@ export function createSiteApp(settings: SiteSettings = {}): App {
 	app.provide(siteSettingsKey, started)
 	app.use(globalKeyPlugin)
 	app.use(createPinia())
+	// The stylesheet has loaded before the app starts, and the dark mode store asks at once.
+	readPageThemes()
 	app.use(VueQueryPlugin, { queryClient })
 	// Each page keeps where it was scrolled (router/pagePlace.ts). Before the router, as the plugin
 	// needs.
 	const router = createSiteRouter(routes)
 	app.use(ScrollRestoration, { router, ...pagePlace })
 	app.use(router)
+
+	// Not waited for: the app shows now and follows sign-in when it's known; pages that need it
+	// wait for it themselves (router). An admin's page then rebuilds the stylesheet if this release
+	// didn't build it, and says when its themes have warnings, which the themes page lists.
+	void whenSignInKnown().then(async () => {
+		if (!hasRole('admin') || !(await rebuildStylesheetIfDue())) return
+		await router.isReady()
+		if (router.currentRoute.value.name === 'admin-themes') return
+		const close = notify({
+			message: "The site's themes have warnings.",
+			variant: 'warning',
+			duration: 0,
+			action: {
+				label: 'See them',
+				onClick: () => void router.push({ name: 'admin-themes' }),
+			},
+		})
+		// However the admin gets there.
+		const stop = router.afterEach((to) => {
+			if (to.name !== 'admin-themes') return
+			close()
+			stop()
+		})
+	})
 
 	// Fire-and-forget — palette computed refs update reactively when tokens arrive.
 	// /styles/sf-system CSS is served from edge cache so the stylesheet itself is instant.

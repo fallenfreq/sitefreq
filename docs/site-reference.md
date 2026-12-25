@@ -426,27 +426,33 @@ const useDarkModeStore: StoreDefinition<
 	'darkMode',
 	Pick<
 		{
+			isAvailable: ComputedRef<boolean>
 			isDarkMode: WritableComputedRef<boolean, boolean>
 			isPinkMode: ComputedRef<boolean>
-			mode: Ref<'light' | 'dark' | 'pink', 'light' | 'dark' | 'pink'>
+			isSwitchShown: ComputedRef<boolean>
+			mode: ComputedRef<'light' | 'dark' | 'pink'>
 			togglePinkMode: () => void
 		},
-		'mode'
+		never
 	>,
 	Pick<
 		{
+			isAvailable: ComputedRef<boolean>
 			isDarkMode: WritableComputedRef<boolean, boolean>
 			isPinkMode: ComputedRef<boolean>
-			mode: Ref<'light' | 'dark' | 'pink', 'light' | 'dark' | 'pink'>
+			isSwitchShown: ComputedRef<boolean>
+			mode: ComputedRef<'light' | 'dark' | 'pink'>
 			togglePinkMode: () => void
 		},
-		'isDarkMode' | 'isPinkMode'
+		'mode' | 'isDarkMode' | 'isAvailable' | 'isSwitchShown' | 'isPinkMode'
 	>,
 	Pick<
 		{
+			isAvailable: ComputedRef<boolean>
 			isDarkMode: WritableComputedRef<boolean, boolean>
 			isPinkMode: ComputedRef<boolean>
-			mode: Ref<'light' | 'dark' | 'pink', 'light' | 'dark' | 'pink'>
+			isSwitchShown: ComputedRef<boolean>
+			mode: ComputedRef<'light' | 'dark' | 'pink'>
 			togglePinkMode: () => void
 		},
 		'togglePinkMode'
@@ -455,7 +461,43 @@ const useDarkModeStore: StoreDefinition<
 ```
 
 Which theme the page shows, light or dark, as a Pinia store: `isDarkMode` reads it and, set,
-changes it, as DarkModeSwitch does. It starts from the device's setting.
+changes it, as DarkModeSwitch does. It starts from the device's setting. With the dark theme off,
+the page is light whatever was asked for, so what follows the store needs no check of its own.
+
+---
+
+### usePageThemesStore
+
+```ts
+const usePageThemesStore: StoreDefinition<
+	'pageThemes',
+	Pick<
+		{
+			classes: ShallowRef<ReadonlySet<string> | undefined, ReadonlySet<string> | undefined>
+			isThemeOn: (themeClass) => boolean
+		},
+		'classes'
+	>,
+	Pick<
+		{
+			classes: ShallowRef<ReadonlySet<string> | undefined, ReadonlySet<string> | undefined>
+			isThemeOn: (themeClass) => boolean
+		},
+		never
+	>,
+	Pick<
+		{
+			classes: ShallowRef<ReadonlySet<string> | undefined, ReadonlySet<string> | undefined>
+			isThemeOn: (themeClass) => boolean
+		},
+		'isThemeOn'
+	>
+>
+```
+
+Which themes are on in the page as it's drawn, an admin's unpublished changes included, as a Pinia
+store. For what relies on a theme: `isThemeOn('theme-dark')`, by the theme's class. It holds
+nothing else about themes.
 
 ## Functions
 
@@ -798,7 +840,8 @@ A plain footer: the site's copyright line, then what the site puts in it.
 
 ### DarkModeSwitch
 
-A switch between the light and dark themes, for a site's nav or footer.
+A switch between the light and dark themes, for a site's nav or footer. With the dark theme off,
+visitors see none, and an admin one that can't be pressed, which says why.
 
 ---
 

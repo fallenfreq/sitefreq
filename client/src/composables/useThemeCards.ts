@@ -1,5 +1,6 @@
 import type { useThemeDraft } from '#/composables/useThemeDraft'
 import type { KnownRelease } from '#/services/knownReleases'
+import { buildWarningMessage } from '@sitefreq/api/buildWarningMessage'
 import {
 	deleteRefusal,
 	isOlderVersion,
@@ -57,6 +58,9 @@ export interface ShownTheme {
 	canMoveDown: boolean
 	canBeMain: boolean
 	update: ThemeUpdate | undefined
+	/** What the build visitors have warned about in this release, while it's the one they have, each as
+	 * an admin reads it. A release not published yet hasn't been asked. */
+	warnings: string[]
 	/** Newest first; none where there's only the one, with nothing to do or say. */
 	versions: ShownVersion[]
 }
@@ -105,14 +109,13 @@ export function useThemeCards({
 		const all = newestFirst(themeId, releases.value)
 		const versions = all.map((release, index): ShownVersion => {
 			const { id, version } = release
-			const isPublished = published.value.some((other) => isSameList([other], [release]))
 			// The newest has the update's button.
 			const going =
 				on !== undefined && on !== version && index > 0 ? goingTo(release) : undefined
 			const keepReason = keepReasonOf(release)
 			return {
 				version,
-				about: isPublished
+				about: isPublished(release)
 					? 'Visitors have this one'
 					: on === version
 						? 'Not published yet'
@@ -137,6 +140,15 @@ export function useThemeCards({
 					.find((why) => why !== undefined)
 			: undefined
 
+	const isPublished = (release: KnownRelease) =>
+		published.value.some((theme) => isSameList([theme], [release]))
+	const warningsOf = (release: KnownRelease) =>
+		isPublished(release)
+			? (siteThemes.value?.warnings.list ?? [])
+					.filter(({ themeId }) => themeId === release.themeId)
+					.map(buildWarningMessage)
+			: []
+
 	const shown = (theme: EnabledTheme, isOn: boolean): ShownTheme[] => {
 		const { themeId, version } = theme
 		const release = releases.value.find((other) => isSameList([other], [theme]))
@@ -151,6 +163,7 @@ export function useThemeCards({
 				canMoveDown: isOffered(moved(wanted.value, themeId, 1)),
 				canBeMain: isOffered(madeMain(wanted.value, themeId, releases.value)),
 				update: isOn ? updateOf(release) : undefined,
+				warnings: warningsOf(release),
 				versions: versionsOf(themeId, isOn ? version : undefined),
 			},
 		]

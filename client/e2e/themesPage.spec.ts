@@ -103,6 +103,8 @@ async function site(
 		on: [...design.releaseIds],
 		css: file('SF_TEST_STYLESHEET'),
 		published: [] as Json[],
+		/** What the stored stylesheet's build warned about. */
+		warnings: { list: [] as Json[], more: 0 },
 		/** Every design save, in order: what it was, and the version it was made from. */
 		saves: [] as string[],
 		/** How the stylesheet is answered from now on. */
@@ -153,7 +155,7 @@ async function site(
 					}
 				}),
 				collapseThresholds: design.collapseThresholds,
-				warnings: { list: [], more: 0 },
+				warnings: at.warnings,
 			}),
 		'siteDesign.releaseRows': (_, input) => {
 			const [id = ''] = sentIds(input)
@@ -466,9 +468,12 @@ test('the bar sits at the bottom of the screen, below the footer at the end, wit
 	})
 	for (const width of [1440, 390]) {
 		await page.setViewportSize({ width, height: 700 })
-		await page.goto('/admin/themes')
+		if (width === 1440) {
+			await page.goto('/admin/themes')
+			await themeSwitch(page, 'Dark').click()
+		}
+		await page.goto('/glossary')
 		await useTheme(page, themeClass)
-		if ((await bar(page).count()) === 0) await themeSwitch(page, 'Dark').click()
 		await expect(bar(page)).toBeInViewport({ ratio: 1 })
 		const at = async (locator = bar(page)) => {
 			const box = await locator.boundingBox()
@@ -832,4 +837,152 @@ test('undoing an update by hand says too what goes with it', async ({ page }) =>
 	await expect(card(page, 'Root')).toContainText(
 		'2.0.0 Visitors have this one. With it: Dark back to 1.0.0, Test off.',
 	)
+})
+
+test("a theme's warnings are all on its card, and other pages lead there", async ({ page }) => {
+	const at = await site(
+		page,
+		{ 'siteDesign.rebuildInput': () => ({ state: 'built', warnings: asJson(at.warnings) }) },
+		OLDER,
+	)
+	const root = design.themeRows.releaseRows.find(({ name }) => name === 'Root')
+	const warning = (cause: string) => ({
+		themeId: root?.themeId ?? '',
+		theme: 'Root',
+		outcome: 'kept',
+		cause,
+		pieces: ['the token --sf-text-xl'],
+		more: 0,
+	})
+	at.warnings = { list: [warning('The first cause'), warning('The second cause')], more: 3 }
+	await page.goto('/glossary')
+	await page.getByRole('button', { name: 'See them' }).click()
+	await expect(page).toHaveURL(/\/admin\/themes$/)
+	await expect(page.getByText("The site's themes have warnings")).toHaveCount(0)
+	const named = card(page, 'Root')
+	await named.getByText('2 warnings').click()
+	for (const cause of ['The first cause', 'The second cause'])
+		await expect(named.getByText(cause)).toBeVisible()
+	await expect(page.getByText('3 more warnings')).toBeVisible()
+	// They're of the version visitors have, not of one that's not published yet.
+	await named.getByRole('button', { name: 'Update Root to' }).click()
+	await expect(named).not.toContainText('warnings')
+	await bar(page).getByRole('button', { name: 'Discard' }).click()
+	await expect(named).toContainText('2 warnings')
+	// Not said again where they're listed.
+	await page.reload()
+	await expect(named).toContainText('2 warnings')
+	await page.waitForLoadState('networkidle')
+	await expect(page.getByText("The site's themes have warnings")).toHaveCount(0)
+})
+
+const darkSwitch = (page: Page) => page.getByRole('switch', { name: 'Dark mode' })
+const htmlClass = (page: Page) => page.evaluate(() => document.documentElement.className)
+
+test('with Dark off, a device asking for dark gets a light page: no switch for visitors, a greyed one for an admin', async ({
+	page,
+}) => {
+	await page.emulateMedia({ colorScheme: 'dark' })
+	const at = await site(page)
+	await page.goto('/admin/themes')
+	await expect(darkSwitch(page)).toBeChecked()
+	expect(await htmlClass(page)).toContain(DARK)
+
+	await themeSwitch(page, 'Dark').click()
+	await expect(darkSwitch(page)).toBeDisabled()
+	await expect(darkSwitch(page)).not.toBeChecked()
+	expect(await htmlClass(page)).not.toContain(DARK)
+	await darkSwitch(page).hover({ force: true })
+	await expect(page.getByRole('tooltip')).toHaveText(/visitors don't see this switch/)
+	await expect(darkSwitch(page)).toHaveAccessibleDescription(/visitors don't see this switch/)
+
+	// Back on, it's dark again at once, as the device asks.
+	await themeSwitch(page, 'Dark').click()
+	await expect(darkSwitch(page)).toBeChecked()
+	expect(await htmlClass(page)).toContain(DARK)
+
+	await themeSwitch(page, 'Dark').click()
+	await publish(page).click()
+	await expect(bar(page)).toHaveCount(0)
+	await expect(darkSwitch(page)).toBeDisabled()
+
+	// A visitor, from the start.
+	await fakeReplies(page, { 'session.get': null })
+	await page.goto('/glossary')
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+	await expect(darkSwitch(page)).toHaveCount(0)
+	expect(await htmlClass(page)).not.toContain(DARK)
+	expect(at.on).toHaveLength(2)
+	// The editor's menu has no row for it either.
+	await page.goto('/editor')
+	await page.getByRole('button', { name: 'Editor actions' }).click()
+	await expect(page.getByText('Dark mode')).toHaveCount(0)
+})
+
+test('with its stylesheet not loading, the page still opens', async ({ page }) => {
+	await steadyRequests(page)
+	await page.route('**/styles/sf-system*', (route) => route.abort())
+	await fakeReplies(page, { 'session.get': null })
+	await page.goto('/glossary')
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+})
+
+test('a stylesheet from before it said which themes are on is taken to have Dark', async ({
+	page,
+}) => {
+	await page.emulateMedia({ colorScheme: 'dark' })
+	const at = await site(page)
+	at.css = at.css.replace(/^:root \{ --sitefreq-themes-on: .*$/m, '')
+	await page.goto('/glossary')
+	await expect(darkSwitch(page)).toBeChecked()
+	expect(await htmlClass(page)).toContain(DARK)
+})
+
+test("the nav keeps no room for a switch that isn't there", async ({ page }) => {
+	const nav = page.locator('.site-nav')
+	const roomAtEnd = async () => {
+		const [outer, last] = [await nav.boundingBox(), await lastShown.boundingBox()]
+		if (!outer || !last) throw new Error('Not shown')
+		return Math.round(outer.x + outer.width - last.x - last.width)
+	}
+	const at = await site(page)
+	await page.goto('/glossary')
+	let lastShown = darkSwitch(page)
+	const room = await roomAtEnd()
+	at.css = at.css.replace(' theme-dark', '')
+	await fakeReplies(page, { 'session.get': null })
+	await page.goto('/glossary')
+	await expect(darkSwitch(page)).toHaveCount(0)
+	lastShown = nav.getByRole('button', { name: 'Log in' })
+	expect(await roomAtEnd()).toBe(room)
+})
+
+test('the page stays dark while the stylesheet just published loads, and if it never does', async ({
+	page,
+}) => {
+	await page.emulateMedia({ colorScheme: 'dark' })
+	const at = await site(page, {
+		'adminPages.list': [],
+		'adminTags.list': [],
+		listTagAssignments: [],
+	})
+	await page.goto('/admin/themes')
+	await themeSwitch(page, 'Test').click()
+	await page.goto('/admin/pages')
+	await page.waitForLoadState('networkidle')
+	// The first answer is what the page asks to have a fresh copy, the second what it draws with.
+	let asked = 0
+	await page.route('**/styles/sf-system*', async (route) => {
+		if (++asked === 1) return route.fallback()
+		await new Promise((done) => setTimeout(done, 800))
+		return route.abort()
+	})
+	await publish(page).click()
+	await expect.poll(() => asked).toBe(2)
+	await page.getByRole('button', { name: 'New page' }).click()
+	await expect(page.locator('.tiptap[contenteditable="true"]')).toBeVisible()
+	expect(await htmlClass(page)).toContain(DARK)
+	await expect(page.getByRole('alert')).toContainText("The site's new look couldn't be loaded")
+	expect(await htmlClass(page)).toContain(DARK)
+	expect(at.published).toHaveLength(1)
 })

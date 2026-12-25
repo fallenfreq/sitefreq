@@ -186,25 +186,23 @@ and Somefreq's map would go dark on a light page. The owner's split (2026-12-24)
 general question, whether a theme is on, and what relies on a theme asks it and deals with the answer.
 Nothing in the system is about Dark alone.
 
-- **Where the answer comes from.** The build writes which theme classes the stylesheet has, as a custom
-  property on the root: the usual way to pass a fact from CSS to a script, there at first paint and true of
-  unpublished changes too. A stylesheet without it (one stored before) means as today.
-- **A Pinia store holds it for components** (owner, 2026-12-24): which themes are on in the page as it's drawn, and
-  whether a given one is. `pageStylesheet.ts` fills it from the property as the app starts, before
-  anything asks, and each time it changes what's shown. It
-  holds nothing else about themes: their versions and releases are the server's, read by the query, and an
-  admin's changes are the draft's store. Sites can use it too, from the platform's entry.
-- **Who asks:** the first script, reading the property itself, before it adds `theme-dark`, and the dark mode
-  store. That store keeps what the device or the person asked for, and shows dark only while Dark is on, so
-  code blocks and the map are right and turning Dark back on shows at once. It also says, in one place,
-  whether the switch is offered, greyed for an admin, or not there: the switch, the editor's menu row and
-  `SiteNav`'s space for it follow that.
-- **Where the greyed switch says why:** in the editor's menu, as text under the row. In a nav or footer,
-  which have no room, in a tooltip on a focusable box round it, tied to it with `aria-describedby`.
+- **It's done in the stores and the switch alone** (owner, 2026-12-25), which everything else reads. The page's
+  first script stays as it is: it still adds `theme-dark` where the device asks, which draws nothing with Dark
+  off, and the store takes it away as the app starts.
+- **The build says which themes it wrote** (owner, 2026-12-25), in the stylesheet, as a property of the root,
+  `--sitefreq-themes-on`. It knows; working it out from the stylesheet's rules, as step 6 first did, would break when
+  how they're written changes, and left the page blank when the stylesheet didn't load.
+- **A Pinia store holds it** (`pageThemesStore`, owner, 2026-12-24): which themes are on in the page as it's drawn.
+  `pageStylesheet.ts` fills it as the app starts and each time it changes what's shown, unpublished changes
+  included. Where the stylesheet doesn't say (one an older release built, or none), a theme is taken to be on, as
+  before. It holds nothing else about themes. Sites can use it too, from the platform's entry.
+- **The dark mode store asks it.** It keeps what the device or the person asked for, and shows dark only while
+  Dark is on, so code blocks, the map and the editor are right with no check of their own, and turning Dark back
+  on shows at once. It also says whether there's a dark mode (`isAvailable`) and whether its switch shows
+  (`isSwitchShown`), which the switch and the editor's menu row read.
+- **The greyed switch says why** in its tooltip.
 - **Which two themes the switch changes between** is T-182's: a site's setting, not the switch's own, as the
   first script needs it before there's a switch.
-
-The property is `--sitefreq-themes-on`.
 
 ### The design system
 
@@ -215,8 +213,7 @@ sf-is-overlay` and the three `sf-is-edge-*` it touches. As the frame's last chil
   height.
 - A card is `sf-depth-1` on an `<article>`, a version row `sl-split` with `--sl-template`, headings
   `sf-heading-*`. A theme with warnings is `sf-is-warning`. Component CSS only where no class says it, in
-  `@layer ui`. No new class or token;
-  the property that says which themes are on is Sitefreq's own, not the spec's.
+  `@layer ui`. No new class or token.
 - Why a switch can't be moved is text beside it, tied to it with `aria-describedby`.
 
 ### Not here
@@ -337,4 +334,10 @@ by hand; the notice's router.
   `themesSaves.ts`); going back didn't say beforehand what else it changed (one function says it, for updates too);
   what's known after a publish left out what it had installed. The cards' logic is apart from the draft
   (`useThemeCards`).
-- **Next:** step 6, Dark off; warnings and the notice.
+- **Step 6, built 2026-12-25.** Dark off, in the stores and the switch ("Whether a theme is on", above).
+  Warnings: each theme's on its card, and the notice on other pages leads there. Reviewed. The owner asked
+  whether any fix was a patch, and three were, redone at their roots: the build says which themes are on (above);
+  `SiteNav` counted a column for whatever a site gives its end, and now makes room only for what shows; and a
+  tooltip's words went on the box round its control, where a screen reader misses them, and now go on the control,
+  for every one that adds to its control's name.
+- **Next:** step 7, Add theme.
