@@ -6,7 +6,7 @@
 			class="sl-bleed sl-inset-line sf-depth-2 sf-size-sm sf-is-overlay sf-is-edge-bottom sf-is-edge-left sf-is-edge-right"
 		>
 			<div class="sl-split sl-align-y-center sf-gap-md" style="--sl-template: 1fr auto">
-				<div>
+				<div class="words">
 					<p class="sf-loudness-3">{{ changes || 'Unpublished changes' }}</p>
 					<p
 						class="sf-text-sm"
@@ -52,3 +52,12 @@ const problem = computed(() => draftProblem.value ?? previewProblem.value)
 const bar = ref<HTMLElement | null>(null)
 useHeightVariable('--theme-draft-bar-height', bar)
 </script>
+
+<style scoped>
+@layer ui {
+	/* A theme's name can be any length with no space in it. */
+	.words {
+		overflow-wrap: anywhere;
+	}
+}
+</style>

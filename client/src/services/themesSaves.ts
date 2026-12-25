@@ -1,10 +1,11 @@
 import { designSaveFrom, installReads, pageStamp } from '#/services/designSaves'
 import type { SiteThemes } from '#/services/siteThemes'
 import { trpc } from '#/trpc'
-import type { EnabledList } from '@sitefreq/api/enabledList'
+import { isSameRelease, type EnabledList, type EnabledTheme } from '@sitefreq/api/enabledList'
 import type { InstallCalls } from '@sitefreq/api/platformInstall'
 import { platformReleases } from '@sitefreq/api/platformReleases'
 import type { BuiltStylesheet } from '@sitefreq/api/stylesheetBuilder'
+import type { InstallNote } from '@sitefreq/api/themeInstall'
 
 // What the themes page and its bar store. Each is a design save, and one at a time, as they share a
 // key (useThemeDraft's isSaving): a second made meanwhile would be from an old version, and refused.
@@ -32,8 +33,7 @@ export async function publishThemes(
 	}
 	const releaseIds: string[] = []
 	for (const theme of list) {
-		const isIt = (release: EnabledList[number]) =>
-			release.themeId === theme.themeId && release.version === theme.version
+		const isIt = (release: EnabledTheme) => isSameRelease(release, theme)
 		let installed = releases.find(isIt)
 		if (!installed) {
 			const brought = platformReleases.find(isIt)
@@ -68,4 +68,39 @@ export async function deleteRelease(releaseId: string): Promise<void> {
 		releaseId,
 		madeFromVersion: version,
 	})
+}
+
+/** What adding a theme came to: added, off, with its warnings, or why not. */
+export type ThemeAdded =
+	| { state: 'added'; name: string; version: string; warnings: InstallNote[] }
+	| { state: 'refused'; reasons: InstallNote[] }
+
+/** Adds a theme from its file, off, once an install's checks take it. */
+export async function addTheme(file: File): Promise<ThemeAdded> {
+	const json = jsonIn(await file.text())
+	if (json === undefined) return refusedFile("It isn't a theme file: it can't be read as JSON")
+	const { checkThemeInstall } = await import('@sitefreq/api/themeInstall')
+	const check = await checkThemeInstall(json, installReads)
+	if (check.state === 'refused') return check
+	if (check.state === 'alreadyInstalled') return refusedFile(check.message)
+	const { rows, madeFromVersion, warnings } = check
+	await trpc.siteDesign.installTheme.mutate({
+		...designSaveFrom(pageStamp()),
+		rows,
+		madeFromVersion,
+	})
+	const [release] = rows.releaseRows
+	if (!release) throw new Error('An install stores a release')
+	return { state: 'added', name: release.name, version: release.version, warnings }
+}
+const refusedFile = (cause: string): ThemeAdded => ({
+	state: 'refused',
+	reasons: [{ piece: 'the file', cause }],
+})
+function jsonIn(text: string): unknown {
+	try {
+		return JSON.parse(text)
+	} catch {
+		return undefined
+	}
 }

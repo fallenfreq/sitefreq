@@ -5,6 +5,7 @@ import {
 	deleteRefusal,
 	isOlderVersion,
 	isSameList,
+	isSameRelease,
 	listChanges,
 	listRefusal,
 	madeMain,
@@ -99,7 +100,7 @@ export function useThemeCards({
 		if (!newer) return undefined
 		const updated = switchedTo(wanted.value, newer, releases.value)
 		return refusalOf(updated) === undefined
-			&& updated.some((theme) => isSameList([theme], [release]))
+			&& updated.some((theme) => isSameRelease(theme, release))
 			? newer.name
 			: undefined
 	}
@@ -141,7 +142,7 @@ export function useThemeCards({
 			: undefined
 
 	const isPublished = (release: KnownRelease) =>
-		published.value.some((theme) => isSameList([theme], [release]))
+		published.value.some((theme) => isSameRelease(theme, release))
 	const warningsOf = (release: KnownRelease) =>
 		isPublished(release)
 			? (siteThemes.value?.warnings.list ?? [])
@@ -151,7 +152,7 @@ export function useThemeCards({
 
 	const shown = (theme: EnabledTheme, isOn: boolean): ShownTheme[] => {
 		const { themeId, version } = theme
-		const release = releases.value.find((other) => isSameList([other], [theme]))
+		const release = releases.value.find((other) => isSameRelease(other, theme))
 		if (!release) return []
 		return [
 			{

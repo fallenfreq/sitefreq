@@ -87,6 +87,7 @@ import SfOverflowMenu from '#/components/ui/SfOverflowMenu.vue'
 import SfSwitch from '#/components/ui/SfSwitch.vue'
 import type { ShownTheme } from '#/composables/useThemeCards'
 import { DARK_THEME_CLASS } from '#/constants/theme'
+import { isPlatformTheme } from '@sitefreq/api/platformReleases'
 import { computed, ref, useId } from 'vue'
 
 // One of the site's themes, on or off: what it is, and what can be done with it.
@@ -126,11 +127,12 @@ const nameId = useId()
 const whyId = useId()
 
 const about = computed(() => {
-	const { author, activationClass } = theme.release
-	const by = author === null ? 'Made on this site.' : `By ${author}.`
-	if (theme.isMain) return `${by} Styles the whole site.`
-	if (activationClass === DARK_THEME_CLASS) return `${by} Styles the site in dark mode.`
-	return `${by} Styles the parts of a page with the class ${activationClass ?? ''}.`
+	const { themeId, activationClass } = theme.release
+	// Not the author its file names, which nobody has checked.
+	const from = isPlatformTheme(themeId) ? 'Comes with Sitefreq. ' : ''
+	if (theme.isMain) return `${from}Styles the whole site.`
+	if (activationClass === DARK_THEME_CLASS) return `${from}Styles the site in dark mode.`
+	return `${from}Styles the parts of a page with the class ${activationClass ?? ''}.`
 })
 const updateWords = computed(() => {
 	if (!theme.update) return ''

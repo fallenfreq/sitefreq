@@ -3,7 +3,7 @@
 // of its own: the page lists them without loading the install.
 import darkFile from '../../themes/dark.json' with { type: 'json' }
 import rootFile from '../../themes/root.json' with { type: 'json' }
-import type { EnabledTheme, ListedRelease } from './enabledList.js'
+import { type EnabledTheme, type ListedRelease, isSameRelease } from './enabledList.js'
 
 /** The releases this Sitefreq brings, a parent before its child. */
 export const platformReleases: readonly (ListedRelease & { author: string | null })[] = [
@@ -28,5 +28,9 @@ export const platformReleases: readonly (ListedRelease & { author: string | null
 ]
 
 /** Whether this Sitefreq brings this release, so it's always there to turn on. */
-export const isPlatformRelease = ({ themeId, version }: EnabledTheme): boolean =>
-	platformReleases.some((release) => release.themeId === themeId && release.version === version)
+export const isPlatformRelease = (theme: EnabledTheme): boolean =>
+	platformReleases.some((release) => isSameRelease(release, theme))
+
+/** Whether a theme is one Sitefreq brings, at any of its releases. */
+export const isPlatformTheme = (themeId: string): boolean =>
+	platformReleases.some((release) => release.themeId === themeId)

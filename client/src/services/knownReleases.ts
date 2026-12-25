@@ -1,5 +1,5 @@
 import type { SiteThemes } from '#/services/siteThemes'
-import type { ListedRelease } from '@sitefreq/api/enabledList'
+import { isSameRelease, type ListedRelease } from '@sitefreq/api/enabledList'
 import { platformReleases } from '@sitefreq/api/platformReleases'
 
 // Apart from siteThemes.ts, which visitors download: this brings Root's and Dark's files.
@@ -15,9 +15,6 @@ export interface KnownRelease extends ListedRelease {
 export const knownReleases = ({ releases }: SiteThemes): KnownRelease[] => [
 	...releases,
 	...platformReleases
-		.filter(
-			({ themeId, version }) =>
-				!releases.some((other) => other.themeId === themeId && other.version === version),
-		)
+		.filter((release) => !releases.some((other) => isSameRelease(other, release)))
 		.map((release) => ({ ...release, id: undefined })),
 ]

@@ -2,7 +2,7 @@ import { knownReleases, type KnownRelease } from '#/services/knownReleases'
 import type { SiteThemes } from '#/services/siteThemes'
 import { buildInPage, type StylesheetBuild } from '#/services/stylesheetBuild'
 import { trpc } from '#/trpc'
-import type { EnabledList } from '@sitefreq/api/enabledList'
+import { isSameRelease, type EnabledList } from '@sitefreq/api/enabledList'
 import { joinedRows } from '@sitefreq/api/joinedRows'
 import { isPlatformRelease } from '@sitefreq/api/platformReleases'
 import type { StylesheetBuildInput } from '@sitefreq/api/stylesheetBuilder'
@@ -11,10 +11,8 @@ import type { StylesheetBuildInput } from '@sitefreq/api/stylesheetBuilder'
 export async function buildThemes(list: EnabledList, themes: SiteThemes): Promise<StylesheetBuild> {
 	const known = knownReleases(themes)
 	const rows = await Promise.all(
-		list.map(({ themeId, version }) => {
-			const release = known.find(
-				(other) => other.themeId === themeId && other.version === version,
-			)
+		list.map((theme) => {
+			const release = known.find((other) => isSameRelease(other, theme))
 			if (!release) throw new Error("A theme that is on isn't on this site")
 			return rowsOf(release)
 		}),

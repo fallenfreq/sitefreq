@@ -125,7 +125,6 @@ const alwaysShownItems = computed(() => items.value.filter((item) => item.always
 @layer ui {
 	.site-nav {
 		grid-auto-flow: column;
-		grid-auto-columns: auto;
 	}
 
 	.nav-icon-btn {

@@ -1,5 +1,6 @@
 import { createSelectSchema } from 'drizzle-orm/zod'
 import { z } from 'zod'
+import { tooLargeToInstall } from '../../domain/installLimit.js'
 import {
 	madePropertyShapes,
 	parentMadePropertyShapes,
@@ -24,11 +25,6 @@ const release = createSelectSchema(themeReleases)
 export const themeId = theme.shape.id
 export const releaseId = release.shape.id
 
-// About four times Root's (558 KB), the largest there is: a limit against a broken or hostile
-// request.
-const MOST_BYTES = 2_000_000
-const bytesOf = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length
-
 export const themeReleaseRows = z
 	.object({
 		themeRows: z.array(theme).length(1),
@@ -44,6 +40,7 @@ export const themeReleaseRows = z
 		tokenReads: z.array(createSelectSchema(settingTokenReads)),
 		specPartReads: z.array(createSelectSchema(settingSpecPartReads)),
 	})
-	.refine((rows) => bytesOf(rows) <= MOST_BYTES, {
-		error: `This theme is too large to install: at most ${MOST_BYTES / 1_000_000} MB is sent`,
+	.superRefine((rows, ctx) => {
+		const message = tooLargeToInstall(rows)
+		if (message !== undefined) ctx.addIssue({ code: 'custom', message })
 	})

@@ -21,6 +21,7 @@ interface Release {
 	version: string
 	name: string
 	note: string | null
+	sitefreqRange: string
 	parentVersions: string | null
 }
 interface Design {
@@ -98,6 +99,8 @@ async function site(
 	)
 	// The rows of each release installed since.
 	const installed = new Map<string, Json>()
+	// The themes themselves, whose author and parent no release changes.
+	const themes = [...design.themeRows.themeRows]
 	const at = {
 		version: 7,
 		on: [...design.releaseIds],
@@ -147,7 +150,7 @@ async function site(
 					return { themeId, version }
 				}),
 				releases: releases.map((row) => {
-					const theme = design.themeRows.themeRows.find(({ id }) => id === row.themeId)
+					const theme = themes.find(({ id }) => id === row.themeId)
 					return {
 						...row,
 						author: theme?.author,
@@ -163,19 +166,25 @@ async function site(
 		},
 		'siteDesign.installState': (_, input) => {
 			const themeId = field(input, 'themeId')
-			const theme = design.themeRows.themeRows.find(({ id }) => id === themeId)
+			const theme = themes.find(({ id }) => id === themeId)
 			return asJson({
 				version: at.version,
-				theme: { ...theme, releases: releases.filter((row) => row.themeId === themeId) },
+				...(theme && {
+					theme: {
+						...theme,
+						releases: releases.filter((row) => row.themeId === themeId),
+					},
+				}),
 			})
 		},
 		'siteDesign.installTheme': (_, input) => {
-			const sent: { rows: { themeRows: { id: string }[]; releaseRows: Release[] } } =
+			const sent: { rows: Pick<Design['themeRows'], 'themeRows' | 'releaseRows'> } =
 				JSON.parse(JSON.stringify(input))
 			const [release] = sent.rows.releaseRows
 			const [theme] = sent.rows.themeRows
 			if (!release || !theme) throw new Error('An install sends a release')
 			releases.push({ ...release, themeId: theme.id })
+			if (!themes.some(({ id }) => id === theme.id)) themes.push(theme)
 			installed.set(release.id, field(input, 'rows') ?? null)
 			at.saves.push(`install ${release.name} from ${String(field(input, 'madeFromVersion'))}`)
 			at.version++
@@ -863,7 +872,7 @@ test("a theme's warnings are all on its card, and other pages lead there", async
 	await named.getByText('2 warnings').click()
 	for (const cause of ['The first cause', 'The second cause'])
 		await expect(named.getByText(cause)).toBeVisible()
-	await expect(page.getByText('3 more warnings')).toBeVisible()
+	await expect(page.getByText("3 more warnings couldn't be listed")).toBeVisible()
 	// They're of the version visitors have, not of one that's not published yet.
 	await named.getByRole('button', { name: 'Update Root to' }).click()
 	await expect(named).not.toContainText('warnings')
@@ -985,4 +994,127 @@ test('the page stays dark while the stylesheet just published loads, and if it n
 	await expect(page.getByRole('alert')).toContainText("The site's new look couldn't be loaded")
 	expect(await htmlClass(page)).toContain(DARK)
 	expect(at.published).toHaveLength(1)
+})
+
+// A theme file as one is written: its own, on Root.
+const themeFile = (more: Record<string, Json> = {}) => {
+	const root = design.themeRows.releaseRows.find(({ name }) => name === 'Root')
+	const range = design.themeRows.releaseRows.find(({ name }) => name === 'Test')?.sitefreqRange
+	return {
+		engines: { sitefreq: range ?? '' },
+		id: '00000000-0000-4000-8000-0000000000b1',
+		name: 'Sea',
+		class: 'theme-sea',
+		version: '1.0.0',
+		parent: { id: root?.themeId ?? '', versions: `^${root?.version ?? ''}` },
+		tokens: { '--sf-radius-1': { value: { value: 9, unit: 'px' } } },
+		...more,
+	}
+}
+const pick = async (page: Page, content: unknown, name = 'sea.json') => {
+	const chooser = page.waitForEvent('filechooser')
+	await page.getByRole('button', { name: 'Add theme' }).click()
+	await (
+		await chooser
+	).setFiles({
+		name,
+		mimeType: 'application/json',
+		buffer: Buffer.from(typeof content === 'string' ? content : JSON.stringify(content)),
+	})
+}
+const added = (page: Page) => page.getByRole('region', { name: 'Add a theme' })
+
+test('a theme file is added off, and can be turned on', async ({ page }) => {
+	const at = await site(page)
+	await page.goto('/admin/themes')
+	await pick(page, themeFile())
+	await expect(added(page)).toContainText('Sea 1.0.0 added. Visitors see no change.')
+	await expect(added(page).getByText('Sea 1.0.0 added')).toBeFocused()
+	await expect(names(page, 'Off')).toHaveText(['Sea'])
+	expect(at.saves).toEqual(['install Sea from 7'])
+	await expect(bar(page), 'nothing visitors see has changed').toHaveCount(0)
+	await themeSwitch(page, 'Sea').click()
+	await expect(bar(page)).toContainText('Sea on')
+	await expect.poll(() => drawnWith(page, 'theme-sea')).toBe(true)
+	await added(page).getByRole('button', { name: 'Close' }).click()
+	await expect(page.getByRole('button', { name: 'Add theme' })).toBeFocused()
+	await expect(added(page)).not.toContainText('added.')
+	// The same again is there already.
+	await pick(page, themeFile())
+	await expect(added(page)).toContainText('Version 1.0.0 of this theme is already installed')
+	expect(at.saves).toHaveLength(1)
+})
+
+test('a file that is refused is stored nowhere, with every reason said', async ({ page }) => {
+	const at = await site(page)
+	await page.goto('/admin/themes')
+	const cases: [string, unknown, RegExp[]][] = [
+		['not JSON', 'body { color: red }', [/can't be read as JSON/]],
+		['not a theme', { hello: 'there' }, [/id: /, /version: /]],
+		[
+			'two faults',
+			themeFile({ tokens: { '--sf-nothing': { value: 1 }, '--sf-neither': { value: 1 } } }),
+			[/--sf-nothing/, /--sf-neither/],
+		],
+		[
+			'a Root this site has not got',
+			themeFile({ parent: { ...themeFile().parent, versions: '^99.0.0' } }),
+			[/works with Root \^99\.0\.0.*update Root and publish that first/],
+		],
+	]
+	for (const [why, content, reasons] of cases) {
+		await pick(page, content, `${why}.json`)
+		await expect(added(page).getByText(`${why}.json wasn't added.`), why).toBeFocused()
+		for (const reason of reasons) await expect(added(page), why).toContainText(reason)
+	}
+	// A great many are cut short, and the page never grows past the screen's width.
+	const unknown = Array.from({ length: 500 }, (_, i) => [
+		`--sf-${'x'.repeat(200)}${i}`,
+		{ value: 1 },
+	])
+	await page.setViewportSize({ width: 390, height: 800 })
+	await pick(page, themeFile({ tokens: Object.fromEntries(unknown) }), 'many.json')
+	await expect(added(page)).toContainText('And 470 more like these.')
+	expect(
+		await page.evaluate(
+			() => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+		),
+	).toBe(true)
+	expect(at.saves).toEqual([])
+	await expect(names(page, 'Off')).toHaveCount(0)
+})
+
+test('a theme says where it comes from only where Sitefreq knows', async ({ page }) => {
+	await site(page)
+	await page.goto('/admin/themes')
+	const name = `Root${'x'.repeat(230)}`
+	await pick(page, themeFile({ name, author: 'sitefreq' }))
+	await expect(card(page, 'Root')).toContainText('Comes with Sitefreq.')
+	await expect(card(page, name)).toContainText(
+		'Styles the parts of a page with the class theme-sea.',
+	)
+	await expect(card(page, name)).not.toContainText('Comes with Sitefreq')
+	// However long its name, on the card and in the bar.
+	await page.setViewportSize({ width: 390, height: 800 })
+	await themeSwitch(page, name).click()
+	await expect(publish(page)).toBeInViewport({ ratio: 1 })
+	expect(
+		await page.evaluate(
+			() => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+		),
+	).toBe(true)
+})
+
+test('a theme with something untidy is added, with what was found', async ({ page }) => {
+	await site(page)
+	await page.goto('/admin/themes')
+	// Made by no rule of it, so it does nothing.
+	await pick(
+		page,
+		themeFile({
+			madeProperties: { 'letter-spacing': { value: { value: 1, unit: 'px' } } },
+		}),
+	)
+	await expect(added(page)).toContainText('Sea 1.0.0 added, with a warning.')
+	await expect(names(page, 'Off')).toHaveText(['Sea'])
 })

@@ -290,11 +290,11 @@ test("a child needs a release of its parent in its range, by the parent's name w
 	const at = await site()
 	assert.equal(
 		await refusal(at, { ...kid, parent: { id: root.id, versions: '^99.0.0' } }),
-		"the theme: It's built on Root, and no release of it in ^99.0.0 is installed: install one first",
+		'the theme: It works with Root ^99.0.0, and this site has no such version: update Root and publish that first',
 	)
 	assert.match(
 		await refusal(at, { ...kid, parent: { id: main.id, versions: '^1.0.0' } }),
-		new RegExp(`built on the theme ${main.id}, and no release`),
+		new RegExp(`a theme this site hasn't got \\(its ID is ${main.id}\\)`),
 	)
 })
 
@@ -548,4 +548,12 @@ test('a theme stored without the checks is read as any other', async () => {
 	const id = await storeFile(at.db, kid)
 	assert.equal((await at.check(kid)).state, 'alreadyInstalled')
 	assert.equal((await at.calls.releaseRows({ releaseIds: [id] })).releaseRows.length, 1)
+})
+
+test('a theme over what can be stored is refused by the check, before anything is sent', async () => {
+	const at = await site()
+	assert.match(
+		await refusal(at, { ...main, note: 'x'.repeat(2_100_000) }),
+		/too large to install: a theme is at most 2 MB/,
+	)
 })

@@ -4,7 +4,7 @@
 //
 // Plain code, so an admin's browser runs it too (`@sitefreq/api/platformInstall`, loaded only to set
 // a site up, or to build or install one of its releases).
-import type { EnabledTheme } from './enabledList.js'
+import { type EnabledTheme, isSameRelease } from './enabledList.js'
 import { platformThemeFiles } from './platformThemes.js'
 import { type InstallReads, checkThemeInstall } from './themeInstall.js'
 import { type ThemeRows, themeRowsOf } from './themeRows.js'
@@ -40,9 +40,10 @@ export async function installPlatformThemes(calls: InstallCalls): Promise<string
 }
 
 // The file of a release this Sitefreq brings (platformReleases.ts).
-function fileOf({ themeId, version }: EnabledTheme) {
-	const found = platformThemeFiles().find(
-		({ file }) => file.id === themeId && file.version === version,
+function fileOf(release: EnabledTheme) {
+	const { themeId, version } = release
+	const found = platformThemeFiles().find(({ file }) =>
+		isSameRelease({ themeId: file.id, version: file.version }, release),
 	)
 	if (!found) throw new Error(`Sitefreq brings no release ${version} of the theme ${themeId}`)
 	return found.file

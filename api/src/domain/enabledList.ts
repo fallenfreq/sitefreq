@@ -16,12 +16,16 @@ export interface EnabledTheme {
 /** The themes that are on, in order. */
 export type EnabledList = readonly EnabledTheme[]
 
+/** Whether two are the same release of the same theme. */
+export const isSameRelease = (a: EnabledTheme, b: EnabledTheme): boolean =>
+	a.themeId === b.themeId && a.version === b.version
+
 /** Whether two lists have the same themes on, at the same releases, in the same order. */
 export const isSameList = (a: EnabledList, b: EnabledList): boolean =>
 	a.length === b.length
-	&& a.every(({ themeId, version }, at) => {
+	&& a.every((theme, at) => {
 		const other = b[at]
-		return other?.themeId === themeId && other.version === version
+		return other !== undefined && isSameRelease(theme, other)
 	})
 
 /** What the rules read of a release. */
@@ -35,8 +39,8 @@ export interface ListedRelease extends EnabledTheme {
 // The list is stored in one query, and D1 takes at most 100 values: three a theme.
 const MAX_ENABLED_THEMES = 33
 
-const releaseOf = ({ themeId, version }: EnabledTheme, releases: readonly ListedRelease[]) =>
-	releases.find((release) => release.themeId === themeId && release.version === version)
+const releaseOf = (theme: EnabledTheme, releases: readonly ListedRelease[]) =>
+	releases.find((release) => isSameRelease(release, theme))
 
 const nameOf = (themeId: string, releases: readonly ListedRelease[]) =>
 	releases.find((release) => release.themeId === themeId)?.name ?? themeId
@@ -101,7 +105,7 @@ export function deleteRefusal(
 ): string | undefined {
 	const { themeId, version } = enabled
 	const name = nameOf(themeId, releases)
-	if (list.some((other) => other.themeId === themeId && other.version === version))
+	if (list.some((other) => isSameRelease(other, enabled)))
 		return `${name} ${version} is on: turn it off, or switch it to another version, first`
 	if (!isLastRelease(enabled, releases)) return undefined
 	const child = releases.find((release) => release.parentThemeId === themeId)

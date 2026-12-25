@@ -12,6 +12,7 @@ import { LAST_CHANGE_FOR_THEMES, PLATFORM_VERSION } from '../version.js'
 import { BuildStop } from './buildErrors.js'
 import { type Finding, severityOf } from './buildWarnings.js'
 import { COLLAPSE_THRESHOLDS } from './collapseThresholdDefaults.js'
+import { tooLargeToInstall } from './installLimit.js'
 import { joinedRows } from './joinedRows.js'
 import { stylesheetPass } from './stylesheetBuilder.js'
 import { MAX_STYLESHEET_BYTES } from './stylesheetLimit.js'
@@ -124,6 +125,8 @@ export async function checkThemeInstall(json: unknown, reads: InstallReads): Pro
 	const { rows } = madeRows
 	const [release] = rows.releaseRows
 	if (!release) throw new Error('A file makes one release')
+	const tooLarge = tooLargeToInstall(rows)
+	if (tooLarge !== undefined) return refused(tooLarge)
 
 	const against = state.theme && (await againstInstalled(file, rows, state.theme, reads))
 	if (against && against.length > 0) return { state: 'refused', reasons: against }
@@ -214,11 +217,16 @@ async function parentRelease(
 	const releases = (theme?.releases ?? []).toSorted((a, b) =>
 		semver.rcompare(a.version, b.version),
 	)
-	const name = releases[0]?.name ?? `the theme ${id}`
-	const newest = releases.find(({ version }) => semver.satisfies(version, versions))
-	if (!theme || !newest)
+	const [newestThere] = releases
+	if (!theme || !newestThere)
 		return {
-			refused: `It's built on ${name}, and no release of it in ${versions} is installed: install one first`,
+			refused: `It's built on a theme this site hasn't got (its ID is ${id}): add that one first`,
+		}
+	const { name } = newestThere
+	const newest = releases.find(({ version }) => semver.satisfies(version, versions))
+	if (!newest)
+		return {
+			refused: `It works with ${name} ${versions}, and this site has no such version: update ${name} and publish that first`,
 		}
 	if (theme.parentThemeId !== null)
 		return {

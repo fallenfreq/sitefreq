@@ -13,7 +13,7 @@
 			message="This site's design is being set up."
 		/>
 		<!-- Takes focus when the theme last pressed has gone. -->
-		<div v-else ref="page" class="sl-stack sf-gap-lg" tabindex="-1">
+		<div v-else ref="page" class="themes sl-stack sf-gap-lg" tabindex="-1">
 			<section
 				v-for="{ title, themes } in lists"
 				:key="title"
@@ -38,14 +38,16 @@
 				/>
 			</section>
 			<p v-if="siteThemes?.warnings.more" class="sf-text-sm sf-loudness-1">
-				And {{ siteThemes.warnings.more }} more
-				{{ siteThemes.warnings.more === 1 ? 'warning' : 'warnings' }}, too many to keep.
+				{{ siteThemes.warnings.more }} more
+				{{ siteThemes.warnings.more === 1 ? 'warning' : 'warnings' }} couldn't be listed.
 			</p>
+			<AddTheme :locked="isSaving" />
 		</div>
 	</SfPageShell>
 </template>
 
 <script setup lang="ts">
+import AddTheme from '#/components/admin/themes/AddTheme.vue'
 import ThemeCard from '#/components/admin/themes/ThemeCard.vue'
 import SfPageShell from '#/components/ui/SfPageShell.vue'
 import SfStatusDisplay from '#/components/ui/SfStatusDisplay.vue'
@@ -111,3 +113,12 @@ async function onDelete(
 	})
 }
 </script>
+
+<style scoped>
+@layer ui {
+	/* A theme's name, and what its file is faulted for, can be any length with no space in it. */
+	.themes {
+		overflow-wrap: anywhere;
+	}
+}
+</style>
