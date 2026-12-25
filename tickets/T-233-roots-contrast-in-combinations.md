@@ -3,10 +3,10 @@ id: T-233
 name: "Root's contrast in combinations"
 epic: 'Theme and classes'
 type: bug
-state: started
+state: done
 priority:
 created: 2026-12-24
-completed:
+completed: 2026-12-25
 related: [T-192, T-223, T-226]
 ---
 
@@ -45,6 +45,10 @@ time with the owner, who wants to understand them first.
    turned down as dull. Instead those colours fade towards the page's text (a fill fade colour,
    set per colour in Root and Dark), and the others keep the fade: 5.17:1 at least, light and
    dark.
-5. **A link pressed at loudness 2, 4.15:1.**
+5. **A text link pressed at loudness 2, 4.13:1.** Root's loudness-2 hover and press steps go one
+   past a resting wash, but only buttons, links drawn as buttons, chips, tags and statuses have one,
+   so a text link skips a step. **Accepted limit (owner, 2026-12-25):** loudness 2 changes nothing
+   on a text link at rest and Sitefreq never writes it; the fix was four Root rules for a class with
+   no visible effect. Drop the class from the link instead.
 
 **Checks.** The theme states page on Root, for each colour role and loudness; the browser checks.
