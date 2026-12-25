@@ -2035,6 +2035,35 @@ test('a change the server refuses on the admin pages says why, and the list relo
 	}
 })
 
+// The editor takes the keys as it opens, not a frame later: by then they could be in the name box,
+// and the rest of the name went into the page. Frames are held back so it happens every time.
+test('a name typed as the editor opens stays in the name box', async ({ page, themeClass }) => {
+	await openStored(page, themeClass, oneParagraph)
+	await moveTo(page, '/about')
+	await expect(page.locator('main h1')).toHaveText('About')
+	await page.evaluate(() => {
+		const frame = window.requestAnimationFrame.bind(window)
+		const held: FrameRequestCallback[] = []
+		window.requestAnimationFrame = (callback) => held.push(callback)
+		Object.assign(window, {
+			letFrames: () => {
+				window.requestAnimationFrame = frame
+				held.forEach((callback) => frame(callback))
+			},
+		})
+	})
+	await moveTo(page, '/editor/stored')
+	const text = page.locator('.tiptap').first()
+	await expect(text, 'the editor takes the keys').toBeFocused()
+	const name = bars(page).getByRole('textbox')
+	await name.fill('Fir')
+	await page.evaluate(() => (window as unknown as { letFrames: () => void }).letFrames())
+	await settle(page)
+	await page.keyboard.type('st')
+	await expect(name).toHaveValue('First')
+	await expect(text).toHaveText('A paragraph.')
+})
+
 // A new name shows in the editor at once; one the server refuses says why and goes back to the
 // name the server has. It stayed; with a second rename sent before the first was refused, both
 // refused, it went back to the first, which the server never had. The same refusal twice is one

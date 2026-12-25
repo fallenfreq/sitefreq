@@ -1,4 +1,4 @@
-import { Selection, TextSelection } from '@tiptap/pm/state'
+import { Selection } from '@tiptap/pm/state'
 import { Extension } from '@tiptap/vue-3'
 import { underEditorTopBar } from './scrollClearOfEditorTopBar'
 
@@ -14,23 +14,20 @@ export const RememberCursor = Extension.create<{ key: () => string | null }, { r
 	addStorage: () => ({ ready: false }),
 	onCreate() {
 		const kept = read(this.options.key())
+		const { state, view } = this.editor
+		// The nearest place a cursor can go: a picture or a rule kept was selected, not typed in,
+		// and the page may have changed since.
+		const at =
+			kept === null
+				? Selection.atStart(state.doc)
+				: Selection.near(state.doc.resolve(Math.min(kept, state.doc.content.size)))
 		scrollTo(0, 0)
-		if (kept === null) this.editor.commands.focus('start', { scrollIntoView: false })
-		else {
-			const { state, view } = this.editor
-			// The nearest place a cursor can go: a picture or a rule kept was selected, not typed
-			// in, and the page may have changed since.
-			const near = Selection.near(state.doc.resolve(Math.min(kept, state.doc.content.size)))
-			scrollTo(0, view.coordsAtPos(near.head).top - underEditorTopBar())
-			// The cursor goes in with the focus: put in before it, WebKit's focus sometimes moved
-			// it to the start of the page (measured).
-			if (near instanceof TextSelection)
-				this.editor.commands.focus(near.head, { scrollIntoView: false })
-			else {
-				view.dispatch(state.tr.setSelection(near))
-				this.editor.commands.focus(null, { scrollIntoView: false })
-			}
-		}
+		if (kept !== null) scrollTo(0, view.coordsAtPos(at.head).top - underEditorTopBar())
+		// Focused at once, and before the cursor goes in. TipTap's focus command, which a cursor put
+		// in first also sets off (useNodeViewInteractions.ts), comes a frame later and took the keys
+		// from the name box, if they were there by then.
+		view.focus()
+		view.dispatch(state.tr.setSelection(at))
 		// Only cursors from here on: opening the page moves it too.
 		this.storage.ready = true
 	},
