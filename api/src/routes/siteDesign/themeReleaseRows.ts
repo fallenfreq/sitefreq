@@ -1,6 +1,7 @@
 import { createSelectSchema } from 'drizzle-orm/zod'
 import { z } from 'zod'
 import { tooLargeToInstall } from '../../domain/installLimit.js'
+import { shownName } from '../../domain/shownName.js'
 import {
 	madePropertyShapes,
 	parentMadePropertyShapes,
@@ -17,11 +18,11 @@ import {
 } from '../../schemas/theme.js'
 
 // A release's rows as an install sends them: each table's columns, their types and lengths from
-// the table. The columns the server fills are left out, and dropped when sent: when a row was made,
+// the table, and what a name people read may hold (shownName.ts). The columns the server fills are left out, and dropped when sent: when a row was made,
 // and the theme's and release's ids on the rows that carry them (storeThemeRelease gives them).
 
 const theme = createSelectSchema(themes).omit({ createdAt: true })
-const release = createSelectSchema(themeReleases)
+const release = createSelectSchema(themeReleases, { name: shownName })
 export const themeId = theme.shape.id
 export const releaseId = release.shape.id
 
@@ -29,7 +30,9 @@ export const themeReleaseRows = z
 	.object({
 		themeRows: z.array(theme).length(1),
 		releaseRows: z.array(release.omit({ createdAt: true, themeId: true })).length(1),
-		partRows: z.array(createSelectSchema(parts).omit({ releaseId: true })),
+		partRows: z.array(
+			createSelectSchema(parts, { label: shownName }).omit({ releaseId: true }),
+		),
 		ruleRows: z.array(createSelectSchema(themeRules).omit({ releaseId: true })),
 		classRows: z.array(createSelectSchema(themeRuleClasses)),
 		settingRows: z.array(createSelectSchema(themeSettings).omit({ releaseId: true })),

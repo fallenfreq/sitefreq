@@ -40,7 +40,9 @@
 		"name": {
 			"type": "string",
 			"minLength": 1,
-			"maxLength": 64
+			"maxLength": 64,
+			"pattern": "^(?!\\s)(?!.*\\s$)[^\\p{Cc}\\p{Zl}\\p{Zp}]*$",
+			"description": "Its name as people see it: one line"
 		},
 		"class": {
 			"description": "Its class; needed when it has parts, as their names are made from it",
@@ -334,7 +336,8 @@
 						"type": "string",
 						"minLength": 1,
 						"maxLength": 128,
-						"description": "Its name as the editor shows it"
+						"pattern": "^(?!\\s)(?!.*\\s$)[^\\p{Cc}\\p{Zl}\\p{Zp}]*$",
+						"description": "Its name as the editor shows it: one line"
 					},
 					"type": {
 						"type": "string",

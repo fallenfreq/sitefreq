@@ -134,7 +134,31 @@ test("each text's length is its column's, so a file that passes is never refused
 		assert.equal(at(path), column.length, path.join('.'))
 	}
 	assert.equal(LONGEST_SHAPE_KEY, themeRules.shapeKey.length)
-	assert.equal(themeFile.safeParse({ ...sample(), name: 'x'.repeat(65) }).success, false)
+	const named = (length) => verdicts({ ...sample(), name: 'x'.repeat(length) })
+	const longest = themeReleases.name.length
+	assert.deepEqual(named(longest), { schema: true, published: true })
+	assert.deepEqual(named(longest + 1), { schema: false, published: false })
+})
+
+test('a name people read is one line, with no space at either end, in any language', () => {
+	const asName = (name) => verdicts({ ...sample(), name })
+	const asLabel = (label) =>
+		verdicts({ ...sample(), parts: { 'fill-alpha': { label, type: '<number>' } } })
+	for (const name of [
+		'',
+		' ',
+		' Sea',
+		'Sea ',
+		'Sea\nside',
+		'Sea\tside',
+		'Sea\u2028side',
+		'Sea\n',
+	])
+		for (const verdict of [asName(name), asLabel(name)])
+			assert.deepEqual(verdict, { schema: false, published: false }, JSON.stringify(name))
+	for (const name of ['S', 'Sea side', '海', 'Été (2)', 'بحر', 'Sea 🌊'])
+		for (const verdict of [asName(name), asLabel(name)])
+			assert.deepEqual(verdict, { schema: true, published: true }, JSON.stringify(name))
 })
 
 test("a part's type that takes more pieces than a value may have is refused, however it's written", () => {

@@ -543,6 +543,21 @@ test('a request far larger than any theme is refused', async () => {
 	await assert.rejects(at.send(ready), /too large to install/)
 })
 
+// The page's check refuses these too: the server doesn't rely on it.
+test("the server refuses a name or a part's label the file couldn't have", async () => {
+	const at = await site()
+	for (const change of [
+		({ releaseRows }) => (releaseRows[0].name = 'Two\nlines'),
+		({ releaseRows }) => (releaseRows[0].name = 'x'.repeat(65)),
+		({ partRows }) => (partRows[0].label = ' Spaced '),
+	]) {
+		const ready = await at.check(kid)
+		change(ready.rows)
+		await assert.rejects(at.send(ready), { code: 'BAD_REQUEST' })
+	}
+	await at.send(await at.check(kid))
+})
+
 test('a theme stored without the checks is read as any other', async () => {
 	const at = await site()
 	const id = await storeFile(at.db, kid)

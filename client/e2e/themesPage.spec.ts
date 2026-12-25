@@ -1087,7 +1087,8 @@ test('a file that is refused is stored nowhere, with every reason said', async (
 test('a theme says where it comes from only where Sitefreq knows', async ({ page }) => {
 	await site(page)
 	await page.goto('/admin/themes')
-	const name = `Root${'x'.repeat(230)}`
+	// As long as a name may be, with nowhere to break it.
+	const name = `Root${'x'.repeat(60)}`
 	await pick(page, themeFile({ name, author: 'sitefreq' }))
 	await expect(card(page, 'Root')).toContainText('Comes with Sitefreq.')
 	await expect(card(page, name)).toContainText(

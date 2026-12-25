@@ -352,4 +352,8 @@ by hand; the notice's router.
   limit is one rule the install's check and the server share, so a theme too large says so with the other reasons;
   "update Root" says to publish it too; "the same release" is written once (`isSameRelease`); a long name or a
   file with thousands of faults no longer breaks the page; closing what was said keeps focus.
+- **Names, 2026-12-25** (owner: a name's length and characters are the boundary's to hold). A theme's name was
+  any text up to its column's 256 characters. It's now at most 64, as its class is, and one line with no space at
+  either end; a part's label, the other name people read, takes the same rule at its 128 (`shownName.ts`, in
+  the file's schema and again on the server). One that breaks it is refused, not trimmed.
 - **Next:** by hand, signed in, once it runs on the main checkout.

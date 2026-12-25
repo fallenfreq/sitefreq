@@ -193,7 +193,7 @@ the original's releases:
 
 1. Give it a new `id` (a UUID), or it's taken for a release of the original, and the original's release with
    that version is never offered.
-2. Give it a `name` and a `class` of its own. With the original's class it takes the original's place on pages, and
+2. Give it a `name` (one line, at most 64 characters) and a `class` of its own. With the original's class it takes the original's place on pages, and
    the two can't be on together.
 3. Set `version` to `1.0.0`, and leave `author` out.
 

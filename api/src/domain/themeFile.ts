@@ -16,6 +16,7 @@ import {
 	releaseHasNo,
 	releaseSays,
 } from './releaseNames.js'
+import { shownName } from './shownName.js'
 import {
 	COLOUR_FUNCTIONS,
 	MOST_VALUE_PIECES,
@@ -760,11 +761,9 @@ export const themeFileSchemaFor = (names: Readonly<Record<NameKind, readonly str
 	const part = withKeysRules(
 		z
 			.strictObject({
-				label: z
-					.string()
-					.min(1)
-					.max(LONGEST.partLabel)
-					.meta({ description: 'Its name as the editor shows it' }),
+				label: shownName(z.string().max(LONGEST.partLabel)).meta({
+					description: 'Its name as the editor shows it: one line',
+				}),
 				type: z
 					.string()
 					.max(LONGEST.partType)
@@ -870,7 +869,9 @@ export const themeFileSchemaFor = (names: Readonly<Record<NameKind, readonly str
 					}),
 			}),
 			id: themeId.meta({ description: "The theme's ID, the same in every release of it" }),
-			name: z.string().min(1).max(LONGEST.themeName),
+			name: shownName(z.string().max(LONGEST.themeName)).meta({
+				description: 'Its name as people see it: one line',
+			}),
 			class: z.string().max(LONGEST.class).regex(NAME).optional().meta({
 				description: 'Its class; needed when it has parts, as their names are made from it',
 			}),
