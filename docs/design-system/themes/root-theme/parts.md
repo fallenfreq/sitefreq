@@ -228,7 +228,7 @@ fill. A context's rules are in a later [cascade layer](../../../glossary.md#casc
 fill's, so if they changed the fill, a loud label would lose its fill when it floated, and every
 fill would go when contained.
 
-<!-- begin part list: fill-color fill-edge-color fill-alpha -->
+<!-- begin part list: fill-color fill-edge-color fill-alpha fill-fade-color -->
 
 ```text
 fill-color        A box's own fill: a loud or tinted box, a badge, an avatar. Surfaces and contexts
@@ -238,6 +238,9 @@ fill-edge-color   A fill's edge: a tint's in its colour's ink, a loud fill's fai
 fill-alpha        A loud fill fades a little under the pointer and more when pressed, rather than
                   taking a tint over it, and stays solid enough for its text. Unset draws the fill
                   as it is.
+fill-fade-color   What a loud fill fades towards under the pointer and when pressed, set where the
+                  fill's text is as light or as dark as the page (white on a light page), so the
+                  fade moves away from its text. Unset fades towards what is behind the box.
 ```
 
 <!-- end part list -->
@@ -255,7 +258,9 @@ base-background-color   A box's own surface, under any wash. A context changes i
 A box's background is made from these: its fill, at its fill [alpha](../../../glossary.md#alpha);
 else what current or selected fills it with; else the wash over its own surface (below). So
 whichever rule wins draws the same fill, and a fill beats a surface on the same box. A loud fill
-fades a little under the pointer and more when pressed. A fill's edge goes with the fill: a floating
+fades a little under the pointer and more when pressed, towards what is behind it; a colour whose
+text is as light or as dark as the page (white on a light page) fades towards the page's text
+instead, so it moves away from its text. A fill's edge goes with the fill: a floating
 surface or a contained box draws its border from `fill-edge-color` where the box has one, so a tint
 keeps its coloured border and a loud button its faint one.
 

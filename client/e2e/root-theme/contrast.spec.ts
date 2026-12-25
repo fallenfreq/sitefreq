@@ -298,6 +298,17 @@ const CASES: {
 			},
 		]
 	}),
+	// A loud fill fades under the pointer and pressed; a colour whose text is as light or as dark as
+	// the page fades towards the page's text, so its text keeps 4.5:1 (parts.md, "Fill parts").
+	...(['primary', 'danger', 'warning', 'success', 'info'] as const).flatMap((variant) =>
+		(['over', 'pressing'] as const).map((pointer) => ({
+			name: `words on a loud ${variant} button, ${pointer === 'over' ? 'under the pointer' : 'pressed'}`,
+			html: `<button class="sf sf-loudness-3 sf-variant-${variant} ${pointer === 'over' ? 'sf-on-hover' : 'sf-on-hover sf-on-active'}">Save</button>`,
+			part: 'words' as const,
+			least: 4.5,
+			pointer,
+		})),
+	),
 	{
 		name: 'words on a loud link being pressed',
 		html: '<a class="sf sf-button sf-loudness-3 sf-on-hover sf-on-active">Go</a>',

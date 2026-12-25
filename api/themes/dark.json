@@ -266,6 +266,86 @@
 				}
 			},
 			"note": "Red's text takes less red: half red was 4.07:1 on a menu. The other colours' text reaches 4.5:1 there at half (info, the lowest, 4.58:1)."
+		},
+		{
+			"classes": [
+				"sf-loudness-3",
+				"sf-variant-featured"
+			],
+			"parentParts": {
+				"fill-fade-color": {
+					"value": {
+						"token": "--sf-fg_primary"
+					}
+				}
+			},
+			"note": "Its dark text is as dark as the page, so it fades towards the page's text, lighter: towards the page, pressed was 3.8:1 (green) to 4.2:1 (brand)."
+		},
+		{
+			"classes": [
+				"sf-loudness-3",
+				"sf-variant-primary"
+			],
+			"parentParts": {
+				"fill-fade-color": {
+					"value": {
+						"token": "--sf-fg_primary"
+					}
+				}
+			},
+			"note": "Its dark text is as dark as the page, so it fades towards the page's text, lighter: towards the page, pressed was 3.8:1 (green) to 4.2:1 (brand)."
+		},
+		{
+			"classes": [
+				"sf-loudness-3",
+				"sf-variant-warning"
+			],
+			"parentParts": {
+				"fill-fade-color": {
+					"value": {
+						"token": "--sf-fg_primary"
+					}
+				}
+			},
+			"note": "Its dark text is as dark as the page, so it fades towards the page's text, lighter: towards the page, pressed was 3.8:1 (green) to 4.2:1 (brand)."
+		},
+		{
+			"classes": [
+				"sf-loudness-3",
+				"sf-variant-success"
+			],
+			"parentParts": {
+				"fill-fade-color": {
+					"value": {
+						"token": "--sf-fg_primary"
+					}
+				}
+			},
+			"note": "Its dark text is as dark as the page, so it fades towards the page's text, lighter: towards the page, pressed was 3.8:1 (green) to 4.2:1 (brand)."
+		},
+		{
+			"classes": [
+				"sf-loudness-3",
+				"sf-variant-danger"
+			],
+			"parentParts": {
+				"fill-fade-color": {
+					"value": null
+				}
+			},
+			"note": "Its white text is far from the dark page, so it fades towards the page, as Root's other colours do."
+		},
+		{
+			"classes": [
+				"sf-loudness-3",
+				"sf-variant-info"
+			],
+			"parentParts": {
+				"fill-fade-color": {
+					"value": null
+				}
+			},
+			"note": "Its white text is far from the dark page, so it fades towards the page, as Root's other colours do."
 		}
 	]
 }

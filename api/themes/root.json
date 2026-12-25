@@ -1362,12 +1362,50 @@
 			"type": "<color>",
 			"default": "currentcolor",
 			"note": "A faint layer over a box's surface: under the pointer, pressed, an ordinary button at rest. In the text's colour, so a coloured thing gets a tint in its colour, and a control shows on any surface without knowing which."
+		},
+		"fill-fade-color": {
+			"label": "Fill fade colour",
+			"type": "<color>",
+			"note": "What a loud fill fades towards under the pointer and when pressed, set where the fill's text is as light or as dark as the page (white on a light page), so the fade moves away from its text. Unset fades towards what is behind the box."
 		}
 	},
 	"madeProperties": {
 		"background-color": {
 			"value": {
 				"firstSet": [
+					{
+						"function": "color-mix",
+						"args": [
+							"in",
+							"oklab",
+							",",
+							{
+								"part": "fill-color"
+							},
+							",",
+							{
+								"part": "fill-fade-color"
+							},
+							{
+								"function": "calc",
+								"args": [
+									{
+										"value": 100,
+										"unit": "%"
+									},
+									"-",
+									{
+										"part": "fill-alpha"
+									},
+									"*",
+									{
+										"value": 100,
+										"unit": "%"
+									}
+								]
+							}
+						]
+					},
 					{
 						"function": "rgb",
 						"args": [
@@ -5531,13 +5569,18 @@
 					"value": {
 						"token": "--sf-fg_on_danger"
 					}
+				},
+				"fill-fade-color": {
+					"value": {
+						"token": "--sf-fg_primary"
+					}
 				}
 			},
 			"makes": [
 				"background-color",
 				"color"
 			],
-			"note": "A solid fill in the colour, with its own text. A fill doesn't change the weight: its text passes at normal weight (white on blue, the lowest, 5.17:1)."
+			"note": "A solid fill in the colour, with its own text. A fill doesn't change the weight: its text passes at normal weight (white on blue, the lowest, 5.17:1). Its white text is as light as the page, so it fades towards the page's text, darker: towards the page, pressed was 3.9:1 (red) and 3.2:1 (blue)."
 		},
 		{
 			"classes": [
@@ -6080,13 +6123,18 @@
 					"value": {
 						"token": "--sf-fg_on_info"
 					}
+				},
+				"fill-fade-color": {
+					"value": {
+						"token": "--sf-fg_primary"
+					}
 				}
 			},
 			"makes": [
 				"background-color",
 				"color"
 			],
-			"note": "A solid fill in the colour, with its own text. A fill doesn't change the weight: its text passes at normal weight (white on blue, the lowest, 5.17:1)."
+			"note": "A solid fill in the colour, with its own text. A fill doesn't change the weight: its text passes at normal weight (white on blue, the lowest, 5.17:1). Its white text is as light as the page, so it fades towards the page's text, darker: towards the page, pressed was 3.9:1 (red) and 3.2:1 (blue)."
 		},
 		{
 			"classes": [

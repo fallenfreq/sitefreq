@@ -32,8 +32,13 @@ time with the owner, who wants to understand them first.
    mocks):** those rules drop a solid fill's text with the fill, so every colour shows its colour's
    text on the tint, as a tinted button does: 4.86:1 at least in Root, 4.72:1 in Lilac. It covers a
    coloured switch knob too.
-4. **A loud fill under the pointer or pressed:** blue 4.0:1 and 3.1:1, red pressed 3.9:1. Hover
-   and press darken the fill, and its white text falls below 4.5:1.
+4. **A loud fill under the pointer or pressed:** blue 4.0:1 and 3.1:1, red pressed 3.9:1. A loud
+   fill fades towards the page, which pales a fill whose text is as light as the page (white on
+   a light page); in Dark, brand, featured, amber and green pressed fell to 3.8–4.2:1 the same
+   way. **Done (owner, 2026-12-25, after mocks):** stepping every fill away from its text was
+   turned down as dull. Instead those colours fade towards the page's text (a fill fade colour,
+   set per colour in Root and Dark), and the others keep the fade: 5.17:1 at least, light and
+   dark.
 5. **A link pressed at loudness 2, 4.15:1.**
 
 **Checks.** The theme states page on Root, for each colour role and loudness; the browser checks.
