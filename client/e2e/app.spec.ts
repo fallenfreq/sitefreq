@@ -54,7 +54,8 @@ test("the site's phone menu keeps its width when a group opens", async ({ page, 
 	await page.setViewportSize({ width: 390, height: 844 })
 	await settle(page)
 	await page.getByRole('button', { name: 'Menu' }).click()
-	const menu = page.locator('.site-nav [popover]:popover-open')
+	// Not its button's tooltip, which shows while the pointer rests on it.
+	const menu = page.locator('.site-nav [popover="auto"]:popover-open')
 	const link = menu.getByRole('link', { name: 'Second' })
 	await expect(link, 'hidden while its group is closed').toBeHidden()
 	const group = menu.getByRole('group').filter({ hasText: 'Collections' })
@@ -1892,9 +1893,12 @@ test('a sign-in check that fails is asked again by the next page that needs it',
 		.getByRole('alert')
 		.filter({ hasText: "Signing in isn't working right now." })
 
+	// Answered, not only asked: a page opened meanwhile would wait for the same check.
+	const answered = page.waitForResponse((response) => response.url().includes('session.get'))
 	await page.goto('/')
 	await useTheme(page, themeClass)
-	await expect.poll(() => checks, 'at startup').toBe(1)
+	await answered
+	expect(checks, 'at startup').toBe(1)
 	// The next page that needs it asks again; a failure still sends it home, saying so.
 	await moveTo(page, '/editor/stored')
 	await expect(notWorking).toBeVisible()
