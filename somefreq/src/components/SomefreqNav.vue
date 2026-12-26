@@ -4,7 +4,7 @@
 			<MothBrand />
 		</template>
 		<template #end>
-			<DarkModeSwitch />
+			<DarkModeSwitch :light="lightTheme" />
 		</template>
 	</SiteNav>
 </template>
@@ -12,10 +12,12 @@
 <script setup lang="ts">
 import { DarkModeSwitch, signedIn, SiteNav, type NavItem } from '@sitefreq/client'
 import { computed } from 'vue'
+import { useLightTheme } from '../lilac'
 import MothBrand from './brand/MothBrand.vue'
 
 // Somefreq's nav: its menu, the moth brand and the dark mode switch; SiteNav adds the account
 // button.
+const lightTheme = useLightTheme()
 const navItems = computed<NavItem[]>(() => [
 	{ title: 'Contact', icon: 'info', to: '/contact' },
 	{

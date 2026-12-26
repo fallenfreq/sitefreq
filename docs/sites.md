@@ -28,11 +28,11 @@ export default defineConfig({ plugins: sitefreq() })
 ```
 
 The setup builds the platform's code with the site's and adds what every page needs to the site's
-`index.html`: the dark mode from the first paint when the system asks for it, the fonts, the icon
-font's preload and the theme's stylesheet. The site's `index.html` holds only what's its own: its
-title, its favicon, the `#app` box and its start. The platform's public files (the editor demo's
-pictures) are served beside the site's, at the same addresses, so a site doesn't use those names
-for its own.
+`index.html`: its light or dark theme from the first paint (the one last chosen, else as the device
+asks), the fonts, the icon font's preload and the theme's stylesheet. The site's `index.html` holds
+only what's its own: its title, its favicon, the `#app` box and its start. The platform's public files
+(the editor demo's pictures) are served beside the site's, at the same addresses, so a site doesn't
+use those names for its own.
 
 The build goes to the site's `dist/`. The site's `build` passes `--emptyOutDir`; its watch build
 doesn't, as tabs still open load the old files.

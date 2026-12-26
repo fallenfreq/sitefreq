@@ -57,9 +57,7 @@ test('the moth logo goes home', async ({ page }) => {
 	await expect(page).toHaveURL(/\/$/)
 })
 
-// The pink mode key is registered once, by Somefreq's start; the nav's and the footer's dark mode
-// switches add nothing to the log.
-test('opening a page logs nothing, and the pink mode key works', async ({ page }) => {
+test('opening a page logs nothing', async ({ page }) => {
 	const logged: string[] = []
 	page.on('console', (message) => {
 		if (message.location().url.includes('/assets/'))
@@ -70,12 +68,47 @@ test('opening a page logs nothing, and the pink mode key works', async ({ page }
 	await expect(page.locator('main h1')).toHaveText('Contact')
 	await expect(page.getByRole('switch', { name: 'Dark mode' })).toHaveCount(2)
 	expect(logged).toEqual([])
+})
 
+test('the hidden key turns Lilac on and off, where the site has it on', async ({ page }) => {
 	const html = page.locator('html')
+	const switches = page.getByRole('switch', { name: 'Dark mode' })
+	await page.goto('/contact')
+	await expect(switches).toHaveCount(2)
 	await page.keyboard.press('Control+Shift+K')
-	await expect(html).toHaveClass(/(^|\s)theme-pink(\s|$)/)
+	await expect(html).not.toHaveClass(/theme-lilac/)
+	await expect(switches).toHaveCount(2)
+
+	await page.route('**/styles/sf-system*', async (route) => {
+		const answer = await route.fetch()
+		const css = (await answer.text()).replace(/--sitefreq-themes-on: [^;]*/, '$& theme-lilac')
+		// Not cached, as the site's own is asked for again below.
+		const headers = { ...answer.headers(), 'cache-control': 'no-store' }
+		return route.fulfill({ response: answer, headers, body: css })
+	})
+	await page.reload()
+	await switches.first().click()
+	await expect(html).toHaveClass('theme-dark')
 	await page.keyboard.press('Control+Shift+K')
-	await expect(html).not.toHaveClass(/(^|\s)theme-pink(\s|$)/)
+	await expect(html).toHaveClass('theme-lilac')
+	await page.reload()
+	await expect(switches).toHaveCount(2)
+	await expect(html).toHaveClass('theme-lilac')
+	// From dark, it shows Lilac again rather than taking it off unseen.
+	await switches.first().click()
+	await expect(html).toHaveClass('theme-dark')
+	await page.keyboard.press('Control+Shift+K')
+	await expect(html).toHaveClass('theme-lilac')
+	await page.keyboard.press('Control+Shift+K')
+	await expect(html).not.toHaveClass(/theme-/)
+
+	// Remembered, and since turned off on the site.
+	await page.keyboard.press('Control+Shift+K')
+	await expect(html).toHaveClass('theme-lilac')
+	await page.unroute('**/styles/sf-system*')
+	await page.reload()
+	await expect(switches).toHaveCount(2)
+	await expect(html).not.toHaveClass(/theme-/)
 })
 
 test("Somefreq's addresses", async ({ page }) => {

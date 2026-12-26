@@ -206,9 +206,11 @@ class (`isThemeOn('theme-dark')`). It's about the page as it's drawn, an admin's
 stylesheet says which themes it was built from, in `--sitefreq-themes-on` on the root, and the store reads it from
 there; where a stylesheet doesn't say, every theme is taken to be on.
 
-Dark mode is the example. With Dark off, the page is light whatever the device asks for, and everything that
-follows `useDarkModeStore()` is right with no check of its own. A visitor sees no dark mode switch; an admin sees
-one that can't be pressed, which says why.
+Dark mode is the example. Its switch changes the page between two themes, a site's own where it gives their
+classes, else the main theme and Dark. The browser remembers which was chosen; until then it's as the device
+asks. With either of the two off, the page is light whatever was asked for, and everything that follows
+`useDarkModeStore()` is right with no check of its own. A visitor sees no dark mode switch; an admin sees one that
+can't be pressed, which says why.
 
 ## Checks, and what a platform update promises
 

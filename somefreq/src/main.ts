@@ -1,7 +1,8 @@
 // Somefreq's start: the platform with Somefreq's settings, then Somefreq's own extras.
-import { addKeyCombo, createSiteApp, useDarkModeStore } from '@sitefreq/client'
+import { addKeyCombo, createSiteApp } from '@sitefreq/client'
 import SomefreqFooter from './components/SomefreqFooter.vue'
 import SomefreqNav from './components/SomefreqNav.vue'
+import { toggleLilac } from './lilac'
 
 const app = createSiteApp({
 	title: 'somefreq',
@@ -31,8 +32,7 @@ const app = createSiteApp({
 	],
 })
 
-// Secret pink mode, from anywhere in the app.
-const darkMode = useDarkModeStore()
-addKeyCombo('Ctrl+Shift+K', darkMode.togglePinkMode)
+// The hidden Lilac theme, from anywhere in the app.
+addKeyCombo('Ctrl+Shift+K', toggleLilac)
 
 app.mount('#app')

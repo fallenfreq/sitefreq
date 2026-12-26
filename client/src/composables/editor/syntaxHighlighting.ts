@@ -1,22 +1,14 @@
-import type { Theme } from '#/constants/theme'
 import { useDarkModeStore } from '#/stores/darkModeStore'
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 
 import lightTheme from 'highlight.js/styles/base16/ros-pine-dawn.min.css?url'
 import darkTheme from 'highlight.js/styles/base16/ros-pine-moon.min.css?url'
 
-// Pink mode borrows the dark colours: the nearest highlight.js themes clash with pink.
-const themes: Record<Theme, string> = {
-	light: lightTheme,
-	dark: darkTheme,
-	pink: darkTheme,
-}
-
 const useSyntaxHighlighting = () => {
 	const darkModeStore = useDarkModeStore()
 	const themeLink = ref<HTMLLinkElement | null>(null)
 
-	const updateHighlightTheme = (theme: Theme) => {
+	const updateHighlightTheme = (isDark: boolean) => {
 		if (!themeLink.value) {
 			themeLink.value = document.createElement('link')
 			themeLink.value.rel = 'stylesheet'
@@ -24,17 +16,17 @@ const useSyntaxHighlighting = () => {
 			document.head.appendChild(themeLink.value)
 		}
 
-		themeLink.value.href = themes[theme]
+		themeLink.value.href = isDark ? darkTheme : lightTheme
 	}
 	watch(
-		() => darkModeStore.mode,
+		() => darkModeStore.isDarkMode,
 		(newVal) => {
 			updateHighlightTheme(newVal)
 		},
 	)
 
 	onMounted(() => {
-		updateHighlightTheme(darkModeStore.mode)
+		updateHighlightTheme(darkModeStore.isDarkMode)
 	})
 
 	onUnmounted(() => {

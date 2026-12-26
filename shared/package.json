@@ -4,6 +4,7 @@
 	"version": "4.0.0",
 	"type": "module",
 	"exports": {
+		"./darkMode": "./darkMode.ts",
 		"./docs": "./docs.ts",
 		"./elementsHoldingBlocks": "./elementsHoldingBlocks.ts",
 		"./slug": "./slug.ts",

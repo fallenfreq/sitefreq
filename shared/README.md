@@ -8,6 +8,8 @@ on another's build. Keep it free of dependencies but the design system.
 - `docs.ts`: which docs the site shows everyone and which only admins, and which files are /docs
   pages, for the client's build and the API's. How the docs are written is the design system's
   (`design-system/docs.ts`).
+- `darkMode.ts`: dark mode's theme class, and what a browser remembers of it, for the client's build and
+  the app.
 - `elementsHoldingBlocks.ts`: whether each element with a theme look may hold blocks, which says
   where a theme may arrange and size a box's own content. Made by `pnpm elements:blocks` from the
   editor's blocks and HTML's content model; the client's tests check it's current.

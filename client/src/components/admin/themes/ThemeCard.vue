@@ -86,7 +86,7 @@ import SfMenuItem from '#/components/ui/SfMenuItem.vue'
 import SfOverflowMenu from '#/components/ui/SfOverflowMenu.vue'
 import SfSwitch from '#/components/ui/SfSwitch.vue'
 import type { ShownTheme } from '#/composables/useThemeCards'
-import { DARK_THEME_CLASS } from '#/constants/theme'
+import { useDarkModeStore } from '#/stores/darkModeStore'
 import { isPlatformTheme } from '@sitefreq/api/platformReleases'
 import { computed, ref, useId } from 'vue'
 
@@ -126,12 +126,14 @@ defineExpose({
 const nameId = useId()
 const whyId = useId()
 
+const darkMode = useDarkModeStore()
 const about = computed(() => {
 	const { themeId, activationClass } = theme.release
 	// Not the author its file names, which nobody has checked.
 	const from = isPlatformTheme(themeId) ? 'Comes with Sitefreq. ' : ''
 	if (theme.isMain) return `${from}Styles the whole site.`
-	if (activationClass === DARK_THEME_CLASS) return `${from}Styles the site in dark mode.`
+	if (activationClass === darkMode.themes.dark) return `${from}Styles the site in dark mode.`
+	if (activationClass === darkMode.themes.light) return `${from}Styles the site in light mode.`
 	return `${from}Styles the parts of a page with the class ${activationClass ?? ''}.`
 })
 const updateWords = computed(() => {

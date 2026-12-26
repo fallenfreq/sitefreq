@@ -577,7 +577,7 @@ export const stories: Story[] = [
 	{
 		id: 'switch',
 		title: 'SfSwitch',
-		notes: 'Rows: off / on / disabled off / disabled on. First row plain; second the dark-mode switch: the knob shows where you are (sun or moon) and the free end of the track shows what you would switch to; last at sf-text-2xl to show it scales. Off is an outlined track with a muted knob; on tints the track and fills the knob primary. The preview is static, so clicking does not toggle, but hover, press and Tab focus show. Try the theme picker for dark and pink.',
+		notes: 'Rows: off / on / disabled off / disabled on. First row plain; second the dark-mode switch: the knob shows where you are (sun or moon) and the free end of the track shows what you would switch to; last at sf-text-2xl to show it scales. Off is an outlined track with a muted knob; on tints the track and fills the knob primary. The preview is static, so clicking does not toggle, but hover, press and Tab focus show. Try the theme picker for dark.',
 		render: () => {
 			const row = (make: (on: boolean, disabled: boolean) => VNode) =>
 				h('div', { class: 'sl-cluster sf-gap-md' }, [

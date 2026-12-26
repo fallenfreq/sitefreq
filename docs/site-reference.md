@@ -428,41 +428,63 @@ const useDarkModeStore: StoreDefinition<
 		{
 			isAvailable: ComputedRef<boolean>
 			isDarkMode: WritableComputedRef<boolean, boolean>
-			isPinkMode: ComputedRef<boolean>
 			isSwitchShown: ComputedRef<boolean>
-			mode: ComputedRef<'light' | 'dark' | 'pink'>
-			togglePinkMode: () => void
+			themes: ShallowRef<
+				{
+					dark: string
+					light?: string
+				},
+				{
+					dark: string
+					light?: string
+				}
+			>
+		},
+		'themes'
+	>,
+	Pick<
+		{
+			isAvailable: ComputedRef<boolean>
+			isDarkMode: WritableComputedRef<boolean, boolean>
+			isSwitchShown: ComputedRef<boolean>
+			themes: ShallowRef<
+				{
+					dark: string
+					light?: string
+				},
+				{
+					dark: string
+					light?: string
+				}
+			>
+		},
+		'isDarkMode' | 'isAvailable' | 'isSwitchShown'
+	>,
+	Pick<
+		{
+			isAvailable: ComputedRef<boolean>
+			isDarkMode: WritableComputedRef<boolean, boolean>
+			isSwitchShown: ComputedRef<boolean>
+			themes: ShallowRef<
+				{
+					dark: string
+					light?: string
+				},
+				{
+					dark: string
+					light?: string
+				}
+			>
 		},
 		never
-	>,
-	Pick<
-		{
-			isAvailable: ComputedRef<boolean>
-			isDarkMode: WritableComputedRef<boolean, boolean>
-			isPinkMode: ComputedRef<boolean>
-			isSwitchShown: ComputedRef<boolean>
-			mode: ComputedRef<'light' | 'dark' | 'pink'>
-			togglePinkMode: () => void
-		},
-		'mode' | 'isDarkMode' | 'isAvailable' | 'isSwitchShown' | 'isPinkMode'
-	>,
-	Pick<
-		{
-			isAvailable: ComputedRef<boolean>
-			isDarkMode: WritableComputedRef<boolean, boolean>
-			isPinkMode: ComputedRef<boolean>
-			isSwitchShown: ComputedRef<boolean>
-			mode: ComputedRef<'light' | 'dark' | 'pink'>
-			togglePinkMode: () => void
-		},
-		'togglePinkMode'
 	>
 >
 ```
 
-Which theme the page shows, light or dark, as a Pinia store: `isDarkMode` reads it and, set,
-changes it, as DarkModeSwitch does. It starts from the device's setting. With the dark theme off,
-the page is light whatever was asked for, so what follows the store needs no check of its own.
+Whether the page is light or dark, as a Pinia store: `isDarkMode` reads it and, set, changes it,
+as DarkModeSwitch does, and the browser remembers it. Until then it's as the device asks. With
+either of its two themes off, the page is light whatever was asked for, so what follows the store
+needs no check of its own.
 
 ---
 
@@ -840,8 +862,15 @@ A plain footer: the site's copyright line, then what the site puts in it.
 
 ### DarkModeSwitch
 
-A switch between the light and dark themes, for a site's nav or footer. With the dark theme off,
-visitors see none, and an admin one that can't be pressed, which says why.
+A switch between a light and a dark theme, for a site's nav or footer:
+`<DarkModeSwitch light="theme-sand" dark="theme-dusk" />`. The page wears one of the two at a time,
+and the browser remembers which was chosen. With either of them off, visitors see no switch, and an
+admin one that can't be pressed, which says why. Two on one page are given the same themes.
+
+**Props**
+
+- `light` (`string`, optional): The light theme's class. Without it, the site's main theme.
+- `dark` (`string`, optional, default `DARK_THEME_CLASS`): The dark theme's class. Without it, `theme-dark`, Sitefreq's Dark.
 
 ---
 

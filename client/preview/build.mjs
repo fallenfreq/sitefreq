@@ -182,7 +182,7 @@ function toolbar(back) {
 	return `<header class="preview-bar">
 ${back ? '<a href="index.html">← all</a>' : '<strong>Component preview</strong>'}
 <select class="preview-theme" aria-label="Theme">
-<option value="">Root</option><option value="theme-dark">Dark</option><option value="theme-pink">Pink</option>
+<option value="">Root</option><option value="theme-dark">Dark</option>
 </select>
 </header>`
 }
@@ -238,7 +238,7 @@ const PREVIEW_CSS = `.preview-bar { display: flex; gap: 12px; align-items: cente
 const PREVIEW_JS = `(() => {
 	const select = document.querySelector('.preview-theme')
 	const apply = (cls) => {
-		document.documentElement.classList.remove('theme-dark', 'theme-pink')
+		document.documentElement.classList.remove('theme-dark')
 		if (cls) document.documentElement.classList.add(cls)
 	}
 	let saved = ''

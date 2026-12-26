@@ -962,6 +962,125 @@ test('with Dark off, a device asking for dark gets a light page: no switch for v
 	await expect(page.getByText('Dark mode')).toHaveCount(0)
 })
 
+// The pair the test site gives: Dark as the light one, the test theme as the dark one.
+const TWO_THEMES = 'settings=two-themes'
+const PAIR = { light: DARK, dark: 'theme-test' }
+
+test('a switch given two themes changes between them, the page wearing one at a time', async ({
+	page,
+}) => {
+	await site(page, { 'adminPages.list': [], 'adminTags.list': [], listTagAssignments: [] })
+	await page.goto(`/admin/themes?${TWO_THEMES}`)
+	await expect(darkSwitch(page)).not.toBeChecked()
+	expect(await htmlClass(page)).toBe(PAIR.light)
+	await expect(card(page, 'Dark')).toContainText('Styles the site in light mode.')
+	await expect(card(page, 'Test')).toContainText('Styles the site in dark mode.')
+	await darkSwitch(page).click()
+	await expect(darkSwitch(page)).toBeChecked()
+	expect(await htmlClass(page)).toBe(PAIR.dark)
+	await darkSwitch(page).click()
+	await expect(darkSwitch(page)).not.toBeChecked()
+	expect(await htmlClass(page)).toBe(PAIR.light)
+
+	// With either off there's nothing to change between.
+	for (const [name, which] of [
+		['Dark', 'light'],
+		['Test', 'dark'],
+	] as const) {
+		await themeSwitch(page, name).click()
+		await expect(darkSwitch(page)).toBeDisabled()
+		await expect(darkSwitch(page)).toHaveAccessibleDescription(
+			new RegExp(`The ${which} theme is off`),
+		)
+		await bar(page).getByRole('button', { name: 'Discard' }).click()
+		await expect(darkSwitch(page)).toBeEnabled()
+	}
+})
+
+test("the editor's switch, given no themes, changes between the two the nav's was given", async ({
+	page,
+}) => {
+	await site(page, { 'adminPages.list': [], 'adminTags.list': [], listTagAssignments: [] })
+	await page.goto(`/admin/pages?${TWO_THEMES}`)
+	await page.getByRole('button', { name: 'New page' }).click()
+	const press = async () => {
+		await page.getByRole('button', { name: 'Editor actions' }).click()
+		await darkSwitch(page).click()
+	}
+	await expect(page.locator('.tiptap[contenteditable="true"]')).toBeVisible()
+	expect(await htmlClass(page)).toBe(PAIR.light)
+	await press()
+	expect(await htmlClass(page)).toBe(PAIR.dark)
+	await press()
+	expect(await htmlClass(page)).toBe(PAIR.light)
+})
+
+test('a switch given two themes starts dark on a device asking for dark', async ({ page }) => {
+	await page.emulateMedia({ colorScheme: 'dark' })
+	await site(page)
+	await page.goto(`/glossary?${TWO_THEMES}`)
+	await expect(darkSwitch(page)).toBeChecked()
+	expect(await htmlClass(page)).toBe(PAIR.dark)
+	await darkSwitch(page).click()
+	expect(await htmlClass(page)).toBe(PAIR.light)
+})
+
+test('the themes and the choice are remembered, and there before the app is', async ({ page }) => {
+	await site(page)
+	await page.goto(`/glossary?${TWO_THEMES}`)
+	await expect(darkSwitch(page)).not.toBeChecked()
+	expect(await htmlClass(page)).toBe(PAIR.light)
+	await darkSwitch(page).click()
+
+	// The editor by its address, where no nav says the two.
+	await page.goto(`/editor?${TWO_THEMES}`)
+	await page.getByRole('button', { name: 'Editor actions' }).click()
+	await expect(darkSwitch(page)).toBeChecked()
+	expect(await htmlClass(page)).toBe(PAIR.dark)
+
+	// Dark was chosen on a device that asks for light, and here the page's app never starts.
+	await page.route('**/glossary*', async (route) => {
+		const answer = await route.fetch()
+		const html = (await answer.text()).replace(
+			/<script type="module"[^>]*>/,
+			'<script type="off">',
+		)
+		return route.fulfill({ response: answer, body: html })
+	})
+	await page.goto(`/glossary?${TWO_THEMES}`)
+	expect(await htmlClass(page)).toBe(PAIR.dark)
+	await expect(darkSwitch(page)).toHaveCount(0)
+})
+
+test("a site's own themes are forgotten once its switch is given none", async ({ page }) => {
+	await site(page)
+	await page.goto(`/glossary?${TWO_THEMES}`)
+	await darkSwitch(page).click()
+	expect(await htmlClass(page)).toBe(PAIR.dark)
+	await page.goto('/glossary')
+	await expect(darkSwitch(page)).toBeChecked()
+	expect(await htmlClass(page)).toBe(DARK)
+})
+
+test('where the browser blocks storage, the switch works and nothing is remembered', async ({
+	page,
+}) => {
+	await page.addInitScript(() => {
+		Object.defineProperty(window, 'localStorage', {
+			get() {
+				throw new DOMException('Blocked', 'SecurityError')
+			},
+		})
+	})
+	await page.emulateMedia({ colorScheme: 'dark' })
+	await site(page)
+	await page.goto('/glossary')
+	await expect(darkSwitch(page)).toBeChecked()
+	await darkSwitch(page).click()
+	await expect(darkSwitch(page)).not.toBeChecked()
+	expect(await htmlClass(page)).toBe('')
+})
+
 test('with its stylesheet not loading, the page still opens', async ({ page }) => {
 	await steadyRequests(page)
 	await page.route('**/styles/sf-system*', (route) => route.abort())

@@ -5,6 +5,7 @@ import { enumAttr, type ComponentData, type SiteSettings } from '@sitefreq/clien
 import OwnNav from './components/OwnNav.vue'
 import TestNote from './components/TestNote.vue'
 import TestSiteNav from './components/TestSiteNav.vue'
+import TwoThemesNav from './components/TwoThemesNav.vue'
 
 /** A page component the platform refuses, which startup stops at before drawing anything. */
 const refused = (uuid: ComponentData['uuid'], alias: string): SiteSettings => ({
@@ -27,6 +28,8 @@ const settingsByName = new Map<string, SiteSettings>([
 	['empty', {}],
 	// A nav of the site's own, drawing the account links its own way.
 	['own-nav', { navigation: OwnNav }],
+	// A dark mode switch between two themes of the site's.
+	['two-themes', { navigation: TwoThemesNav }],
 	// A page component of the site's own, with a setting of its own.
 	[
 		'own-component',

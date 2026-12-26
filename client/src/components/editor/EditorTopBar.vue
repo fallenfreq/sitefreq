@@ -116,14 +116,16 @@
 					</li>
 					<li><SfMenuItem disabled>Settings</SfMenuItem></li>
 					<li><SfMenuItem to="/docs">Docs</SfMenuItem></li>
-					<!-- A setting (Dark mode), apart from the actions above. In pink mode the switch is
-					     disabled but its row still lights up, as a label can't be disabled. -->
+					<!-- A setting (Dark mode), apart from the actions above. The site's nav, which says the
+					     two themes, isn't here, so it keeps the page's. -->
 					<template v-if="darkMode.isSwitchShown">
 						<li aria-hidden="true"><hr class="sf" /></li>
 						<li>
 							<SfMenuItem as="label">
 								Dark mode
-								<template #end><DarkModeSwitch /></template>
+								<template #end
+									><DarkModeSwitch v-bind="darkMode.themes"
+								/></template>
 							</SfMenuItem>
 						</li>
 					</template>

@@ -1,72 +1,89 @@
-import { DARK_THEME_CLASS, THEMES, type Theme } from '#/constants/theme'
 import { hasRole } from '#/services/session'
 import { usePageThemesStore } from '#/stores/pageThemesStore'
+import { DARK_MODE_KEPT_AS, DARK_THEME_CLASS, type KeptDarkMode } from '@sitefreq/shared/darkMode'
 import { defineStore } from 'pinia'
-import { computed, ref, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 
 /**
- * Which theme the page shows, light or dark, as a Pinia store: `isDarkMode` reads it and, set,
- * changes it, as DarkModeSwitch does. It starts from the device's setting. With the dark theme off,
- * the page is light whatever was asked for, so what follows the store needs no check of its own.
+ * Whether the page is light or dark, as a Pinia store: `isDarkMode` reads it and, set, changes it,
+ * as DarkModeSwitch does, and the browser remembers it. Until then it's as the device asks. With
+ * either of its two themes off, the page is light whatever was asked for, so what follows the store
+ * needs no check of its own.
  */
 export const useDarkModeStore = defineStore('darkMode', () => {
 	const pageThemes = usePageThemesStore()
-	const isAvailable = computed(() => pageThemes.isThemeOn(DARK_THEME_CLASS))
+	const kept = keptDarkMode()
+	const themes = shallowRef<{
+		/** The light theme's class. None is the main theme, which the page has without a class. */
+		light?: string | undefined
+		/** The dark theme's class. */
+		dark: string
+	}>({ light: kept.light, dark: kept.dark })
+	const isAvailable = computed(() => {
+		const { light, dark } = themes.value
+		return pageThemes.isThemeOn(dark) && (light === undefined || pageThemes.isThemeOn(light))
+	})
 
-	// What the device or the person asked for, kept while the dark theme is off. Starts from the OS
-	// preference: index.html adds theme-dark before the app loads.
-	const asked = ref<Theme>(
-		document.documentElement.classList.contains(DARK_THEME_CLASS) ? 'dark' : 'light',
-	)
-	const mode = computed<Theme>(() =>
-		asked.value === 'dark' && !isAvailable.value ? 'light' : asked.value,
-	)
+	// The page's first script has put it in dark where that was chosen or the device asks for it. What
+	// was asked for is kept while there's no dark mode.
+	const startedDark = document.documentElement.classList.contains(kept.dark)
+	const chosen = ref(kept.isDark)
+	const isDarkMode = computed({
+		get: () => (chosen.value ?? startedDark) && isAvailable.value,
+		set: (dark: boolean) => {
+			chosen.value = dark
+		},
+	})
+
+	// The page wears one of the two, never both: on one element, the stylesheet's order would say
+	// which wins. The first time, it may be dark by the first script and have no dark mode.
 	watch(
-		mode,
-		(shown) => {
-			for (const theme of THEMES)
-				document.documentElement.classList.toggle(
-					`theme-${theme}`,
-					theme === shown && theme !== 'light',
-				)
+		() => (isDarkMode.value ? themes.value.dark : themes.value.light),
+		(worn, before = kept.dark) => {
+			document.documentElement.classList.remove(before)
+			if (worn !== undefined) document.documentElement.classList.add(worn)
 		},
 		{ immediate: true, flush: 'sync' },
 	)
-
-	const isDarkMode = computed({
-		get: () => mode.value === 'dark',
-		set: (dark: boolean) => {
-			asked.value = dark ? 'dark' : 'light'
-		},
-	})
-	const isPinkMode = computed(() => mode.value === 'pink')
-
-	// Secret pink mode: toggles back to whichever mode was on before.
-	// eslint-disable-next-line vue/no-ref-object-reactivity-loss -- the mode as it was, on purpose
-	let previousMode: Theme = asked.value
-	function togglePinkMode(): void {
-		if (isPinkMode.value) {
-			asked.value = previousMode
-			console.log('Secret pink mode deactivated')
-		} else {
-			previousMode = asked.value
-			asked.value = 'pink'
-			console.log('Secret pink mode activated')
-		}
-	}
+	watch([() => themes.value.light, () => themes.value.dark, chosen], ([light, dark, isDark]) =>
+		keep({ light, dark, isDark }),
+	)
 
 	return {
-		/** The theme it shows: `light`, `dark` or `pink`. */
-		mode,
+		/** The two themes it changes between, as a DarkModeSwitch gives them. */
+		themes,
 		/** Whether it's dark; set, it changes to dark or light. */
 		isDarkMode,
-		/** Whether there's a dark mode to change to: the dark theme is on. */
+		/** Whether there's a dark mode to change to: both its themes are on. */
 		isAvailable,
 		/** Whether a switch for it shows: with none to change to, only to an admin. */
 		isSwitchShown: computed(() => isAvailable.value || hasRole('admin')),
-		/** Whether it's the hidden pink theme. */
-		isPinkMode,
-		/** Turns the pink theme on, or back off to the theme before it. */
-		togglePinkMode,
 	}
 })
+
+// A browser set to block site data throws on any use of its storage. Nothing is then remembered.
+function keep(darkMode: KeptDarkMode): void {
+	try {
+		localStorage.setItem(DARK_MODE_KEPT_AS, JSON.stringify(darkMode))
+	} catch {
+		// Not kept.
+	}
+}
+function keptDarkMode(): KeptDarkMode {
+	try {
+		const kept: unknown = JSON.parse(localStorage.getItem(DARK_MODE_KEPT_AS) ?? 'null')
+		if (isKept(kept)) return kept
+	} catch {
+		// None.
+	}
+	return { dark: DARK_THEME_CLASS }
+}
+
+// Another version of the app may have kept it.
+const isKept = (value: unknown): value is KeptDarkMode =>
+	typeof value === 'object'
+	&& value !== null
+	&& 'dark' in value
+	&& typeof value.dark === 'string'
+	&& (!('light' in value) || typeof value.light === 'string')
+	&& (!('isDark' in value) || typeof value.isDark === 'boolean')

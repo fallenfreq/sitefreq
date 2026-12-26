@@ -2,6 +2,7 @@
 // builds the platform's code with the site's, adds what every page needs to the site's
 // index.html, and brings the platform's own public files. Node loads it as it is, so its imports
 // name their files' endings.
+import { DARK_MODE_KEPT_AS, DARK_THEME_CLASS } from '@sitefreq/shared/darkMode'
 import { STAMP_FILE, STAMP_META } from '@sitefreq/shared/stamp'
 import { STYLESHEET_PATH } from '@sitefreq/shared/stylesheet'
 import vue from '@vitejs/plugin-vue'
@@ -19,6 +20,18 @@ const ICON_FONT = fromHere('../src/assets/MaterialSymbolsRounded.woff2')
 
 const TEXT_FONTS =
 	'https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,400;0,700;1,400;1,700&family=Lora:ital,wght@0,400;0,700;1,400&family=Source+Code+Pro:wght@400;700&display=swap'
+
+// Puts the page in its light or dark theme before anything is drawn: the one last chosen in this
+// browser, else as the device asks. The dark mode store takes over once the app starts.
+const FIRST_THEME = `{
+	let kept
+	try { kept = JSON.parse(localStorage.getItem('${DARK_MODE_KEPT_AS}')) } catch {}
+	// What the store refuses.
+	if (typeof kept?.dark !== 'string') kept = undefined
+	const isDark = kept?.isDark ?? matchMedia('(prefers-color-scheme: dark)').matches
+	const theme = isDark ? (kept?.dark ?? '${DARK_THEME_CLASS}') : kept?.light
+	if (theme) document.documentElement.classList.add(theme)
+}`
 
 // Where the build goes, how the dev server reaches the API, and what every page's head holds.
 function platformPage(): Plugin {
@@ -61,13 +74,7 @@ function platformPage(): Plugin {
 					// Above the inline script, which holds the app's start until it has loaded: Safari
 					// otherwise can start the app first, and the colour fades then play from no theme.
 					{ tag: 'link', attrs: { rel: 'stylesheet', href: STYLESHEET_PATH } },
-					{
-						// Dark from the first paint when the system asks for it (the dark mode store
-						// takes over once the app starts).
-						tag: 'script',
-						children:
-							"if (window.matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.classList.add('theme-dark')",
-					},
+					{ tag: 'script', children: FIRST_THEME },
 					{ tag: 'link', attrs: { rel: 'stylesheet', href: TEXT_FONTS } },
 					{
 						tag: 'link',
