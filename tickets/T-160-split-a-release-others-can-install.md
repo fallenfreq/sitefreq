@@ -3,14 +3,54 @@ id: T-160
 name: 'Split, stage 3: a release others can install'
 epic: 'Split: a release to install'
 type: feature
-state: unstarted
+state: done
 priority:
 created: 2026-12-12
-completed:
-related: [T-151, T-157, T-158, T-159, T-161, T-162, T-163, T-164, T-165, T-166, T-180, T-204]
+completed: 2026-12-26
+related:
+    [
+        T-151,
+        T-157,
+        T-158,
+        T-159,
+        T-161,
+        T-162,
+        T-163,
+        T-164,
+        T-165,
+        T-166,
+        T-180,
+        T-204,
+        T-244,
+        T-245,
+        T-246,
+        T-247,
+        T-248,
+        T-249,
+        T-250,
+        T-251,
+        T-252,
+    ]
 ---
 
 A placeholder for one stage of the platform split. The stages, in order: the site apart from the platform (T-165, then T-151 to T-158), safe setup and themes (T-159), a release others can install (T-160), Somefreq as an outside site (T-161), updating a site (T-162), setting up a site (T-163); the design system on its own comes later (T-164). When a stage starts, its part of the plan is checked against the code of the day and cut into session-sized tickets, and this one is closed.
+
+**Cut 2026-12-26** into T-244 to T-252 (the epic `Split: a release to install`), after checking the
+plan, its experiments and a fresh install of packed archives outside the repo against the code of the
+day; the evidence is in `~/cfp-stack-parked/t160-cut/`. Order: the licence (T-244); the library
+patches into our code (T-245, T-246); built code, dependencies, the browser's types and each package's
+contents (T-247 to T-250); the outside-site check (T-251); publishing (T-252). Changes from the plan,
+owner-approved:
+
+- The patches move into our code through the libraries' own options, rather than being carried into
+  each site (2026-12-24).
+- Our packages' own dependencies are pinned exactly; only the libraries a site shares are peers with
+  ranges (2026-12-26).
+- The independent-site check is test-site installed from packed archives outside the workspace, with
+  one type-test file for right use, wrong use and no `any`; a site's type check skips other libraries'
+  type files, as the standard strict settings do, and what that leaves unchecked is recorded in T-251
+  as accepted (2026-12-26).
+- Licences, the `@sitefreq` scope and the theme store as a later epic (2026-12-24).
 
 Seen since the plan, to check when the stage starts:
 

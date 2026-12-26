@@ -1,0 +1,29 @@
+---
+id: T-244
+name: 'The licence of each package'
+epic: 'Split: a release to install'
+type: chore
+state: unstarted
+priority:
+created: 2026-12-26
+completed:
+related: [T-160, T-252]
+---
+
+No package says what licence it is under, and the one that does is wrong: there are no LICENSE files,
+and `api/package.json` says `"license": "MIT"`. A package can't be published for others to install
+(T-252) until each says its licence.
+
+Decided by the owner (2026-12-24):
+
+- The platform and the editor (`client`, `api`, `shared`) are under the Functional Source License,
+  turning MIT after two years (SPDX `FSL-1.1-MIT`). The api's `MIT` is corrected to it.
+- The design system's package (`design-system`) is MIT.
+- The spec's text (`docs/design-system/`, kind `spec`) is CC BY 4.0.
+
+To settle with the owner first: `eslint-config`, which sites build their lint on and which is
+published too. Recommended: MIT, as a config others copy from.
+
+Each package gets its LICENSE file and its `license` field; the repo gets a root LICENSE and a line in
+`README.md` saying which licence covers what. The FSL's text names the licensor and the year: Sitefreq's
+name as the owner gives it.
