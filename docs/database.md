@@ -94,6 +94,12 @@ How the API talks to D1. The code that follows it is the example for anything ne
       The stored stylesheet isn't rebuilt by a migration: with its stamp cleared, the next admin
       to open the site rebuilds it from the migrated rows, and a rebuild read before the
       migration is refused.
+    - From the first release other sites install (T-160), a platform migration keeps a site's
+      installed themes, which are on and their order. It never empties the list of themes that
+      are on: the next admin visit would take the site for a new one and turn on Root and Dark
+      in place of its own (T-181). Until then one may, as `…_theme_releases` does (T-181's
+      "Accepted limits"). T-162 adds a check that runs each new migration on a site with its own
+      theme on.
 - **A unique value is a `uniqueIndex()`**, not `.unique()`: drizzle-kit 1.0 writes `.unique()`
   into the table, which SQLite can only add or drop by rebuilding it; an index comes and goes on
   its own. A row that may be there already is inserted with `onConflictDoNothing()` and then

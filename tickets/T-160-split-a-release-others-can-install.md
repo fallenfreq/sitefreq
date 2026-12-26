@@ -30,9 +30,20 @@ Seen since the plan, to check when the stage starts:
   which an installed, prebuilt package can't do. Found by T-166's review with
   `npm pack --dry-run`; check a packed package against a site outside the repo.
 
+## Found when stage 2 was checked against the plan (2026-12-26)
+
+- From this release on, a platform migration keeps a site's installed themes, which are on and their
+  order (docs/database.md, "Migrations"); the check that holds it is T-162's.
+- The plan's release blocker, a site's strict type check failing on the platform's types, is measured
+  in `~/cfp-stack-parked/platform-split-handover/x/experiment/` (its results, review and declaration review);
+  `~/cfp-stack-parked/platform-split-handover/x/consumer/` is a test site outside the workspace, with its lockfile and
+  packed archives, to repeat it.
+- Public types: check that a site's valid use type-checks, that wrong use fails, and that no `any` gets
+  through, not only that it builds (`~/cfp-stack-parked/platform-split-handover/plan.md`, lines 505-509 and 525).
+
 ## The plan's part
 
-As the owner's plan (9 November 2026) has it, written against the code of 13 October; the experiments and probes it cites are kept by the owner outside the repo.
+As the owner's plan (9 November 2026) has it, written against the code of 13 October; the experiments and probes it cites are kept by the owner outside the repo, in `~/cfp-stack-parked/platform-split-handover/x/`.
 
 ### Release packaging and public types
 

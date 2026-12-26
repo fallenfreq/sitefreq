@@ -3,10 +3,10 @@ id: T-185
 name: 'Theme data shape'
 epic: 'Split: safe setup and themes'
 type: feature
-state: started
+state: done
 priority:
 created: 2026-12-15
-completed:
+completed: 2026-12-26
 related:
     [
         T-001,
@@ -23,6 +23,7 @@ related:
         T-188,
         T-189,
         T-190,
+        T-204,
         T-224,
     ]
 ---
@@ -1175,3 +1176,8 @@ math and no `max`/`clamp`, Except adding no weight, Inside keeping the ancestor'
 
 It comes before T-179: theme files and their import (T-180) take this shape, and from the first
 release (T-160) the file format is public.
+
+## Done
+
+The tables were built by T-190. T-204 and T-224 changed them since: rows belong to a theme's release,
+and a child reads its parent's parts by name. Its leftovers are T-187 and T-188.

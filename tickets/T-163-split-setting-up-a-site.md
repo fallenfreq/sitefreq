@@ -7,7 +7,7 @@ state: unstarted
 priority:
 created: 2026-12-12
 completed:
-related: [T-151, T-158, T-159, T-160, T-161, T-162, T-164, T-165, T-181, T-232]
+related: [T-151, T-158, T-159, T-160, T-161, T-162, T-164, T-165, T-166, T-181, T-232]
 ---
 
 A placeholder for one stage of the platform split. The stages, in order: the site apart from the platform (T-165, then T-151 to T-158), safe setup and themes (T-159), a release others can install (T-160), Somefreq as an outside site (T-161), updating a site (T-162), setting up a site (T-163); the design system on its own comes later (T-164). When a stage starts, its part of the plan is checked against the code of the day and cut into session-sized tickets, and this one is closed.
@@ -22,9 +22,19 @@ needs a way for them.
 From T-181 and T-232: the platform's theme releases are installed by first setup, and a newer one when an
 admin publishes it from the themes page, not by the plan's install/update step or a migration.
 
+## Found when stage 2 was checked against the plan (2026-12-26)
+
+- Out of date below: sites are Workers with static assets since T-166, not Pages projects with Direct
+  Upload, so the API steps for hosting change.
+- Out of date below: "Do not infer fresh installation from an empty theme list" and the "completion
+  marker" row. T-181 decided the opposite: no setup record, and no theme on means a new site, set up
+  on the first admin visit.
+- A new site has no stylesheet until an admin first signs in (T-181's "Accepted limits"), so setting
+  up ends with that sign-in.
+
 ## The plan's part
 
-As the owner's plan (9 November 2026) has it, written against the code of 13 October; the experiments and probes it cites are kept by the owner outside the repo.
+As the owner's plan (9 November 2026) has it, written against the code of 13 October; the experiments and probes it cites are kept by the owner outside the repo, in `~/cfp-stack-parked/platform-split-handover/x/`.
 
 ### Provider setup
 

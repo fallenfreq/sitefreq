@@ -7,7 +7,7 @@ state: done
 priority:
 created: 2026-12-15
 completed: 2026-12-24
-related: [T-137, T-159, T-162, T-163, T-177, T-180, T-201, T-204, T-206, T-224, T-232]
+related: [T-137, T-159, T-160, T-162, T-163, T-177, T-180, T-201, T-204, T-206, T-224, T-232]
 ---
 
 ## Who it's for and the problem
@@ -141,7 +141,8 @@ install or the themes' files.
   Somefreq's home page is) show unstyled.
 - A migration of ours, or a change made to the database by hand, can empty the list, as T-224's
   migration does. The next admin visit then sets the site up again with Root and Dark (owner,
-  2026-12-24).
+  2026-12-24). Ours, only until the first release other sites install (T-160): from then a platform
+  migration keeps the list (docs/database.md, "Migrations"; owner, 2026-12-26).
 
 ### Review of draft 1
 

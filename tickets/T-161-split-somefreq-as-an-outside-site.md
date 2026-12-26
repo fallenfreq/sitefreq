@@ -20,7 +20,7 @@ move to the repo their code is in at the same time.
 
 ## The plan's part
 
-As the owner's plan (9 November 2026) has it, written against the code of 13 October; the experiments and probes it cites are kept by the owner outside the repo.
+As the owner's plan (9 November 2026) has it, written against the code of 13 October; the experiments and probes it cites are kept by the owner outside the repo, in `~/cfp-stack-parked/platform-split-handover/x/`.
 
 ### Future independent-site check
 

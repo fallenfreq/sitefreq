@@ -7,7 +7,24 @@ state: unstarted
 priority:
 created: 2026-12-12
 completed:
-related: [T-151, T-158, T-159, T-160, T-161, T-163, T-164, T-165, T-177, T-181, T-201, T-206, T-232]
+related:
+    [
+        T-151,
+        T-158,
+        T-159,
+        T-160,
+        T-161,
+        T-163,
+        T-164,
+        T-165,
+        T-177,
+        T-181,
+        T-201,
+        T-204,
+        T-206,
+        T-224,
+        T-232,
+    ]
 ---
 
 A placeholder for one stage of the platform split. The stages, in order: the site apart from the platform (T-165, then T-151 to T-158), safe setup and themes (T-159), a release others can install (T-160), Somefreq as an outside site (T-161), updating a site (T-162), setting up a site (T-163); the design system on its own comes later (T-164). When a stage starts, its part of the plan is checked against the code of the day and cut into session-sized tickets, and this one is closed.
@@ -21,6 +38,16 @@ swapping it for the old one in the list of themes that are on (T-177). Nothing s
 
 The stored stylesheet was built by the old code, so an update stores the new release's as one of
 its steps, with the deploy (T-201's "Accepted limits").
+
+## Found when stage 2 was checked against the plan (2026-12-26)
+
+- A platform migration keeps a site's installed themes, which are on and their order, from T-160 on
+  (docs/database.md, "Migrations"). The check this ticket adds: each new migration run on a site with
+  its own theme on, the list the same after.
+  `~/cfp-stack-parked/platform-split-handover/x/theme-activation/activation-data-check.mjs` has its shape: edit a seeded
+  site, copy the tables that must survive, run the change, compare.
+- Out of date below: a new version of a theme no longer arrives with a new ID. A theme has one ID and a
+  version per release, and the themes page offers a newer one (T-204, T-224, T-232).
 
 ## The plan's part
 

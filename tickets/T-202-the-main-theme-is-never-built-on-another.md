@@ -3,11 +3,11 @@ id: T-202
 name: 'The main theme is never one built on another'
 epic: 'Split: safe setup and themes'
 type: bug
-state: unstarted
+state: done
 priority:
 created: 2026-12-19
-completed:
-related: [T-177, T-181, T-185]
+completed: 2026-12-26
+related: [T-177, T-181, T-185, T-232]
 ---
 
 ## What happens
@@ -28,3 +28,9 @@ says a main theme must come first.
 
 No screen changes the list yet: call `setEnabledThemes` with Dark's ID before Root's on a seeded
 database. It writes the list.
+
+## Done
+
+By T-232's rules for the list of themes that are on (`api/src/domain/enabledList.ts`): a theme
+built on another needs that one before it, so it can't be first. "Dark, then Root" is refused and
+nothing changes (`api/test/enabledThemes.test.mjs`).

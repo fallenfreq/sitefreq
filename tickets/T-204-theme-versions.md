@@ -3,7 +3,7 @@ id: T-204
 name: 'Theme versions: one ID, semver worked out when published'
 epic: 'Split: safe setup and themes'
 type: feature
-state: unstarted
+state: started
 priority:
 created: 2026-12-19
 completed:
@@ -171,3 +171,8 @@ come).
 - Next (2026-12-22): its storage, as T-180's Part 2 sets out (tables, the file's new keys shown
   to the owner first, the comparison that works a version out, a hash of the file in a fixed
   form). Nothing built yet; the plan is to write.
+- 2026-12-26: built by T-224 and T-180: one ID and a version per release, author and parent never
+  changing, a child working with the parent versions it names, Root's and Dark's versions worked
+  out by the release command. Left, none needed for the MVP: the app working out a version when a
+  theme is published, drafts as a JSON Patch, forks and a child's `^` range written by the app (all
+  need the theme editor), and store accounts (T-160's store).
