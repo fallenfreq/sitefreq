@@ -100,9 +100,10 @@ Each package with types has a `type-check` script, whose settings extend the roo
 Checks run at two points. On commit, the hook lints and formats the staged files and
 type-checks the packages they touch and every package that depends on them (pnpm's graph), and a
 second checks the message (`CONTRIBUTING.md`,
-"Commits"). On every push to `main` and every pull request, GitHub
+"Commits"). On every branch pushed, GitHub
 Actions (`.github/workflows/checks.yml`) lints and checks formatting across the repo, then
-builds, type-checks every package and runs the tests.
+builds, type-checks every package and runs the tests. `main` takes a commit only once they've
+passed on it (`CONTRIBUTING.md`, "Pushing").
 
 ## Deploying
 

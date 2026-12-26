@@ -1,13 +1,16 @@
-# Every push to main and every pull request: lint and check formatting across the repo, then
+# Every branch pushed: lint and check formatting across the repo, then
 # build, type-check every package and run the tests. The build comes before the type
-# check because the api's check reads its dist/. Cloudflare deploys main on its own; this
-# says whether what it deployed checks out.
+# check because the api's check reads its dist/. Cloudflare deploys each push to main, so
+# GitHub takes a commit on main only once this has passed on it elsewhere (a ruleset on main,
+# CONTRIBUTING.md, "Pushing"). Not on main itself: what's pushed there has passed already. Not
+# on pull requests either: a pull request's branch is checked as it's pushed, and a second run on
+# the same commit is the one GitHub's rule reads, so a pull request open for a branch would hold up
+# its push to main.
 name: Checks
 
 on:
     push:
-        branches: [main]
-    pull_request:
+        branches-ignore: [main]
 
 jobs:
     checks:

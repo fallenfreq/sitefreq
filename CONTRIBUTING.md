@@ -11,6 +11,27 @@
 - A commit that does a ticket names it in a footer line: `Refs: T-005`.
 - Stage your own files by name. Others may be working on the same branch.
 
+## Pushing
+
+A push to `main` goes live: Cloudflare deploys it. So GitHub takes a commit on `main` only once
+its checks (`.github/workflows/checks.yml`, about two minutes) have passed on that commit on a
+branch. A ruleset on `main` holds this; it's set on GitHub, not in the repo.
+
+1. Push the commit to a branch: `git push origin HEAD:refs/heads/<branch>`. The checks run on it.
+2. Wait for them. The run takes a few seconds to appear, so this waits for it first:
+
+    ```sh
+    sha=$(git rev-parse HEAD)
+    until id=$(gh run list --commit "$sha" --workflow checks.yml --limit 1 --json databaseId --jq '.[0].databaseId // empty') && [ -n "$id" ]; do sleep 5; done
+    gh run watch --exit-status "$id"
+    ```
+
+3. Once they've passed, push the same commit to `main`: `git push origin HEAD:main`. It must come
+   straight after `main` (a fast-forward). If `main` has moved since, rebase on it and start again
+   from step 1: the rebased commit is a new one, which hasn't been checked.
+
+`main` doesn't run the checks again: the commit it takes has passed already.
+
 ## Tickets
 
 - The open work is in `tickets/`, one file per ticket; `tickets/README.md` gives the fields.
