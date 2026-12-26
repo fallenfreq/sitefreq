@@ -53,3 +53,20 @@ test('a button shown hovered looks as one the pointer is over, and its text gets
 	expect(await look('rest')).toEqual(shown)
 	await expect(rowOf('rest').getByText(/^✓ [\d.]+:1$/)).toBeVisible()
 })
+
+test('the grid scrolls in its own box, and a cell scrolled into view there gets a contrast number', async ({
+	page,
+	themeClass,
+}) => {
+	await openAsAdmin(page, themeClass)
+	const grid = page.getByRole('region', { name: 'Every state' })
+	const lastCell = grid.locator('[data-cell="sf-button:focus"]')
+	await expect(lastCell.getByText('Not checked yet')).toBeVisible()
+	expect(
+		await page.evaluate(
+			() => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+		),
+	).toBe(true)
+	await lastCell.scrollIntoViewIfNeeded()
+	await expect(lastCell.getByText(/^✓ [\d.]+:1$/)).toBeVisible()
+})

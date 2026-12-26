@@ -3,11 +3,11 @@ id: T-239
 name: 'Theme states pushes the page sideways'
 epic: Small clean-ups
 type: bug
-state: unstarted
+state: done
 priority:
 created: 2026-12-26
-completed:
-related: [T-230, T-232]
+completed: 2026-12-26
+related: [T-230, T-232, T-260]
 ---
 
 **Who it's for and the problem.** Admins on the Theme states page. Its grid of every state is about

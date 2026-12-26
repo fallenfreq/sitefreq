@@ -42,18 +42,28 @@
 
 		<section v-if="pairs" aria-labelledby="pairs-heading">
 			<h2 id="pairs-heading" class="sf">{{ pairs.row.label }}: states together</h2>
-			<div>
-				<div
-					ref="pairsGrid"
-					:class="['grid', depth]"
-					:style="{ '--columns': pairs.columns.length }"
-				>
-					<span class="corner" />
-					<span v-for="column in pairs.columns" :key="column.key" class="column-head">
+			<div
+				ref="pairsBox"
+				:class="[
+					'grid-box sl-scroll-x sl-scroll-y',
+					{
+						'sf-is-overflow-top': pairsOverflow.top.value,
+						'sf-is-overflow-right': pairsOverflow.right.value,
+						'sf-is-overflow-bottom': pairsOverflow.bottom.value,
+						'sf-is-overflow-left': pairsOverflow.left.value,
+					},
+				]"
+			>
+				<div :class="['grid', depth]" :style="{ '--columns': pairs.columns.length }">
+					<span
+						v-for="column in pairs.columns"
+						:key="column.key"
+						class="column-head sl-pin-top"
+					>
 						{{ column.label }}
 					</span>
 					<template v-for="(rowColumn, i) in pairs.columns" :key="rowColumn.key">
-						<span class="row-head">{{ rowColumn.label }}</span>
+						<span class="row-head sl-pin-left">{{ rowColumn.label }}</span>
 						<div
 							v-for="(column, j) in pairs.columns"
 							:key="column.key"
@@ -68,29 +78,40 @@
 								/>
 								<CellAnswer
 									v-if="applies(pairs.row.sample, together(rowColumn, column))"
-									:answer="answers.get(`pair:${rowColumn.key}:${column.key}`)"
+									:check="checkOf(`pair:${rowColumn.key}:${column.key}`)"
 								/>
 							</template>
 						</div>
 					</template>
+					<span class="corner sl-pin-top sl-pin-left" />
 				</div>
 			</div>
 		</section>
 
 		<section aria-labelledby="states-heading">
 			<h2 id="states-heading" class="sf">Every state</h2>
-			<div>
-				<div
-					ref="statesGrid"
-					:class="['grid', depth]"
-					:style="{ '--columns': COLUMNS.length }"
-				>
-					<span class="corner" />
-					<span v-for="column in COLUMNS" :key="column.key" class="column-head">
+			<div
+				ref="statesBox"
+				:class="[
+					'grid-box sl-scroll-x sl-scroll-y',
+					{
+						'sf-is-overflow-top': statesOverflow.top.value,
+						'sf-is-overflow-right': statesOverflow.right.value,
+						'sf-is-overflow-bottom': statesOverflow.bottom.value,
+						'sf-is-overflow-left': statesOverflow.left.value,
+					},
+				]"
+			>
+				<div :class="['grid', depth]" :style="{ '--columns': COLUMNS.length }">
+					<span
+						v-for="column in COLUMNS"
+						:key="column.key"
+						class="column-head sl-pin-top"
+					>
 						{{ column.label }}
 					</span>
 					<template v-for="row in ROWS" :key="row.key">
-						<span class="row-head">{{ row.label }}</span>
+						<span class="row-head sl-pin-left">{{ row.label }}</span>
 						<div
 							v-for="column in COLUMNS"
 							:key="column.key"
@@ -100,10 +121,11 @@
 							<SampleCell :sample="row.sample" :column="column" :extra="extra" />
 							<CellAnswer
 								v-if="applies(row.sample, column)"
-								:answer="answers.get(`${row.key}:${column.key}`)"
+								:check="checkOf(`${row.key}:${column.key}`)"
 							/>
 						</div>
 					</template>
+					<span class="corner sl-pin-top sl-pin-left" />
 				</div>
 			</div>
 		</section>
@@ -112,10 +134,11 @@
 
 <script setup lang="ts">
 import SfPageShell from '#/components/ui/SfPageShell.vue'
+import { useScrollOverflow } from '#/composables/useScrollOverflow'
 import { VOCABULARY } from '@sitefreq/design-system/vocabulary'
 import type { NodeResult } from 'axe-core'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
-import CellAnswer, { type Answer } from './CellAnswer'
+import CellAnswer, { type Answer, type CellCheck } from './CellAnswer'
 import { forceStates, type ForcedState } from './forceStates'
 import SampleCell, { applies, type Column } from './SampleCell'
 import { BOX_SAMPLE, ELEMENT_SAMPLES, MARKER_SAMPLES, type StateSample } from './themeStateSamples'
@@ -198,10 +221,24 @@ const pairs = computed(() => {
 	return row ? { row, columns: COLUMNS } : null
 })
 
-const statesGrid = ref<HTMLElement>()
-const pairsGrid = ref<HTMLElement>()
+const statesBox = ref<HTMLElement | null>(null)
+const pairsBox = ref<HTMLElement | null>(null)
+const statesOverflow = useScrollOverflow(statesBox)
+const pairsOverflow = useScrollOverflow(pairsBox)
+
+// Each cell's check since the last change: axe's answer, and which cells it has looked at (a cell
+// with no text gets none), or is looking at now.
 const answers = shallowRef(new Map<string, Answer>())
+const checked = shallowRef(new Set<string>())
+const checking = shallowRef(new Set<string>())
 const measuring = ref('')
+
+function checkOf(cell: string): CellCheck {
+	if (checking.value.has(cell)) return 'checking'
+	const answer = answers.value.get(cell)
+	if (answer) return answer
+	return checked.value.has(cell) ? 'no-text' : 'waiting'
+}
 
 // The worst answer first: a failure, then one axe couldn't tell, then a pass.
 const rank = (answer: Answer) =>
@@ -243,9 +280,38 @@ async function settled(): Promise<void> {
 	}
 }
 
-// One axe run at a time (it refuses a second mid-run); a change meanwhile runs it again after.
+const boxes = () => [statesBox.value, pairsBox.value].filter((box) => box !== null)
+
+// The cells wholly in view in their box: axe can't measure one scrolled out of a scroll area, nor
+// the part of one under the pinned headings. The page's own scrolling it measures through.
+function cellsInView(): HTMLElement[] {
+	return boxes().flatMap((box) => {
+		const frame = box.getBoundingClientRect()
+		const left = box.querySelector('.row-head')?.getBoundingClientRect().right ?? frame.left
+		const top = box.querySelector('.column-head')?.getBoundingClientRect().bottom ?? frame.top
+		const right = frame.left + box.clientLeft + box.clientWidth
+		const bottom = frame.top + box.clientTop + box.clientHeight
+		return [...box.querySelectorAll<HTMLElement>('[data-cell]')].filter((cell) => {
+			const rect = cell.getBoundingClientRect()
+			return (
+				rect.left >= left && rect.right <= right && rect.top >= top && rect.bottom <= bottom
+			)
+		})
+	})
+}
+
+const keyOf = (cell: Element) => cell.getAttribute('data-cell') ?? ''
+
+const scrolledTo = () =>
+	boxes()
+		.map((box) => `${box.scrollLeft},${box.scrollTop}`)
+		.join(' ')
+
+// One axe run at a time (it refuses a second mid-run); a change or a scroll meanwhile runs it again
+// after. A change starts a new round: what was measured before it no longer holds.
 let running = false
 let again = false
+let round = 0
 async function measure(): Promise<void> {
 	if (running) {
 		again = true
@@ -256,19 +322,18 @@ async function measure(): Promise<void> {
 		const { default: axe } = await import('axe-core')
 		do {
 			again = false
-			measuring.value = 'Measuring contrast…'
+			const startedIn = round
 			await settled()
-			const include = [statesGrid.value, pairsGrid.value].filter((grid) => grid !== undefined)
+			const cells = cellsInView().filter((cell) => !checked.value.has(keyOf(cell)))
+			if (cells.length === 0) continue
+			const keys = cells.map(keyOf)
+			const startedAt = scrolledTo()
+			checking.value = new Set(keys)
+			measuring.value = 'Measuring contrast…'
 			const results = await axe.run(
 				{
-					include,
-					exclude: [
-						'.cell-answer',
-						'.cell-note',
-						'.cant-apply',
-						'.row-head',
-						'.column-head',
-					],
+					include: cells,
+					exclude: ['.cell-answer', '.cell-note', '.cant-apply'],
 				},
 				{
 					runOnly: ['color-contrast'],
@@ -276,7 +341,10 @@ async function measure(): Promise<void> {
 					resultTypes: ['violations', 'incomplete', 'passes'],
 				},
 			)
-			const found = new Map<string, Answer>()
+			checking.value = new Set()
+			// Scrolled meanwhile, axe measured where things were; those cells wait for the next run.
+			if (startedIn !== round || startedAt !== scrolledTo()) continue
+			const found = new Map(answers.value)
 			const record = (nodes: readonly NodeResult[], kind: 'ratio' | 'review') => {
 				for (const node of nodes) {
 					const cell = (node.element as Element | undefined)
@@ -301,28 +369,65 @@ async function measure(): Promise<void> {
 				'ratio',
 			)
 			answers.value = found
+			checked.value = new Set([...checked.value, ...keys])
 		} while (again)
 		measuring.value = ''
 	} catch (error) {
+		checking.value = new Set()
 		measuring.value = `Contrast couldn’t be measured: ${error instanceof Error ? error.message : String(error)}`
 	} finally {
 		running = false
 	}
 }
 
-watch([variant, loudness, depth, pairRow], () => void measure())
+// Something that changes how cells are drawn: every cell is measured again, those in view now.
+function changed(): void {
+	round++
+	answers.value = new Map()
+	checked.value = new Set()
+	void measure()
+}
+
+// Cells that come into view are measured once the box is still: a run takes seconds, and one
+// started mid-scroll would be thrown away. A box or its grid changing size (a font arriving
+// widens columns) brings cells into view too.
+let stillTimer: ReturnType<typeof setTimeout> | undefined
+function moved(): void {
+	clearTimeout(stillTimer)
+	stillTimer = setTimeout(() => void measure(), 200)
+}
+const resized = new ResizeObserver(moved)
+watch(
+	boxes,
+	(now, before = []) => {
+		for (const box of before) {
+			box.removeEventListener('scroll', moved)
+			resized.unobserve(box)
+		}
+		for (const box of now) {
+			box.addEventListener('scroll', moved, { passive: true })
+			resized.observe(box)
+		}
+	},
+	{ flush: 'post' },
+)
+
+watch([variant, loudness, depth, pairRow], changed)
 
 // Light or dark, and which themes are on, are classes on the page's root.
-const rootClasses = new MutationObserver(() => void measure())
+const rootClasses = new MutationObserver(changed)
 let stopForcing: (() => void) | undefined
 onMounted(() => {
-	stopForcing = forceStates(() => void measure())
+	stopForcing = forceStates(changed)
 	rootClasses.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
-	void measure()
+	changed()
 })
 onBeforeUnmount(() => {
 	stopForcing?.()
 	rootClasses.disconnect()
+	resized.disconnect()
+	clearTimeout(stillTimer)
+	for (const box of boxes()) box.removeEventListener('scroll', moved)
 })
 </script>
 
@@ -334,33 +439,50 @@ onBeforeUnmount(() => {
 		gap: 0.25rem;
 	}
 
-	/* No scroll box of its own: axe can't measure a cell scrolled out of one, so the page itself
-	   scrolls sideways. */
+	/* A grid scrolls both ways in its own box, as a spreadsheet does, so its headings stay pinned
+	   while the page around it stays put. axe can't measure a cell scrolled out of a box, so the
+	   page measures the cells in view (cellsInView). */
+	.grid-box {
+		max-block-size: 85dvh;
+	}
+
+	/* As wide as its columns, so the headings stay pinned across all of them. */
 	.grid {
 		display: grid;
+		inline-size: max-content;
 		grid-template-columns: max-content repeat(var(--columns), minmax(9rem, max-content));
-		gap: 0.75rem;
-		padding: 0.75rem;
+		--gap: 0.75rem;
+		gap: var(--gap);
+		padding: var(--gap);
 		align-items: start;
 	}
 
+	/* The headings draw on the grid's surface, so cells scroll out of sight under them: each fills
+	   its row or column and the gap beside the cells. Row and column headings meet only in the
+	   corner, which is last in the grid so it's drawn over both. */
 	.column-head,
 	.row-head,
 	.corner {
-		position: sticky;
+		align-self: stretch;
 		font-size: 0.75rem;
 		font-weight: 600;
 		background: inherit;
 	}
 
-	.column-head {
-		inset-block-start: 0;
-		z-index: 1;
+	.column-head,
+	.corner {
+		padding-block-end: var(--gap);
+		margin-block-end: calc(-1 * var(--gap));
 	}
 
-	.row-head {
-		inset-inline-start: 0;
-		z-index: 1;
+	.row-head,
+	.corner {
+		padding-inline-end: var(--gap);
+		margin-inline-end: calc(-1 * var(--gap));
+	}
+
+	.corner {
+		grid-area: 1 / 1;
 	}
 
 	/* A context that places a box (an overlay, sticky) places it within its cell. */
