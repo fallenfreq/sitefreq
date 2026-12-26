@@ -104,6 +104,11 @@ test('a letter or digit is the one on the key, whatever character it makes', () 
 		// A French keyboard's, where an English one's M is.
 		['Ctrl+,', press(['Ctrl'], ',', 188)],
 		['Ctrl++', press(['Ctrl'], '+', 187)],
+		// The number pad's.
+		['Ctrl++', press(['Ctrl'], '+', 107)],
+		['Ctrl+/', press(['Ctrl'], '/', 111)],
+		// Alt+E on a Mac.
+		['Ctrl+Alt+E', press(['Ctrl', 'Alt'], 'Dead', 69)],
 		['Ctrl+Space', press(['Ctrl'], ' ', 32)],
 		['Ctrl+ArrowUp', press(['Ctrl'], 'ArrowUp', 38)],
 	])

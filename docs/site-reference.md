@@ -595,9 +595,9 @@ function addKeybinding(keys, run, options?): void
 A keybinding for the whole app, added at startup: `addKeybinding('Ctrl+Shift+K', go)`.
 
 The keys are Ctrl or Cmd, with Shift or Alt if wanted, then a letter or digit as printed on the
-key, a symbol typed without Shift (`Ctrl+/`), or another key by the browser's name for it
-(`Ctrl+ArrowUp`; `event.key`). Ctrl and Cmd are different keys: for both, add both. Startup
-refuses keys without either, Shift with a symbol, and the same keys twice.
+key, a symbol the keyboard types without Shift or Alt (`Ctrl+/`), or another key by the browser's
+name for it (`Ctrl+ArrowUp`; `event.key`). Ctrl and Cmd are different keys: for both, add both.
+Startup refuses keys without either, Shift with a symbol, and the same keys twice.
 
 It wins over the platform's keybinding on the same keys, and the browser's. While the site is
 being developed, a message says when it takes over one of the platform's.

@@ -13,16 +13,17 @@ const letterOrDigit = /^[a-z0-9]$/i
 const isWindows = () => navigator.platform.startsWith('Win')
 
 // The key's letter or digit, else its name or its symbol. Shift and a Mac's Alt make another
-// character of a letter or digit (Shift+8 is `*`), and so does a keyboard set to another alphabet:
-// `keyCode` still has the letter or digit there, and is the only thing that does on every keyboard
-// (`code` is the key's place on an American one, where a French one's comma is M). On Windows,
-// Ctrl+Alt is also how AltGr arrives, which types: there it's the character typed.
+// character of a letter or digit (Shift+8 is `*`; Alt+E is `Dead`, an accent waiting for its
+// letter), and so does a keyboard set to another alphabet: `keyCode` still has the letter or digit,
+// as its capital (a small letter's number is a number pad key's). Not `code`, the key's place on an
+// American keyboard, where a French one's comma is M. On Windows, Ctrl+Alt is also how AltGr
+// arrives, which types: there it's the character typed.
 function keyOf({ key, keyCode, ctrlKey, altKey }: KeyboardEvent): string {
 	if (key === ' ') return 'Space'
-	if (key.length > 1 || letterOrDigit.test(key)) return key
+	if ((key.length > 1 && key !== 'Dead') || letterOrDigit.test(key)) return key
 	if (isWindows() && ctrlKey && altKey) return key
 	const onTheKey = String.fromCharCode(keyCode)
-	return letterOrDigit.test(onTheKey) ? onTheKey : key
+	return /^[A-Z0-9]$/.test(onTheKey) ? onTheKey : key
 }
 
 /** The keys an event is, as `keysAsWritten` gives a keybinding's; none when it can't be one's. */
