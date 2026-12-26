@@ -21,8 +21,10 @@ Decided by the owner (2026-12-24):
 - The design system's package (`design-system`) is MIT.
 - The spec's text (`docs/design-system/`, kind `spec`) is CC BY 4.0.
 
-To settle with the owner first: `eslint-config`, which sites build their lint on and which is
-published too. Recommended: MIT, as a config others copy from.
+- `eslint-config`, which sites build their lint on and which is published too, is MIT (2026-12-26, the
+  owner taking Claude's recommendation): sites copy from it and extend it in their own repos, where the
+  FSL's terms shouldn't reach, and shared lint configs are MIT by convention (Airbnb's, Standard's,
+  Antfu's), as the design system is.
 
 Each package gets its LICENSE file and its `license` field; the repo gets a root LICENSE and a line in
 `README.md` saying which licence covers what. The FSL's text names the licensor and the year: Sitefreq's
