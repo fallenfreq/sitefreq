@@ -141,6 +141,38 @@ footer names the site by `title` rather than writing it again.
 the account button with it. A nav the site writes itself gets none from the platform: it draws
 [`accountLinks`](site-reference.md#accountlinks) its own way.
 
+## Its keybindings
+
+A site adds a keybinding for the whole app with [`addKeybinding`](site-reference.md#addkeybinding),
+between making the app and mounting it:
+
+```ts
+// src/main.ts
+const app = createSiteApp({ title: 'My site' })
+
+addKeybinding('Ctrl+Shift+K', openSearch)
+
+app.mount('#app')
+```
+
+- **It needs Ctrl or Cmd,** as it acts everywhere, text boxes and dialogs included: on a key alone, that
+  key couldn't be typed, or Escape close a dialog.
+- **Ctrl and Cmd are different keys.** A site that wants its keybinding on a Mac's Cmd and on Ctrl
+  elsewhere adds both.
+- **The site's wins** over the platform's on the same keys, such as Save's, and over the browser's. A
+  few keys the browser keeps for itself, such as Ctrl+T.
+- **Taking over one of the platform's is told** while the site is being developed, in a message on
+  the page that names it: change the keys, remove the keybinding, or say that it's meant. Visitors
+  never see the message. The platform's names are under
+  [`PlatformKeybinding`](site-reference.md#platformkeybinding).
+
+    ```ts
+    addKeybinding('Ctrl+S', printPage, { replacesPlatformKeybinding: 'Save' })
+    ```
+
+    It names what it replaces, so if an update puts another of the platform's on those keys, that's
+    told too. One that no longer replaces anything does nothing.
+
 ## What startup refuses
 
 The settings are checked before anything runs, and a mistake stops startup with a message naming
@@ -162,6 +194,10 @@ it, rather than a page that silently does the wrong thing.
   have: no tag of HTML's has one, so a component is never read back as a built-in block.
 - **A component ID or tag used twice,** the site's or the platform's: a repeat is an error, never
   a replacement.
+- **A keybinding used twice,** its modifiers in any order; one without Ctrl or Cmd; one with Shift and a symbol, as which
+  keys make a symbol differs by keyboard; or one with a
+  modifier that isn't Cmd, Ctrl, Shift or Alt ("Its keybindings", above). These are checked as each
+  is added.
 
 ## Its code
 

@@ -23,8 +23,8 @@ async function openWith(page: Page, settings: string, path: string, themeClass: 
 const admin = { name: 'Admin', email: 'admin@example.test', roles: ['admin'] }
 
 // A setting the platform refuses stops startup: nothing is drawn, and the console says why. Each
-// rule's message is checked in client/test/routes.test.mjs and pageComponents.test.mjs; here, that
-// a site meets it as it starts.
+// rule's message is checked in client/test/routes.test.mjs, pageComponents.test.mjs and
+// keybindings.test.mjs; here, that a site meets it as it starts.
 test('a setting the platform refuses stops startup, saying why', async ({ page }) => {
 	const cases: [settings: string, message: string | RegExp][] = [
 		[
@@ -48,6 +48,10 @@ test('a setting the platform refuses stops startup, saying why', async ({ page }
 		[
 			'not-a-uuid',
 			/^The page component <site-note> needs a UUID as its ID \(\S+, say\), not "not-a-uuid-at-all", so it never takes the place of one of the editor's own blocks$/,
+		],
+		[
+			'repeated-keys',
+			'The site has two keybindings on Shift+Ctrl+K: change or remove one',
 		],
 	]
 	for (const [settings, message] of cases) {
@@ -237,4 +241,58 @@ test("a site's page component is offered, named and kept like the platform's", a
 	)
 	await open(saved, '/preview/stored')
 	await kept('on the page')
+})
+
+// A site's keybinding wins over the platform's on the same keys: the page isn't saved and no list
+// is made. Its Ctrl+S leaves Cmd+S as Save. A held key runs it once. The message that it takes
+// over is for whoever develops the site, so a built site has none (client/test/keybindings.test.mjs
+// checks its words).
+test("a site's keybinding runs in place of the platform's", async ({ page, themeClass }) => {
+	await steadyRequests(page)
+	const contentJson = JSON.stringify({
+		type: 'doc',
+		content: [{ type: 'paragraph', content: [{ type: 'text', text: 'A paragraph.' }] }],
+	})
+	await fakeReplies(page, {
+		'session.get': admin,
+		'Pages.getBySlug': {
+			pageId: 1,
+			version: 1,
+			...storedPage('stored', 'Stored', []),
+			contentJson,
+		},
+	})
+	let saves = 0
+	await page.route(
+		(url) => url.pathname.includes('adminPages.save'),
+		(route) => {
+			saves++
+			return route.fulfill({ json: [{ result: { data: { json: { version: 2 } } } }] })
+		},
+	)
+	await openWith(page, 'keybindings', '/editor/stored', themeClass)
+	await typeAtEnd(page, ' Typed.')
+	await expect(page.getByText("now runs this site's keybinding")).toHaveCount(0)
+
+	await page.keyboard.press('ControlOrMeta+Shift+Digit8')
+	await expect(page.getByText('Starred'), 'over Bullet list').toBeVisible()
+	await expect(page.locator('.tiptap ul')).toHaveCount(0)
+
+	await page.keyboard.down('Control')
+	await page.keyboard.down('s')
+	await page.keyboard.down('s')
+	await page.keyboard.up('s')
+	await page.keyboard.up('Control')
+	// Shown again, a message counts (Printed 2).
+	await expect(page.getByText('Printed'), 'over Save, once').toHaveText('Printed')
+
+	await expect(
+		page.getByRole('button', { name: 'Save', exact: true }),
+		'not saved by it',
+	).toBeVisible()
+
+	await page.keyboard.press('Meta+s')
+	await expect(page.getByRole('button', { name: 'Saved' })).toBeVisible()
+	expect(saves, 'only by Cmd+S').toBe(1)
+	await expect(page.locator('.tiptap p').first()).toHaveText('A paragraph. Typed.')
 })

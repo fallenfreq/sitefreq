@@ -1,7 +1,13 @@
 // The test site's settings, by name. A check picks one with the address when a page first loads
 // (`/?settings=empty`), as some cases need settings that can't all hold at once (T-158); without a
 // name, the normal ones.
-import { enumAttr, type ComponentData, type SiteSettings } from '@sitefreq/client'
+import {
+	addKeybinding,
+	enumAttr,
+	notify,
+	type ComponentData,
+	type SiteSettings,
+} from '@sitefreq/client'
 import OwnNav from './components/OwnNav.vue'
 import TestNote from './components/TestNote.vue'
 import TestSiteNav from './components/TestSiteNav.vue'
@@ -42,6 +48,9 @@ const settingsByName = new Map<string, SiteSettings>([
 			],
 		},
 	],
+	// Keybindings of the site's own (addKeybindingsFromAddress).
+	['keybindings', {}],
+	['repeated-keys', {}],
 	// Routes the platform refuses, which stop startup: a page under the platform's collections, and
 	// a page named as the platform's admin route is.
 	[
@@ -64,14 +73,32 @@ const settingsByName = new Map<string, SiteSettings>([
 	['not-a-uuid', refused('not-a-uuid-at-all', 'site-note')],
 ])
 
+const nameInAddress = () => new URLSearchParams(location.search).get('settings') ?? 'normal'
+
 /** The settings the address names. A name that isn't one stops startup, so a mistyped check fails
  * rather than running on the normal settings. */
 export function settingsFromAddress(): SiteSettings {
-	const name = new URLSearchParams(location.search).get('settings') ?? 'normal'
+	const name = nameInAddress()
 	const settings = settingsByName.get(name)
 	if (!settings) {
 		const known = [...settingsByName.keys()].join(', ')
 		throw new Error(`The test site has no settings named "${name}" (known: ${known})`)
 	}
 	return settings
+}
+
+/** The keybindings the address names, added once the app is made, as a site adds its own. */
+export function addKeybindingsFromAddress(): void {
+	const says = (message: string) => () => void notify({ message })
+	const name = nameInAddress()
+	if (name === 'keybindings') {
+		// Over the platform's Save, with Ctrl only, and its Bullet list, on a Mac and elsewhere.
+		addKeybinding('Ctrl+S', says('Printed'))
+		addKeybinding('Ctrl+Shift+8', says('Starred'))
+		addKeybinding('Cmd+Shift+8', says('Starred'))
+	}
+	if (name === 'repeated-keys') {
+		addKeybinding('Ctrl+Shift+K', says('First'))
+		addKeybinding('Shift+Ctrl+K', says('Second'))
+	}
 }

@@ -1,5 +1,5 @@
 // Somefreq's start: the platform with Somefreq's settings, then Somefreq's own extras.
-import { addKeyCombo, createSiteApp } from '@sitefreq/client'
+import { addKeybinding, createSiteApp } from '@sitefreq/client'
 import SomefreqFooter from './components/SomefreqFooter.vue'
 import SomefreqNav from './components/SomefreqNav.vue'
 import { toggleLilac } from './lilac'
@@ -33,6 +33,6 @@ const app = createSiteApp({
 })
 
 // The hidden Lilac theme, from anywhere in the app.
-addKeyCombo('Ctrl+Shift+K', toggleLilac)
+addKeybinding('Ctrl+Shift+K', toggleLilac)
 
 app.mount('#app')

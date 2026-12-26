@@ -148,6 +148,7 @@ import SfOverflowMenu from '#/components/ui/SfOverflowMenu.vue'
 import { useHeightVariable } from '#/composables/useHeightVariable'
 import { nextWarned, pageWarnings, warningVariantOf } from '#/editor/extensions/pageWarnings'
 import { editorTopBarHeight } from '#/editor/extensions/scrollClearOfEditorTopBar'
+import { isPlatformKeybinding } from '#/plugins/globalKeyPlugin'
 import { useDarkModeStore } from '#/stores/darkModeStore'
 import { useDragHandleStore } from '#/stores/dragHandleStore'
 import { useEditorStore } from '#/stores/editorStore'
@@ -212,8 +213,7 @@ const goToNextWarning = () => {
 // page as" is never what's meant here. A name being typed is kept first, as Enter does. Nothing
 // while a save is under way, as Save can't be pressed then either.
 const saveByKeys = (event: KeyboardEvent) => {
-	if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return
-	if (event.key.toLowerCase() !== 's' || !store.couldSave) return
+	if (!isPlatformKeybinding(event, 'Save') || !store.couldSave) return
 	event.preventDefault()
 	if (event.repeat || store.saveUnderWay()) return
 	if (document.activeElement === nameInput.value) nameInput.value?.blur()

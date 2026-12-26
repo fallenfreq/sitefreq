@@ -328,6 +328,35 @@ The browser tab's title, and the site's name. Pages don't set their own. Without
 
 ## Type Aliases
 
+### PlatformKeybinding
+
+```ts
+type PlatformKeybinding =
+	| 'Save'
+	| 'Undo'
+	| 'Redo'
+	| 'Select all'
+	| 'Bold'
+	| 'Italic'
+	| 'Underline'
+	| 'Strikethrough'
+	| 'Inline code'
+	| 'Paragraph'
+	| 'Heading 1'
+	| 'Heading 2'
+	| 'Heading 3'
+	| 'Code block'
+	| 'Numbered list'
+	| 'Bullet list'
+	| 'Task list'
+	| 'Line break'
+```
+
+One of the platform's keybindings, by name. They're the editor's: its formatting, on Cmd on a
+Mac and Ctrl elsewhere, and Save, on either.
+
+---
+
 ### SiteRoute
 
 ```ts
@@ -557,26 +586,46 @@ nothing else about themes than which are on, and which two of them are the light
 
 ## Functions
 
-### addKeyCombo()
+### addKeybinding()
 
 ```ts
-function addKeyCombo(keyCombo, func): void
+function addKeybinding(keys, run, options?): void
 ```
 
-A keyboard shortcut for the whole app, added once at startup: `addKeyCombo('Ctrl+Shift+K', go)`.
-The combo is its modifiers in the order Cmd, Ctrl, Shift, Alt, each followed by `+`, then the
-key as the browser names it (`event.key`: `K` with Shift held). A combo already added keeps
-its first function.
+A keybinding for the whole app, added at startup: `addKeybinding('Ctrl+Shift+K', go)`.
+
+The keys are Ctrl or Cmd, with Shift or Alt if wanted, then a letter or digit as printed on the
+key, a symbol typed without Shift (`Ctrl+/`), or another key by the browser's name for it
+(`Ctrl+ArrowUp`; `event.key`). Ctrl and Cmd are different keys: for both, add both. Startup
+refuses keys without either, Shift with a symbol, and the same keys twice.
+
+It wins over the platform's keybinding on the same keys, and the browser's. While the site is
+being developed, a message says when it takes over one of the platform's.
 
 #### Parameters
 
-##### keyCombo
+##### keys
 
 `string`
 
-##### func
+The keys, as `Ctrl+Shift+K`.
+
+##### run
 
 () => `void`
+
+What they do.
+
+##### options?
+
+What it replaces.
+
+###### replacesPlatformKeybinding?
+
+[`PlatformKeybinding`](#platformkeybinding)
+
+The platform's keybinding it's meant to replace, such
+as `Save`, so the message isn't shown.
 
 #### Returns
 
