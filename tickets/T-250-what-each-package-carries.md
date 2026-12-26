@@ -32,6 +32,9 @@ exports are put right, and its commands run without this repo.
 - **Type settings for a site.** Every site's tsconfig extends this repo's `../tsconfig.base.json`
   (`somefreq/tsconfig.app.json:2` and the others), which a site outside the repo doesn't have. The
   base settings a site builds on ship in a package; its export's name goes to the owner first.
+- **Other people's licences.** The client's built code holds the icon font (Apache 2.0) and the
+  copies of TipTap's commands (MIT, `client/src/editor/extensions/blockCommands/`), whose licences
+  ask for their text to go with every copy: both texts ship in the client's package.
 - **The shared lint settings** (`eslint-config`) ship as a package of their own; every site's lint
   builds on them (`test-site/eslint.config.js`).
 

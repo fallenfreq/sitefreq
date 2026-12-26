@@ -3,10 +3,10 @@ id: T-244
 name: 'The licence of each package'
 epic: 'Split: a release to install'
 type: chore
-state: unstarted
+state: done
 priority:
 created: 2026-12-26
-completed:
+completed: 2026-12-26
 related: [T-160, T-252]
 ---
 
@@ -29,3 +29,12 @@ Decided by the owner (2026-12-24):
 Each package gets its LICENSE file and its `license` field; the repo gets a root LICENSE and a line in
 `README.md` saying which licence covers what. The FSL's text names the licensor and the year: Sitefreq's
 name as the owner gives it.
+
+Done (2026-12-26). The owner settled `eslint-config` as MIT, and the licensor as Michael Higginson
+(a person's name, as Sitefreq is not a company). The root `LICENSE.md` is the FSL and covers
+everything not listed otherwise, Somefreq and the test site included. The spec's pages share a folder
+with pages of other kinds, so its CC BY 4.0 text is `docs/design-system/CC-BY-4.0.txt` and
+`README.md` says which pages it covers, not a LICENSE file for the whole folder. Files from others keep their own
+licence, said in `README.md`: the Material Symbols font (Apache 2.0, its text beside it, so it ships
+with the client), and the copies of TipTap's commands (MIT, its text in their folder, since T-246).
+The library patches it also named are gone (T-245, T-246).

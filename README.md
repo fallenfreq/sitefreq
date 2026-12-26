@@ -115,3 +115,16 @@ How it goes live: `docs/hosting.md`, "The Worker".
 how it looks; `sl-` classes arrange things. Themes live in D1, seeded from their files in
 `api/themes/` (`api/src/domain/seed.ts`), and are served as one stylesheet at `/styles/sf-system`.
 The spec is `docs/design-system/README.md`. There's a light theme and a dark one.
+
+## Licence
+
+- **The platform and the editor** (`client/`, `api/`, `shared/`), and everything else in the repo
+  not listed below: the Functional Source License 1.1, which turns into MIT two years after each
+  version is released (`FSL-1.1-MIT`, `LICENSE.md`).
+- **The design system's package** (`design-system/`) and **the lint settings**
+  (`eslint-config/`): MIT (their `LICENSE`).
+- **The spec's text** (the pages in `docs/design-system/` whose kind is `spec`): Creative Commons
+  Attribution 4.0 (`CC-BY-4.0`, `docs/design-system/CC-BY-4.0.txt`).
+- **Other people's files** keep their own licence: the icon font in `client/src/assets/` (Google's
+  Material Symbols) is Apache 2.0, and the copies of TipTap's commands in
+  `client/src/editor/extensions/blockCommands/` are MIT; each has its text beside it.

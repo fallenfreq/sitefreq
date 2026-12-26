@@ -98,7 +98,7 @@
 		],
 		"ext": "js,cjs,json"
 	},
-	"license": "MIT",
+	"license": "FSL-1.1-MIT",
 	"devDependencies": {
 		"@types/semver": "^7.8.0",
 		"ajv": "^8.20.0",

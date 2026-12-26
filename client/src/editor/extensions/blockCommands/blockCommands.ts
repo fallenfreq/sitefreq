@@ -7,10 +7,10 @@
 //
 // Each replaces TipTap's command of the same name: TipTap merges extensions' commands in order, a
 // later one winning, its own come first, and every caller (the Enter key, toggleHeading,
-// toggleBulletList) reaches them by name. Copied from TipTap at the version below: clearNodes,
-// setNode, toggleNode, splitBlock, splitListItem, toggleList with its list-conversion helpers,
-// and textblockTypeInputRule, which Heading's and CodeBlock's typing shortcuts use
-// (contentExtensions.ts, codeBlockExtension.ts). Each TipTap upgrade diffs the files below against
+// toggleBulletList) reaches them by name. Copied from TipTap (MIT, LICENSE.md here) at the
+// version below: clearNodes, setNode, toggleNode, splitBlock, splitListItem, toggleList with its
+// list-conversion helpers, and textblockTypeInputRule, which Heading's and CodeBlock's typing
+// shortcuts use (contentExtensions.ts, codeBlockExtension.ts). Each TipTap upgrade diffs the files below against
 // the new version and brings changes in; test/blockCommands.test.mjs fails until it's done.
 import { Extension } from '@tiptap/core'
 import { clearNodes, setNode, toggleNode } from './setNode'

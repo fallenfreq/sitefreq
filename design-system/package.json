@@ -2,6 +2,7 @@
 	"name": "@sitefreq/design-system",
 	"private": true,
 	"version": "4.0.0",
+	"license": "MIT",
 	"type": "module",
 	"exports": {
 		"./corners": "./corners.ts",
