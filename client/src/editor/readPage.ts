@@ -2,7 +2,7 @@
 // each tied to its block, and each block's own style as CSS, with the styles its text is written
 // with.
 import { readStyle } from '@sitefreq/design-system/validator'
-import type { NodeType, Node as PMNode } from '@tiptap/pm/model'
+import type { Mark, NodeType, Node as PMNode } from '@tiptap/pm/model'
 import type { Element, ElementContent, Root } from 'hast'
 import { h } from 'hastscript'
 
@@ -25,13 +25,15 @@ export interface BlockStyle {
 /** The page as the rules take it. */
 export interface PageForRules {
 	/**
-	 * Its blocks as elements, each as the page writes its HTML, every setting included (the code
-	 * view leaves out those at their defaults), and wearing the classes its block always wears.
-	 * Text and its marks (bold, a link) aren't elements; the styles they're written with are read
-	 * under `styles`.
+	 * Its HTML as the page writes it, every setting included (the code view leaves out those at
+	 * their defaults), and each block wearing the classes it always wears. The styles its text is
+	 * written with are read under `styles` too.
 	 */
 	elements: Root
-	/** Each element's block, by its position on the page, so a result lands on its block. */
+	/**
+	 * Each element's block, by its position on the page, so a result lands on its block. A mark
+	 * (bold, a link) isn't a block, so it's the one it's in.
+	 */
 	blockOf: ReadonlyMap<Element, number>
 	/**
 	 * Each block's own style, and each style its text is written with (a colour not from the
@@ -61,6 +63,13 @@ const propertiesOf = (attributes: object, wears: readonly string[]) => {
 	const classes = [...wears, ...(properties['class']?.split(/\s+/) ?? [])].filter(Boolean)
 	if (classes.length) properties['class'] = [...new Set(classes)].join(' ')
 	return properties
+}
+
+// Text or a block, and the marks on it still to be written.
+interface Part {
+	node: PMNode
+	pos: number
+	marks: readonly Mark[]
 }
 
 export function readPage(doc: PMNode, wears: Wears): PageForRules {
@@ -99,12 +108,41 @@ export function readPage(doc: PMNode, wears: Wears): PageForRules {
 
 	// The blocks in a block, each at its position: the first one past the block's own.
 	const blocksIn = (parent: PMNode, start: number) => {
-		const elements: Element[] = []
+		const parts: Part[] = []
 		parent.forEach((node, offset) => {
 			readMarkStyles(node, start - 1)
-			if (!node.isText) elements.push(block(node, start + offset))
+			parts.push({ node, pos: start + offset, marks: node.marks })
 		})
-		return elements
+		return written(parts, start - 1)
+	}
+
+	// Text and blocks side by side, those in one mark together in its element, as the page writes
+	// them: a link holding bold text and an icon is one link.
+	const written = (parts: readonly Part[], inBlock: number): ElementContent[] => {
+		const content: ElementContent[] = []
+		for (let i = 0; i < parts.length;) {
+			const part = parts[i]
+			if (!part) break
+			const { node, pos, marks } = part
+			const [mark] = marks
+			if (!mark) {
+				content.push(
+					node.isText ? { type: 'text', value: node.text ?? '' } : block(node, pos),
+				)
+				i++
+				continue
+			}
+			const after = parts.slice(i).findIndex(({ marks: [first] }) => !first?.eq(mark))
+			const end = after === -1 ? parts.length : i + after
+			const inMark = parts
+				.slice(i, end)
+				.map((inside) => ({ ...inside, marks: inside.marks.slice(1) }))
+			const toDOM = mark.type.spec.toDOM
+			if (!toDOM) throw new Error(`The ${mark.type.name} mark isn't written as HTML`)
+			content.push(element(toDOM(mark, true), inBlock, () => written(inMark, inBlock), []))
+			i = end
+		}
+		return content
 	}
 
 	// The styles text, or an inline block, is written with: each of its marks' own (`toDOM`), on

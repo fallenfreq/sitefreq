@@ -111,6 +111,47 @@ test('a pick in Font sizes an icon selected whole, which stays selected', async 
 	await expect(icon).toHaveClass(selected)
 })
 
+// An icon's text is its name in the icon font: read out, it's "aspect_ratio" in the middle of a
+// sentence (docs/design-system/essentials/page-format.md, "Icons").
+test("an icon isn't read out, or by the name it's given, which a link with nothing else is told it needs", async ({
+	page,
+}) => {
+	const icon = (id: string) =>
+		`<span id="${id}" class="material-symbols-rounded sf-icon">arrow_back</span>`
+	await setPage(
+		page,
+		`<p id="beside">Go ${icon('unnamed')} back</p>`
+			+ `<p id="line"><a href="/">${icon('icon')}</a></p>`
+			+ '<p>A <span id="piece" class="mine">piece</span></p>',
+	)
+	expect(await page.locator('#beside').ariaSnapshot()).toBe('- paragraph: Go back')
+	const attributes = toolbar(page).getByRole('button', { name: /^Attributes/ })
+	await selectBlock(page, 'icon')
+	await expect(page.locator('#icon')).toHaveClass(named('sf-is-error'))
+	await expect(attributes).toHaveAccessibleName('Attributes: 1 warning')
+	await attributes.click()
+	await expect(panel(page)).toContainText('A screen reader has nothing to read in this link')
+	await panel(page).getByRole('button', { name: 'aria-label' }).click()
+	const name = panel(page).getByLabel('aria-label', { exact: true })
+	await name.fill('Back home')
+	await name.press('Enter')
+	await expect(page.getByRole('link', { name: 'Back home' })).toBeVisible()
+	await expect(page.locator('#line').getByRole('img', { name: 'Back home' })).toBeVisible()
+	await expect(page.locator('#icon')).not.toHaveClass(named('sf-is-error'))
+	// Kept as the author gave it: how it's hidden or announced is drawn, not saved.
+	const kept = await page.evaluate(() =>
+		document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.getHTML(),
+	)
+	expect(kept).toContain('aria-label="Back home"')
+	expect(kept).not.toMatch(/aria-hidden|role=/)
+	// Another piece of a line can't have one, so it isn't offered.
+	await page.keyboard.press('Escape')
+	await selectBlock(page, 'piece')
+	await attributes.click()
+	await expect(panel(page).getByRole('button', { name: 'style' })).toBeVisible()
+	await expect(panel(page).getByRole('button', { name: 'aria-label' })).toHaveCount(0)
+})
+
 // Font goes by the theme's sizes, not by what a class starts with: sf-text-block isn't one.
 test("Font shows and replaces a block's size, keeping its other sf-text- classes and its font", async ({
 	page,

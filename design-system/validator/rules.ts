@@ -17,6 +17,7 @@ import { preferThemeColor } from './rules/preferThemeColor.ts'
 import { preferThemeRadius } from './rules/preferThemeRadius.ts'
 import { preferThemeText } from './rules/preferThemeText.ts'
 import { requireChannelFallback } from './rules/requireChannelFallback.ts'
+import { requireIconName } from './rules/requireIconName.ts'
 import { requirePictureSize } from './rules/requirePictureSize.ts'
 import { validHeadingClass } from './rules/validHeadingClass.ts'
 
@@ -38,6 +39,7 @@ export const RULES = [
 	preferThemeRadius,
 	preferThemeText,
 	requireChannelFallback,
+	requireIconName,
 	requirePictureSize,
 	validHeadingClass,
 ] as const

@@ -3892,6 +3892,15 @@ test("code the page can't keep keeps the code view open, saying what", async ({ 
 			'<p><code class="sf-color-danger sf-font-2">c</code></p>',
 			"The page can't keep the class sf-color-danger on <code> (and 1 more): inline code takes no looks.",
 		],
+		// A name is an icon's only, and what hides one with none is drawn, never written.
+		[
+			'<p><span class="mine" aria-label="Home">x</span></p>',
+			`The page can't keep aria-label="Home" on <span>.`,
+		],
+		[
+			'<p><span class="material-symbols-rounded" aria-hidden="true">home</span></p>',
+			`The page can't keep aria-hidden="true" on <span>: an icon with no aria-label is hidden from screen readers already.`,
+		],
 		// A look in bold's style goes on a span too; two looks of one kind are one too many.
 		[
 			'<p><strong style="color: red">B</strong></p>',

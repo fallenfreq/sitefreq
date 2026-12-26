@@ -20,6 +20,7 @@ import { preferThemeColor } from '@sitefreq/design-system/validator/rules/prefer
 import { preferThemeRadius } from '@sitefreq/design-system/validator/rules/preferThemeRadius'
 import { preferThemeText } from '@sitefreq/design-system/validator/rules/preferThemeText'
 import { requireChannelFallback } from '@sitefreq/design-system/validator/rules/requireChannelFallback'
+import { requireIconName } from '@sitefreq/design-system/validator/rules/requireIconName'
 import { requirePictureSize } from '@sitefreq/design-system/validator/rules/requirePictureSize'
 import { validHeadingClass } from '@sitefreq/design-system/validator/rules/validHeadingClass'
 import type { Node as PMNode } from '@tiptap/pm/model'
@@ -32,6 +33,7 @@ const elementRules: readonly ElementRule[] = [
 	noOverWithPlacement,
 	noOverInComponent,
 	requirePictureSize,
+	requireIconName,
 	validHeadingClass,
 	preferCenterAroundVideo,
 	preferOverlayOnOver,

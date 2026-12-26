@@ -1,3 +1,4 @@
+import { isIcon } from '#/editor/extensions/spanExtension'
 import { TextStyleMark } from '#/editor/extensions/textStyleMark'
 import { isLookProperty, readLook } from '@sitefreq/design-system/textLooks'
 import {
@@ -389,7 +390,11 @@ export const cantKeep = (
 					lostOf(
 						el,
 						`${value ? `${name}=${quoted(value)}` : name} on ${name === 'id' ? `<${el.localName}>` : label(el)}`,
-						'',
+						// Drawn on every icon, never written (docs/design-system/essentials/page-format.md,
+						// "Icons").
+						name === 'aria-hidden' && isIcon(el.className)
+							? ': an icon with no aria-label is hidden from screen readers already'
+							: '',
 						name,
 					),
 				]

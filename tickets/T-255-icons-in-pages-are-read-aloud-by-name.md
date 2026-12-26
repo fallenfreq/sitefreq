@@ -3,10 +3,10 @@ id: T-255
 name: 'Icons in pages are read aloud by name'
 epic: Editor
 type: bug
-state: unstarted
+state: done
 priority:
 created: 2026-12-26
-completed:
+completed: 2026-12-26
 related: [T-036, T-098, T-240]
 ---
 
@@ -20,10 +20,15 @@ the aspect_ratio toolbar". The author can't fix it: a span in a page keeps only 
 
 ## What should happen
 
-An icon beside words that say the same is hidden from screen readers. One that says something on its
-own ("use the (icon) toolbar") can be given a name. To settle first: how an author says which it is, and what an
-icon with neither does. The app doesn't change an author's page by itself, so pages already written
-need a warning or the author's own edit.
+Agreed 2026-12-26 (docs/design-system/essentials/page-format.md, "Icons"):
+
+- An icon isn't read out, unless the author gives it a name (`aria-label`), which is read in its place.
+- The page draws what does it (`aria-hidden`, `role="img"`), so no page is changed and pages already
+  written are fixed too. `aria-hidden` stays refused in the code view, saying it isn't needed, and
+  `aria-label` stays refused on anything but an icon.
+- A rule, `require-icon-name`, flags an icon with no name in a link, button, heading, list item or
+  table cell with nothing else to read. An icon in the middle of a sentence isn't flagged: whether the
+  words around it say the same, only its author can tell.
 
 ## How to see it
 

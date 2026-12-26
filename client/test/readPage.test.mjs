@@ -20,8 +20,8 @@ const idsOf = (doc) => {
 	return ids
 }
 
-// The HTML the editor writes for each block (`getHTML()` in Chrome, 2026-11-10), without its
-// text, and each style as saved: the browser tidies a style as it writes it (`color: red;`).
+// The HTML the editor writes for each block (`getHTML()` in Chrome, 2026-11-10), and each style as
+// saved: the browser tidies a style as it writes it (`color: red;`).
 test('each block reads as the page writes it', () => {
 	const doc = page(
 		block('heading', { level: 2 }, 'Title'),
@@ -60,14 +60,14 @@ test('each block reads as the page writes it', () => {
 			),
 		),
 	)
-	const html = `<h2></h2><h3 class="sf-heading-1"></h3><p id="intro" style="color: red"></p>
-<blockquote><p></p></blockquote><ul><li><p></p></li></ul><ol><li><p></p></li></ol>
-<ul data-type="taskList"><li data-checked="true" data-type="taskItem"><p></p></li></ul>
-<table><tbody><tr><th><p></p></th><td><p></p></td></tr></tbody></table>
-<pre><code class="language-css"></code></pre><img src="a.png" alt="A" width="800" height="600"><hr>
-<div class="sl-cluster" data-container=""><p></p></div>
-<layout-card class="sf-padding-md"><p></p></layout-card>
-<layout-center maxwidth="md"><layout-stack align="center" style="overflow: hidden"><p></p></layout-stack></layout-center>`
+	const html = `<h2>Title</h2><h3 class="sf-heading-1">Own prominence</h3><p id="intro" style="color: red">Text</p>
+<blockquote><p>Quoted</p></blockquote><ul><li><p>One</p></li></ul><ol><li><p>One</p></li></ol>
+<ul data-type="taskList"><li data-checked="true" data-type="taskItem"><p>Done</p></li></ul>
+<table><tbody><tr><th><p>H</p></th><td><p>C</p></td></tr></tbody></table>
+<pre><code class="language-css">a {}</code></pre><img src="a.png" alt="A" width="800" height="600"><hr>
+<div class="sl-cluster" data-container=""><p>In a box</p></div>
+<layout-card class="sf-padding-md"><p>In a Card</p></layout-card>
+<layout-center maxwidth="md"><layout-stack align="center" style="overflow: hidden"><p>In a Stack</p></layout-stack></layout-center>`
 	assert.deepEqual(readPage(doc, () => []).elements.children, elementsOf(html).children)
 })
 
@@ -82,8 +82,12 @@ test('every kind of block in the editor reads', () => {
 	}
 })
 
-test("text and its marks aren't elements; what's in a line of text that's a block of its own is", () => {
-	const { bold } = schema.marks
+// A link as TipTap writes it, with its own defaults.
+const a = (href) => `<a target="_blank" rel="noopener noreferrer nofollow" href="${href}">`
+
+test('a line reads as the page writes it: its text, and what is in one mark together in it', () => {
+	const { bold, link } = schema.marks
+	const home = link.create({ href: '/' })
 	const doc = page(
 		block(
 			'paragraph',
@@ -91,12 +95,18 @@ test("text and its marks aren't elements; what's in a line of text that's a bloc
 			schema.text('Bold', [bold.create()]),
 			block('span', { class: 'sf-icon' }, 'Icon'),
 			block('hardBreak'),
-			'Plain',
+			'Plain ',
+			schema.text('A ', [home]),
+			schema.text('bold', [home, bold.create()]),
+			block('span', { class: 'sf-icon' }, 'home').mark([home]),
+			schema.text('Another', [link.create({ href: '/b' })]),
 		),
 	)
 	assert.deepEqual(
 		read(doc).elements.children,
-		elementsOf('<p class="sf"><span class="sf-icon"></span><br></p>').children,
+		elementsOf(
+			`<p class="sf"><strong>Bold</strong><span class="sf-icon">Icon</span><br>Plain ${a('/')}A <strong>bold</strong><span class="sf-icon">home</span></a>${a('/b')}Another</a></p>`,
+		).children,
 	)
 })
 
