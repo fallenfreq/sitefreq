@@ -3,10 +3,10 @@ id: T-256
 name: 'A check of the Themes page fails now and then'
 epic: Small clean-ups
 type: bug
-state: unstarted
+state: done
 priority:
 created: 2026-12-26
-completed:
+completed: 2026-12-26
 related: [T-228, T-238]
 ---
 
@@ -26,3 +26,10 @@ itself and drops the admin's own without saying so, that's a fault in the page, 
 
 In `client/`:
 `pnpm exec playwright test themesPage -g "never published over" --project "WebKit, test theme" --repeat-each 40`
+
+## What it was
+
+The check, not the page. The bar reads the themes as it shows; when that read came after the other change,
+the page had already said so, kept the admin's own change and disabled Publish. The check now waits for the
+read, and until the press is over before it looks at what was published: before, it passed with the page made
+to publish over the other change.

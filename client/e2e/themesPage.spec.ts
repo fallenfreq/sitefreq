@@ -1112,6 +1112,8 @@ test('a theme picked somewhere else meanwhile is never published over', async ({
 	at.drawnIn({ light: 'Test', dark: 'Dark' })
 	await publish(page).click()
 	await expect(bar(page)).toContainText('The themes were changed somewhere else')
+	// The press is over: said first, a publish could still be on its way.
+	await expect(bar(page).getByRole('button', { name: 'Discard' })).toBeEnabled()
 	expect(at.published).toEqual([])
 })
 
