@@ -7,7 +7,7 @@ state: done
 priority:
 created: 2026-12-26
 completed: 2026-12-26
-related: [T-160, T-252]
+related: [T-160, T-245, T-246, T-252]
 ---
 
 No package says what licence it is under, and the one that does is wrong: there are no LICENSE files,
