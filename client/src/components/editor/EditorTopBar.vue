@@ -122,7 +122,7 @@
 						<li>
 							<SfMenuItem as="label">
 								Dark mode
-								<template #end><DarkModeSwitch /></template>
+								<template #end><LightDarkSwitch /></template>
 							</SfMenuItem>
 						</li>
 					</template>
@@ -139,7 +139,7 @@
 </template>
 
 <script setup lang="ts">
-import DarkModeSwitch from '#/components/DarkModeSwitch.vue'
+import LightDarkSwitch from '#/components/LightDarkSwitch.vue'
 import SfTooltip from '#/components/SfTooltip.vue'
 import SfBadge from '#/components/ui/SfBadge.vue'
 import SfButton from '#/components/ui/SfButton.vue'

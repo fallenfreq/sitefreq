@@ -465,6 +465,40 @@ test('the stylesheet says which themes it was built from, in order, and the ligh
 	)
 })
 
+test('anyone can read the themes to pick from: those the site could be drawn in', async () => {
+	const at = await site()
+	const visitor = appRouter.createCaller({
+		db: at.db,
+		session: { checkedUser: async () => null },
+	}).themes
+	const pickable = async () => visitor.listPickable()
+	const [Root, Dark, Lilac] = [
+		{ class: 'theme-root', name: 'Root' },
+		{ class: 'theme-dark', name: 'Dark' },
+		{ class: 'theme-lilac', name: 'Lilac' },
+	]
+	const lilac = await storeFile(at.db, lilacOnRoot)
+	// Installed, and off.
+	assert.deepEqual(await pickable(), [Root, Dark])
+	const ids = [
+		await at.idOf(root.id, root.version),
+		await at.idOf(dark.id, dark.version),
+		lilac,
+	]
+	await at.publish(ids, '.a {}')
+	assert.deepEqual(await pickable(), [Root, Dark, Lilac])
+	// With another main theme, what's built on Root can't be.
+	const sea = await storeFile(at.db, {
+		...lilacOnRoot,
+		id: crypto.randomUUID(),
+		name: 'Sea',
+		class: 'theme-sea',
+		parent: undefined,
+	})
+	await at.publish([sea, ...ids], '.b {}')
+	assert.deepEqual(await pickable(), [{ class: 'theme-sea', name: 'Sea' }])
+})
+
 test('the light and the dark theme are stored with the list, or nothing is', async () => {
 	const at = await site()
 	const lilac = await storeFile(at.db, lilacOnRoot)

@@ -197,6 +197,14 @@ never the same theme.
 When one of them can't be any longer (it's turned off, or another theme is made the main one), light goes back
 to the main theme and dark to none, and the bar says so.
 
+### A person's own themes
+
+Anyone can pick a light and a dark theme of their own, from those the site's could be: with a right click on the dark
+mode switch, or on the Account page when they're signed in. The switch then changes between their two. It changes
+nothing for anyone else, and only their browser remembers it, so it isn't on their other devices. The first choice in
+each list goes back to the site's. A theme they picked that's since been turned off is the site's again. On a site with
+no dark theme there's no switch to click, so only those who are signed in can pick.
+
 ### Making a theme of your own from another
 
 To change a few things and keep getting the theme's releases, build a theme on it: a file with an `id`
@@ -227,8 +235,8 @@ anything is drawn, and `useDarkModeStore()` after it. With no dark theme the pag
 for, so everything that follows the store is right with no check of its own. A visitor sees no dark mode
 switch; an admin sees one that can't be pressed, which says why.
 
-The store also takes a light theme of the person's own (`ownLight`), which their browser remembers and nobody
-else gets. It counts while the site has that theme on, and isn't drawn over an admin's unpublished changes.
+The store also takes a light and a dark theme of the person's own (`pickOwn`; "A person's own themes", above). They
+count while the site has them on, and aren't drawn over an admin's unpublished changes.
 
 ## Checks, and what a platform update promises
 

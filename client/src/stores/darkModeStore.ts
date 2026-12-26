@@ -7,17 +7,43 @@ import { computed, ref, watch } from 'vue'
 /**
  * Whether the page is light or dark, as a Pinia store: `isDarkMode` reads it and, set, changes it,
  * as DarkModeSwitch does, and the browser remembers it. Until then it's as the device asks. It
- * changes between the site's light and dark themes, which an admin picks on the themes page; with no
- * dark one the page is light whatever was asked for, so what follows the store needs no check of its
- * own.
+ * changes between the site's light and dark themes, which an admin picks on the themes page, or the
+ * person's own (`pickOwn`); with no dark one the page is light whatever was asked for, so
+ * what follows the store needs no check of its own.
  */
 export const useDarkModeStore = defineStore('darkMode', () => {
 	const pageThemes = usePageThemesStore()
 	const kept = keptDarkMode()
 	const chosen = ref(kept.isDark)
-	const ownLight = ref(kept.light)
+	// As picked, whether or not the site still has them on.
+	const ownPicks = ref({ light: kept.ownLight, dark: kept.ownDark })
 
-	const isAvailable = computed(() => pageThemes.dark !== undefined)
+	const siteThemes = computed(() => ({ light: pageThemes.drawn?.light, dark: pageThemes.dark }))
+	const isOneForBoth = ({
+		light,
+		dark,
+	}: {
+		light: string | undefined
+		dark: string | undefined
+	}) => (light ?? siteThemes.value.light) === (dark ?? siteThemes.value.dark)
+	const NONE = { light: undefined, dark: undefined }
+	// Those of the person's own that count: the site has them on, and the two it comes to differ, as the
+	// site's do.
+	const ownCounted = computed(() => {
+		const ifOn = (picked: string | undefined) =>
+			picked !== undefined && pageThemes.drawn?.on.includes(picked) ? picked : undefined
+		const picks = { light: ifOn(ownPicks.value.light), dark: ifOn(ownPicks.value.dark) }
+		return isOneForBoth(picks) ? NONE : picks
+	})
+	// None over an admin's unpublished changes, which are drawn as the site would be, or their own
+	// themes would hide what they pick.
+	const own = computed(() => (pageThemes.drawn?.isPreview ? NONE : ownCounted.value))
+	const themes = computed(() => ({
+		light: own.value.light ?? siteThemes.value.light,
+		dark: own.value.dark ?? siteThemes.value.dark,
+	}))
+
+	const isAvailable = computed(() => themes.value.dark !== undefined)
 	// What was asked for is kept while there's no dark mode.
 	const asked = matchMedia('(prefers-color-scheme: dark)').matches
 	const isDarkMode = computed({
@@ -27,22 +53,11 @@ export const useDarkModeStore = defineStore('darkMode', () => {
 		},
 	})
 
-	// An admin's unpublished changes are drawn as the site would be, or their own light theme would
-	// hide the one they pick. Nor does it count as the site's dark one, or light and dark would be the
-	// same.
-	const light = computed(() => {
-		const { drawn, dark } = pageThemes
-		const own = ownLight.value
-		const isOwnUsed =
-			own !== undefined && own !== dark && !drawn?.isPreview && drawn?.on.includes(own)
-		return isOwnUsed ? own : drawn?.light
-	})
-
 	// The page wears one of the two, never both: on one element, the stylesheet's order would say
 	// which wins. The main theme needs no class. The page's first script has done the same already.
 	watch(
 		() => {
-			const theme = isDarkMode.value ? pageThemes.dark : light.value
+			const theme = isDarkMode.value ? themes.value.dark : themes.value.light
 			return theme === pageThemes.drawn?.on[0] ? undefined : theme
 		},
 		(worn, before) => {
@@ -52,15 +67,38 @@ export const useDarkModeStore = defineStore('darkMode', () => {
 		},
 		{ immediate: true, flush: 'sync' },
 	)
-	watch([ownLight, chosen], () => keep({ light: ownLight.value, isDark: chosen.value }))
+	watch([ownPicks, chosen], () => {
+		const { light, dark } = ownPicks.value
+		keep({ ownLight: light, ownDark: dark, isDark: chosen.value })
+	})
+	// What another tab remembers, this one takes, or it would write the old back.
+	window.addEventListener('storage', ({ key }) => {
+		if (key !== DARK_MODE_KEPT_AS) return
+		const now = keptDarkMode()
+		ownPicks.value = { light: now.ownLight, dark: now.ownDark }
+		chosen.value = now.isDark
+	})
 
 	return {
 		/** Whether it's dark; set, it changes to dark or light. */
 		isDarkMode,
-		/** The class of a light theme of this person's own, in place of the site's; none while they have
-		 * the site's. It counts only while the site has that theme on. */
-		ownLight,
-		/** Whether there's a dark mode to change to: the site has a dark theme. */
+		/** The class of this person's own light theme, in place of the site's; none while they have the
+		 * site's, as when it no longer has that theme on. */
+		ownLight: computed(() => own.value.light),
+		/** The same for a dark one. */
+		ownDark: computed(() => own.value.dark),
+		/** Picks this person's own light or dark theme, by class; none goes back to the site's. Never one
+		 * theme for both: where the other is the same, that one goes back to the site's. */
+		pickOwn(mode: 'light' | 'dark', themeClass: string | undefined) {
+			const picks = { ...ownCounted.value, [mode]: themeClass }
+			if (isOneForBoth(picks)) picks[mode === 'light' ? 'dark' : 'light'] = undefined
+			ownPicks.value = picks
+		},
+		/** The class of the light theme it changes to, the person's own or the site's. */
+		light: computed(() => themes.value.light),
+		/** The class of the dark one; none where there's no dark mode. */
+		dark: computed(() => themes.value.dark),
+		/** Whether there's a dark mode to change to. */
 		isAvailable,
 		/** Whether a switch for it shows: with none to change to, only to an admin. */
 		isSwitchShown: computed(() => isAvailable.value || hasRole('admin')),
@@ -89,5 +127,6 @@ function keptDarkMode(): KeptDarkMode {
 const isKept = (value: unknown): value is KeptDarkMode =>
 	typeof value === 'object'
 	&& value !== null
-	&& (!('light' in value) || typeof value.light === 'string')
+	&& (!('ownLight' in value) || typeof value.ownLight === 'string')
+	&& (!('ownDark' in value) || typeof value.ownDark === 'string')
 	&& (!('isDark' in value) || typeof value.isDark === 'boolean')

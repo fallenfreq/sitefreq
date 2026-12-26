@@ -426,39 +426,51 @@ const useDarkModeStore: StoreDefinition<
 	'darkMode',
 	Pick<
 		{
+			dark: ComputedRef<string | undefined>
 			isAvailable: ComputedRef<boolean>
 			isDarkMode: WritableComputedRef<boolean, boolean>
 			isSwitchShown: ComputedRef<boolean>
-			ownLight: Ref<string | undefined, string | undefined>
-		},
-		'ownLight'
-	>,
-	Pick<
-		{
-			isAvailable: ComputedRef<boolean>
-			isDarkMode: WritableComputedRef<boolean, boolean>
-			isSwitchShown: ComputedRef<boolean>
-			ownLight: Ref<string | undefined, string | undefined>
-		},
-		'isDarkMode' | 'isAvailable' | 'isSwitchShown'
-	>,
-	Pick<
-		{
-			isAvailable: ComputedRef<boolean>
-			isDarkMode: WritableComputedRef<boolean, boolean>
-			isSwitchShown: ComputedRef<boolean>
-			ownLight: Ref<string | undefined, string | undefined>
+			light: ComputedRef<string | undefined>
+			ownDark: ComputedRef<string | undefined>
+			ownLight: ComputedRef<string | undefined>
+			pickOwn(mode, themeClass): void
 		},
 		never
+	>,
+	Pick<
+		{
+			dark: ComputedRef<string | undefined>
+			isAvailable: ComputedRef<boolean>
+			isDarkMode: WritableComputedRef<boolean, boolean>
+			isSwitchShown: ComputedRef<boolean>
+			light: ComputedRef<string | undefined>
+			ownDark: ComputedRef<string | undefined>
+			ownLight: ComputedRef<string | undefined>
+			pickOwn(mode, themeClass): void
+		},
+		'light' | 'dark' | 'isDarkMode' | 'ownLight' | 'ownDark' | 'isAvailable' | 'isSwitchShown'
+	>,
+	Pick<
+		{
+			dark: ComputedRef<string | undefined>
+			isAvailable: ComputedRef<boolean>
+			isDarkMode: WritableComputedRef<boolean, boolean>
+			isSwitchShown: ComputedRef<boolean>
+			light: ComputedRef<string | undefined>
+			ownDark: ComputedRef<string | undefined>
+			ownLight: ComputedRef<string | undefined>
+			pickOwn(mode, themeClass): void
+		},
+		'pickOwn'
 	>
 >
 ```
 
 Whether the page is light or dark, as a Pinia store: `isDarkMode` reads it and, set, changes it,
 as DarkModeSwitch does, and the browser remembers it. Until then it's as the device asks. It
-changes between the site's light and dark themes, which an admin picks on the themes page; with no
-dark one the page is light whatever was asked for, so what follows the store needs no check of its
-own.
+changes between the site's light and dark themes, which an admin picks on the themes page, or the
+person's own (`pickOwn`); with no dark one the page is light whatever was asked for, so
+what follows the store needs no check of its own.
 
 ---
 
@@ -886,7 +898,9 @@ A plain footer: the site's copyright line, then what the site puts in it.
 
 A switch between the site's light and dark themes, for a site's nav or footer. An admin picks the
 two on the themes page, and the browser remembers which was chosen. On a site with no dark theme
-visitors see no switch, and an admin one that can't be pressed, which says why.
+visitors see no switch, and an admin one that can't be pressed, which says why. A right click on
+it opens a list where anyone picks a light and a dark theme of their own, which their browser
+remembers.
 
 ---
 

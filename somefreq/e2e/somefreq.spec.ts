@@ -102,6 +102,19 @@ test('the hidden key turns Lilac on and off, where the site has it on', async ({
 	await page.keyboard.press('Control+Shift+K')
 	await expect(html).not.toHaveClass(/theme-/)
 
+	// Picked as their own dark theme before: it's the light one then, never both.
+	await page.evaluate(() =>
+		localStorage.setItem('darkMode', '{"ownDark":"theme-lilac","isDark":true}'),
+	)
+	await page.reload()
+	await expect(html).toHaveClass('theme-lilac')
+	await expect(switches.first()).toBeChecked()
+	await page.keyboard.press('Control+Shift+K')
+	await expect(switches.first()).not.toBeChecked()
+	await expect(html).toHaveClass('theme-lilac')
+	await page.keyboard.press('Control+Shift+K')
+	await expect(html).not.toHaveClass(/theme-/)
+
 	// Remembered, and since turned off on the site.
 	await page.keyboard.press('Control+Shift+K')
 	await expect(html).toHaveClass('theme-lilac')

@@ -27,22 +27,25 @@ const TEXT_FONTS =
 	'https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,400;0,700;1,400;1,700&family=Lora:ital,wght@0,400;0,700;1,400&family=Source+Code+Pro:wght@400;700&display=swap'
 
 // Puts the page in its light or dark theme before anything is drawn: the site's, as its stylesheet
-// says, light or dark as last chosen in this browser, else as the device asks. The dark mode store
+// says, or the person's own; light or dark as last chosen in this browser, else as the device asks. The dark mode store
 // takes over once the app starts, and works it out the same way.
 const FIRST_THEME = `{
 	const style = getComputedStyle(document.documentElement)
 	const said = (property) => style.getPropertyValue(property).trim()
 	const on = said('${THEMES_ON_PROPERTY}').split(' ')
-	const light = said('${LIGHT_THEME_PROPERTY}')
+	const siteLight = said('${LIGHT_THEME_PROPERTY}')
 	// One from before it said the two, or that didn't load.
 	const isDarkOn = on.includes('${DARK_THEME_CLASS}') || on[0] === ''
-	const dark = light ? said('${DARK_THEME_PROPERTY}') : isDarkOn ? '${DARK_THEME_CLASS}' : ''
+	const siteDark = siteLight ? said('${DARK_THEME_PROPERTY}') : isDarkOn ? '${DARK_THEME_CLASS}' : ''
 	let kept
 	try { kept = JSON.parse(localStorage.getItem('${DARK_MODE_KEPT_AS}')) } catch {}
 	const asked = matchMedia('(prefers-color-scheme: dark)').matches
 	const isDark = typeof kept?.isDark === 'boolean' ? kept.isDark : asked
-	const isOwnOn = kept?.light && kept.light !== dark && on.includes(kept.light)
-	const theme = isDark && dark ? dark : isOwnOn ? kept.light : light
+	const ownOr = (own, site) => (own && on.includes(own) ? own : site)
+	let light = ownOr(kept?.ownLight, siteLight)
+	let dark = ownOr(kept?.ownDark, siteDark)
+	if (light === dark) [light, dark] = [siteLight, siteDark]
+	const theme = isDark && dark ? dark : light
 	// The page has the main theme, the first, without its class.
 	if (theme && theme !== on[0]) document.documentElement.classList.add(theme)
 }`

@@ -10,6 +10,6 @@ export function toggleLilac(): void {
 	const darkMode = useDarkModeStore()
 	if (!usePageThemesStore().isThemeOn(LILAC)) return
 	const isShown = darkMode.ownLight === LILAC && !darkMode.isDarkMode
-	darkMode.ownLight = isShown ? undefined : LILAC
+	darkMode.pickOwn('light', isShown ? undefined : LILAC)
 	if (!isShown) darkMode.isDarkMode = false
 }

@@ -199,6 +199,12 @@ async function site(
 				collapseThresholds: design.collapseThresholds,
 				warnings: at.warnings,
 			}),
+		// Those the site can be drawn in: every one here is Root or built on it.
+		'themes.listPickable': () =>
+			at.on.flatMap((id) => {
+				const name = releases.find((row) => row.id === id)?.name
+				return name === undefined ? [] : [{ class: classOf(name), name }]
+			}),
 		'siteDesign.releaseRows': (_, input) => {
 			const [id = ''] = sentIds(input)
 			return installed.get(id) ?? rowsOf(id)
@@ -1162,8 +1168,21 @@ test("a page is in the site's light or dark theme before the app is, as asked or
 
 	// A light theme of the person's own, over the site's.
 	at.drawnIn({ light: 'Root', dark: 'Dark' })
-	await page.evaluate(() => localStorage.setItem('darkMode', '{"light":"theme-test"}'))
+	await page.evaluate(() => localStorage.setItem('darkMode', '{"ownLight":"theme-test"}'))
 	await opensIn('theme-test', false)
+
+	// And a dark one; both the same theme, they're the site's.
+	await page.evaluate(() =>
+		localStorage.setItem('darkMode', '{"ownDark":"theme-test","isDark":true}'),
+	)
+	await opensIn('theme-test', true)
+	await page.evaluate(() =>
+		localStorage.setItem(
+			'darkMode',
+			'{"ownLight":"theme-test","ownDark":"theme-test","isDark":true}',
+		),
+	)
+	await opensIn(DARK, true)
 
 	// Remembered by the release before, when the switch was given its two themes.
 	drawnInPair(at)
@@ -1171,12 +1190,17 @@ test("a page is in the site's light or dark theme before the app is, as asked or
 		localStorage.setItem('darkMode', '{"dark":"theme-dark","isDark":true}'),
 	)
 	await opensIn(PAIR.dark, true)
+	await page.evaluate(() =>
+		localStorage.setItem('darkMode', '{"light":"theme-test","isDark":false}'),
+	)
+	at.drawnIn({ light: 'Root', dark: 'Dark' })
+	await opensIn('', false)
 })
 
 test("a person's own light theme is theirs alone, and doesn't hide what an admin picks", async ({
 	page,
 }) => {
-	await page.addInitScript(() => localStorage.setItem('darkMode', '{"light":"theme-test"}'))
+	await page.addInitScript(() => localStorage.setItem('darkMode', '{"ownLight":"theme-test"}'))
 	const at = await site(page)
 	await page.goto('/admin/themes')
 	expect(await htmlClass(page)).toBe('theme-test')
@@ -1195,6 +1219,175 @@ test("a person's own light theme is theirs alone, and doesn't hide what an admin
 	await page.reload()
 	await expect(darkSwitch(page)).not.toBeChecked()
 	expect(await htmlClass(page)).toBe('')
+})
+
+test('a right click on the dark mode switch lets anyone pick their own light and dark themes', async ({
+	page,
+	themeClass,
+}) => {
+	const at = await site(page, { 'session.get': null })
+	await page.goto('/glossary')
+	await darkSwitch(page).click({ button: 'right' })
+	await expect(picker(page, 'Light')).toBeVisible()
+	// It says the site's, and never offers one theme for both.
+	await expect(picker(page, 'Light')).toHaveText(/^\s*The site's \(Root\)\s*Root\s*Test\s*$/)
+	await expect(picker(page, 'Dark')).toHaveText(/^\s*The site's \(Dark\)\s*Dark\s*Test\s*$/)
+	await expect(darkSwitch(page)).not.toBeChecked()
+
+	await picker(page, 'Light').selectOption('Test')
+	expect(await htmlClass(page)).toBe('theme-test')
+	await expect(picker(page, 'Light')).toBeVisible()
+	await page.keyboard.press('Escape')
+	await expect(picker(page, 'Light')).toBeHidden()
+	// From the keyboard, focus goes in and comes back. Safari gives a button none for a click.
+	await darkSwitch(page).focus()
+	await darkSwitch(page).dispatchEvent('contextmenu')
+	await picker(page, 'Dark').focus()
+	await page.keyboard.press('Escape')
+	await expect(picker(page, 'Light')).toBeHidden()
+	await expect(darkSwitch(page)).toBeFocused()
+
+	// A plain press switches, and opens nothing.
+	await darkSwitch(page).click()
+	expect(await htmlClass(page)).toBe(DARK)
+	await expect(picker(page, 'Light')).toBeHidden()
+	await darkSwitch(page).click()
+	expect(await htmlClass(page)).toBe('theme-test')
+
+	// Remembered, and theirs alone.
+	await page.goto('/glossary')
+	await expect(darkSwitch(page)).not.toBeChecked()
+	expect(await htmlClass(page)).toBe('theme-test')
+	expect(at.saves).toEqual([])
+
+	await darkSwitch(page).click({ button: 'right' })
+	await expect(picker(page, 'Light')).toHaveValue('theme-test')
+	await useTheme(page, themeClass)
+	await picker(page, 'Dark').selectOption('Root')
+	await picker(page, 'Light').selectOption("The site's (Root)")
+	// The site's light one is what they had picked for dark: that goes back to the site's too.
+	await expect(picker(page, 'Dark')).toHaveValue('')
+	await page.mouse.click(5, 300)
+	await expect(picker(page, 'Light')).toBeHidden()
+	await page.goto('/glossary')
+	await expect(darkSwitch(page)).not.toBeChecked()
+	expect(await htmlClass(page)).toBe('')
+})
+
+test('the same choices are on the Account page, where a dark theme of their own gives a dark mode', async ({
+	page,
+}) => {
+	const at = await site(page, {
+		'session.get': { ...admin, roles: [] },
+		'account.profile': {
+			userId: 'ada',
+			username: 'ada',
+			firstName: 'Ada',
+			lastName: 'Lovelace',
+			displayName: 'Ada L',
+			nickname: '',
+			language: '',
+			gender: null,
+			email: 'ada@example.test',
+			emailVerified: true,
+		},
+	})
+	at.drawnIn({ light: 'Root' })
+	await page.goto('/account')
+	await expect(picker(page, 'Dark')).toBeVisible()
+	await expect(darkSwitch(page)).toHaveCount(0)
+	await expect(picker(page, 'Dark')).toHaveText(/The site's \(none\)/)
+	await picker(page, 'Dark').selectOption('Test')
+	await expect(darkSwitch(page)).not.toBeChecked()
+	await darkSwitch(page).click()
+	expect(await htmlClass(page)).toBe('theme-test')
+	await page.reload()
+	await expect(darkSwitch(page)).toBeChecked()
+	expect(await htmlClass(page)).toBe('theme-test')
+	await picker(page, 'Dark').selectOption("The site's (none)")
+	await expect(darkSwitch(page)).toHaveCount(0)
+	expect(await htmlClass(page)).toBe('')
+})
+
+test("a person's own theme gives way where the site has it as the other one", async ({ page }) => {
+	const at = await site(page, { 'session.get': null })
+	await page.goto('/glossary')
+	await darkSwitch(page).click({ button: 'right' })
+	await picker(page, 'Light').selectOption('Test')
+	at.drawnIn({ light: 'Root', dark: 'Test' })
+	await page.goto('/glossary')
+	await expect(darkSwitch(page)).not.toBeChecked()
+	expect(await htmlClass(page)).toBe('')
+	await darkSwitch(page).click({ button: 'right' })
+	const shown = (mode: 'Light' | 'Dark') => picker(page, mode).locator('option:checked')
+	await expect(shown('Light')).toHaveText("The site's (Root)")
+	await expect(shown('Dark')).toHaveText("The site's (Test)")
+	// It doesn't come back with a pick for the other.
+	await picker(page, 'Dark').selectOption('Dark')
+	await expect(shown('Light')).toHaveText("The site's (Root)")
+	expect(await htmlClass(page)).toBe('')
+})
+
+test("going back to a site's having no dark theme takes the switch away, and its list", async ({
+	page,
+}) => {
+	const at = await site(page, { 'session.get': null })
+	at.drawnIn({ light: 'Root' })
+	await page.goto('/glossary')
+	await page.evaluate(() => localStorage.setItem('darkMode', '{"ownDark":"theme-test"}'))
+	await page.reload()
+	await darkSwitch(page).click({ button: 'right' })
+	await picker(page, 'Dark').selectOption("The site's (none)")
+	await expect(darkSwitch(page)).toHaveCount(0)
+	await expect(picker(page, 'Dark')).toBeHidden()
+})
+
+test('an admin looking at unpublished changes is told why they pick no theme of their own', async ({
+	page,
+}) => {
+	await site(page)
+	await page.goto('/admin/themes')
+	await picker(page, 'Light').selectOption('Test')
+	await expect.poll(() => htmlClass(page)).toBe('theme-test')
+	await darkSwitch(page).click({ button: 'right' })
+	await expect(page.getByText('You can pick your own once')).toBeVisible()
+	await page.keyboard.press('Escape')
+
+	await bar(page).getByRole('button', { name: 'Discard' }).click()
+	await expect(bar(page)).toHaveCount(0)
+
+	// Opened before a publish, the list has the themes as they are after it.
+	const ownLight = page.locator('.own-themes').first().getByRole('combobox', { name: 'Light' })
+	await darkSwitch(page).click({ button: 'right' })
+	await expect(ownLight).toHaveText(/^\s*The site's \(Root\)\s*Root\s*Test\s*$/)
+	await page.keyboard.press('Escape')
+	await themeSwitch(page, 'Test').click()
+	await publish(page).click()
+	await expect(bar(page)).toHaveCount(0)
+	await darkSwitch(page).click({ button: 'right' })
+	await expect(ownLight).toHaveText(/^\s*The site's \(Root\)\s*Root\s*$/)
+})
+
+test("a theme picked in one tab is another's too, and is kept when that one switches", async ({
+	page,
+	context,
+}) => {
+	await site(page, { 'session.get': null })
+	await page.goto('/glossary')
+	await page.waitForLoadState('networkidle')
+	const second = await context.newPage()
+	await site(second, { 'session.get': null })
+	await second.goto('/glossary')
+	await second.waitForLoadState('networkidle')
+	await darkSwitch(page).click({ button: 'right' })
+	await picker(page, 'Light').selectOption('Test')
+	await expect.poll(() => htmlClass(second)).toBe('theme-test')
+	await darkSwitch(second).click()
+	await expect.poll(() => htmlClass(page)).toBe(DARK)
+	await darkSwitch(second).click()
+	await second.reload()
+	await second.waitForLoadState('networkidle')
+	expect(await htmlClass(second)).toBe('theme-test')
 })
 
 test('where the browser blocks storage, the switch works and nothing is remembered', async ({

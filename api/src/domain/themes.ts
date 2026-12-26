@@ -1,7 +1,13 @@
 import { eq } from 'drizzle-orm'
 import { type Db, writeTogether } from '../db.js'
 import { MODES, enabledThemes, modeThemes, themeReleases, themes } from '../schemas/theme.js'
-import { type ModeThemes, isSameModes, listRefusal, modesThatHold } from './enabledList.js'
+import {
+	type ModeThemes,
+	isSameModes,
+	listRefusal,
+	modesThatHold,
+	themesForModes,
+} from './enabledList.js'
 import { NotFoundError, ValidationError } from './errors.js'
 
 /** The releases whose CSS is written, in order: the first is the main theme's. To run alone or in a
@@ -23,6 +29,18 @@ export const listModeThemes = (db: Db) => db.select().from(modeThemes)
 
 export const modesOf = (rows: (typeof modeThemes.$inferSelect)[]): ModeThemes =>
 	Object.fromEntries(rows.map(({ mode, themeId }) => [mode, themeId]))
+
+/** The themes a person can pick as their own light or dark one: those the site's could be, by class and
+ * name, in order. */
+export async function listPickable(db: Db): Promise<{ class: string; name: string }[]> {
+	const [on, installed] = await db.batch([listEnabledThemes(db), installedReleases(db)])
+	return themesForModes(on, installed).flatMap((id) => {
+		const release = on.find(({ themeId }) => themeId === id)
+		const name = installed.find((other) => other.id === release?.releaseId)?.name
+		const themeClass = release?.activationClass
+		return themeClass && name !== undefined ? [{ class: themeClass, name }] : []
+	})
+}
 
 /** Which themes are on, by release, in order, and the light and the dark one among them. */
 export interface EnabledChoice {

@@ -1,14 +1,14 @@
 import type { useThemeDraft } from '#/composables/useThemeDraft'
 import { noAnswer } from '#/services/errors'
 import { showStoredStylesheet } from '#/services/pageStylesheet'
-import { choicesOf, reloadSiteThemes, siteThemesKey, type SiteThemes } from '#/services/siteThemes'
+import { choicesOf, reloadSiteThemes, showSiteThemes } from '#/services/siteThemes'
 import { buildThemes } from '#/services/themesBuild'
 import { publishThemes, themesSaveKey } from '#/services/themesSaves'
 import { notify } from '#/services/toast'
 import { useThemeDraftStore, type ThemeDraft } from '#/stores/themeDraftStore'
 import { trpc } from '#/trpc'
 import { isSameChoices } from '@sitefreq/api/enabledList'
-import { useMutation, useQueryClient } from '@tanstack/vue-query'
+import { useMutation } from '@tanstack/vue-query'
 import { watch } from 'vue'
 
 /** Publishes the admin's unpublished changes, or discards them. Each is one write, from the press
@@ -21,7 +21,6 @@ export function useDraftPublish({
 	isWantedPublished,
 	isSaving,
 }: ReturnType<typeof useThemeDraft>) {
-	const queryClient = useQueryClient()
 	const store = useThemeDraftStore()
 
 	// With somebody's publish since, the page's stylesheet is out of date: it's read afresh first, so
@@ -45,18 +44,17 @@ export function useDraftPublish({
 	const publish = useMutation({
 		mutationKey: themesSaveKey,
 		mutationFn: async ({ madeFrom: from, wanted: choices }: ThemeDraft) => {
-			const nowShown = (themes: SiteThemes) => queryClient.setQueryData(siteThemesKey, themes)
 			// Read again first: an answer lost before may have been a publish that went through, and a
 			// rebuild raises the design's version without changing the themes.
 			const themes = await trpc.siteDesign.themes.query()
-			nowShown(themes)
+			showSiteThemes(themes)
 			if (!isSameChoices(choicesOf(themes), choices)) {
 				// The bar says why not, now they're read.
 				if (!isSameChoices(choicesOf(themes), from)) return
 				const build = await buildThemes(choices, themes)
 				if ('stop' in build) return
 				// What's stored now, with no read that could fail and say otherwise.
-				nowShown(await publishThemes(choices, themes, build.built))
+				showSiteThemes(await publishThemes(choices, themes, build.built))
 			}
 			notify({
 				message: 'Published. Visitors see it from the next page they open.',
