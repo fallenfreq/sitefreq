@@ -3,10 +3,10 @@ id: T-238
 name: "A site's light and dark themes"
 epic: 'Split: safe setup and themes'
 type: feature
-state: started
+state: done
 priority:
 created: 2026-12-26
-completed:
+completed: 2026-12-26
 related: [T-182, T-192, T-232, T-243]
 ---
 
@@ -93,5 +93,5 @@ own light theme hiding a pick, the class read back, the rule's order, and the ke
   a person's own light theme had no check. Every browser check passed but the one known to fail now and then. Tried signed in on
   the dev site: dark none, published, and back.
 - The bar of unpublished changes stacks on a phone, as its words can now be longer.
-- **Next:** on live, the migration before the push (docs/database.md, "Applying a migration on live"), with nobody
-  publishing themes between the two; then Lilac as Somefreq's light theme with no dark one, on `/admin/themes`.
+- **Live 2026-12-26**: the stylesheet is the same but for the line that says the two. Somefreq keeps Root and Dark
+  as its themes (owner, the same day); Lilac is for people to turn on for themselves (T-243).
