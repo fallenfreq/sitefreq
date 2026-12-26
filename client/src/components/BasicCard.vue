@@ -10,11 +10,7 @@
 			style="--sl-cover-min: 0"
 		>
 			<!-- No picture: a placeholder naming no site, as the picture is the page's, not the site's. -->
-			<MaterialIcon
-				v-if="imageUrl == ''"
-				class="basic-card-placeholder sf-opacity-1"
-				aria-hidden="true"
-			>
+			<MaterialIcon v-if="imageUrl == ''" class="basic-card-placeholder sf-opacity-1">
 				image
 			</MaterialIcon>
 			<img v-else :src="imageUrl" alt="" />

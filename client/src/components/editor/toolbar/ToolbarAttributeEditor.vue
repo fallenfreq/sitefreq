@@ -20,9 +20,10 @@
 					class="sf sf-depth-1 sf-loudness-2 sf-text-xs sf-size-xs"
 					:class="`sf-variant-${warningVariantOf([warning])}`"
 				>
-					<span class="material-symbols-rounded sf-icon">{{
+					<!-- Named: which type it is shows only in the icon and the box's colour. -->
+					<MaterialIcon :label="warning.type === 'problem' ? 'Problem' : 'Suggestion'">{{
 						warning.type === 'problem' ? 'warning' : 'lightbulb'
-					}}</span>
+					}}</MaterialIcon>
 					{{ warning.message }}
 					<span class="sf-loudness-1">({{ warning.rule }})</span>
 				</p>
@@ -77,7 +78,7 @@
 					@mousedown.prevent
 					@click="startAdd(key)"
 				>
-					<span class="material-symbols-rounded sf-icon">add</span>
+					<MaterialIcon label="Add">add</MaterialIcon>
 					{{ key }}
 				</SfButton>
 				<SfButton
@@ -89,7 +90,7 @@
 					@mousedown.prevent
 					@click="startAdd(key)"
 				>
-					<span class="material-symbols-rounded sf-icon">add</span>
+					<MaterialIcon label="Add">add</MaterialIcon>
 					{{ key }}
 				</SfButton>
 			</template>
@@ -98,6 +99,7 @@
 </template>
 
 <script setup lang="ts">
+import MaterialIcon from '#/components/ui/MaterialIcon.vue'
 import SfButton from '#/components/ui/SfButton.vue'
 import { useToolbarNodeControl } from '#/composables/editor/useToolbarNodeControl'
 import { useNodeClassTokens } from '#/config/editor/nodeClassTokens'

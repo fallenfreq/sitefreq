@@ -30,7 +30,12 @@ export interface NavItem extends NavLink {
 	iconOnly?: boolean
 }
 
-// Draws an item's icon, whichever form it came in.
+// Draws an item's icon, whichever form it came in. Hidden from screen readers, one that draws itself
+// too: the item's title is its name.
 export const NavIcon = ({ icon }: { icon?: string | Component | undefined }) =>
-	!icon ? null : typeof icon === 'string' ? h(MaterialIcon, () => icon) : h(icon)
+	!icon
+		? null
+		: typeof icon === 'string'
+			? h(MaterialIcon, () => icon)
+			: h(icon, { 'aria-hidden': 'true' })
 NavIcon.props = ['icon']

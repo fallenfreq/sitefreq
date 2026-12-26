@@ -72,6 +72,30 @@ test("the site's phone menu keeps its width when a group opens", async ({ page, 
 	expect(open.width, 'the width stays').toBe(closed.width)
 })
 
+// An icon is its name drawn by a font, so a screen reader would read "info About" were it not hidden.
+test("the site nav's names are its words alone, without its icons' names", async ({
+	page,
+	themeClass,
+}) => {
+	await steadyRequests(page)
+	await page.goto('/')
+	await useTheme(page, themeClass)
+	const nav = page.locator('.site-nav')
+	const link = (name: string) => nav.getByRole('link', { name, exact: true })
+	await nav.getByRole('button', { name: 'Collections', exact: true }).click()
+	await expect(link('First')).toBeVisible()
+	await page.keyboard.press('Escape')
+
+	await page.setViewportSize({ width: 390, height: 844 })
+	await settle(page)
+	await nav.getByRole('button', { name: 'Menu', exact: true }).click()
+	await expect(link('About')).toBeVisible()
+	const group = nav.getByRole('group')
+	await expect(group).toMatchAriaSnapshot('- group: Collections')
+	await group.locator('summary').click()
+	await expect(link('First')).toBeVisible()
+})
+
 test('a page starts as far below the site nav as the nav sits below the top', async ({
 	page,
 	themeClass,
@@ -2398,9 +2422,9 @@ async function openAdmin(page: Page, themeClass: string | null, path: string) {
 
 /** The admin pages' own nav, down their side. */
 const adminNav = (page: Page) => page.getByRole('navigation', { name: 'Admin' })
-/** A link in it, by the words at the end of its name (its icon's name comes first). */
-const navLink = (page: Page, words: string) =>
-	adminNav(page).getByRole('link', { name: new RegExp(`(^|\\s)${words}$`) })
+/** A link in it, by its whole name. */
+const navLink = (page: Page, name: string) =>
+	adminNav(page).getByRole('link', { name, exact: true })
 
 // The admin pages are one step from each other: a nav of them all on each, the one open marked.
 // "The group they're in" is drawn by sf-on-ancestor: ARIA has no state for it (aria-current is

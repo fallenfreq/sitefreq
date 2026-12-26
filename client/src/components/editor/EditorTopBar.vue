@@ -69,7 +69,7 @@
 					@mousedown.prevent
 					@click="goToNextWarning"
 				>
-					<span class="material-symbols-rounded sf-icon">warning</span>
+					<MaterialIcon>warning</MaterialIcon>
 					<span
 						class="sf-counter sf-single-line sf-loudness-1"
 						:class="warningVariant && `sf-variant-${warningVariant}`"
@@ -103,9 +103,7 @@
 							:aria-label="warningsName"
 							@click="goToNextWarning"
 						>
-							<span class="material-symbols-rounded sf-icon" aria-hidden="true"
-								>warning</span
-							>
+							<MaterialIcon>warning</MaterialIcon>
 							{{ warningsWords }}
 						</SfMenuItem>
 					</li>
@@ -141,6 +139,7 @@
 <script setup lang="ts">
 import LightDarkSwitch from '#/components/LightDarkSwitch.vue'
 import SfTooltip from '#/components/SfTooltip.vue'
+import MaterialIcon from '#/components/ui/MaterialIcon.vue'
 import SfBadge from '#/components/ui/SfBadge.vue'
 import SfButton from '#/components/ui/SfButton.vue'
 import SfMenuItem from '#/components/ui/SfMenuItem.vue'

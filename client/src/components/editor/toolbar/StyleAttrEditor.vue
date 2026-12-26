@@ -31,7 +31,7 @@
 					@mousedown.prevent
 					@click="fullscreen = true"
 				>
-					<span class="material-symbols-rounded sf-icon sf-text-xs">open_in_full</span>
+					<MaterialIcon class="sf-text-xs">open_in_full</MaterialIcon>
 				</SfButton>
 				<SfButton
 					v-if="fullscreen"
@@ -42,9 +42,7 @@
 					@mousedown.prevent
 					@click="closeFullscreen"
 				>
-					<span class="material-symbols-rounded sf-icon sf-text-lg"
-						>close_fullscreen</span
-					>
+					<MaterialIcon class="sf-text-lg">close_fullscreen</MaterialIcon>
 				</SfButton>
 			</div>
 		</dialog>
@@ -52,6 +50,7 @@
 </template>
 
 <script setup lang="ts">
+import MaterialIcon from '#/components/ui/MaterialIcon.vue'
 import SfButton from '#/components/ui/SfButton.vue'
 import { useDarkModeStore } from '#/stores/darkModeStore'
 import { css } from '@codemirror/lang-css'

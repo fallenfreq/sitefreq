@@ -142,6 +142,17 @@ test("the count and the Attributes button take a problem's colour over a suggest
 	await selectBlock(page, 'problem')
 	await expect(attributes(page)).toHaveClass(/\bsf-variant-danger\b/)
 
+	// In the panel only a warning's icon says its type without colour, so the icon has a name.
+	for (const [block, type] of [
+		['suggested', 'Suggestion'],
+		['problem', 'Problem'],
+	] as const) {
+		await selectBlock(page, block)
+		await attributes(page).click()
+		await expect(panel(page).getByRole('paragraph').getByRole('img')).toHaveAccessibleName(type)
+		await page.keyboard.press('Escape')
+	}
+
 	// Narrow, the count is an item in "⋮".
 	await page.setViewportSize({ width: 390, height: 844 })
 	await page.getByRole('button', { name: 'Editor actions' }).click()

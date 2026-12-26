@@ -773,7 +773,7 @@ export const stories: Story[] = [
 						class: 'sf sf-is-contained sf-size-2xs sf-loudness-1 sf-on-hover',
 						style: 'display: flex; align-items: center; gap: var(--sf-spacing-2xs); width: 100%',
 					},
-					[h('span', { class: 'material-symbols-rounded sf-icon' }, 'add'), key],
+					[h(MaterialIcon, () => 'add'), key],
 				)
 			const cells = (...texts: string[]) =>
 				h(

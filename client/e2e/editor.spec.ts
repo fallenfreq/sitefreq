@@ -852,13 +852,13 @@ test("the Attributes panel's empty added row goes when the panel closes", async 
 	}
 	await selectBlock(page, 'c1-card')
 	const panel = await openPanel()
-	await panel.getByRole('button', { name: 'add style', exact: true }).click()
+	await panel.getByRole('button', { name: 'Add style', exact: true }).click()
 	await expect(panel.getByRole('button', { name: 'Remove style', exact: true })).toBeVisible()
 	await selectBlock(page, 'divide-card')
 	await expect(panel).toBeHidden()
 	await selectBlock(page, 'c1-card')
 	const again = await openPanel()
-	await expect(again.getByRole('button', { name: 'add style', exact: true })).toBeVisible()
+	await expect(again.getByRole('button', { name: 'Add style', exact: true })).toBeVisible()
 	await expect(again.getByRole('button', { name: 'Remove style', exact: true })).toHaveCount(0)
 })
 
@@ -885,7 +885,7 @@ test("the layout blocks' Attributes panels offer their pickers", async ({ page }
 			await expect(
 				panel
 					.getByLabel(name, { exact: true })
-					.or(panel.getByRole('button', { name: `add ${name}`, exact: true })),
+					.or(panel.getByRole('button', { name: `Add ${name}`, exact: true })),
 				`${id}: ${name}`,
 			).toHaveCount(1)
 		await page.keyboard.press('Escape')
@@ -1075,7 +1075,7 @@ test('a class given to a to-do item while editing shows at once', async ({ page 
 		.getByRole('button', { name: /^Attributes/ })
 		.click()
 	const panel = page.locator('.toolbar-panel:popover-open')
-	await panel.getByRole('button', { name: 'add class' }).click()
+	await panel.getByRole('button', { name: 'Add class', exact: true }).click()
 	const field = panel.getByLabel('class', { exact: true })
 	await field.fill('sf-depth-1')
 	await field.press('Enter')

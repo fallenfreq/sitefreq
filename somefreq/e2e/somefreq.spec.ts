@@ -43,7 +43,7 @@ test("the menu's links and groups, with the map only when signed in", async ({ p
 test('on a phone, the menu is behind the Menu button', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 })
 	await page.goto('/')
-	const contact = nav(page).getByRole('link', { name: /Contact$/ })
+	const contact = nav(page).getByRole('link', { name: 'Contact', exact: true })
 	await expect(contact).toBeHidden()
 	await nav(page).getByRole('button', { name: 'Menu' }).click()
 	await expect(contact).toBeVisible()

@@ -1,10 +1,9 @@
 <template>
-	<MaterialIcon v-bind="$attrs" aria-hidden="true">{{ icons[name] }}</MaterialIcon>
+	<MaterialIcon>{{ icons[name] }}</MaterialIcon>
 </template>
 
 <script setup lang="ts">
 import MaterialIcon from '#/components/ui/MaterialIcon.vue'
-defineOptions({ inheritAttrs: false })
 
 // The app's icons by name, each a Material Symbol: the one icon set the toolbar, the nav and
 // pages use.

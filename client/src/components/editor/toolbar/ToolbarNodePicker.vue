@@ -16,12 +16,7 @@
 						@mousedown.prevent
 						@click="select(item)"
 					>
-						<span
-							v-if="item.iconName"
-							class="material-symbols-rounded sf-icon"
-							aria-hidden="true"
-							>{{ item.iconName }}</span
-						>
+						<MaterialIcon v-if="item.iconName">{{ item.iconName }}</MaterialIcon>
 						{{ item.label }}
 					</SfMenuItem>
 				</li>
@@ -32,6 +27,7 @@
 </template>
 
 <script setup lang="ts">
+import MaterialIcon from '#/components/ui/MaterialIcon.vue'
 import SfMenu from '#/components/ui/SfMenu.vue'
 import SfMenuItem from '#/components/ui/SfMenuItem.vue'
 import type { ToolbarItemContext } from '#/editor/extensions/floatingToolbar/types'

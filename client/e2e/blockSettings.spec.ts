@@ -86,7 +86,7 @@ test('a padding row added writes nothing until a size is picked', async ({ page 
 	await toolbar(page)
 		.getByRole('button', { name: /^Attributes/ })
 		.click()
-	await panel(page).getByRole('button', { name: 'add padding' }).click()
+	await panel(page).getByRole('button', { name: 'Add padding', exact: true }).click()
 	const padding = panel(page).getByLabel('padding', { exact: true })
 	await expect(padding).toBeVisible()
 	await expect(card).not.toHaveClass(/sf-padding-/)
