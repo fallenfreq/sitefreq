@@ -5,7 +5,10 @@
 		<div
 			class="sl-bleed sl-inset-line sf-depth-2 sf-size-sm sf-is-overlay sf-is-edge-bottom sf-is-edge-left sf-is-edge-right"
 		>
-			<div class="sl-split sl-align-y-center sf-gap-md" style="--sl-template: 1fr auto">
+			<div
+				class="sl-split sl-collapse-sm sl-align-y-center sf-gap-md"
+				style="--sl-template: 1fr auto"
+			>
 				<div class="words">
 					<p class="sf-loudness-3">{{ changes || 'Unpublished changes' }}</p>
 					<p

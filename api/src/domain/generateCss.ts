@@ -8,7 +8,11 @@ import {
 	findToken,
 } from '@sitefreq/design-system/tokens'
 import { VOCABULARY } from '@sitefreq/design-system/vocabulary'
-import { THEMES_ON_PROPERTY } from '@sitefreq/shared/stylesheet'
+import {
+	DARK_THEME_PROPERTY,
+	LIGHT_THEME_PROPERTY,
+	THEMES_ON_PROPERTY,
+} from '@sitefreq/shared/stylesheet'
 import { byCodeUnit } from './codeUnits.js'
 import type { CollapseThreshold } from './collapseThresholds.js'
 import { blockSpacing } from './css/blockSpacing.js'
@@ -36,6 +40,7 @@ import {
 import { SL_OBJECT } from './css/slObject.js'
 import type { ClassFacts, ShapeCss } from './css/themeShapesCss.js'
 import { tokenRoleName } from './css/themeTokensCss.js'
+import type { ModeThemes } from './enabledList.js'
 import type { EnabledToken } from './themeTokens.js'
 import { KIND_TO_LAYER, type Layer } from './types.js'
 
@@ -49,11 +54,13 @@ export interface KeptTheme {
 	class: string
 }
 
-/** What the build kept, ready to write: the themes that are on, in the list's order; for each, in
+/** What the build kept, ready to write: the themes that are on, in the list's order, and the light and
+ * the dark one, by ID; for each, in
  * the same order, its tokens as written, its theme-wide values for its parent's parts, and its
  * rules; the parts' registrations and which pass down; the token list; the collapse widths. */
 export interface KeptDesign {
 	themes: readonly KeptTheme[]
+	modes: ModeThemes
 	tokens: readonly (readonly [string, string][])[]
 	themeWide: readonly (readonly [string, string][])[]
 	shapes: readonly (readonly ShapeCss[])[]
@@ -67,7 +74,7 @@ export interface KeptDesign {
 // Only the themes that are on are written, in the list's order, each inside its class; the first,
 // the main theme, also for the whole page.
 export function emitStylesheet(design: KeptDesign): string {
-	const { themes, enabledTokens, collapseThresholds } = design
+	const { themes, modes, enabledTokens, collapseThresholds } = design
 	const starts = whereThemesStart(themes)
 	const buckets = classifyTokens(enabledTokens)
 	const bands = widthBands(collapseThresholds)
@@ -93,7 +100,7 @@ export function emitStylesheet(design: KeptDesign): string {
 
 	const sections = [
 		HEADER,
-		emitThemesOn(themes),
+		emitThemesOn(themes, modes),
 		RESET,
 		design.registrations,
 		emitThemeReset(starts, design, bands),
@@ -129,9 +136,20 @@ export function emitStylesheet(design: KeptDesign): string {
 const HEADER = `/* Built from the site's design, stored, and sent as stored. */
 @layer reset, ui, sf-element, sf-bundle, sf-variant, sf-context, sf-semantic, sf-utility, sf-state, sl-layout, high-contrast;`
 
-// What's written says which themes it's written from, for a page to read (T-232).
-const emitThemesOn = (themes: readonly KeptTheme[]): string =>
-	`:root { ${THEMES_ON_PROPERTY}: ${themes.map((theme) => theme.class).join(' ')}; }`
+// What's written says which themes it's written from, and the light and the dark one, for a page to
+// read (T-232, T-238).
+function emitThemesOn(themes: readonly KeptTheme[], modes: ModeThemes): string {
+	const classOf = (id: string | undefined) => themes.find((theme) => theme.id === id)?.class
+	const light = classOf(modes.light) ?? themes[0]?.class
+	const dark = classOf(modes.dark)
+	return [
+		':root {',
+		`${THEMES_ON_PROPERTY}: ${themes.map((theme) => theme.class).join(' ')};`,
+		...(light === undefined ? [] : [`${LIGHT_THEME_PROPERTY}: ${light};`]),
+		...(dark === undefined ? [] : [`${DARK_THEME_PROPERTY}: ${dark};`]),
+		'}',
+	].join(' ')
+}
 
 // ─── Where each theme applies ───────────────────────────────────────────
 // The one place that says where themes start: the page and every element wearing an enabled

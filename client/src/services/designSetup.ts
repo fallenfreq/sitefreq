@@ -9,7 +9,10 @@ import { trpc } from '#/trpc'
 /** Installs and turns on a new site's themes, as this page's build (`stamp`). Its stylesheet is then
  * due. */
 export async function setUpDesign(stamp: string): Promise<void> {
-	const { installPlatformThemes } = await import('@sitefreq/api/platformInstall')
+	const [{ installPlatformThemes }, { PLATFORM_MODES }] = await Promise.all([
+		import('@sitefreq/api/platformInstall'),
+		import('@sitefreq/api/platformReleases'),
+	])
 	const save = designSaveFrom(stamp)
 	const releaseIds = await installPlatformThemes({
 		...installReads,
@@ -21,6 +24,7 @@ export async function setUpDesign(stamp: string): Promise<void> {
 	await trpc.siteDesign.startDesign.mutate({
 		...save,
 		releaseIds,
+		modes: PLATFORM_MODES,
 		madeFromVersion: answer.version,
 	})
 }

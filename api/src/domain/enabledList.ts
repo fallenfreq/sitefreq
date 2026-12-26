@@ -1,6 +1,6 @@
-// The rules of the list of themes that are on, and what each change to it makes. The first theme is
-// the main one. One set of rules: the server refuses a list by them, and the themes page asks them
-// what a change would make, so what it offers is what's taken.
+// The rules of the list of themes that are on, and of the light and the dark one among them, and what
+// each change makes. The first theme is the main one. One set of rules: the server refuses a list by
+// them, and the themes page asks them what a change would make, so what it offers is what's taken.
 //
 // Plain code on theme IDs and versions, so an admin's browser runs it too, and a release that isn't
 // installed yet (one Sitefreq brings) can be in a list. A refusal is an answer, not an error
@@ -27,6 +27,26 @@ export const isSameList = (a: EnabledList, b: EnabledList): boolean =>
 		const other = b[at]
 		return other !== undefined && isSameRelease(theme, other)
 	})
+
+/** The themes a site's pages are drawn in, by ID, over the main theme. */
+export interface ModeThemes {
+	/** The light one; none while it's the main theme. */
+	light?: string | undefined
+	/** The dark one; none where the site has no dark mode. */
+	dark?: string | undefined
+}
+
+/** What a site's admin chooses: the themes that are on, and the light and the dark one among them. */
+export interface ThemeChoices {
+	list: EnabledList
+	modes: ModeThemes
+}
+
+export const isSameModes = (a: ModeThemes, b: ModeThemes): boolean =>
+	a.light === b.light && a.dark === b.dark
+
+export const isSameChoices = (a: ThemeChoices, b: ThemeChoices): boolean =>
+	isSameList(a.list, b.list) && isSameModes(a.modes, b.modes)
 
 /** What the rules read of a release. */
 export interface ListedRelease extends EnabledTheme {
@@ -118,6 +138,28 @@ export const isLastRelease = (
 	releases: readonly ListedRelease[],
 ): boolean =>
 	releases.every((release) => release.themeId !== themeId || release.version === version)
+
+// ─── The light and the dark theme ────────────────────────────────────────
+
+/** The themes a site's pages can be drawn in: the main theme, then those that are on and built on it,
+ * in order. The page is always drawn in the main theme, so a theme built on another would miss most
+ * of its look, which is its parent's rules. */
+export const themesForModes = (list: EnabledList, releases: readonly ListedRelease[]): string[] =>
+	list
+		.map(({ themeId }) => themeId)
+		.filter((id, at, [main]) => at === 0 || parentOf(id, releases) === main)
+
+/** What holds of a light and a dark theme picked, with this list on: one that can't be drawn in goes
+ * back to none, and so does a dark one that's the light one too. */
+export function modesThatHold(
+	{ list, modes }: ThemeChoices,
+	releases: readonly ListedRelease[],
+): ModeThemes {
+	const [main, ...others] = themesForModes(list, releases)
+	const light = others.find((id) => id === modes.light)
+	const dark = [main, ...others].find((id) => id === modes.dark)
+	return { light, dark: dark === (light ?? main) ? undefined : dark }
+}
 
 // ─── Changes ─────────────────────────────────────────────────────────────
 // Each gives the list it would make, for listRefusal to judge: it may be one that can't be on.
@@ -231,8 +273,25 @@ export function madeMain(
 	return on.toSorted((a, b) => Number(b.themeId === themeId) - Number(a.themeId === themeId))
 }
 
-/** What changing one list to another does, each in words for an admin: "Dark off". */
-export function listChanges(
+/** What changing one site's themes to another's does, each in words for an admin: "Dark off". */
+export function themeChanges(
+	from: ThemeChoices,
+	to: ThemeChoices,
+	releases: readonly ListedRelease[],
+): string[] {
+	const changes = listChanges(from.list, to.list, releases)
+	const { light, dark } = to.modes
+	const lightId = light ?? to.list[0]?.themeId
+	if (light !== from.modes.light && lightId !== undefined)
+		changes.push(`${nameOf(lightId, releases)} the light theme`)
+	if (dark !== from.modes.dark)
+		changes.push(
+			dark === undefined ? 'no dark theme' : `${nameOf(dark, releases)} the dark theme`,
+		)
+	return changes
+}
+
+function listChanges(
 	from: EnabledList,
 	to: EnabledList,
 	releases: readonly ListedRelease[],

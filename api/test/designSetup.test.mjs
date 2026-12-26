@@ -6,6 +6,7 @@ import { test } from 'node:test'
 import superjson from 'superjson'
 import { setCollapseThreshold } from '../dist/domain/collapseThresholds.js'
 import { installPlatformThemes } from '../dist/domain/platformInstall.js'
+import { PLATFORM_MODES } from '../dist/domain/platformReleases.js'
 import { seed } from '../dist/domain/seed.js'
 import { readSiteDesign, readStoredStylesheet } from '../dist/domain/siteDesign.js'
 import { buildStylesheet } from '../dist/domain/stylesheetBuilder.js'
@@ -50,7 +51,12 @@ function newSite() {
 		}
 		const start = async (releaseIds) => {
 			const { version } = await calls.rebuildInput()
-			await calls.startDesign({ ...save, releaseIds, madeFromVersion: version })
+			await calls.startDesign({
+				...save,
+				releaseIds,
+				modes: PLATFORM_MODES,
+				madeFromVersion: version,
+			})
 		}
 		const build = async () => {
 			const { state, version, input } = overTheWire(await calls.rebuildInput())
@@ -121,13 +127,23 @@ test('of two tabs at once, one sets the site up and the other changes nothing', 
 	assert.deepEqual(await two.install(), releaseIds)
 	await one.start(releaseIds)
 	await assert.rejects(
-		two.calls.startDesign({ ...two.save, releaseIds, madeFromVersion: version }),
+		two.calls.startDesign({
+			...two.save,
+			releaseIds,
+			modes: PLATFORM_MODES,
+			madeFromVersion: version,
+		}),
 		{ code: 'CONFLICT' },
 	)
 	// Nor from the version it's at now.
 	const at = await site.db.select().from(siteDesign).get()
 	await assert.rejects(
-		two.calls.startDesign({ ...two.save, releaseIds, madeFromVersion: at.version }),
+		two.calls.startDesign({
+			...two.save,
+			releaseIds,
+			modes: PLATFORM_MODES,
+			madeFromVersion: at.version,
+		}),
 		{ code: 'CONFLICT', message: /already set up/ },
 	)
 	assert.equal(await site.count('enabled_themes'), 2)
@@ -169,7 +185,7 @@ test('a site whose themes were all removed is set up again, its old stylesheet r
 	const site = newSite()
 	await site.tab().setUp()
 	// As a migration may leave it (T-224's), its stylesheet stored by this same release.
-	await site.d1.exec('DELETE FROM enabled_themes; DELETE FROM themes')
+	await site.d1.exec('DELETE FROM mode_themes; DELETE FROM enabled_themes; DELETE FROM themes')
 	await site.tab(2).setUp()
 	assert.equal((await readStoredStylesheet(site.db)).css, await seededCss())
 })
@@ -187,7 +203,12 @@ test("only an admin's page of this release sets a site up, and only with themes 
 	const { install, calls, save } = site.tab()
 	const [rootRelease, darkRelease] = await install()
 	const { version: madeFromVersion } = await calls.rebuildInput()
-	const start = { ...save, releaseIds: [rootRelease, darkRelease], madeFromVersion }
+	const start = {
+		...save,
+		releaseIds: [rootRelease, darkRelease],
+		modes: PLATFORM_MODES,
+		madeFromVersion,
+	}
 	await assert.rejects(site.callsOf([]).startDesign(start), { code: 'FORBIDDEN' })
 	await assert.rejects(site.callsOf(null).startDesign(start), { code: 'UNAUTHORIZED' })
 	await assert.rejects(calls.startDesign({ ...start, stamp: 'older' }), { code: 'CONFLICT' })

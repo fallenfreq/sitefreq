@@ -1,13 +1,13 @@
 import type { useThemeDraft } from '#/composables/useThemeDraft'
 import { noAnswer } from '#/services/errors'
 import { showStoredStylesheet } from '#/services/pageStylesheet'
-import { reloadSiteThemes, siteThemesKey, type SiteThemes } from '#/services/siteThemes'
+import { choicesOf, reloadSiteThemes, siteThemesKey, type SiteThemes } from '#/services/siteThemes'
 import { buildThemes } from '#/services/themesBuild'
 import { publishThemes, themesSaveKey } from '#/services/themesSaves'
 import { notify } from '#/services/toast'
 import { useThemeDraftStore, type ThemeDraft } from '#/stores/themeDraftStore'
 import { trpc } from '#/trpc'
-import { isSameList } from '@sitefreq/api/enabledList'
+import { isSameChoices } from '@sitefreq/api/enabledList'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import { watch } from 'vue'
 
@@ -44,19 +44,19 @@ export function useDraftPublish({
 	// write fails at once (config/queryClient.ts).
 	const publish = useMutation({
 		mutationKey: themesSaveKey,
-		mutationFn: async ({ madeFrom: from, wanted: list }: ThemeDraft) => {
+		mutationFn: async ({ madeFrom: from, wanted: choices }: ThemeDraft) => {
 			const nowShown = (themes: SiteThemes) => queryClient.setQueryData(siteThemesKey, themes)
 			// Read again first: an answer lost before may have been a publish that went through, and a
-			// rebuild raises the design's version without changing which themes are on.
+			// rebuild raises the design's version without changing the themes.
 			const themes = await trpc.siteDesign.themes.query()
 			nowShown(themes)
-			if (!isSameList(themes.enabled, list)) {
+			if (!isSameChoices(choicesOf(themes), choices)) {
 				// The bar says why not, now they're read.
-				if (!isSameList(themes.enabled, from)) return
-				const build = await buildThemes(list, themes)
+				if (!isSameChoices(choicesOf(themes), from)) return
+				const build = await buildThemes(choices, themes)
 				if ('stop' in build) return
 				// What's stored now, with no read that could fail and say otherwise.
-				nowShown(await publishThemes(list, themes, build.built))
+				nowShown(await publishThemes(choices, themes, build.built))
 			}
 			notify({
 				message: 'Published. Visitors see it from the next page they open.',

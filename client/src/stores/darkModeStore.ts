@@ -1,60 +1,66 @@
 import { hasRole } from '#/services/session'
 import { usePageThemesStore } from '#/stores/pageThemesStore'
-import { DARK_MODE_KEPT_AS, DARK_THEME_CLASS, type KeptDarkMode } from '@sitefreq/shared/darkMode'
+import { DARK_MODE_KEPT_AS, type KeptDarkMode } from '@sitefreq/shared/darkMode'
 import { defineStore } from 'pinia'
-import { computed, ref, shallowRef, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 /**
  * Whether the page is light or dark, as a Pinia store: `isDarkMode` reads it and, set, changes it,
- * as DarkModeSwitch does, and the browser remembers it. Until then it's as the device asks. With
- * either of its two themes off, the page is light whatever was asked for, so what follows the store
- * needs no check of its own.
+ * as DarkModeSwitch does, and the browser remembers it. Until then it's as the device asks. It
+ * changes between the site's light and dark themes, which an admin picks on the themes page; with no
+ * dark one the page is light whatever was asked for, so what follows the store needs no check of its
+ * own.
  */
 export const useDarkModeStore = defineStore('darkMode', () => {
 	const pageThemes = usePageThemesStore()
 	const kept = keptDarkMode()
-	const themes = shallowRef<{
-		/** The light theme's class. None is the main theme, which the page has without a class. */
-		light?: string | undefined
-		/** The dark theme's class. */
-		dark: string
-	}>({ light: kept.light, dark: kept.dark })
-	const isAvailable = computed(() => {
-		const { light, dark } = themes.value
-		return pageThemes.isThemeOn(dark) && (light === undefined || pageThemes.isThemeOn(light))
-	})
-
-	// The page's first script has put it in dark where that was chosen or the device asks for it. What
-	// was asked for is kept while there's no dark mode.
-	const startedDark = document.documentElement.classList.contains(kept.dark)
 	const chosen = ref(kept.isDark)
+	const ownLight = ref(kept.light)
+
+	const isAvailable = computed(() => pageThemes.dark !== undefined)
+	// What was asked for is kept while there's no dark mode.
+	const asked = matchMedia('(prefers-color-scheme: dark)').matches
 	const isDarkMode = computed({
-		get: () => (chosen.value ?? startedDark) && isAvailable.value,
+		get: () => (chosen.value ?? asked) && isAvailable.value,
 		set: (dark: boolean) => {
 			chosen.value = dark
 		},
 	})
 
+	// An admin's unpublished changes are drawn as the site would be, or their own light theme would
+	// hide the one they pick. Nor does it count as the site's dark one, or light and dark would be the
+	// same.
+	const light = computed(() => {
+		const { drawn, dark } = pageThemes
+		const own = ownLight.value
+		const isOwnUsed =
+			own !== undefined && own !== dark && !drawn?.isPreview && drawn?.on.includes(own)
+		return isOwnUsed ? own : drawn?.light
+	})
+
 	// The page wears one of the two, never both: on one element, the stylesheet's order would say
-	// which wins. The first time, it may be dark by the first script and have no dark mode.
+	// which wins. The main theme needs no class. The page's first script has done the same already.
 	watch(
-		() => (isDarkMode.value ? themes.value.dark : themes.value.light),
-		(worn, before = kept.dark) => {
-			document.documentElement.classList.remove(before)
-			if (worn !== undefined) document.documentElement.classList.add(worn)
+		() => {
+			const theme = isDarkMode.value ? pageThemes.dark : light.value
+			return theme === pageThemes.drawn?.on[0] ? undefined : theme
+		},
+		(worn, before) => {
+			const { classList } = document.documentElement
+			if (before !== undefined) classList.remove(before)
+			if (worn !== undefined) classList.add(worn)
 		},
 		{ immediate: true, flush: 'sync' },
 	)
-	watch([() => themes.value.light, () => themes.value.dark, chosen], ([light, dark, isDark]) =>
-		keep({ light, dark, isDark }),
-	)
+	watch([ownLight, chosen], () => keep({ light: ownLight.value, isDark: chosen.value }))
 
 	return {
-		/** The two themes it changes between, as a DarkModeSwitch gives them. */
-		themes,
 		/** Whether it's dark; set, it changes to dark or light. */
 		isDarkMode,
-		/** Whether there's a dark mode to change to: both its themes are on. */
+		/** The class of a light theme of this person's own, in place of the site's; none while they have
+		 * the site's. It counts only while the site has that theme on. */
+		ownLight,
+		/** Whether there's a dark mode to change to: the site has a dark theme. */
 		isAvailable,
 		/** Whether a switch for it shows: with none to change to, only to an admin. */
 		isSwitchShown: computed(() => isAvailable.value || hasRole('admin')),
@@ -76,14 +82,12 @@ function keptDarkMode(): KeptDarkMode {
 	} catch {
 		// None.
 	}
-	return { dark: DARK_THEME_CLASS }
+	return {}
 }
 
 // Another version of the app may have kept it.
 const isKept = (value: unknown): value is KeptDarkMode =>
 	typeof value === 'object'
 	&& value !== null
-	&& 'dark' in value
-	&& typeof value.dark === 'string'
 	&& (!('light' in value) || typeof value.light === 'string')
 	&& (!('isDark' in value) || typeof value.isDark === 'boolean')

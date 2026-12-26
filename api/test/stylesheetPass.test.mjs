@@ -98,10 +98,12 @@ async function site(trialFile = trial, kidFile = kid) {
 	// The themes on, in order, by their IDs: each has one release.
 	const enable = async (themeIds) => {
 		const releases = await rows('SELECT id, theme_id FROM theme_releases')
-		await setEnabledThemes(
-			db,
-			themeIds.map((themeId) => releases.find((release) => release.theme_id === themeId).id),
-		)
+		await setEnabledThemes(db, {
+			releaseIds: themeIds.map(
+				(themeId) => releases.find((release) => release.theme_id === themeId).id,
+			),
+			modes: {},
+		})
 	}
 	await enable([root.id, dark.id, TRIAL, KID])
 	const run = (query, ...binds) =>

@@ -93,6 +93,25 @@ export const enabledThemes = sqliteTable(
 	],
 )
 
+// ─── The light and the dark theme ────────────────────────────────────────
+// The themes the site's pages are drawn in, over the main theme, each one that's on. No light one:
+// it's the main theme. No dark one: the site has no dark mode. Which can be either is
+// enabledList.ts's to say. Written only with the enabled list (`enabledListWrites`), out before it and
+// in after it: while one is here, its theme can't leave the list.
+
+export const MODES = ['light', 'dark'] as const
+
+export const modeThemes = sqliteTable(
+	'mode_themes',
+	{
+		mode: text('mode', { enum: MODES }).primaryKey(),
+		themeId: text('theme_id', { length: 36 })
+			.notNull()
+			.references(() => enabledThemes.themeId),
+	},
+	(table) => [uniqueIndex('mode_themes_theme_id_unique').on(table.themeId)],
+)
+
 // ─── The database's copy of the spec's names ─────────────────────────────
 // Every name a theme's rows point at, by kind, so the database refuses a row naming one it hasn't
 // and an entry in use can't be deleted: the classes, the elements a rule may name, the properties

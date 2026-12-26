@@ -4,13 +4,15 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
 	isSameList,
-	listChanges,
 	listRefusal,
 	madeMain,
+	modesThatHold,
 	moved,
 	newerRelease,
 	newestFirst,
 	switchedTo,
+	themeChanges,
+	themesForModes,
 	turnedOff,
 	turnedOn,
 } from '../dist/domain/enabledList.js'
@@ -38,6 +40,8 @@ const RELEASES = [
 	child('Dark', '1.10.0', 'Root', '^2.10.0'),
 	child('Dark', '1.9.0', 'Root', '^2.9.0'),
 	main('Sea', '1.0.0'),
+	child('Lilac', '1.0.0', 'Root', '*'),
+	child('Reef', '1.0.0', 'Sea', '*'),
 ]
 const on = (...themes) =>
 	themes.map((theme) => {
@@ -147,8 +151,62 @@ test('two lists are the same with the same themes at the same releases in the sa
 		assert.equal(isSameList(list, other), false)
 })
 
+const ALL = on('Root 2.0.0', 'Dark 1.0.0', 'Lilac 1.0.0', 'Sea 1.0.0', 'Reef 1.0.0')
+
+test('pages can be drawn in the main theme and those built on it', () => {
+	assert.deepEqual(themesForModes(ALL, RELEASES), ['Root', 'Dark', 'Lilac'])
+	assert.deepEqual(themesForModes(madeMain(ALL, 'Sea', RELEASES), RELEASES), ['Sea', 'Reef'])
+	assert.deepEqual(themesForModes([], RELEASES), [])
+})
+
+test('a light or dark theme that cannot be drawn in goes back to none', () => {
+	const holds = (list, light, dark) => {
+		const held = modesThatHold({ list, modes: { light, dark } }, RELEASES)
+		return [held.light, held.dark]
+	}
+	const none = undefined
+	assert.deepEqual(holds(ALL, 'Lilac', 'Dark'), ['Lilac', 'Dark'])
+	assert.deepEqual(holds(ALL, none, none), [none, none])
+	// Off, or built on a theme that isn't the main one, or not built on it at all.
+	assert.deepEqual(holds(on('Root 2.0.0', 'Dark 1.0.0'), 'Lilac', 'Dark'), [none, 'Dark'])
+	assert.deepEqual(holds(on('Root 2.0.0', 'Lilac 1.0.0'), 'Lilac', 'Dark'), ['Lilac', none])
+	assert.deepEqual(holds(ALL, 'Reef', 'Sea'), [none, none])
+	assert.deepEqual(holds(madeMain(ALL, 'Sea', RELEASES), 'Lilac', 'Dark'), [none, none])
+	// The main theme is the light one with none picked, and may be the dark one.
+	assert.deepEqual(holds(ALL, 'Root', 'Dark'), [none, 'Dark'])
+	assert.deepEqual(holds(ALL, 'Lilac', 'Root'), ['Lilac', 'Root'])
+	// Never both, once the light one is settled.
+	assert.deepEqual(holds(ALL, 'Dark', 'Dark'), ['Dark', none])
+	assert.deepEqual(holds(ALL, none, 'Root'), [none, none])
+	assert.deepEqual(holds(on('Root 2.0.0', 'Dark 1.0.0'), 'Lilac', 'Root'), [none, none])
+})
+
+test('a change of the light or the dark theme is said in words, after the rest', () => {
+	const changes = (from, to) =>
+		themeChanges({ list: ALL, modes: from }, { list: ALL, modes: to }, RELEASES)
+	assert.deepEqual(changes({ dark: 'Dark' }, { dark: 'Dark' }), [])
+	assert.deepEqual(changes({ dark: 'Dark' }, { light: 'Lilac' }), [
+		'Lilac the light theme',
+		'no dark theme',
+	])
+	assert.deepEqual(changes({ light: 'Lilac' }, { dark: 'Dark' }), [
+		'Root the light theme',
+		'Dark the dark theme',
+	])
+	const list = on('Root 2.0.0', 'Dark 1.0.0')
+	assert.deepEqual(
+		themeChanges(
+			{ list, modes: { dark: 'Dark' } },
+			{ list: on('Root 2.0.0'), modes: {} },
+			RELEASES,
+		),
+		['Dark off', 'no dark theme'],
+	)
+})
+
 test('what a change does is said in words', () => {
-	const changes = (from, to) => listChanges(from, to, RELEASES)
+	const changes = (from, to) =>
+		themeChanges({ list: from, modes: {} }, { list: to, modes: {} }, RELEASES)
 	const list = on('Root 2.9.0', 'Dark 1.9.0', 'Sea 1.0.0')
 	assert.deepEqual(changes(list, list), [])
 	assert.deepEqual(changes(list, on('Root 2.9.0', 'Sea 1.0.0')), ['Dark off'])

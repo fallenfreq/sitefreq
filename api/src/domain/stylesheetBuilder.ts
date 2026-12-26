@@ -28,6 +28,7 @@ import { byCodeUnit } from './codeUnits.js'
 import { type PartsTheme, ThemePartsCss, type WrittenValue } from './css/themePartsCss.js'
 import { type ShapeCss, placeOfRule } from './css/themeShapesCss.js'
 import { byTokenName, whyNotOneShadow, writeToken } from './css/themeTokensCss.js'
+import type { ModeThemes } from './enabledList.js'
 import { CLASS_FACTS, componentBlocksSelector, emitStylesheet } from './generateCss.js'
 import { type MadeAndPlainClashes, madeAndPlainClashes, propertiesMeet } from './madeOrPlain.js'
 import {
@@ -77,6 +78,8 @@ export { BuildStop } from './buildErrors.js'
 /** What the stylesheet is built from: the releases that are on in order, their rows, the widths. */
 export interface StylesheetBuildInput {
 	releaseIds: string[]
+	/** The light and the dark theme among them. */
+	modes: ModeThemes
 	themeRows: ThemeRows
 	collapseThresholds: readonly Pick<CollapseThreshold, 'name' | 'value'>[]
 }
@@ -535,6 +538,7 @@ export function stylesheetPass(
 
 	const css = emitStylesheet({
 		themes: on.map(({ theme }) => ({ id: theme.id, class: theme.class })),
+		modes: input.modes,
 		tokens,
 		themeWide,
 		shapes,

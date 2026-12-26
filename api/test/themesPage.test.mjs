@@ -7,9 +7,17 @@ import { test } from 'node:test'
 import semver from 'semver'
 import { joinedRows } from '../dist/domain/joinedRows.js'
 import { installPlatformRelease, platformReleaseRows } from '../dist/domain/platformInstall.js'
-import { isPlatformRelease, platformReleases } from '../dist/domain/platformReleases.js'
+import {
+	PLATFORM_MODES,
+	isPlatformRelease,
+	platformReleases,
+} from '../dist/domain/platformReleases.js'
 import { seed } from '../dist/domain/seed.js'
-import { readSiteDesign, readStoredStylesheet } from '../dist/domain/siteDesign.js'
+import {
+	readDesignForRebuild,
+	readSiteDesign,
+	readStoredStylesheet,
+} from '../dist/domain/siteDesign.js'
 import { buildStylesheet } from '../dist/domain/stylesheetBuilder.js'
 import { appRouter } from '../dist/routes/appRouter.js'
 import { siteDesign } from '../dist/schemas/siteDesign.js'
@@ -19,6 +27,19 @@ import { dark, root, storeFile } from './themeFiles.mjs'
 const BUILD = '1797689406521'
 const TAB = '00000000-0000-4000-8000-00000000000a'
 const OTHER_TAB = '00000000-0000-4000-8000-00000000000b'
+const lilacOnRoot = {
+	engines: { sitefreq: '>=1.0.0' },
+	id: crypto.randomUUID(),
+	name: 'Lilac',
+	class: 'theme-lilac',
+	version: '1.0.0',
+	parent: { id: root.id, versions: `^${root.version}` },
+	tokens: {
+		'--sf-primary': {
+			value: { colorSpace: 'srgb', components: [0.1, 0.2, 0.3], alpha: 1 },
+		},
+	},
+}
 const NEXT_ROOT = semver.inc(root.version, 'patch')
 const WARNINGS = {
 	list: [
@@ -54,6 +75,7 @@ async function site({ roles = ['admin'], d1 = createMemoryD1() } = {}) {
 		calls.publishThemes({
 			...save,
 			releaseIds,
+			modes: {},
 			css,
 			enabledTokens: [],
 			warnings: WARNINGS,
@@ -287,6 +309,11 @@ test("only an admin's page of this release reads, publishes or deletes", async (
 	const id = await at.idOf(root.id, root.version)
 	const older = { stamp: 'older' }
 	await assert.rejects(at.publish([id], '.a {}', older), { code: 'CONFLICT' })
+	// Said before anything about the rest of what it sent, which that release may not have had.
+	await assert.rejects(at.publish([id], '.a {}', { ...older, modes: undefined }), {
+		code: 'CONFLICT',
+		message: /older release of the site: reload it/,
+	})
 	await assert.rejects(at.remove(id, older), { code: 'CONFLICT' })
 	for (const [roles, code] of [
 		[[], 'FORBIDDEN'],
@@ -407,19 +434,65 @@ test('a stylesheet built from the files is the one built from them installed', a
 	const rows = NEWEST.map(platformReleaseRows)
 	const fromFiles = buildStylesheet({
 		releaseIds: rows.map(({ releaseRows }) => releaseRows[0].id),
+		modes: PLATFORM_MODES,
 		themeRows: joinedRows(rows),
 		collapseThresholds: stored.collapseThresholds,
 	})
 	assert.deepEqual(fromFiles, buildStylesheet(stored))
 })
 
-test('the stylesheet says which themes it was built from, in order', async () => {
+test('the stylesheet says which themes it was built from, in order, and the light and the dark one', async () => {
 	const at = await site()
+	const lilac = await storeFile(at.db, lilacOnRoot)
 	const said = async () =>
-		/^:root \{ --sitefreq-themes-on: (.*); \}$/m.exec(
+		/^:root \{ (--sitefreq-.*;) \}$/m.exec(
 			buildStylesheet(await readSiteDesign(at.db)).css,
 		)?.[1]
-	assert.equal(await said(), 'theme-root theme-dark')
-	await at.publish([await at.idOf(root.id, root.version)], '.a {}')
-	assert.equal(await said(), 'theme-root')
+	assert.equal(
+		await said(),
+		'--sitefreq-themes-on: theme-root theme-dark; --sitefreq-light-theme: theme-root; --sitefreq-dark-theme: theme-dark;',
+	)
+	const rootId = await at.idOf(root.id, root.version)
+	await at.publish([rootId], '.a {}')
+	assert.equal(
+		await said(),
+		'--sitefreq-themes-on: theme-root; --sitefreq-light-theme: theme-root;',
+	)
+	await at.publish([rootId, lilac], '.b {}', { modes: { light: lilacOnRoot.id, dark: root.id } })
+	assert.equal(
+		await said(),
+		'--sitefreq-themes-on: theme-root theme-lilac; --sitefreq-light-theme: theme-lilac; --sitefreq-dark-theme: theme-root;',
+	)
+})
+
+test('the light and the dark theme are stored with the list, or nothing is', async () => {
+	const at = await site()
+	const lilac = await storeFile(at.db, lilacOnRoot)
+	const [rootId, darkId] = [
+		await at.idOf(root.id, root.version),
+		await at.idOf(dark.id, dark.version),
+	]
+	const modes = async () => JSON.parse(JSON.stringify((await at.read()).modes))
+	assert.deepEqual(await modes(), { dark: dark.id })
+	const both = { light: lilacOnRoot.id, dark: dark.id }
+	await at.publish([rootId, darkId, lilac], '.both {}', { modes: both })
+	assert.deepEqual(await modes(), both)
+	// The rebuild after an update builds with them too.
+	assert.deepEqual((await readDesignForRebuild(at.db, 'the next build')).input.modes, both)
+
+	const refused = async (releaseIds, picked) => {
+		await assert.rejects(at.publish(releaseIds, '.no {}', { modes: picked }), {
+			code: 'BAD_REQUEST',
+			message: /light and dark themes are two that are on/,
+		})
+		assert.deepEqual(await modes(), both)
+		assert.equal((await readStoredStylesheet(at.db)).css, '.both {}')
+	}
+	await refused([rootId, darkId], both)
+	await refused([rootId, darkId, lilac], { light: dark.id, dark: dark.id })
+	await refused([rootId, darkId, lilac], { light: root.id })
+
+	// One picked before doesn't keep its theme on.
+	await at.publish([rootId], '.root {}')
+	assert.deepEqual(await modes(), {})
 })

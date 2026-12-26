@@ -1,13 +1,15 @@
-import type { EnabledList, EnabledTheme } from '@sitefreq/api/enabledList'
+import type { EnabledTheme, ThemeChoices } from '@sitefreq/api/enabledList'
 import { defineStore } from 'pinia'
 import { shallowRef, watch } from 'vue'
 
-/** An admin's unpublished changes to which themes are on. */
+/** An admin's unpublished changes to the site's themes. */
 export interface ThemeDraft {
-	/** The published list they were made from. */
-	madeFrom: EnabledList
-	/** The list they come to. */
-	wanted: EnabledList
+	/** What was published when they were made. */
+	madeFrom: ThemeChoices
+	/** What they come to, with the light and the dark theme as the admin picked them, whether or not each
+	 * still can be (modesThatHold), so a theme turned off and on again among other changes is what it
+	 * was. */
+	wanted: ThemeChoices
 }
 
 // The changes themselves and nothing worked out from them (useThemeDraft does that): the app's frame
@@ -46,8 +48,17 @@ const isDraft = (value: unknown): value is ThemeDraft =>
 	&& value !== null
 	&& 'madeFrom' in value
 	&& 'wanted' in value
-	&& isList(value.madeFrom)
-	&& isList(value.wanted)
+	&& isChoices(value.madeFrom)
+	&& isChoices(value.wanted)
+const isChoices = (value: unknown): value is ThemeChoices =>
+	typeof value === 'object'
+	&& value !== null
+	&& 'list' in value
+	&& isList(value.list)
+	&& 'modes' in value
+	&& typeof value.modes === 'object'
+	&& value.modes !== null
+	&& Object.values(value.modes).every((themeId) => typeof themeId === 'string')
 const isList = (value: unknown): value is EnabledTheme[] =>
 	Array.isArray(value)
 	&& value.every(

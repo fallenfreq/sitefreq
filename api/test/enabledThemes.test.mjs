@@ -70,7 +70,7 @@ test('the stylesheet follows the list: the first for the whole page, the rest in
 	const { db, root, dark } = await seeded()
 	const sea = await addTheme(db, 'Sea', 'theme-sea')
 
-	await setEnabledThemes(db, [root.releaseId, sea, dark.releaseId])
+	await setEnabledThemes(db, { releaseIds: [root.releaseId, sea, dark.releaseId], modes: {} })
 	const css = await stylesheet(db)
 	// Each theme's first scope is its tokens.
 	const at = (theme) => css.search(new RegExp(`@scope \\(${theme}\\)`))
@@ -78,7 +78,7 @@ test('the stylesheet follows the list: the first for the whole page, the rest in
 	assert.ok(at(':root, \\.theme-root') < at('\\.theme-sea'))
 	assert.ok(at('\\.theme-sea') < at('\\.theme-dark'))
 
-	await setEnabledThemes(db, [root.releaseId])
+	await setEnabledThemes(db, { releaseIds: [root.releaseId], modes: {} })
 	const fewer = await stylesheet(db)
 	assert.doesNotMatch(fewer, /theme-dark|theme-sea/)
 })
@@ -91,7 +91,7 @@ test('the main theme applies to the whole page and inside its class; any theme w
 	assert.match(css, /@scope \(\.theme-dark\) to \(\.theme-root\) \{/)
 
 	const sea = await addTheme(db, 'Sea', 'theme-sea')
-	await setEnabledThemes(db, [sea, root.releaseId, dark.releaseId])
+	await setEnabledThemes(db, { releaseIds: [sea, root.releaseId, dark.releaseId], modes: {} })
 	const seaFirst = await stylesheet(db)
 	assert.match(seaFirst, /@scope \(:root, \.theme-sea\) \{/)
 	assert.match(seaFirst, /@scope \(\.theme-root\) to \(\.theme-sea\) \{/)
@@ -135,29 +135,41 @@ test('the list refuses empty, repeated, unknown and shared-class lists, and chan
 	const before = await enabledIds(db)
 	const darkAgain = await addTheme(db, 'Dark 2', 'theme-dark')
 
-	await assert.rejects(setEnabledThemes(db, []), /needs at least one theme on/)
 	await assert.rejects(
-		setEnabledThemes(db, [root.releaseId, dark.releaseId, dark.releaseId]),
+		setEnabledThemes(db, { releaseIds: [], modes: {} }),
+		/needs at least one theme on/,
+	)
+	await assert.rejects(
+		setEnabledThemes(db, {
+			releaseIds: [root.releaseId, dark.releaseId, dark.releaseId],
+			modes: {},
+		}),
 		/Dark is in the list twice/,
 	)
 	await assert.rejects(
-		setEnabledThemes(db, [root.releaseId, '01000000-0000-7000-8000-0000000000ff']),
+		setEnabledThemes(db, {
+			releaseIds: [root.releaseId, '01000000-0000-7000-8000-0000000000ff'],
+			modes: {},
+		}),
 		/isn't installed any more/,
 	)
 	await assert.rejects(
-		setEnabledThemes(db, [root.releaseId, dark.releaseId, darkAgain]),
+		setEnabledThemes(db, {
+			releaseIds: [root.releaseId, dark.releaseId, darkAgain],
+			modes: {},
+		}),
 		/Dark and Dark 2 have the same class, theme-dark, so only one of them can be on/,
 	)
 	// The column allows a release with no class; the list doesn't, even as the main theme.
 	const classless = await addTheme(db, 'Classless', undefined, { tokens: undefined })
 	await assert.rejects(
-		setEnabledThemes(db, [classless]),
+		setEnabledThemes(db, { releaseIds: [classless], modes: {} }),
 		/Classless 1\.0\.0 has no class, so it can't be on/,
 	)
 	assert.deepEqual(await enabledIds(db), before)
 
 	// Installed themes may share a class: another theme with Dark's class swaps in for it.
-	await setEnabledThemes(db, [root.releaseId, darkAgain])
+	await setEnabledThemes(db, { releaseIds: [root.releaseId, darkAgain], modes: {} })
 	assert.deepEqual(await enabledIds(db), [root.releaseId, darkAgain])
 })
 
@@ -166,13 +178,13 @@ test('a child theme is refused without its parent before it, and nothing changes
 	const before = await enabledIds(db)
 	for (const list of [[dark.releaseId], [dark.releaseId, root.releaseId]])
 		await assert.rejects(
-			setEnabledThemes(db, list),
+			setEnabledThemes(db, { releaseIds: list, modes: {} }),
 			/Dark is built on Root, which must be on, before it in the list/,
 		)
 	assert.deepEqual(await enabledIds(db), before)
 	// Anywhere before it will do.
 	const sea = await addTheme(db, 'Sea', 'theme-sea')
-	await setEnabledThemes(db, [root.releaseId, sea, dark.releaseId])
+	await setEnabledThemes(db, { releaseIds: [root.releaseId, sea, dark.releaseId], modes: {} })
 	assert.deepEqual(await enabledIds(db), [root.releaseId, sea, dark.releaseId])
 })
 
@@ -187,7 +199,7 @@ test('two releases of one theme are refused, and nothing changes', async () => {
 	const { db, root } = await seeded()
 	const before = await enabledIds(db)
 	const newer = await rootRelease(db, NEXT_MINOR)
-	await assert.rejects(setEnabledThemes(db, [root.releaseId, newer]), {
+	await assert.rejects(setEnabledThemes(db, { releaseIds: [root.releaseId, newer], modes: {} }), {
 		message: `Root is in the list twice, at ${rootFile.version} and ${NEXT_MINOR}: a theme is on at one version`,
 	})
 	assert.deepEqual(await enabledIds(db), before)
@@ -197,7 +209,7 @@ test("a child is refused with its parent's release outside its range, naming bot
 	const { db, dark } = await seeded()
 	const before = await enabledIds(db)
 	const major = await rootRelease(db, NEXT_MAJOR)
-	await assert.rejects(setEnabledThemes(db, [major, dark.releaseId]), {
+	await assert.rejects(setEnabledThemes(db, { releaseIds: [major, dark.releaseId], modes: {} }), {
 		message: `Dark ${darkFile.version} works with Root ${darkFile.parent.versions}, not ${NEXT_MAJOR}`,
 	})
 	assert.deepEqual(await enabledIds(db), before)
@@ -206,7 +218,7 @@ test("a child is refused with its parent's release outside its range, naming bot
 test("a parent's release is swapped for another in its child's range", async () => {
 	const { db, dark } = await seeded()
 	const minor = await rootRelease(db, NEXT_MINOR)
-	await setEnabledThemes(db, [minor, dark.releaseId])
+	await setEnabledThemes(db, { releaseIds: [minor, dark.releaseId], modes: {} })
 	assert.deepEqual(await enabledIds(db), [minor, dark.releaseId])
 	assert.match(await stylesheet(db), /@scope \(:root, \.theme-root\) \{/)
 })
@@ -218,7 +230,7 @@ test('a release that is on, and a parent with a child installed, cannot be delet
 		db.delete(themeReleases).where(eq(themeReleases.id, dark.releaseId)),
 		refused,
 	)
-	await setEnabledThemes(db, [root.releaseId])
+	await setEnabledThemes(db, { releaseIds: [root.releaseId], modes: {} })
 	// Off, Dark goes; Root, with Dark installed, still can't.
 	await assert.rejects(db.delete(themes).where(eq(themes.id, root.themeId)), refused)
 	await db.delete(themes).where(eq(themes.id, dark.themeId))
@@ -299,6 +311,54 @@ test('the migration gives the themes already stored the Sitefreq versions from 1
 		},
 		{ version: before + 1, made_from_version: before, stylesheet_stamp: null },
 	)
+})
+
+test('the migration keeps Dark as the dark theme where it is on and built on the main theme', async () => {
+	const migrations = platformMigrations()
+	const at = migrations.findIndex((m) => m.path.includes('_mode_themes/'))
+	for (const [on, dark] of [
+		[['root', 'dark'], 'dark'],
+		[['root', 'other', 'dark'], 'dark'],
+		[['root'], undefined],
+		[['other', 'root', 'dark'], undefined],
+	]) {
+		const d1 = createMemoryD1(migrations.slice(0, at))
+		for (const [id, parent] of [
+			['root', null],
+			['dark', 'root'],
+			['other', null],
+		]) {
+			await d1
+				.prepare('INSERT INTO themes (id, parent_theme_id, created_at) VALUES (?, ?, 0)')
+				.bind(id, parent)
+				.run()
+			await d1
+				.prepare(
+					"INSERT INTO theme_releases (id, theme_id, version, name, activation_class, sitefreq_range, created_at) VALUES (?, ?, '1.0.0', ?, ?, '*', 0)",
+				)
+				.bind(`${id}-1`, id, id, `theme-${id}`)
+				.run()
+		}
+		for (const [position, id] of on.entries())
+			await d1
+				.prepare(
+					'INSERT INTO enabled_themes (theme_id, release_id, position) VALUES (?, ?, ?)',
+				)
+				.bind(id, `${id}-1`, position)
+				.run()
+		const before = await d1.prepare('SELECT version FROM site_design').first('version')
+		await applyMigration(d1, migrations[at].file)
+		const { results } = await d1.prepare('SELECT mode, theme_id FROM mode_themes').all()
+		assert.deepEqual(
+			results.map((row) => ({ ...row })),
+			dark ? [{ mode: 'dark', theme_id: dark }] : [],
+			on.join(),
+		)
+		assert.equal(
+			await d1.prepare('SELECT version FROM site_design').first('version'),
+			before + 1,
+		)
+	}
 })
 
 test('the migration to releases empties the theme tables, keeps the names, and saves nothing', async () => {

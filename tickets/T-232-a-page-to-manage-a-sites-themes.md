@@ -7,7 +7,23 @@ state: started
 priority:
 created: 2026-12-24
 completed:
-related: [T-159, T-162, T-163, T-177, T-180, T-181, T-182, T-201, T-204, T-206, T-224, T-226, T-227]
+related:
+    [
+        T-159,
+        T-162,
+        T-163,
+        T-177,
+        T-180,
+        T-181,
+        T-182,
+        T-201,
+        T-204,
+        T-206,
+        T-224,
+        T-226,
+        T-227,
+        T-238,
+    ]
 ---
 
 ## Who it's for and the problem
@@ -201,8 +217,8 @@ Nothing in the system is about Dark alone.
   on shows at once. It also says whether there's a dark mode (`isAvailable`) and whether its switch shows
   (`isSwitchShown`), which the switch and the editor's menu row read.
 - **The greyed switch says why** in its tooltip.
-- **Which two themes the switch changes between** is T-182's: a site's setting, not the switch's own, as the
-  first script needs it before there's a switch.
+- **Which two themes the switch changes between** was T-182's, and is picked on this page since T-238: a site's
+  setting, not the switch's own, as the first script needs it before there's a switch.
 
 ### The design system
 

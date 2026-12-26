@@ -15,18 +15,20 @@ export async function buildSeedWith(files) {
 		{ readSiteDesign },
 		{ buildStylesheet },
 		{ listEnabledThemes, setEnabledThemes },
+		{ PLATFORM_MODES },
 	] = await Promise.all([
 		import('../dist/domain/seed.js'),
 		import('../dist/domain/platformInstall.js'),
 		import('../dist/domain/siteDesign.js'),
 		import('../dist/domain/stylesheetBuilder.js'),
 		import('../dist/domain/themes.js'),
+		import('../dist/domain/platformReleases.js'),
 	])
 	const db = await memoryDatabase()
 	await seed(db)
 	const enabled = await listEnabledThemes(db)
 	const releaseIds = enabled.map(({ releaseId }) => releaseId)
 	for (const file of files) releaseIds.push(await installOurTheme(file, installCallsOf(db)))
-	await setEnabledThemes(db, releaseIds)
+	await setEnabledThemes(db, { releaseIds, modes: PLATFORM_MODES })
 	return buildStylesheet(await readSiteDesign(db))
 }

@@ -144,7 +144,7 @@ about six such installs fit in a day.
 ## A new site's design
 
 A site with no theme on is new. The first admin to open it sets its design up: their page installs
-this Sitefreq's Root and Dark as above, turns them on, Root as the main theme, gives the site the
+this Sitefreq's Root and Dark as above, turns them on, Root as the main theme and Dark as the dark one, gives the site the
 default [collapse](glossary.md#collapse) widths if it has none, and builds its stylesheet. It says so while it works, and says
 why if it can't; the next admin visit then carries on from where it stopped. A visitor's page never
 does it, and shows no styles until it's done.
@@ -158,13 +158,13 @@ answer and turning the themes on, is in `api/src/domain/siteDesign.ts`.
 ## Managing a site's themes
 
 The themes page (`/admin/themes`) lists a site's themes: those that are on, in order, the first the
-main theme, then those that are off.
+main theme, then those that are off; and above them, which the site is drawn in ("Light and dark").
 
 **A change is the admin's alone until it's published.** Turning a theme on or off, the order, the main
-theme and going to another version each show at once on every page but the editor, for that admin only,
+theme, the light and the dark one and going to another version each show at once on every page but the editor, for that admin only,
 with a bar to publish or discard them. The editor is drawn as visitors have the site, as what it offers
-an author comes from the published design. Publishing stores which themes are on and the stylesheet
-built from them together, so visitors get both or neither.
+an author comes from the published design. Publishing stores which themes are on, which two the site is
+drawn in, and the stylesheet built from them together, so visitors get all of it or none.
 
 **Only what can be done is offered**, by the same rules the server holds a list to: at least one theme is
 on; a theme built on another comes after it, on a release of it that it works with; no two share a class;
@@ -182,6 +182,20 @@ stays, to go back to, until it's deleted.
 **Deleting** is of a release that's off, and takes the theme with its last one. A theme isn't deleted while
 one built on it is installed, and what this Sitefreq brings can only be turned off. Deleting a theme the size of
 Root counts for about 2,700 of the free plan's 100,000 rows a day.
+
+### Light and dark
+
+An admin picks the site's **light theme** and its **dark theme** there, and that's what everyone gets once it's
+published. A visitor starts in the one their device asks for, and the dark mode switch changes to the other; their
+browser remembers it. With no dark theme the site is never dark, and visitors see no switch.
+
+Turning a theme on only makes it available, to wear on a part of a page; picked as the light or the dark one, it's
+worn by every page. Either can be the main theme or one built on it. Another theme's child can't: a page is always
+drawn in the main theme, and the child's look is mostly its own parent's rules, which don't apply there. The two are
+never the same theme.
+
+When one of them can't be any longer (it's turned off, or another theme is made the main one), light goes back
+to the main theme and dark to none, and the bar says so.
 
 ### Making a theme of your own from another
 
@@ -206,11 +220,15 @@ class (`isThemeOn('theme-dark')`). It's about the page as it's drawn, an admin's
 stylesheet says which themes it was built from, in `--sitefreq-themes-on` on the root, and the store reads it from
 there; where a stylesheet doesn't say, every theme is taken to be on.
 
-Dark mode is the example. Its switch changes the page between two themes, a site's own where it gives their
-classes, else the main theme and Dark. The browser remembers which was chosen; until then it's as the device
-asks. With either of the two off, the page is light whatever was asked for, and everything that follows
-`useDarkModeStore()` is right with no check of its own. A visitor sees no dark mode switch; an admin sees one that
-can't be pressed, which says why.
+Dark mode is the example. The stylesheet says the site's light and dark themes too ("Light and dark", above), in
+`--sitefreq-light-theme` and, where there's a dark one, `--sitefreq-dark-theme`; one that doesn't say, built before it
+could, is taken to have the main theme and Dark. The page's first script puts it in one of the two before
+anything is drawn, and `useDarkModeStore()` after it. With no dark theme the page is light whatever was asked
+for, so everything that follows the store is right with no check of its own. A visitor sees no dark mode
+switch; an admin sees one that can't be pressed, which says why.
+
+The store also takes a light theme of the person's own (`ownLight`), which their browser remembers and nobody
+else gets. It counts while the site has that theme on, and isn't drawn over an admin's unpublished changes.
 
 ## Checks, and what a platform update promises
 

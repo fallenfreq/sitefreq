@@ -164,8 +164,9 @@ const statements = [
 		'stylesheet_pieces',
 		cutIntoPieces(css).map((piece, position) => ({ position, css: piece })),
 	),
-	// The enabled list first: it keeps a release that's on from being deleted. Themes cascade to
-	// their releases, and releases to their rows.
+	// The enabled list first, after what points at it: it keeps a release that's on from being
+	// deleted. Themes cascade to their releases, and releases to their rows.
+	'DELETE FROM mode_themes;',
 	'DELETE FROM enabled_themes;',
 	'DELETE FROM themes;',
 	...themeRowInserts,

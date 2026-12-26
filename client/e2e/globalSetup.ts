@@ -35,6 +35,7 @@ export default async function globalSetup(): Promise<void> {
 		const { readDesignForRebuild, readSiteDesign } = await load('src/domain/siteDesign.ts')
 		const { buildStylesheet } = await load('src/domain/stylesheetBuilder.ts')
 		const { listEnabledThemes, setEnabledThemes } = await load('src/domain/themes.ts')
+		const { PLATFORM_MODES } = await load('src/domain/platformReleases.ts')
 		const { LAST_CHANGE_FOR_THEMES } = await load('src/version.ts')
 
 		const db = await memoryDatabase()
@@ -62,7 +63,10 @@ export default async function globalSetup(): Promise<void> {
 			installCallsOf(db),
 		)
 		// Last, after the seed's.
-		await setEnabledThemes(db, [...enabled.map((t) => t.releaseId), release])
+		await setEnabledThemes(db, {
+			releaseIds: [...enabled.map((t) => t.releaseId), release],
+			modes: PLATFORM_MODES,
+		})
 
 		mkdirSync(outDir, { recursive: true })
 		const stylesheet = join(outDir, 'sf-system.css')

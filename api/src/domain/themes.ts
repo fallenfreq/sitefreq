@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
 import { type Db, writeTogether } from '../db.js'
-import { enabledThemes, themeReleases, themes } from '../schemas/theme.js'
-import { listRefusal } from './enabledList.js'
+import { MODES, enabledThemes, modeThemes, themeReleases, themes } from '../schemas/theme.js'
+import { type ModeThemes, isSameModes, listRefusal, modesThatHold } from './enabledList.js'
 import { NotFoundError, ValidationError } from './errors.js'
 
 /** The releases whose CSS is written, in order: the first is the main theme's. To run alone or in a
@@ -18,15 +18,34 @@ export const listEnabledThemes = (db: Db) =>
 		.innerJoin(themeReleases, eq(themeReleases.id, enabledThemes.releaseId))
 		.orderBy(enabledThemes.position)
 
-// Replaces the whole enabled list, in one batch, in the order sent (enabledList.ts has its rules).
-export async function setEnabledThemes(db: Db, releaseIds: readonly string[]): Promise<void> {
-	await writeTogether(db, enabledListWrites(db, await enabledListOf(db, releaseIds)))
+/** The rows of the light and the dark theme, for `modesOf`. To run alone or in a batch. */
+export const listModeThemes = (db: Db) => db.select().from(modeThemes)
+
+export const modesOf = (rows: (typeof modeThemes.$inferSelect)[]): ModeThemes =>
+	Object.fromEntries(rows.map(({ mode, themeId }) => [mode, themeId]))
+
+/** Which themes are on, by release, in order, and the light and the dark one among them. */
+export interface EnabledChoice {
+	releaseIds: readonly string[]
+	modes: ModeThemes
 }
 
-/** The writes that replace the enabled list with these rows, for a batch. */
-export const enabledListWrites = (db: Db, list: (typeof enabledThemes.$inferInsert)[]) => [
+// Replaces the whole enabled list, with the light and the dark theme, in one batch (enabledList.ts has
+// the rules).
+export async function setEnabledThemes(db: Db, choice: EnabledChoice): Promise<void> {
+	await writeTogether(db, enabledListWrites(db, await enabledRowsOf(db, choice)))
+}
+
+/** The writes that replace the enabled list, and the light and the dark theme, with these rows, for a
+ * batch. */
+export const enabledListWrites = (
+	db: Db,
+	{ enabled, modes }: Awaited<ReturnType<typeof enabledRowsOf>>,
+) => [
+	db.delete(modeThemes),
 	db.delete(enabledThemes),
-	db.insert(enabledThemes).values(list),
+	db.insert(enabledThemes).values(enabled),
+	...(modes.length > 0 ? [db.insert(modeThemes).values(modes)] : []),
 ]
 
 /** Every installed release, on or off, as the list's rules read it (enabledList.ts), with its row's id
@@ -46,9 +65,9 @@ export const installedReleases = (db: Db) =>
 		.from(themeReleases)
 		.innerJoin(themes, eq(themes.id, themeReleases.themeId))
 
-/** The enabled list's rows for these releases, in order, once each is installed and the list's rules
- * hold. */
-export async function enabledListOf(db: Db, releaseIds: readonly string[]) {
+/** The rows of the enabled list, and of the light and the dark theme, once each release is installed
+ * and the rules hold. */
+export async function enabledRowsOf(db: Db, { releaseIds, modes }: EnabledChoice) {
 	const installed = await installedReleases(db)
 	const byId = new Map(installed.map((release) => [release.id, release]))
 	const list = releaseIds.map((id) => {
@@ -59,5 +78,15 @@ export async function enabledListOf(db: Db, releaseIds: readonly string[]) {
 	})
 	const refusal = listRefusal(list, installed)
 	if (refusal !== undefined) throw new ValidationError(refusal)
-	return list.map(({ id, themeId }, position) => ({ themeId, releaseId: id, position }))
+	if (!isSameModes(modes, modesThatHold({ list, modes }, installed)))
+		throw new ValidationError(
+			"The site's light and dark themes are two that are on: the main theme, or built on it",
+		)
+	return {
+		enabled: list.map(({ id, themeId }, position) => ({ themeId, releaseId: id, position })),
+		modes: MODES.flatMap((mode) => {
+			const themeId = modes[mode]
+			return themeId === undefined ? [] : [{ mode, themeId }]
+		}),
+	}
 }

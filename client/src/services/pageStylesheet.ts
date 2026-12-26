@@ -1,6 +1,12 @@
 import { usePageThemesStore } from '#/stores/pageThemesStore'
 import { useThemeTokensStore } from '#/stores/themeTokensStore'
-import { STYLESHEET_PATH, THEMES_ON_PROPERTY } from '@sitefreq/shared/stylesheet'
+import { DARK_THEME_CLASS } from '@sitefreq/shared/darkMode'
+import {
+	DARK_THEME_PROPERTY,
+	LIGHT_THEME_PROPERTY,
+	STYLESHEET_PATH,
+	THEMES_ON_PROPERTY,
+} from '@sitefreq/shared/stylesheet'
 
 // The stylesheet the page is drawn with: the stored one or, in its place, one an admin's page built
 // from unpublished changes. All that changes it is here, so neither replaces the other by accident.
@@ -61,8 +67,18 @@ export function showPreview(css: string | null): void {
 /** Tells pageThemesStore which themes the page is drawn with, as its stylesheet says: as the app
  * starts, and here each time that changes. */
 export function readPageThemes(): void {
-	const said = getComputedStyle(document.documentElement).getPropertyValue(THEMES_ON_PROPERTY)
-	usePageThemesStore().classes = said.trim() === '' ? undefined : new Set(said.trim().split(' '))
+	const style = getComputedStyle(document.documentElement)
+	const said = (property: string) => style.getPropertyValue(property).trim() || undefined
+	const on = said(THEMES_ON_PROPERTY)?.split(' ')
+	const light = said(LIGHT_THEME_PROPERTY)
+	const dark = said(DARK_THEME_PROPERTY)
+	usePageThemesStore().drawn = on && {
+		on,
+		light,
+		// One from before it said the two: Sitefreq's Dark, where it's on.
+		dark: light === undefined ? on.find((name) => name === DARK_THEME_CLASS) : dark,
+		isPreview: preview !== null,
+	}
 }
 
 // The page waits for it once a publish is stored, so not for long.

@@ -130,9 +130,10 @@ test("a new site's first admin visit turns its themes on, then builds its styles
 		'rebuildInput',
 		'storeStylesheet',
 	])
-	// Root first, as the main theme, then Dark.
+	// Root first, as the main theme, then Dark, as the dark one.
 	expect(calls[4]?.input).toEqual({
 		releaseIds: input.releaseIds.slice(0, 2),
+		modes: { dark: releaseRows.find(({ name }) => name === 'Dark')?.themeId },
 		madeFromVersion: VERSION,
 		savedFrom: expect.any(String),
 		stamp,

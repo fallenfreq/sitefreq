@@ -19,17 +19,30 @@ import { cutIntoPieces, stylesheetHash } from './storedStylesheet.js'
 import type { BuiltStylesheet, StylesheetBuildInput } from './stylesheetBuilder.js'
 import { readThemeRows } from './themeRead.js'
 import { type EnabledToken, enabledToken } from './themeTokens.js'
-import { enabledListOf, enabledListWrites, installedReleases, listEnabledThemes } from './themes.js'
+import {
+	type EnabledChoice,
+	enabledListWrites,
+	enabledRowsOf,
+	installedReleases,
+	listEnabledThemes,
+	listModeThemes,
+	modesOf,
+} from './themes.js'
 
 // The site's design read from the tables, as the stylesheet is built from it, and the stored
 // stylesheet.
 
 // What a command or the tests build the stylesheet from (buildStylesheet).
 export async function readSiteDesign(db: Db): Promise<StylesheetBuildInput> {
-	const [enabled, widths] = await Promise.all([listEnabledThemes(db), listCollapseThresholds(db)])
+	const [enabled, modes, widths] = await Promise.all([
+		listEnabledThemes(db),
+		listModeThemes(db),
+		listCollapseThresholds(db),
+	])
 	const releaseIds = enabled.map(({ releaseId }) => releaseId)
 	return {
 		releaseIds,
+		modes: modesOf(modes),
 		themeRows: await readThemeRows(db, releaseIds),
 		collapseThresholds: widths,
 	}
@@ -84,7 +97,7 @@ export type DesignForRebuild =
 // was stored at, so a new release or any design save makes the rebuild due again, and until then
 // the design isn't sent again (each send is about 600 KB and 83 ms of the server's time).
 export async function readDesignForRebuild(db: Db, buildStamp: string): Promise<DesignForRebuild> {
-	const [records, enabled, widths] = await db.batch([
+	const [records, enabled, modes, widths] = await db.batch([
 		db
 			.select({
 				version: siteDesign.version,
@@ -97,6 +110,7 @@ export async function readDesignForRebuild(db: Db, buildStamp: string): Promise<
 			.select({ id: enabledThemes.releaseId })
 			.from(enabledThemes)
 			.orderBy(asc(enabledThemes.position)),
+		listModeThemes(db),
 		db.select().from(collapseThresholds),
 	])
 	const record = records[0]
@@ -119,6 +133,7 @@ export async function readDesignForRebuild(db: Db, buildStamp: string): Promise<
 		version: record.version,
 		input: {
 			releaseIds,
+			modes: modesOf(modes),
 			themeRows: await readThemeRows(db, releaseIds),
 			collapseThresholds: widths,
 		},
@@ -213,14 +228,15 @@ export async function startDesign(
 	db: Db,
 	{
 		releaseIds,
+		modes,
 		madeFromVersion,
 		savedFrom,
-	}: { releaseIds: string[] } & Pick<DesignSave, 'madeFromVersion' | 'savedFrom'>,
+	}: EnabledChoice & Pick<DesignSave, 'madeFromVersion' | 'savedFrom'>,
 ): Promise<void> {
-	const [on, widths, list] = await Promise.all([
+	const [on, widths, rows] = await Promise.all([
 		listEnabledThemes(db),
 		listCollapseThresholds(db),
-		enabledListOf(db, releaseIds),
+		enabledRowsOf(db, { releaseIds, modes }),
 	])
 	if (on.length > 0) throw new ConflictError('This site is already set up')
 	await saveDesign(() =>
@@ -231,7 +247,7 @@ export async function startDesign(
 				savedFrom,
 				stylesheetStamp: null,
 			}),
-			...enabledListWrites(db, list),
+			...enabledListWrites(db, rows),
 			...(widths.length === 0
 				? [db.insert(collapseThresholds).values([...COLLAPSE_THRESHOLDS])]
 				: []),
@@ -242,11 +258,11 @@ export async function startDesign(
 // ─── The themes page ─────────────────────────────────────────────────────
 
 /** What the themes page works from: the design's version, the themes that are on in order (none on a
- * site not set up yet), every installed release, the collapse widths a stylesheet is built with, and
+ * site not set up yet), the light and the dark one, every installed release, the collapse widths a stylesheet is built with, and
  * what the stored stylesheet's build warned about (none until this release has built it). One batch,
  * so they're the design at that version. */
 export async function readSiteThemes(db: Db, buildStamp: string) {
-	const [records, enabled, releases, widths] = await db.batch([
+	const [records, enabled, modes, releases, widths] = await db.batch([
 		db
 			.select({
 				version: siteDesign.version,
@@ -255,14 +271,17 @@ export async function readSiteThemes(db: Db, buildStamp: string) {
 			})
 			.from(siteDesign),
 		listEnabledThemes(db),
+		listModeThemes(db),
 		installedReleases(db),
 		db.select().from(collapseThresholds),
 	])
 	const [record] = records
 	if (!record) throw new Error('The design record is missing')
+	const { light, dark } = modesOf(modes)
 	return {
 		version: record.version,
 		enabled: enabled.map(({ themeId, version }) => ({ themeId, version })),
+		modes: { light, dark },
 		releases,
 		collapseThresholds: widths,
 		// Another release's may be in a form this one can't read.
@@ -270,13 +289,13 @@ export async function readSiteThemes(db: Db, buildStamp: string) {
 	}
 }
 
-/** Changes which themes are on, with the stylesheet built from them, as one design save: visitors get
- * both or neither. */
+/** Changes which themes are on, and the light and the dark one, with the stylesheet built from them, as
+ * one design save: visitors get all of it or none. */
 export async function publishThemes(
 	db: Db,
-	{ releaseIds, ...built }: StylesheetSave & { releaseIds: string[] },
+	{ releaseIds, modes, ...built }: StylesheetSave & EnabledChoice,
 ): Promise<void> {
-	const list = await enabledListOf(db, releaseIds)
+	const rows = await enabledRowsOf(db, { releaseIds, modes })
 	const writes = await stylesheetWrites(db, built)
-	await saveDesign(() => writeTogether(db, [...writes, ...enabledListWrites(db, list)]))
+	await saveDesign(() => writeTogether(db, [...writes, ...enabledListWrites(db, rows)]))
 }

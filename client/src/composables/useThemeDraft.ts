@@ -1,27 +1,51 @@
 import { knownReleases } from '#/services/knownReleases'
-import { useSiteThemes } from '#/services/siteThemes'
+import { choicesOf, useSiteThemes } from '#/services/siteThemes'
 import { themesSaveKey } from '#/services/themesSaves'
 import { useThemeDraftStore } from '#/stores/themeDraftStore'
-import { isSameList, listChanges, listRefusal, type EnabledList } from '@sitefreq/api/enabledList'
+import {
+	isSameChoices,
+	listRefusal,
+	modesThatHold,
+	themeChanges,
+	type EnabledList,
+	type ModeThemes,
+	type ThemeChoices,
+} from '@sitefreq/api/enabledList'
 import { useIsMutating } from '@tanstack/vue-query'
 import { computed } from 'vue'
 
-/** The admin's unpublished changes to which themes are on, beside what's published. */
+/** The admin's unpublished changes to the site's themes, beside what's published. */
 export function useThemeDraft() {
 	const store = useThemeDraftStore()
 	const { data: siteThemes, isPending, isLoadingError } = useSiteThemes()
-	const published = computed<EnabledList>(() => siteThemes.value?.enabled ?? [])
+	const published = computed<ThemeChoices>(() =>
+		siteThemes.value ? choicesOf(siteThemes.value) : { list: [], modes: {} },
+	)
 	const releases = computed(() => (siteThemes.value ? knownReleases(siteThemes.value) : []))
 	const madeFrom = computed(() => store.draft?.madeFrom ?? published.value)
-	const wanted = computed(() => store.draft?.wanted ?? published.value)
+	// As picked, then with what holds of the light and the dark theme, as everything but another change
+	// to them reads it.
+	const picked = computed(() => store.draft?.wanted ?? published.value)
+	const held = ({ list, modes }: ThemeChoices): ThemeChoices => ({
+		list,
+		modes: modesThatHold({ list, modes }, releases.value),
+	})
+	const wanted = computed(() => held(picked.value))
+	// Changed back by hand, with nobody's publish since, there are no changes.
+	const want = (choices: ThemeChoices) => {
+		const isAsPublished = [held(choices), madeFrom.value].every((other) =>
+			isSameChoices(other, published.value),
+		)
+		store.draft = isAsPublished ? null : { madeFrom: madeFrom.value, wanted: choices }
+	}
 
 	// Somebody has published since the changes were made: this admin, once theirs are, or another.
 	const isPublishedSince = computed(
-		() => siteThemes.value !== undefined && !isSameList(published.value, madeFrom.value),
+		() => siteThemes.value !== undefined && !isSameChoices(published.value, madeFrom.value),
 	)
 	// Visitors have what's wanted: there's nothing unpublished.
 	const isWantedPublished = computed(
-		() => siteThemes.value !== undefined && isSameList(published.value, wanted.value),
+		() => siteThemes.value !== undefined && isSameChoices(published.value, wanted.value),
 	)
 	const saving = useIsMutating({ mutationKey: themesSaveKey })
 
@@ -30,7 +54,7 @@ export function useThemeDraft() {
 		isPending,
 		isLoadingError,
 		published,
-		/** The published list the changes were made from. */
+		/** What was published when the changes were made. */
 		madeFrom,
 		wanted,
 		releases,
@@ -44,23 +68,20 @@ export function useThemeDraft() {
 			if (siteThemes.value === undefined || isWantedPublished.value) return undefined
 			if (isPublishedSince.value)
 				return 'The themes were changed somewhere else since you started. Discard your changes to see them.'
-			const why = listRefusal(wanted.value, releases.value)
+			const why = listRefusal(wanted.value.list, releases.value)
 			return why === undefined ? undefined : `These changes can't be published. ${why}`
 		}),
 		/** What the changes are, in words: "Dark off, Meadow on". Empty with none, or until the themes
 		 * are read. */
 		changes: computed(() => {
 			if (!siteThemes.value) return ''
-			const said = listChanges(madeFrom.value, wanted.value, releases.value).join(', ')
+			const said = themeChanges(madeFrom.value, wanted.value, releases.value).join(', ')
 			return said.charAt(0).toUpperCase() + said.slice(1)
 		}),
-		/** Makes this the wanted list. Changed back by hand, with nobody's publish since, there are no
-		 * changes. */
-		change(list: EnabledList) {
-			const isAsPublished = [list, madeFrom.value].every((other) =>
-				isSameList(other, published.value),
-			)
-			store.draft = isAsPublished ? null : { madeFrom: madeFrom.value, wanted: list }
-		},
+		/** Makes this the wanted list. */
+		change: (list: EnabledList) => want({ list, modes: picked.value.modes }),
+		/** Picks the light theme, the dark one, or both. */
+		pick: (modes: ModeThemes) =>
+			want({ list: picked.value.list, modes: { ...picked.value.modes, ...modes } }),
 	}
 }

@@ -8,7 +8,7 @@
 		>
 			<FontAwesomeIcon size="xl" :icon="faGithub" />
 		</a>
-		<DarkModeSwitch :light="lightTheme" />
+		<DarkModeSwitch />
 	</BasicFooter>
 </template>
 
@@ -16,9 +16,7 @@
 import { faGithub } from '@fortawesome/free-brands-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { BasicFooter, DarkModeSwitch, useSiteSettings } from '@sitefreq/client'
-import { useLightTheme } from '../lilac'
 
 // Somefreq's footer: the plain footer with the owner's GitHub and the dark mode switch.
 const { title } = useSiteSettings()
-const lightTheme = useLightTheme()
 </script>

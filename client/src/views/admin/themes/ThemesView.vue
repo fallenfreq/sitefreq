@@ -14,6 +14,7 @@
 		/>
 		<!-- Takes focus when the theme last pressed has gone. -->
 		<div v-else ref="page" class="themes sl-stack sf-gap-lg" tabindex="-1">
+			<LightAndDark />
 			<section
 				v-for="{ title, themes } in lists"
 				:key="title"
@@ -48,6 +49,7 @@
 
 <script setup lang="ts">
 import AddTheme from '#/components/admin/themes/AddTheme.vue'
+import LightAndDark from '#/components/admin/themes/LightAndDark.vue'
 import ThemeCard from '#/components/admin/themes/ThemeCard.vue'
 import SfPageShell from '#/components/ui/SfPageShell.vue'
 import SfStatusDisplay from '#/components/ui/SfStatusDisplay.vue'
@@ -60,7 +62,7 @@ import { siteThemesKey } from '#/services/siteThemes'
 import { deleteRelease, themesSaveKey } from '#/services/themesSaves'
 import { computed, nextTick, useTemplateRef } from 'vue'
 
-// Which themes are on, in order, and those that are off. A change is the admin's alone until they
+// The light and the dark theme, which themes are on, in order, and those that are off. A change is the admin's alone until they
 // publish it, from the bar on every page (ThemeDraftBar.vue).
 const draft = useThemeDraft()
 const { siteThemes, isPending, isLoadingError, isSaving, changes } = draft

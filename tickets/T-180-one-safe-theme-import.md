@@ -375,7 +375,7 @@ change there moves this plan with it. Planning only.
   `renameTheme` are gone. The e2e test theme and several fixtures state `>=1.0.0`.
 - **Nothing routes a theme into a site.** The design's router has the rebuild's three calls, each
   design save carrying `madeFromVersion`, `savedFrom` and the build's `stamp`, and refusing a page
-  of an older release (`refuseAnOlderRelease`), guarded by the design record's trigger (T-201's
+  of an older release (`designSaveProcedure`), guarded by the design record's trigger (T-201's
   "How a design save is guarded").
 - **The pass gives only the capped summary.** `buildStylesheet` keeps every finding inside and
   returns `warningsOf` of them: three pieces a warning, 64 KB in all. Its stops are `BuildStop`'s:

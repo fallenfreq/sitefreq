@@ -32,8 +32,13 @@ interface Release {
 	sitefreqRange: string
 	parentVersions: string | null
 }
+interface Modes {
+	light?: string | undefined
+	dark?: string | undefined
+}
 interface Design {
 	releaseIds: string[]
+	modes: Modes
 	themeRows: {
 		themeRows: { id: string; author: string | null; parentThemeId: string | null }[]
 		releaseRows: Release[]
@@ -85,8 +90,16 @@ const sentIds = (input: Json): string[] =>
 		? JSON.parse(JSON.stringify(input['releaseIds']))
 		: []
 
+// One that isn't picked is sent as null, which the real server reads as left out.
+const sentModes = (input: Json): Modes =>
+	JSON.parse(JSON.stringify(field(input, 'modes')), (_, value) => value ?? undefined)
+
 const field = (input: Json, name: string): Json | undefined =>
 	typeof input === 'object' && input !== null && !Array.isArray(input) ? input[name] : undefined
+
+const idOf = (name: string) =>
+	design.themeRows.releaseRows.find((release) => release.name === name)?.themeId
+const classOf = (name: string) => `theme-${name.toLowerCase()}`
 
 // The site's server: which releases are on, the stylesheet visitors get, and what was sent.
 async function site(
@@ -112,6 +125,8 @@ async function site(
 	const at = {
 		version: 7,
 		on: [...design.releaseIds],
+		/** The light and the dark theme, by ID. */
+		modes: design.modes,
 		css: file('SF_TEST_STYLESHEET'),
 		published: [] as Json[],
 		/** What the stored stylesheet's build warned about. */
@@ -131,9 +146,24 @@ async function site(
 			const row = releases.find((release) => release.name === name)
 			if (row) releases.push({ ...row, id: crypto.randomUUID(), version })
 		},
+		/** Has pages drawn in these, by name, as another admin's publish would leave it. */
+		drawnIn: (modes: { light: string; dark?: string }) => {
+			at.modes = { light: idOf(modes.light), dark: modes.dark && idOf(modes.dark) }
+			if (modes.light === 'Root') delete at.modes.light
+			const classes = { light: classOf(modes.light), dark: modes.dark && classOf(modes.dark) }
+			at.css = at.css.replace(
+				/--sitefreq-light-theme: .*(?= \}$)/m,
+				[
+					`--sitefreq-light-theme: ${classes.light};`,
+					...(classes.dark ? [`--sitefreq-dark-theme: ${classes.dark};`] : []),
+				].join(' '),
+			)
+			at.version++
+		},
 		/** Turns themes on as another admin would, by name, with a stylesheet marked as theirs. */
 		changeElsewhere: (names: string[]) => {
 			at.on = releases.filter(({ name }) => names.includes(name)).map(({ id }) => id)
+			if (!names.includes('Dark')) at.modes = {}
 			at.css = `${file('SF_TEST_STYLESHEET')}\n@scope (.${ELSEWHERE}) { p { color: red; } }`
 			at.version++
 		},
@@ -165,6 +195,7 @@ async function site(
 						parentThemeId: theme?.parentThemeId,
 					}
 				}),
+				modes: at.modes,
 				collapseThresholds: design.collapseThresholds,
 				warnings: at.warnings,
 			}),
@@ -211,6 +242,7 @@ async function site(
 			at.saves.push(`publish from ${String(field(input, 'madeFromVersion'))}`)
 			at.published.push(input)
 			at.on = sentIds(input)
+			at.modes = sentModes(input)
 			at.version++
 			at.css = String(field(input, 'css'))
 			return null
@@ -558,8 +590,8 @@ test('a visitor and a signed-in non-admin get no bar and download none of it', a
 		sessionStorage.setItem(
 			'themeDraft',
 			JSON.stringify({
-				madeFrom: [{ themeId: 'a', version: '1.0.0' }],
-				wanted: [{ themeId: 'b', version: '1.0.0' }],
+				madeFrom: { list: [{ themeId: 'a', version: '1.0.0' }], modes: {} },
+				wanted: { list: [{ themeId: 'b', version: '1.0.0' }], modes: {} },
 			}),
 		),
 	)
@@ -962,52 +994,128 @@ test('with Dark off, a device asking for dark gets a light page: no switch for v
 	await expect(page.getByText('Dark mode')).toHaveCount(0)
 })
 
-// The pair the test site gives: Dark as the light one, the test theme as the dark one.
-const TWO_THEMES = 'settings=two-themes'
+const picker = (page: Page, mode: 'Light' | 'Dark') =>
+	page.getByRole('combobox', { name: `${mode} theme` })
+const lists = { 'adminPages.list': [], 'adminTags.list': [], listTagAssignments: [] }
+// Dark as the light one, so a check tells a site's own two from those every check has.
 const PAIR = { light: DARK, dark: 'theme-test' }
+const drawnInPair = (at: Awaited<ReturnType<typeof site>>) =>
+	at.drawnIn({ light: 'Dark', dark: 'Test' })
 
-test('a switch given two themes changes between them, the page wearing one at a time', async ({
+test('an admin picks the light and the dark theme: for them alone, then for everyone', async ({
 	page,
+	themeClass,
 }) => {
-	await site(page, { 'adminPages.list': [], 'adminTags.list': [], listTagAssignments: [] })
-	await page.goto(`/admin/themes?${TWO_THEMES}`)
-	await expect(darkSwitch(page)).not.toBeChecked()
-	expect(await htmlClass(page)).toBe(PAIR.light)
+	const at = await site(page, lists)
+	await page.goto('/admin/themes')
+	await expect(picker(page, 'Light')).toHaveText(/^\s*Root\s*Dark\s*Test\s*$/)
+	// Never both: the dark one's list leaves out the light one.
+	await expect(picker(page, 'Dark')).toHaveText(/^\s*None\s*Dark\s*Test\s*$/)
+	await expect(picker(page, 'Dark').locator('option:checked')).toHaveText('Dark')
+	expect(await htmlClass(page)).toBe('')
+
+	// The list of themes on is as it was: a pick alone is a change.
+	await picker(page, 'Dark').selectOption('Test')
+	await expect(bar(page)).toContainText('Test the dark theme')
+	await picker(page, 'Light').selectOption('Dark')
+	await expect(bar(page)).toContainText('Dark the light theme, Test the dark theme')
+	await expect.poll(() => htmlClass(page)).toBe(PAIR.light)
 	await expect(card(page, 'Dark')).toContainText('Styles the site in light mode.')
 	await expect(card(page, 'Test')).toContainText('Styles the site in dark mode.')
-	await darkSwitch(page).click()
-	await expect(darkSwitch(page)).toBeChecked()
-	expect(await htmlClass(page)).toBe(PAIR.dark)
-	await darkSwitch(page).click()
+	await useTheme(page, themeClass)
+
+	await publish(page).click()
+	await expect(page.getByText('Published. Visitors see it')).toBeVisible()
+	await expect(bar(page)).toHaveCount(0)
+	expect(at.published).toEqual([
+		expect.objectContaining({
+			releaseIds: design.releaseIds,
+			modes: { light: idOf('Dark'), dark: idOf('Test') },
+		}),
+	])
+
+	await fakeReplies(page, { 'session.get': null })
+	await page.goto('/glossary')
 	await expect(darkSwitch(page)).not.toBeChecked()
 	expect(await htmlClass(page)).toBe(PAIR.light)
+	await darkSwitch(page).click()
+	expect(await htmlClass(page)).toBe(PAIR.dark)
+	await darkSwitch(page).click()
+	expect(await htmlClass(page)).toBe(PAIR.light)
+})
 
-	// With either off there's nothing to change between.
-	for (const [name, which] of [
-		['Dark', 'light'],
-		['Test', 'dark'],
+test('with no dark theme the site is never dark, whatever was asked for or chosen before', async ({
+	page,
+}) => {
+	await page.emulateMedia({ colorScheme: 'dark' })
+	const at = await site(page)
+	await page.goto('/admin/themes')
+	// Chosen, as well as asked for.
+	await darkSwitch(page).click()
+	await darkSwitch(page).click()
+	expect(await htmlClass(page)).toBe(DARK)
+	await picker(page, 'Light').selectOption('Test')
+	await picker(page, 'Dark').selectOption('None')
+	await expect(bar(page)).toContainText('Test the light theme, no dark theme')
+	await expect.poll(() => htmlClass(page)).toBe('theme-test')
+	await expect(darkSwitch(page)).toBeDisabled()
+	await expect(darkSwitch(page)).toHaveAccessibleDescription(/The site has no dark theme/)
+	await publish(page).click()
+	await expect(bar(page)).toHaveCount(0)
+
+	await fakeReplies(page, { 'session.get': null })
+	await page.goto('/glossary')
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+	await expect(darkSwitch(page)).toHaveCount(0)
+	expect(await htmlClass(page)).toBe('theme-test')
+
+	// With one again, it's dark, as was chosen.
+	at.drawnIn({ light: 'Test', dark: 'Dark' })
+	await page.reload()
+	await expect(darkSwitch(page)).toBeChecked()
+	expect(await htmlClass(page)).toBe(DARK)
+})
+
+test('a picked theme turned off goes back to the main theme, or to none, and on again is picked still', async ({
+	page,
+}) => {
+	const at = await site(page)
+	drawnInPair(at)
+	await page.goto('/admin/themes')
+	for (const [name, said] of [
+		['Dark', 'Dark off, Root the light theme'],
+		['Test', 'Test off, no dark theme'],
 	] as const) {
 		await themeSwitch(page, name).click()
-		await expect(darkSwitch(page)).toBeDisabled()
-		await expect(darkSwitch(page)).toHaveAccessibleDescription(
-			new RegExp(`The ${which} theme is off`),
-		)
-		await bar(page).getByRole('button', { name: 'Discard' }).click()
-		await expect(darkSwitch(page)).toBeEnabled()
+		await expect(bar(page)).toContainText(said)
+		await themeSwitch(page, name).click()
+		await expect(picker(page, 'Light').locator('option:checked')).toHaveText('Dark')
+		await expect(picker(page, 'Dark').locator('option:checked')).toHaveText('Test')
+		// It's back last in the list, or as it was: either way what's picked isn't a change.
+		await expect(bar(page).getByText(/the light theme|no dark theme/)).toHaveCount(0)
 	}
 })
 
-test("the editor's switch, given no themes, changes between the two the nav's was given", async ({
-	page,
-}) => {
-	await site(page, { 'adminPages.list': [], 'adminTags.list': [], listTagAssignments: [] })
-	await page.goto(`/admin/pages?${TWO_THEMES}`)
-	await page.getByRole('button', { name: 'New page' }).click()
+test('a theme picked somewhere else meanwhile is never published over', async ({ page }) => {
+	const at = await site(page)
+	await page.goto('/admin/themes')
+	await picker(page, 'Dark').selectOption('Test')
+	await expect(publish(page)).toBeEnabled()
+	at.drawnIn({ light: 'Test', dark: 'Dark' })
+	await publish(page).click()
+	await expect(bar(page)).toContainText('The themes were changed somewhere else')
+	expect(at.published).toEqual([])
+})
+
+test("the editor's switch changes between the site's two, by its address too", async ({ page }) => {
+	const at = await site(page, lists)
+	drawnInPair(at)
+	await page.goto('/editor')
+	await expect(page.locator('.tiptap[contenteditable="true"]')).toBeVisible()
 	const press = async () => {
 		await page.getByRole('button', { name: 'Editor actions' }).click()
 		await darkSwitch(page).click()
 	}
-	await expect(page.locator('.tiptap[contenteditable="true"]')).toBeVisible()
 	expect(await htmlClass(page)).toBe(PAIR.light)
 	await press()
 	expect(await htmlClass(page)).toBe(PAIR.dark)
@@ -1015,31 +1123,14 @@ test("the editor's switch, given no themes, changes between the two the nav's wa
 	expect(await htmlClass(page)).toBe(PAIR.light)
 })
 
-test('a switch given two themes starts dark on a device asking for dark', async ({ page }) => {
-	await page.emulateMedia({ colorScheme: 'dark' })
-	await site(page)
-	await page.goto(`/glossary?${TWO_THEMES}`)
-	await expect(darkSwitch(page)).toBeChecked()
-	expect(await htmlClass(page)).toBe(PAIR.dark)
-	await darkSwitch(page).click()
-	expect(await htmlClass(page)).toBe(PAIR.light)
-})
-
-test('the themes and the choice are remembered, and there before the app is', async ({ page }) => {
-	await site(page)
-	await page.goto(`/glossary?${TWO_THEMES}`)
-	await expect(darkSwitch(page)).not.toBeChecked()
-	expect(await htmlClass(page)).toBe(PAIR.light)
-	await darkSwitch(page).click()
-
-	// The editor by its address, where no nav says the two.
-	await page.goto(`/editor?${TWO_THEMES}`)
-	await page.getByRole('button', { name: 'Editor actions' }).click()
-	await expect(darkSwitch(page)).toBeChecked()
-	expect(await htmlClass(page)).toBe(PAIR.dark)
-
-	// Dark was chosen on a device that asks for light, and here the page's app never starts.
+test("a page is in the site's light or dark theme before the app is, as asked or as last chosen", async ({
+	page,
+}) => {
+	const at = await site(page)
+	drawnInPair(at)
+	const isAppOff = { now: true }
 	await page.route('**/glossary*', async (route) => {
+		if (!isAppOff.now) return route.fallback()
 		const answer = await route.fetch()
 		const html = (await answer.text()).replace(
 			/<script type="module"[^>]*>/,
@@ -1047,19 +1138,63 @@ test('the themes and the choice are remembered, and there before the app is', as
 		)
 		return route.fulfill({ response: answer, body: html })
 	})
-	await page.goto(`/glossary?${TWO_THEMES}`)
-	expect(await htmlClass(page)).toBe(PAIR.dark)
-	await expect(darkSwitch(page)).toHaveCount(0)
+	// Drawn with no app, then with it: the same.
+	const opensIn = async (themeClass: string, isDark: boolean) => {
+		isAppOff.now = true
+		await page.goto('/glossary')
+		expect(await htmlClass(page)).toBe(themeClass)
+		await expect(darkSwitch(page)).toHaveCount(0)
+		isAppOff.now = false
+		await page.goto('/glossary')
+		await expect(darkSwitch(page)).toBeChecked({ checked: isDark })
+		expect(await htmlClass(page)).toBe(themeClass)
+	}
+	await opensIn(PAIR.light, false)
+	await page.emulateMedia({ colorScheme: 'dark' })
+	await opensIn(PAIR.dark, true)
+	// The dark one may be the main theme, which the page has with no class.
+	at.drawnIn({ light: 'Test', dark: 'Root' })
+	await opensIn('', true)
+	// Chosen against what the device asks for.
+	await darkSwitch(page).click()
+	await opensIn('theme-test', false)
+	await page.emulateMedia({ colorScheme: 'light' })
+
+	// A light theme of the person's own, over the site's.
+	at.drawnIn({ light: 'Root', dark: 'Dark' })
+	await page.evaluate(() => localStorage.setItem('darkMode', '{"light":"theme-test"}'))
+	await opensIn('theme-test', false)
+
+	// Remembered by the release before, when the switch was given its two themes.
+	drawnInPair(at)
+	await page.evaluate(() =>
+		localStorage.setItem('darkMode', '{"dark":"theme-dark","isDark":true}'),
+	)
+	await opensIn(PAIR.dark, true)
 })
 
-test("a site's own themes are forgotten once its switch is given none", async ({ page }) => {
-	await site(page)
-	await page.goto(`/glossary?${TWO_THEMES}`)
-	await darkSwitch(page).click()
-	expect(await htmlClass(page)).toBe(PAIR.dark)
+test("a person's own light theme is theirs alone, and doesn't hide what an admin picks", async ({
+	page,
+}) => {
+	await page.addInitScript(() => localStorage.setItem('darkMode', '{"light":"theme-test"}'))
+	const at = await site(page)
+	await page.goto('/admin/themes')
+	expect(await htmlClass(page)).toBe('theme-test')
+	await picker(page, 'Light').selectOption('Dark')
+	await expect.poll(() => htmlClass(page)).toBe(DARK)
+	await bar(page).getByRole('button', { name: 'Discard' }).click()
+	await expect.poll(() => htmlClass(page)).toBe('theme-test')
+
+	// It's the site's dark one, or off: the site's light one then.
+	at.drawnIn({ light: 'Dark', dark: 'Test' })
 	await page.goto('/glossary')
-	await expect(darkSwitch(page)).toBeChecked()
+	await expect(darkSwitch(page)).not.toBeChecked()
 	expect(await htmlClass(page)).toBe(DARK)
+	at.css = at.css.replace(/(--sitefreq-themes-on: [^;]*) theme-test/, '$1')
+	at.drawnIn({ light: 'Root', dark: 'Dark' })
+	await page.reload()
+	await expect(darkSwitch(page)).not.toBeChecked()
+	expect(await htmlClass(page)).toBe('')
 })
 
 test('where the browser blocks storage, the switch works and nothing is remembered', async ({
@@ -1089,15 +1224,23 @@ test('with its stylesheet not loading, the page still opens', async ({ page }) =
 	await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 })
 
-test('a stylesheet from before it said which themes are on is taken to have Dark', async ({
+test("a stylesheet from before it said the light and the dark theme has Dark, where that's on", async ({
 	page,
 }) => {
 	await page.emulateMedia({ colorScheme: 'dark' })
-	const at = await site(page)
-	at.css = at.css.replace(/^:root \{ --sitefreq-themes-on: .*$/m, '')
-	await page.goto('/glossary')
-	await expect(darkSwitch(page)).toBeChecked()
-	expect(await htmlClass(page)).toContain(DARK)
+	const at = await site(page, { 'session.get': null })
+	const { css } = at
+	const opensWith = async (said: string, isDark: boolean) => {
+		at.css = css.replace(/^:root \{ --sitefreq-themes-on: .*$/m, said)
+		await page.goto('/glossary')
+		await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+		await expect(darkSwitch(page)).toHaveCount(isDark ? 1 : 0)
+		expect(await htmlClass(page)).toBe(isDark ? DARK : '')
+	}
+	await opensWith(':root { --sitefreq-themes-on: theme-root theme-dark; }', true)
+	await opensWith(':root { --sitefreq-themes-on: theme-root; }', false)
+	// Nor which are on.
+	await opensWith('', true)
 })
 
 test("the nav keeps no room for a switch that isn't there", async ({ page }) => {
@@ -1111,7 +1254,7 @@ test("the nav keeps no room for a switch that isn't there", async ({ page }) => 
 	await page.goto('/glossary')
 	let lastShown = darkSwitch(page)
 	const room = await roomAtEnd()
-	at.css = at.css.replace(' theme-dark', '')
+	at.drawnIn({ light: 'Root' })
 	await fakeReplies(page, { 'session.get': null })
 	await page.goto('/glossary')
 	await expect(darkSwitch(page)).toHaveCount(0)

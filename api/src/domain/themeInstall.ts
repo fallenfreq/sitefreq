@@ -242,7 +242,8 @@ async function parentRelease(
 // ─── The build's pass ────────────────────────────────────────────────────
 
 // What the pass finds in the file, alone or after its parent's release; or why it stopped. Its
-// widths are the platform's own, as nothing it finds depends on them.
+// widths are the platform's own, and its light and dark themes none, as nothing it finds depends on
+// them.
 function findingsOf(
 	file: ThemeFile,
 	rows: ThemeRows,
@@ -252,6 +253,7 @@ function findingsOf(
 	try {
 		const { findings } = stylesheetPass({
 			releaseIds: themeRows.releaseRows.map(({ id }) => id),
+			modes: {},
 			themeRows,
 			collapseThresholds: COLLAPSE_THRESHOLDS,
 		})

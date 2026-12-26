@@ -3,7 +3,12 @@
 // of its own: the page lists them without loading the install.
 import darkFile from '../../themes/dark.json' with { type: 'json' }
 import rootFile from '../../themes/root.json' with { type: 'json' }
-import { type EnabledTheme, type ListedRelease, isSameRelease } from './enabledList.js'
+import {
+	type EnabledTheme,
+	type ListedRelease,
+	type ModeThemes,
+	isSameRelease,
+} from './enabledList.js'
 
 /** The releases this Sitefreq brings, a parent before its child. */
 export const platformReleases: readonly (ListedRelease & { author: string | null })[] = [
@@ -26,6 +31,9 @@ export const platformReleases: readonly (ListedRelease & { author: string | null
 		parentVersions: darkFile.parent.versions,
 	},
 ]
+
+/** The light and the dark theme a new site starts with: Root, its main theme, and Dark. */
+export const PLATFORM_MODES: ModeThemes = { dark: darkFile.id }
 
 /** Whether this Sitefreq brings this release, so it's always there to turn on. */
 export const isPlatformRelease = (theme: EnabledTheme): boolean =>

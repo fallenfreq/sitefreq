@@ -6,13 +6,14 @@ import {
 	isOlderVersion,
 	isSameList,
 	isSameRelease,
-	listChanges,
 	listRefusal,
 	madeMain,
+	modesThatHold,
 	moved,
 	newerRelease,
 	newestFirst,
 	switchedTo,
+	themeChanges,
 	turnedOff,
 	turnedOn,
 	type EnabledList,
@@ -53,6 +54,10 @@ export interface ShownTheme {
 	release: KnownRelease
 	isOn: boolean
 	isMain: boolean
+	/** Picked as the site's light theme, over the main one. */
+	isLight: boolean
+	/** Picked as the site's dark theme. */
+	isDark: boolean
 	/** Why it can't be turned on, or off; none when it can. */
 	switchRefusal: string | undefined
 	canMoveUp: boolean
@@ -75,18 +80,22 @@ export function useThemeCards({
 	releases,
 	change,
 }: ReturnType<typeof useThemeDraft>) {
+	const publishedList = computed(() => published.value.list)
+	const wantedList = computed(() => wanted.value.list)
 	const refusalOf = (list: EnabledList) => listRefusal(list, releases.value)
 	const isOffered = (list: EnabledList) =>
-		!isSameList(list, wanted.value) && refusalOf(list) === undefined
+		!isSameList(list, wantedList.value) && refusalOf(list) === undefined
 	const switched = (themeId: string) =>
-		wanted.value.some((theme) => theme.themeId === themeId)
-			? turnedOff(wanted.value, themeId, releases.value)
-			: turnedOn(wanted.value, themeId, releases.value)
+		wantedList.value.some((theme) => theme.themeId === themeId)
+			? turnedOff(wantedList.value, themeId, releases.value)
+			: turnedOn(wantedList.value, themeId, releases.value)
 
 	const goingTo = (theme: EnabledTheme): VersionChange => {
-		const list = switchedTo(wanted.value, theme, releases.value)
+		const list = switchedTo(wantedList.value, theme, releases.value)
 		// Its own change comes before those built on it, as it does in the list.
-		const [, ...withIt] = listChanges(wanted.value, list, releases.value)
+		const { modes } = wanted.value
+		const to = { list, modes: modesThatHold({ list, modes }, releases.value) }
+		const [, ...withIt] = themeChanges(wanted.value, to, releases.value)
 		return { version: theme.version, withIt, refusal: refusalOf(list) }
 	}
 	const updateOf = (release: KnownRelease): ThemeUpdate | undefined => {
@@ -95,10 +104,10 @@ export function useThemeCards({
 	}
 	// The name of the parent whose update would turn this release on.
 	const parentBringing = (release: KnownRelease): string | undefined => {
-		const parentOn = wanted.value.find(({ themeId }) => themeId === release.parentThemeId)
+		const parentOn = wantedList.value.find(({ themeId }) => themeId === release.parentThemeId)
 		const newer = parentOn && newerRelease(parentOn, releases.value)
 		if (!newer) return undefined
-		const updated = switchedTo(wanted.value, newer, releases.value)
+		const updated = switchedTo(wantedList.value, newer, releases.value)
 		return refusalOf(updated) === undefined
 			&& updated.some((theme) => isSameRelease(theme, release))
 			? newer.name
@@ -136,13 +145,13 @@ export function useThemeCards({
 	// Why one of the site's own can't be deleted, by what's published or by the changes.
 	const keepReasonOf = (release: KnownRelease) =>
 		isOwn(release)
-			? [published.value, wanted.value]
+			? [publishedList.value, wantedList.value]
 					.map((list) => deleteRefusal(release, list, siteThemes.value?.releases ?? []))
 					.find((why) => why !== undefined)
 			: undefined
 
 	const isPublished = (release: KnownRelease) =>
-		published.value.some((theme) => isSameRelease(theme, release))
+		publishedList.value.some((theme) => isSameRelease(theme, release))
 	const warningsOf = (release: KnownRelease) =>
 		isPublished(release)
 			? (siteThemes.value?.warnings.list ?? [])
@@ -158,11 +167,13 @@ export function useThemeCards({
 			{
 				release,
 				isOn,
-				isMain: wanted.value[0]?.themeId === themeId,
+				isMain: wantedList.value[0]?.themeId === themeId,
+				isLight: wanted.value.modes.light === themeId,
+				isDark: wanted.value.modes.dark === themeId,
 				switchRefusal: refusalOf(switched(themeId)),
-				canMoveUp: isOffered(moved(wanted.value, themeId, -1)),
-				canMoveDown: isOffered(moved(wanted.value, themeId, 1)),
-				canBeMain: isOffered(madeMain(wanted.value, themeId, releases.value)),
+				canMoveUp: isOffered(moved(wantedList.value, themeId, -1)),
+				canMoveDown: isOffered(moved(wantedList.value, themeId, 1)),
+				canBeMain: isOffered(madeMain(wantedList.value, themeId, releases.value)),
 				update: isOn ? updateOf(release) : undefined,
 				warnings: warningsOf(release),
 				versions: versionsOf(themeId, isOn ? version : undefined),
@@ -171,20 +182,21 @@ export function useThemeCards({
 	}
 
 	return {
-		themesOn: computed(() => wanted.value.flatMap((theme) => shown(theme, true))),
+		themesOn: computed(() => wantedList.value.flatMap((theme) => shown(theme, true))),
 		themesOff: computed(() => {
 			const off = new Set(releases.value.map(({ themeId }) => themeId))
-			for (const { themeId } of wanted.value) off.delete(themeId)
+			for (const { themeId } of wantedList.value) off.delete(themeId)
 			// Each at the release that would go on, which is the last in the list with it on.
 			return [...off].flatMap((themeId) =>
-				turnedOn(wanted.value, themeId, releases.value)
+				turnedOn(wantedList.value, themeId, releases.value)
 					.slice(-1)
 					.flatMap((theme) => shown(theme, false)),
 			)
 		}),
 		onSwitch: (themeId: string) => change(switched(themeId)),
-		onMove: (themeId: string, by: -1 | 1) => change(moved(wanted.value, themeId, by)),
-		onUse: (theme: EnabledTheme) => change(switchedTo(wanted.value, theme, releases.value)),
-		onMakeMain: (themeId: string) => change(madeMain(wanted.value, themeId, releases.value)),
+		onMove: (themeId: string, by: -1 | 1) => change(moved(wantedList.value, themeId, by)),
+		onUse: (theme: EnabledTheme) => change(switchedTo(wantedList.value, theme, releases.value)),
+		onMakeMain: (themeId: string) =>
+			change(madeMain(wantedList.value, themeId, releases.value)),
 	}
 }

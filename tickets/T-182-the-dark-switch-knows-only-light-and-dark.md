@@ -34,9 +34,10 @@ mode, which is no business of the platform's.
   (Ctrl+Shift+K) stays, in its own code, and turns Lilac on and off as its light theme (owner, 2026-12-26). It
   does nothing where Lilac isn't on.
 
-## Not here
+## Since changed
 
-Setting the site's theme, and hiding the switch where that isn't one of its two: T-238.
+T-238 (owner, 2026-12-26): the switch is given no themes. It changes between the site's light and dark
+themes, which an admin picks on the themes page. What's remembered stays.
 
 ## Accepted limits
 

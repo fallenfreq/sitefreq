@@ -1,7 +1,7 @@
 import { designSaveFrom, installReads, pageStamp } from '#/services/designSaves'
 import type { SiteThemes } from '#/services/siteThemes'
 import { trpc } from '#/trpc'
-import { isSameRelease, type EnabledList, type EnabledTheme } from '@sitefreq/api/enabledList'
+import { isSameRelease, type EnabledTheme, type ThemeChoices } from '@sitefreq/api/enabledList'
 import type { InstallCalls } from '@sitefreq/api/platformInstall'
 import { platformReleases } from '@sitefreq/api/platformReleases'
 import type { BuiltStylesheet } from '@sitefreq/api/stylesheetBuilder'
@@ -17,7 +17,7 @@ export const themesSaveKey = ['themesSave']
  * it made, so anyone else's in between refuses the rest; an install before that stays, and the next
  * publish finds it. */
 export async function publishThemes(
-	list: EnabledList,
+	{ list, modes }: ThemeChoices,
 	themes: SiteThemes,
 	built: BuiltStylesheet,
 ): Promise<SiteThemes> {
@@ -48,12 +48,14 @@ export async function publishThemes(
 		...save,
 		...built,
 		releaseIds,
+		modes,
 		madeFromVersion: version,
 	})
 	return {
 		...themes,
 		releases,
 		enabled: [...list],
+		modes: { light: modes.light, dark: modes.dark },
 		version: version + 1,
 		warnings: built.warnings,
 	}

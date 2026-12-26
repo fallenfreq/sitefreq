@@ -25,7 +25,7 @@ element but `<html>`, where it would change what `rem` is. The classes and the e
 options come from every enabled theme's tokens, one a name (`enabledTokensOf` in
 `api/src/domain/themeTokens.ts`, built and stored with the stylesheet), so a token only a later
 theme sets has them too. The list is replaced whole, in one batch (`setEnabledThemes` in
-`api/src/domain/themes.ts`). Its rules (`api/src/domain/enabledList.ts`) refuse two releases of
+`api/src/domain/themes.ts`), with the site's light and dark themes (docs/themes.md, "Light and dark"). Its rules (`api/src/domain/enabledList.ts`) refuse two releases of
 one theme, a theme with no class and two enabled themes with one class: the class names the theme,
 not the release, so installed themes may share one. They also refuse a child theme before its
 parent: a child's look is mostly its parent's rules, which apply only inside the parent's area, so

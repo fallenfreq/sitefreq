@@ -2,13 +2,16 @@ import { knownReleases, type KnownRelease } from '#/services/knownReleases'
 import type { SiteThemes } from '#/services/siteThemes'
 import { buildInPage, type StylesheetBuild } from '#/services/stylesheetBuild'
 import { trpc } from '#/trpc'
-import { isSameRelease, type EnabledList } from '@sitefreq/api/enabledList'
+import { isSameRelease, type ThemeChoices } from '@sitefreq/api/enabledList'
 import { joinedRows } from '@sitefreq/api/joinedRows'
 import { isPlatformRelease } from '@sitefreq/api/platformReleases'
 import type { StylesheetBuildInput } from '@sitefreq/api/stylesheetBuilder'
 
 /** Builds the stylesheet of these themes, on in this order, on the site as it was read. */
-export async function buildThemes(list: EnabledList, themes: SiteThemes): Promise<StylesheetBuild> {
+export async function buildThemes(
+	{ list, modes }: ThemeChoices,
+	themes: SiteThemes,
+): Promise<StylesheetBuild> {
 	const known = knownReleases(themes)
 	const rows = await Promise.all(
 		list.map((theme) => {
@@ -19,6 +22,7 @@ export async function buildThemes(list: EnabledList, themes: SiteThemes): Promis
 	)
 	return buildInPage({
 		releaseIds: rows.flatMap(({ releaseRows }) => releaseRows.map(({ id }) => id)),
+		modes,
 		themeRows: joinedRows(rows),
 		collapseThresholds: themes.collapseThresholds,
 	})

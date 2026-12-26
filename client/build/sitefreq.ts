@@ -4,7 +4,12 @@
 // name their files' endings.
 import { DARK_MODE_KEPT_AS, DARK_THEME_CLASS } from '@sitefreq/shared/darkMode'
 import { STAMP_FILE, STAMP_META } from '@sitefreq/shared/stamp'
-import { STYLESHEET_PATH } from '@sitefreq/shared/stylesheet'
+import {
+	DARK_THEME_PROPERTY,
+	LIGHT_THEME_PROPERTY,
+	STYLESHEET_PATH,
+	THEMES_ON_PROPERTY,
+} from '@sitefreq/shared/stylesheet'
 import vue from '@vitejs/plugin-vue'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -21,16 +26,25 @@ const ICON_FONT = fromHere('../src/assets/MaterialSymbolsRounded.woff2')
 const TEXT_FONTS =
 	'https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,400;0,700;1,400;1,700&family=Lora:ital,wght@0,400;0,700;1,400&family=Source+Code+Pro:wght@400;700&display=swap'
 
-// Puts the page in its light or dark theme before anything is drawn: the one last chosen in this
-// browser, else as the device asks. The dark mode store takes over once the app starts.
+// Puts the page in its light or dark theme before anything is drawn: the site's, as its stylesheet
+// says, light or dark as last chosen in this browser, else as the device asks. The dark mode store
+// takes over once the app starts, and works it out the same way.
 const FIRST_THEME = `{
+	const style = getComputedStyle(document.documentElement)
+	const said = (property) => style.getPropertyValue(property).trim()
+	const on = said('${THEMES_ON_PROPERTY}').split(' ')
+	const light = said('${LIGHT_THEME_PROPERTY}')
+	// One from before it said the two, or that didn't load.
+	const isDarkOn = on.includes('${DARK_THEME_CLASS}') || on[0] === ''
+	const dark = light ? said('${DARK_THEME_PROPERTY}') : isDarkOn ? '${DARK_THEME_CLASS}' : ''
 	let kept
 	try { kept = JSON.parse(localStorage.getItem('${DARK_MODE_KEPT_AS}')) } catch {}
-	// What the store refuses.
-	if (typeof kept?.dark !== 'string') kept = undefined
-	const isDark = kept?.isDark ?? matchMedia('(prefers-color-scheme: dark)').matches
-	const theme = isDark ? (kept?.dark ?? '${DARK_THEME_CLASS}') : kept?.light
-	if (theme) document.documentElement.classList.add(theme)
+	const asked = matchMedia('(prefers-color-scheme: dark)').matches
+	const isDark = typeof kept?.isDark === 'boolean' ? kept.isDark : asked
+	const isOwnOn = kept?.light && kept.light !== dark && on.includes(kept.light)
+	const theme = isDark && dark ? dark : isOwnOn ? kept.light : light
+	// The page has the main theme, the first, without its class.
+	if (theme && theme !== on[0]) document.documentElement.classList.add(theme)
 }`
 
 // Where the build goes, how the dev server reaches the API, and what every page's head holds.

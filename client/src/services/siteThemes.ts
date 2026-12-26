@@ -1,11 +1,19 @@
 import { queryClient } from '#/config/queryClient'
 import { trpc } from '#/trpc'
 import type { AppRouter } from '@sitefreq/api/appRouter'
+import type { ThemeChoices } from '@sitefreq/api/enabledList'
 import { useQuery } from '@tanstack/vue-query'
 import type { inferRouterOutputs } from '@trpc/server'
 
-/** The site's themes as the server has them: those on, in order, and every installed release. */
+/** The site's themes as the server has them: those on, in order, the light and the dark one, and every
+ * installed release. */
 export type SiteThemes = inferRouterOutputs<AppRouter>['siteDesign']['themes']
+
+/** What's published of them, as an admin chooses it. */
+export const choicesOf = ({ enabled, modes }: SiteThemes): ThemeChoices => ({
+	list: enabled,
+	modes,
+})
 
 export const siteThemesKey = ['siteThemes']
 

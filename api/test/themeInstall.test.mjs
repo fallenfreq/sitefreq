@@ -308,10 +308,10 @@ test("a child is checked against its parent's newest release in its range, on or
 	const newer = await at.install({ ...added, version: '1.1.0' })
 	await at.install({ ...added, version: '2.0.0' })
 	const on = await listEnabledThemes(at.db)
-	await setEnabledThemes(at.db, [
-		...on.map(({ releaseId }) => releaseId),
-		older.rows.releaseRows[0].id,
-	])
+	await setEnabledThemes(at.db, {
+		releaseIds: [...on.map(({ releaseId }) => releaseId), older.rows.releaseRows[0].id],
+		modes: {},
+	})
 	at.asked.length = 0
 	const child = {
 		...kid,
