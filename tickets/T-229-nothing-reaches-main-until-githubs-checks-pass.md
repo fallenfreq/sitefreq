@@ -3,10 +3,10 @@ id: T-229
 name: "Nothing reaches main until GitHub's checks pass"
 epic: Small clean-ups
 type: chore
-state: unstarted
+state: done
 priority:
 created: 2026-12-24
-completed:
+completed: 2026-12-26
 related: [T-161, T-162, T-163]
 ---
 
@@ -26,3 +26,11 @@ belong in GitHub alone: they were taken out of Cloudflare's build on purpose, to
 
 A site of its own needs the same: Somefreq's repo (T-161), and the template a new site starts from
 (T-163), where an update comes as a pull request the checks run on (T-162).
+
+## Done
+
+The checks run on every branch pushed, not on `main` or pull requests (a pull request's run on the
+same commit would be the one the rule reads, and hold up its push). The ruleset "main takes only
+checked commits", set on GitHub with `gh api` as the repo's owner, requires `checks` from GitHub
+Actions, and blocks force-pushes and deleting `main`; nobody bypasses it. Checked: a commit pushed
+straight to `main` without checks was refused, and one that passed on a branch was taken.
