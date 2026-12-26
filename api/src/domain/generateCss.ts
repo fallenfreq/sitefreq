@@ -564,12 +564,14 @@ const DOCUMENT = '.tiptap.ProseMirror'
 const OUTSIDE_DOCUMENTS = `:where(:not(${DOCUMENT} *))`
 
 // A collapsing layout at a breakpoint stacks: a grid goes to one column, a cluster to a
-// column. `scope` narrows which ones, without adding specificity.
+// column. The one column can get narrower than what's in it (minmax(0, 1fr), as sl-columns'
+// own equal columns), so something wider in a scroll area scrolls there instead of widening
+// the page. `scope` narrows which ones, without adding specificity.
 function stackRules(name: string, scope: string): string {
 	const at = (layouts: string[]) =>
 		layouts.map((s) => `\t\t${s}.sl-collapse-${name}${scope}`).join(',\n')
 	return (
-		`${at(COLLAPSE_GRID)} { grid-template-columns: 1fr; }\n`
+		`${at(COLLAPSE_GRID)} { grid-template-columns: minmax(0, 1fr); }\n`
 		+ `${at(COLLAPSE_FLEX)} { flex-direction: column; align-items: stretch; }\n`
 	)
 }

@@ -55,6 +55,17 @@ const NOT_ZERO = [
 	{ id: 'c1-card', name: 'C1: a Card in a row' },
 ]
 
+// A stacked split's one column gets narrower than what's in it
+// (docs/design-system/essentials/layout.md, "A column narrower than what's in it"): with a box
+// holding something wider in a scroll area, the split stays in the page and the scroll area
+// scrolls. The box between matters: a scroll area that is the column's item can always shrink.
+// Each case sits in a scroll area of its own, so side by side, where the split widens, the test
+// page doesn't.
+const NARROWER_THAN_CONTENT = [
+	{ split: 's2-split', scroll: 's2-scroll', name: 'S2: a stacked Split block' },
+	{ split: 's3-split', scroll: 's3-scroll', name: 'S3: a stacked split' },
+]
+
 for (const widthName of ['wide', 'just below sm', 'just below xs'])
 	test(`collapse queries the right box, ${widthName}`, async ({ page, themeClass }) => {
 		await openTests(page, themeClass)
@@ -89,4 +100,21 @@ for (const widthName of ['wide', 'just below sm', 'just below xs'])
 			expect
 				.soft((await box(page.locator(`#${c.id}`))).width, `${c.name} isn't 0 wide`)
 				.toBeGreaterThan(10)
+
+		// Only stacked: side by side, a split's columns widen to fit what's in them.
+		if (widthName !== 'wide')
+			for (const c of NARROWER_THAN_CONTENT) {
+				const split = page.locator(`#${c.split}`)
+				const scroll = page.locator(`#${c.scroll}`)
+				// The column stays inside the split (one too wide spills out; the split keeps its width).
+				expect
+					.soft((await box(scroll)).right, `${c.name}: the side stays in the split`)
+					.toBeLessThanOrEqual((await box(split)).right + 1)
+				expect
+					.soft(
+						await scroll.evaluate((el) => el.scrollWidth > el.clientWidth),
+						`${c.name}: the scroll area scrolls`,
+					)
+					.toBe(true)
+			}
 	})

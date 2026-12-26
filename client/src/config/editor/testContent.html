@@ -774,6 +774,30 @@
 	<p>Main column text that takes the rest of the row.</p>
 </div>
 
+<h3>S2: a wide box scrolls in a scroll area in a box in a stacked Split block</h3>
+<div data-container class="sl-scroll-x">
+	<layout-split id="s2-split" split="1/2" class="sf-gap-md sl-collapse-sm">
+		<p>Side</p>
+		<div data-container>
+			<div data-container id="s2-scroll" class="sl-scroll-x">
+				<div data-container style="inline-size: 200rem"><p>Wide</p></div>
+			</div>
+		</div>
+	</layout-split>
+</div>
+
+<h3>S3: a wide box scrolls in a scroll area in a box in a stacked split</h3>
+<div data-container class="sl-scroll-x">
+	<div data-container id="s3-split" class="sl-split sf-gap-md sl-collapse-sm">
+		<p>Menu</p>
+		<div data-container>
+			<div data-container id="s3-scroll" class="sl-scroll-x">
+				<div data-container style="inline-size: 200rem"><p>Wide</p></div>
+			</div>
+		</div>
+	</div>
+</div>
+
 <h3>C1: a Card in a row</h3>
 <div data-container class="sl-cluster">
 	<layout-card id="c1-card" class="sf-size-md"><p>A card in a row</p></layout-card>

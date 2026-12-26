@@ -67,6 +67,15 @@ the box's [inline style](../../glossary.md#inline-style), such as `style="--sl-c
   (65ch when unset).
 - `sl-cover` its minimum height from `--sl-cover-min` (the screen's height when unset).
 
+**A column narrower than what's in it.** `sl-columns`' equal columns with no `--sl-cols` and the
+one column of a layout that has [collapsed](../../glossary.md#collapse) can get narrower than what's
+in them, and `sl-grid`'s columns can too, though never narrower than their minimum width. Something
+wider spills out of its column, or, in a [scroll area](../../glossary.md#scroll-area), scrolls
+there. Other columns, such as `sl-split`'s sides side by side and the Columns and Split blocks'
+columns, widen to fit what's in them, which can widen the page; a scroll area placed directly in
+one of them doesn't widen it. In `--sl-cols` and `--sl-template`, a column written `1fr` widens to
+fit what's in it, and one written `minmax(0, 1fr)` can get narrower.
+
 **One arrangement per box.** A box takes one of the classes that arrange what's inside it: a
 layout that spaces its items with a gap, or `sl-scroll-frame`, which wraps one
 [scroll area](../../glossary.md#scroll-area) (scroll-areas.md) and spaces nothing with a gap. The
