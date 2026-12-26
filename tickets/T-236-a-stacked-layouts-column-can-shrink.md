@@ -3,10 +3,10 @@ id: T-236
 name: "A stacked layout's column can shrink"
 epic: Layout
 type: bug
-state: started
+state: done
 priority:
 created: 2026-12-25
-completed:
+completed: 2026-12-26
 related: [T-230, T-235]
 ---
 

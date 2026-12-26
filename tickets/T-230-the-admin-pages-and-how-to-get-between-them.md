@@ -3,10 +3,10 @@ id: T-230
 name: 'The admin pages and how to get between them'
 epic: Bigger work
 type: feature
-state: started
+state: done
 priority:
 created: 2026-12-24
-completed:
+completed: 2026-12-26
 related: [T-010, T-180, T-223, T-226, T-232, T-235, T-236]
 ---
 
