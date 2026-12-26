@@ -1,7 +1,23 @@
+import { parse as babelParse } from '@babel/parser'
 import { builders as b, namedTypes as n, visit } from 'ast-types'
 import { parse, print } from 'recast'
-import typescriptParser from 'recast/parsers/typescript.js'
 import type { Plugin } from 'vite'
+
+// recast's own TypeScript parser loads @babel/parser without declaring it, so outside this
+// workspace it can't find it; recast takes any parser, so it gets ours, with the options it needs
+// from Babel (`tokens` above all: without them recast falls back to Esprima, which can't read
+// TypeScript).
+const typescriptParser = {
+	parse: (source: string) =>
+		babelParse(source, {
+			sourceType: 'module',
+			allowImportExportEverywhere: true,
+			allowReturnOutsideFunction: true,
+			startLine: 1,
+			tokens: true,
+			plugins: ['typescript'],
+		}),
+}
 
 export function piniaHMRPlugin(): Plugin {
 	return {

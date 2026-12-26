@@ -1243,8 +1243,8 @@ test('Back and Forward while leaving asks keep the address on the page shown', a
 // A `#` typed in the address bar, or a link to one on a page (a bare `#` too), adds an entry to
 // the history; a link to the `#` already shown doesn't. A jump back over them while leaving asks
 // (Back held, an older page picked) keeps the address on the page shown, and Leave goes to the
-// page picked. vue-router numbered an added entry as the one before it
-// (patches/vue-router@5.4.0.patch), so both steps fell short.
+// page picked. vue-router numbers an added entry as the one before it, so both steps fell short;
+// client/src/router/numberedWebHistory.ts numbers it after.
 test('a jump back over a # typed in the address bar keeps the address on the page shown', async ({
 	page,
 	themeClass,

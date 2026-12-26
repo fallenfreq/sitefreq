@@ -30,7 +30,6 @@ What's wrong today:
   `@trpc/server/observable` (`client/src/trpc.ts:4`).
 - `vue`, `vue-router`, `pinia` and `@tanstack/vue-query` are ordinary dependencies of the client and of
   each site; `vite`, which the build setup imports, is the client's development dependency only.
-- `@babel/parser` reaches recast only through `packageExtensions` (until T-245, which declares it).
 - Type-only packages a shipped type file names (`@types/hast`; `@types/semver`, missing) must be
   declared, or a site's type check silently loses those types once the packages ship type files: with
   library type files skipped, an unresolved import turns into `any` with no error.

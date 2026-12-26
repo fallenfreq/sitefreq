@@ -14,13 +14,6 @@ onlyBuiltDependencies:
     - vue-demi
     - workerd
 
-# Dependencies a package uses without declaring them.
-packageExtensions:
-    # Its TypeScript parser (client/plugins/piniaHMR.ts) needs @babel/parser 7.
-    recast:
-        dependencies:
-            '@babel/parser': ^7.20.5
-
 patchedDependencies:
     # TipTap's Enter gives the new block what carries over (`keepOnSplit`) only at the end of a
     # block (ueberdosis/tiptap#4591); the patch does it wherever Enter is pressed, and an empty
@@ -32,7 +25,3 @@ patchedDependencies:
     # with one beside it, nor lines made into a list with the list below. Drop each part once
     # TipTap does that itself, or has an option for it.
     '@tiptap/core@3.32.0': patches/@tiptap__core@3.32.0.patch
-    # A `#` entry reaches vue-router unnumbered, so steps across it land wrong (vuejs/router#1314);
-    # the patch numbers it after the one before. Drop it once vue-router does that itself, or for
-    # its Navigation API router (vuejs/router#2551) once the browser floor reaches Safari 26.2.
-    vue-router@5.4.0: patches/vue-router@5.4.0.patch

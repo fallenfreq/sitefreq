@@ -3,10 +3,10 @@ id: T-245
 name: "The router's and recast's fixes in our own code"
 epic: 'Split: a release to install'
 type: chore
-state: unstarted
+state: done
 priority:
 created: 2026-12-26
-completed:
+completed: 2026-12-26
 related: [T-160, T-246, T-248]
 ---
 
