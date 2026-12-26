@@ -25,4 +25,5 @@ whose requests were all answered, and how long a first load takes on a slow phon
 
 Slow the network in the browser's tools and open `/editor`. In WebKit, 1 load of `/editor/stored` in
 1,000 took between 5 and 13 seconds with no slowing (2026-12-25), four browsers at a time. The same
-fails about 1 in 300 of the editor's browser checks, "element(s) not found".
+fails about 1 in 300 of the editor's browser checks, "element(s) not found". One check run 40 times in
+each browser and theme, four at a time, failed so twice, both in WebKit (2026-12-26).

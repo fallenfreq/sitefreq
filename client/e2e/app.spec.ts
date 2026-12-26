@@ -498,6 +498,9 @@ test('undo goes back no further than a stored page as it opened in the editor', 
 	await openStored(page, themeClass, oneParagraph)
 	const text = page.locator('.tiptap p').first()
 	await expect(text).toHaveText('A paragraph.')
+	// The page shows before the editor puts its own cursor in, a moment later, here at the page's
+	// start (rememberCursor.ts): a cursor put in before then is moved. The editor has focus once it has.
+	await expect(page.locator('.tiptap').first()).toBeFocused()
 	await page.evaluate(() =>
 		document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.commands.focus('end'),
 	)
