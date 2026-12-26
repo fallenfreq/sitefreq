@@ -85,8 +85,10 @@ export default defineConfig([
 	},
 	{
 		// A block written anew (setNodeMarkup) loses its selection when selected whole; settings are
-		// changed in place. A block's kind is changed with setNode or replaceWith.
+		// changed in place. A block's kind is changed with setNode or replaceWith: our copies of
+		// TipTap's commands (blockCommands/), which use it as TipTap's do.
 		files: ['**/*.{ts,vue}'],
+		ignores: ['src/editor/extensions/blockCommands/**'],
 		rules: restrictedSyntax(['setNodeMarkup']),
 	},
 	{
@@ -144,6 +146,7 @@ export default defineConfig([
 			'src/editor/codeViewCursor.ts',
 			'src/editor/extensions/ownLook.ts',
 			'src/editor/extensions/pageWarnings.ts',
+			'src/editor/extensions/blockCommands/**',
 			'test/**/*.mjs',
 		],
 		rules: strictTypes,

@@ -1,3 +1,4 @@
+import { textblockTypeInputRule } from '#/editor/extensions/blockCommands/textblockTypeInputRule'
 import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight'
 import { Plugin, type Transaction } from '@tiptap/pm/state'
 import { AttrStep } from '@tiptap/pm/transform'
@@ -30,6 +31,17 @@ const recolourOnLanguage = (plugin: Plugin) => {
 // colours), in the editor and on published pages alike.
 export const CodeBlockExtension = CodeBlockLowlight.extend({
 	ownLook: () => ({ class: 'sf hljs' }),
+	// TipTap's typing shortcuts (``` and ~~~, with a language), each made again with our rule: the
+	// block keeps its own settings.
+	addInputRules() {
+		return (this.parent?.() ?? []).map(({ find }) =>
+			textblockTypeInputRule({
+				find,
+				type: this.type,
+				getAttributes: (match) => ({ language: match[1] }),
+			}),
+		)
+	},
 	addProseMirrorPlugins() {
 		return (this.parent?.() ?? []).map(recolourOnLanguage)
 	},

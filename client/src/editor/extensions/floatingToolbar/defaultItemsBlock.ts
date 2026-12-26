@@ -67,7 +67,7 @@ const listItemType = (editor: Editor, typeName: string) =>
 // The list's buttons and Change Type change the list the toolbar is on, the breadcrumbs' target,
 // as its other block tools do; the keys change the list the cursor is in. TipTap's list command
 // acts on the selection, so the list is selected as a whole for it
-// (patches/@tiptap__core@3.32.0.patch), then a cursor or text selection is put back: where the
+// (ours: blockCommands/), then a cursor or text selection is put back: where the
 // command wrote the list anew, its items one for one, the text is where it was. Any other
 // selection ends with the list selected.
 const changeTargetList = (editor: Editor, ctx: ToolbarItemContext, typeName: string) => {

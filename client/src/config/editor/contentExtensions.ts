@@ -1,6 +1,8 @@
 import { type ComponentData } from '#/config/editor/editorComponents'
 import { enumAttr } from '#/editor/enumAttr'
 import { AllowAttributesExtension } from '#/editor/extensions/allowAttributesExtension'
+import { BlockCommands } from '#/editor/extensions/blockCommands/blockCommands'
+import { textblockTypeInputRule } from '#/editor/extensions/blockCommands/textblockTypeInputRule'
 import { ComponentBlocks } from '#/editor/extensions/componentBlocks'
 import { CopyAndPaste } from '#/editor/extensions/copyAndPaste'
 import { CustomTaskItem } from '#/editor/extensions/customTaskItem'
@@ -57,6 +59,16 @@ export const SfHeading = Heading.extend({
 		const own = String(node.attrs['class'] ?? '').split(/\s+/)
 		if (own.some((name) => HEADING_CLASS.test(name))) return { class: 'sf' }
 		return { class: `sf sf-heading-${node.attrs['level']}` }
+	},
+	// TipTap's typing shortcuts (`## `), made with our rule: the block keeps its own settings.
+	addInputRules() {
+		return this.options.levels.map((level) =>
+			textblockTypeInputRule({
+				find: new RegExp(`^(#{${Math.min(...this.options.levels)},${level}})\\s$`),
+				type: this.type,
+				getAttributes: { level },
+			}),
+		)
 	},
 }).configure({ levels: [1, 2, 3] })
 
@@ -190,5 +202,7 @@ export function getContentExtensions({
 		CodeBlockExtension,
 		YoutubeExtension,
 		CopyAndPaste,
+		// Replaces TipTap's block commands of the same names.
+		BlockCommands,
 	]
 }
