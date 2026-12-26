@@ -13,6 +13,7 @@
 import SfMenuItem from '#/components/ui/SfMenuItem.vue'
 import { NavIcon, type NavLink } from './navItems'
 
-// One row in a SiteNav dropdown or narrow menu: icon and title, a link or a command.
+// One row in a SiteNav dropdown or narrow menu, or in SideNav's list: icon and title, a link or
+// a command.
 defineProps<{ item: NavLink }>()
 </script>

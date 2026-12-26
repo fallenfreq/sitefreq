@@ -43,40 +43,41 @@ export const platformRoutes: readonly RouteRecordRaw[] = [
 		component: () => import('../views/AccountView.vue'),
 	},
 	{
+		// The admin pages, in their frame: signing in as an admin covers each (a child's meta takes
+		// its parent's).
 		path: '/admin',
 		name: 'admin',
 		meta: { signIn: true, role: 'admin' },
-		component: () => import('../views/AdminView.vue'),
+		component: () => import('../components/admin/AdminFrame.vue'),
+		redirect: { name: 'admin-pages' },
+		children: [
+			{
+				path: 'pages',
+				name: 'admin-pages',
+				component: () => import('../views/admin/AdminPagesView.vue'),
+			},
+			{
+				path: 'collections',
+				name: 'admin-collections',
+				component: () => import('../views/admin/AdminCollectionsView.vue'),
+			},
+			{
+				path: 'themes',
+				name: 'admin-themes',
+				component: () => import('../views/admin/themes/ThemesView.vue'),
+			},
+			{
+				// The theme editor's pages are to be under /admin/themes/; this is its first.
+				path: 'themes/states',
+				name: 'admin-theme-states',
+				component: () => import('../views/admin/themes/ThemeStatesView.vue'),
+			},
+		],
 	},
 	{
 		path: '/c/:collectionSlug',
 		name: 'collection',
 		component: () => import('../views/CollectionView.vue'),
-	},
-	{
-		path: '/admin/pages',
-		name: 'admin-pages',
-		meta: { signIn: true, role: 'admin' },
-		component: () => import('../views/admin/AdminPagesView.vue'),
-	},
-	{
-		path: '/admin/collections',
-		name: 'admin-collections',
-		meta: { signIn: true, role: 'admin' },
-		component: () => import('../views/admin/AdminCollectionsView.vue'),
-	},
-	{
-		path: '/admin/themes',
-		name: 'admin-themes',
-		meta: { signIn: true, role: 'admin' },
-		component: () => import('../views/admin/themes/ThemesView.vue'),
-	},
-	{
-		// The theme editor's pages are to be under /admin/themes/; this is its first.
-		path: '/admin/themes/states',
-		name: 'admin-theme-states',
-		meta: { signIn: true, role: 'admin' },
-		component: () => import('../views/admin/themes/ThemeStatesView.vue'),
 	},
 	{
 		// The demo and the layout test cases, open to anyone, and a new page.
@@ -129,13 +130,16 @@ function isFixed(part: string): boolean {
  * easily missed, and the platform links to its own pages.
  */
 export function joinRoutes(siteRoutes: readonly SiteRoute[] = []): RouteRecordRaw[] {
+	// Every platform route, nested ones included, with its full address, as Vue Router reads them.
+	// They come ranked, not in the order written, so a first part names its top-level route.
 	const platformByPart = new Map<string, string>()
 	const named = new Map<RouteRecordRaw['name'], string>()
-	for (const { path, name } of platformRoutes) {
+	for (const { record, parent } of createRouterMatcher(platformRoutes, {}).getRoutes()) {
+		const { path, name } = record
 		const part = firstPart(path)
 		if (!isFixed(part))
 			throw new Error(`The platform's route ${path} must start with a fixed word`)
-		if (!platformByPart.has(part)) platformByPart.set(part, path)
+		if (!parent || !platformByPart.has(part)) platformByPart.set(part, path)
 		if (name) named.set(name, `the platform's ${path}`)
 	}
 

@@ -151,16 +151,19 @@ test("a site's own nav shows the account links for who's signed in, and doesn't 
 	await openAs(member, '/')
 	await shows(['Account', 'Sign out'], 'signed in, not an admin')
 
-	// Visited directly: a visitor is sent to sign in, coming back; a member without the role, to No
-	// access.
+	// Visited directly: a visitor is sent to sign in, coming back (to /admin's first page, Pages); a
+	// member without the role, to No access.
 	// Loaded without a theme: the page leaves at once, so there's none to put on it.
 	await page.unrouteAll({ behavior: 'wait' })
 	await steadyRequests(page)
-	for (const path of ['/admin', '/account']) {
+	for (const [path, back] of [
+		['/admin', '/admin/pages'],
+		['/account', '/account'],
+	]) {
 		const toSignIn = page.waitForRequest((request) => request.url().includes('/auth/login'))
 		await page.goto(`${path}?settings=own-nav`)
 		const returnTo = new URL((await toSignIn).url()).searchParams.get('returnTo')
-		expect(returnTo, `a visitor at ${path}`).toBe(`${path}?settings=own-nav`)
+		expect(returnTo, `a visitor at ${path}`).toBe(`${back}?settings=own-nav`)
 	}
 	await openAs(member, '/admin')
 	await expect(page, 'signed in, not an admin, at /admin').toHaveURL(/\/no-access$/)

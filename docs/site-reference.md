@@ -939,7 +939,9 @@ takes SfButton's props too (`loudness`, `disabled`…), which go to the button.
 ### SfPageShell
 
 A page's frame: its title with its actions in a row, which wraps when they don't fit, then the
-page. With no title, header or actions, the row is left out.
+page. With no title, header or actions, the row is left out. It's the page's inset, its side
+margins, unless it sits in a side nav, which gives them: there it's one side of the page, not
+the page, and stacks its parts without margins of its own.
 
 **Props**
 

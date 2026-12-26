@@ -46,7 +46,7 @@ const settingsByName = new Map<string, SiteSettings>([
 		},
 	],
 	// Routes the platform refuses, which stop startup: a page under the platform's collections, and
-	// a page named as the platform's admin page is.
+	// a page named as the platform's admin route is.
 	[
 		'clashing-path',
 		{ routes: [{ path: '/c/news', component: () => import('./views/AboutView.vue') }] },

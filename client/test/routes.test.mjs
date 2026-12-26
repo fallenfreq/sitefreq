@@ -32,6 +32,17 @@ test("a route starting with a platform route's first part is refused, naming bot
 	)
 })
 
+test("a route under a platform page's address names the platform's top-level route", () => {
+	assert.throws(
+		() => joinRoutes([{ path: '/admin/x', component: {} }]),
+		/\/admin\/x starts with \/admin, which the platform's \/admin uses/,
+	)
+	assert.throws(
+		() => joinRoutes([{ path: '/editor/x/y', component: {} }]),
+		/starts with \/editor, which the platform's \/editor uses/,
+	)
+})
+
 test('capitals in a first part and a closing slash make no difference', () => {
 	assert.throws(() => joinRoutes([{ path: '/Docs/faq', component: {} }]), /starts with \/docs/)
 	assert.throws(
@@ -67,6 +78,11 @@ test('a name used twice is refused, naming both', () => {
 	assert.throws(
 		() => joinRoutes([{ path: '/old', name: 'admin', component: {} }]),
 		/The site's route \/old is named "admin", as the platform's \/admin is/,
+	)
+	// A platform route inside another counts, named by its full address.
+	assert.throws(
+		() => joinRoutes([{ path: '/old', name: 'admin-pages', component: {} }]),
+		/The site's route \/old is named "admin-pages", as the platform's \/admin\/pages is/,
 	)
 	assert.throws(
 		() => joinRoutes([contact, { path: '/reach-us', name: 'contact', component: {} }]),

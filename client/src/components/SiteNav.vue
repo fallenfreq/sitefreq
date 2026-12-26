@@ -39,10 +39,10 @@
 				</template>
 				<SfMenu>
 					<li v-for="item in inlineItems" :key="item.title">
-						<details v-if="item.children" :open="isAncestor(item, route.path)">
+						<details v-if="item.children" :open="isAncestor(item)">
 							<SfMenuItem
 								as="summary"
-								:class="{ 'sf-on-ancestor': isAncestor(item, route.path) }"
+								:class="{ 'sf-on-ancestor': isAncestor(item) }"
 							>
 								<NavIcon :icon="item.icon" />
 								{{ item.title }}
@@ -82,12 +82,12 @@ import MaterialIcon from '#/components/ui/MaterialIcon.vue'
 import SfMenu from '#/components/ui/SfMenu.vue'
 import SfMenuItem from '#/components/ui/SfMenuItem.vue'
 import SfPopover from '#/components/ui/SfPopover.vue'
+import { useIsAncestor } from '#/composables/useIsAncestor'
 import { signedIn } from '#/services/session'
 import { computed, markRaw } from 'vue'
-import { useRoute } from 'vue-router'
 import AccountIcon from './account/AccountIcon.vue'
 import { accountLinks } from './account/accountLinks'
-import { isAncestor, NavIcon, type NavItem } from './navItems'
+import { NavIcon, type NavItem } from './navItems'
 
 const props = withDefaults(
 	defineProps<{
@@ -105,7 +105,7 @@ defineSlots<{
 	end?(): unknown
 }>()
 
-const route = useRoute()
+const isAncestor = useIsAncestor()
 const items = computed<NavItem[]>(() => [
 	...props.items,
 	{

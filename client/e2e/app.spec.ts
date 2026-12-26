@@ -2372,6 +2372,152 @@ test('the admin list says which way it scrolls when it loads after the page', as
 	await expect(scrollArea, 'scrolled, more to the left').toHaveClass(/\bsf-is-overflow-left\b/)
 })
 
+/** An admin's page, signed in, with pages whose names and addresses are wider than a phone. */
+async function openAdmin(page: Page, themeClass: string | null, path: string) {
+	await steadyRequests(page)
+	await fakeReplies(page, {
+		'session.get': { name: 'Admin', email: 'admin@example.test', roles: ['admin'] },
+		'adminPages.list': Array.from({ length: 3 }, (_, i) => ({
+			pageId: i + 1,
+			slug: `a-rather-long-page-address-number-${i + 1}`,
+			name: `A rather long page name number ${i + 1}`,
+			imageUrl: null,
+			published: true,
+			createdAt: null,
+			updatedAt: null,
+		})),
+		'adminTags.list': [],
+		'adminPages.listTagAssignments': [],
+	})
+	await page.goto(path)
+	await useTheme(page, themeClass)
+}
+
+/** The admin pages' own nav, down their side. */
+const adminNav = (page: Page) => page.getByRole('navigation', { name: 'Admin' })
+/** A link in it, by the words at the end of its name (its icon's name comes first). */
+const navLink = (page: Page, words: string) =>
+	adminNav(page).getByRole('link', { name: new RegExp(`(^|\\s)${words}$`) })
+
+// The admin pages are one step from each other: a nav of them all on each, the one open marked.
+// "The group they're in" is drawn by sf-on-ancestor: ARIA has no state for it (aria-current is
+// the page itself), so the class SiteNav and SideNav mark it with is what's checked.
+test('/admin opens Pages, and the admin nav moves between the admin pages', async ({
+	page,
+	themeClass,
+}) => {
+	await openAdmin(page, themeClass, '/admin')
+	await expect(page).toHaveURL(/\/admin\/pages$/)
+	await expect(page.locator('main h1')).toHaveText('Pages')
+	const link = (name: string) => navLink(page, name)
+	await expect(link('Pages')).toHaveAttribute('aria-current', 'page')
+	await expect(
+		page.locator('.site-nav').getByRole('button', { name: 'Account' }),
+		'the account button: the group they are in',
+	).toHaveClass(/\bsf-on-ancestor\b/)
+
+	await link('Tags').click()
+	await expect(page).toHaveURL(/\/admin\/collections$/)
+	await expect(page.locator('main h1')).toHaveText('Tags')
+	await expect(link('Tags')).toHaveAttribute('aria-current', 'page')
+	await expect(link('Pages')).not.toHaveAttribute('aria-current', 'page')
+
+	await link('Theme states').click()
+	// The page's samples hold headings of their own.
+	await expect(page.getByRole('heading', { level: 1, name: 'Theme states' })).toBeVisible()
+	await expect(link('Theme states')).toHaveAttribute('aria-current', 'page')
+	await expect(link('Themes'), 'Themes: the group they are in').toHaveClass(/\bsf-on-ancestor\b/)
+	await expect(link('Themes')).not.toHaveAttribute('aria-current', 'page')
+
+	await page.goBack()
+	await expect(page.locator('main h1'), 'Back').toHaveText('Tags')
+	await expect(link('Tags')).toHaveAttribute('aria-current', 'page')
+})
+
+// The admin nav and page sit between the page's margins, as the site's nav bar does; on a phone the
+// nav is a row above the title, and a list too wide scrolls in its card instead of widening the page
+// (docs/design-system/essentials/layout.md, "A column narrower than what's in it").
+test('the admin nav lines up with the site nav bar, and on a phone is a row above the title', async ({
+	page,
+	themeClass,
+}) => {
+	await page.setViewportSize({ width: 1440, height: 900 })
+	await openAdmin(page, themeClass, '/admin/pages')
+	const bar = () => box(page.locator('.site-nav'))
+	const list = page.locator('.sl-scroll-x', { has: page.getByRole('table') })
+	await expect(
+		page.getByRole('cell', { name: 'A rather long page name number 1', exact: true }),
+	).toBeVisible()
+	await settle(page)
+	const firstLink = navLink(page, 'Pages')
+	const wide = await bar()
+	expect
+		.soft(
+			Math.abs((await box(firstLink)).left - wide.left),
+			'wide: the nav starts with the bar',
+		)
+		.toBeLessThanOrEqual(1)
+	expect
+		.soft(
+			Math.abs((await box(page.getByRole('searchbox'))).right - wide.right),
+			'wide: the page ends with the bar',
+		)
+		.toBeLessThanOrEqual(1)
+
+	await page.setViewportSize({ width: 390, height: 844 })
+	await settle(page)
+	const phone = await bar()
+	const title = await box(page.locator('main h1'))
+	for (const name of ['Pages', 'Tags', 'Themes', 'Theme states'])
+		expect
+			.soft((await box(navLink(page, name))).bottom, `phone: ${name} above the title`)
+			.toBeLessThanOrEqual(title.top)
+	// The list's card, which holds its scroll area.
+	const card = await box(list.locator('..'))
+	expect.soft(card.left, "phone: the list off the screen's edge").toBeGreaterThan(1)
+	expect
+		.soft(Math.abs(card.left - phone.left), 'phone: the list starts with the bar')
+		.toBeLessThanOrEqual(1)
+	expect
+		.soft(Math.abs(card.right - phone.right), 'phone: the list ends with the bar')
+		.toBeLessThanOrEqual(1)
+	expect
+		.soft(
+			await list.evaluate((el) => el.scrollWidth > el.clientWidth),
+			'phone: the list scrolls',
+		)
+		.toBe(true)
+	expect(
+		await page.evaluate(
+			() => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+		),
+		"phone: the page doesn't scroll sideways",
+	).toBe(true)
+})
+
+// A site nav group is marked on its own links' pages only: every collection is one route, so
+// /c/other is matched by the same route as the group's /c/first, with another collection.
+test("a site nav group is marked on its own pages, not on another of the same route's", async ({
+	page,
+	themeClass,
+}) => {
+	await page.setViewportSize({ width: 1440, height: 900 })
+	await steadyRequests(page)
+	await fakeReplies(page, {
+		'Tags.getBySlug': (_, input) => {
+			const slug = (input as { slug: string }).slug
+			return { tagId: 1, name: slug, slug, published: true }
+		},
+		'Pages.listByCollection': [],
+	})
+	const group = page.locator('.site-nav').getByRole('button', { name: 'Collections' })
+	await page.goto('/c/first')
+	await useTheme(page, themeClass)
+	await expect(group, 'on one of its pages').toHaveClass(/\bsf-on-ancestor\b/)
+	await moveTo(page, '/c/other')
+	await expect(group, 'on another collection').not.toHaveClass(/\bsf-on-ancestor\b/)
+})
+
 // A tag box ticked for a save that fails is unticked again: the list reloads as it was, which
 // doesn't change the box by itself. It stayed ticked.
 test('a tag box whose save fails is unticked again', async ({ page, themeClass }) => {

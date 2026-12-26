@@ -1,52 +1,32 @@
 <template>
-	<!-- On phones the table reaches the edges of the page's sl-inset; loading, failed and empty
-	     messages stay on the page line. -->
-	<div :class="{ 'sl-bleed': isBelowThreshold && !loading && !loadFailed && !empty }">
-		<SfStatusDisplay v-if="loading" state="loading" />
-		<SfStatusDisplay
-			v-else-if="loadFailed"
-			state="error"
-			message="This list couldn't be loaded."
-		/>
-		<SfStatusDisplay v-else-if="empty" state="empty" :message="emptyMessage" />
+	<SfStatusDisplay v-if="loading" state="loading" />
+	<SfStatusDisplay v-else-if="loadFailed" state="error" message="This list couldn't be loaded." />
+	<SfStatusDisplay v-else-if="empty" state="empty" :message="emptyMessage" />
+	<div v-else class="sf-depth-1 sf-size-2xs">
 		<div
-			v-else
-			class="sf-depth-1 sf-size-2xs"
+			ref="tableWrap"
+			class="sl-scroll-x"
 			:class="{
-				'sf-flush': isBelowThreshold,
-				'sf-is-edge-left': isBelowThreshold,
-				'sf-is-edge-right': isBelowThreshold,
+				'sf-is-overflow-left': isOverflowLeft,
+				'sf-is-overflow-right': isOverflowRight,
 			}"
 		>
-			<!-- On phones the card is flush and the scroll area carries the page line, so rows
-			     start in line with the page text and scroll out to the screen edge. -->
-			<div
-				ref="tableWrap"
-				class="sl-scroll-x"
-				:class="{
-					'sl-inset-line': isBelowThreshold,
-					'sf-is-overflow-left': isOverflowLeft,
-					'sf-is-overflow-right': isOverflowRight,
-				}"
-			>
-				<table class="admin-table sf">
-					<thead class="sf">
-						<tr class="sf">
-							<slot name="header" />
-						</tr>
-					</thead>
-					<tbody class="sf">
-						<slot />
-					</tbody>
-				</table>
-			</div>
+			<table class="admin-table sf">
+				<thead class="sf">
+					<tr class="sf">
+						<slot name="header" />
+					</tr>
+				</thead>
+				<tbody class="sf">
+					<slot />
+				</tbody>
+			</table>
 		</div>
 	</div>
 </template>
 
 <script setup lang="ts">
 import SfStatusDisplay from '#/components/ui/SfStatusDisplay.vue'
-import { useCollapseBreakpoint } from '#/composables/useCollapseBreakpoint'
 import { useScrollOverflow } from '#/composables/useScrollOverflow'
 import { ref } from 'vue'
 
@@ -58,7 +38,6 @@ defineProps<{
 	// What it says when empty, in the list's own words ("No tags yet.").
 	emptyMessage: string
 }>()
-const { isBelowThreshold } = useCollapseBreakpoint('sm')
 
 const tableWrap = ref<HTMLElement | null>(null)
 const { left: isOverflowLeft, right: isOverflowRight } = useScrollOverflow(tableWrap)

@@ -1,7 +1,8 @@
 <template>
-	<!-- The items of a menu in a popover ("⋮", the site's nav menus, the toolbar's pickers), so
-	     every menu spaces them alike. Each row is an SfMenuItem in its own <li>; a divider between
-	     groups of rows is <li aria-hidden="true"><hr class="sf" /></li>, hidden from screen readers
+	<!-- The items of a menu, in a popover ("⋮", the site's nav menus, the toolbar's pickers) or on
+	     the page (a side nav's list), so every menu spaces them alike. Each row is an SfMenuItem
+	     in its own <li>; a divider between groups of rows is
+	     <li aria-hidden="true"><hr class="sf" /></li>, hidden from screen readers
 	     as the rows' text says what they are. It's as wide as its items: as a direct child of a
 	     popover's scroll area it's never a container, so items that show or hide by width query
 	     the next box out (in the editor's "⋮", its bar). To query a width of its own, put it in a

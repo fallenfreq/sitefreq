@@ -30,10 +30,6 @@ export interface NavItem extends NavLink {
 	iconOnly?: boolean
 }
 
-// A group the current page sits in.
-export const isAncestor = (item: NavItem, path: string) =>
-	!!item.children?.some((child) => child.to === path)
-
 // Draws an item's icon, whichever form it came in.
 export const NavIcon = ({ icon }: { icon?: string | Component | undefined }) =>
 	!icon ? null : typeof icon === 'string' ? h(MaterialIcon, () => icon) : h(icon)
