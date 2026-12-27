@@ -18,6 +18,10 @@ floor rises: T-189.
   (`pnpm sitefreq:pack`). In this repo, Somefreq and test-site use the
   source (`exports`); the package names the built files (`publishConfig`). tsdown, as Vue's own
   libraries build: TypeScript's compiler can't read `.vue` files, their styles or the icon font.
+  The public docs are built into the package, from the repo's `docs/`, by the same plugin the build
+  setup runs on the source (`plugins/docs.ts`). `dist/licenses/` holds the licences of what isn't
+  under the client's own: the icon font (Apache 2.0), the copies of TipTap's commands (MIT) and the
+  spec's pages among the docs (CC BY 4.0).
 - `src/views/`: the pages, and `src/router/` maps addresses to them.
 - `src/components/`: the platform's parts, and the editor's (`editor/`).
 - `src/editor/extensions/`: what the editor (TipTap) adds to its blocks and marks.

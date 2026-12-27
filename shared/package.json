@@ -4,6 +4,9 @@
 	"version": "4.1.0",
 	"license": "FSL-1.1-MIT",
 	"type": "module",
+	"engines": {
+		"node": ">=24"
+	},
 	"exports": {
 		"./darkMode": "./darkMode.ts",
 		"./docs": "./docs.ts",
@@ -50,5 +53,8 @@
 				"default": "./dist/stylesheet.js"
 			}
 		}
+	},
+	"devDependencies": {
+		"@sitefreq/tsconfig": "workspace:*"
 	}
 }

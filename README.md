@@ -18,6 +18,8 @@ styled by themes kept in the database. It runs on Cloudflare Pages, and began as
   (`shared/README.md`).
 - **`eslint-config/`**: the lint settings the platform's packages and a site share
   (`eslint-config/README.md`).
+- **`tsconfig/`**: the type settings the platform's packages and a site share
+  (`tsconfig/README.md`).
 - **`docs/`**: how things work, and where to find the rest (`docs/README.md`).
 
 ## Who it's for
@@ -87,7 +89,7 @@ The layout checks build their own from the code as it is.
 | `pnpm migrate:api`          | Generate Drizzle migration files                                                                                                                                                               |
 | `pnpm migrate:push:local`   | Gather the platform's and Somefreq's migrations; apply them to local D1                                                                                                                        |
 | `pnpm migrate:push:live`    | Apply migrations to production D1                                                                                                                                                              |
-| `pnpm seed:local`           | Replace local D1's design with the seed's, and store the stylesheet built from it                                                                                                              |
+| `pnpm seed:local`           | Build the api, then replace local D1's design with the seed's, and store the stylesheet built from it                                                                                          |
 | `pnpm seed:live`            | The same for production D1: says what it replaces and asks first                                                                                                                               |
 | `pnpm seed:site:local`      | Add Somefreq's own seed (`somefreq/seed.sql`, its menu's collections) to local D1 where missing                                                                                                |
 | `pnpm seed:site:live`       | The same for production D1                                                                                                                                                                     |
@@ -96,8 +98,8 @@ The layout checks build their own from the code as it is.
 
 ## Checks
 
-Each package with types has a `type-check` script, whose settings extend the root's
-`tsconfig.base.json`, the strict settings they all share.
+Each package with types has a `type-check` script, whose settings extend `@sitefreq/tsconfig`
+(`tsconfig/`), the strict settings they and every site share.
 Checks run at two points. On commit, the hook lints and formats the staged files and
 type-checks the packages they touch and every package that depends on them (pnpm's graph), and a
 second checks the message (`CONTRIBUTING.md`,
@@ -122,8 +124,8 @@ The spec is `docs/design-system/README.md`. There's a light theme and a dark one
 - **The platform and the editor** (`client/`, `api/`, `shared/`), and everything else in the repo
   not listed below: the Functional Source License 1.1, which turns into MIT two years after each
   version is released (`FSL-1.1-MIT`, `LICENSE.md`).
-- **The design system's package** (`design-system/`) and **the lint settings**
-  (`eslint-config/`): MIT (their `LICENSE`).
+- **The design system's package** (`design-system/`), **the lint settings** (`eslint-config/`)
+  and **the type settings** (`tsconfig/`): MIT (their `LICENSE`).
 - **The spec's text** (the pages in `docs/design-system/` whose kind is `spec`): Creative Commons
   Attribution 4.0 (`CC-BY-4.0`, `docs/design-system/CC-BY-4.0.txt`).
 - **Other people's files** keep their own licence: the icon font in `client/src/assets/` (Google's

@@ -3,7 +3,7 @@
 	// files as they are, so syntax it can't strip and an import without its ending are refused. Its
 	// built-ins are the client's (ES2022), the narrowest of the places that read it, and it has no
 	// DOM or Node types.
-	"extends": "../tsconfig.base.json",
+	"extends": "@sitefreq/tsconfig",
 	"compilerOptions": {
 		"lib": ["ES2022"],
 		"types": [],

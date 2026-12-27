@@ -3,11 +3,11 @@ id: T-250
 name: 'What each package carries'
 epic: 'Split: a release to install'
 type: chore
-state: unstarted
+state: done
 priority:
 created: 2026-12-26
-completed:
-related: [T-160, T-163, T-166, T-247, T-251]
+completed: 2026-12-27
+related: [T-160, T-163, T-166, T-247, T-248, T-251, T-290, T-292]
 ---
 
 Packed today (`npm pack --dry-run`, 2026-12-26, `~/cfp-stack-parked/t160-cut/t160-packages.md`), the
@@ -43,3 +43,32 @@ exports are put right, and its commands run without this repo.
 The reset seed is a command a site runs (`sitefreq-seed`, which test-site's `start` runs, since T-166),
 where the old plan kept reset tools out of installing; whether a new site's setup uses it is T-163's.
 T-251's outside-site check proves the contents: it runs every command, the theme check included.
+
+## Done (2026-12-27)
+
+Plan, its review and the proof: `~/cfp-stack-parked/t250-plan.md`.
+
+- **The api** ships `scripts/*.mjs` and `scripts/*.d.mts` (a script a site runs is JavaScript, as
+  Node won't run a `.ts` file from an installed package; the repo's own tools are TypeScript and
+  stay out), and only each migration's `migration.sql` (drizzle-kit's snapshots are for making the
+  next migration here). Their types are T-292's (owner, 2026-12-27): no types written by hand
+  beside the code, and `d1Memory.d.mts`'s had drifted. `src/` stays: the built code's source maps name it.
+- **The commands never build the api**; they run the built code, as a package's command runs what
+  was built. In this repo what runs them builds it first, so they never read an old build: the
+  root's `seed:*` and `themes:check:*`, and the client's browser checks before test-site's `start`.
+- **The public docs are built into the client's package** by the plugin the build setup runs on
+  the source, as its `?raw` files are: the package holds no docs folder, and an installed site's
+  build reads none. The maintainers' docs were in the api's already; the two sets don't overlap.
+- **`dist/licenses/`** in the client's package holds the icon font's Apache text, TipTap's MIT
+  text and, as the spec's pages are now in its code, the CC BY 4.0 text.
+- **`@sitefreq/tsconfig`** (name: owner, 2026-12-27), a package of its own beside
+  `@sitefreq/eslint-config`, as Turborepo lays them out and as `@vue/tsconfig` ships: the root's
+  base moved into it, and the platform's packages and the sites all extend it, so they build on one
+  file. It can't be an export of the client: the api, shared and the design system don't depend on
+  the client. The sites and the client declare `@tsconfig/node20` and `@types/node` themselves,
+  which only the root did.
+- **Node 24 or later** (`engines`) in the published packages with code, the version they're
+  checked with (T-248's rule for ranges); the seed's Node SQLite needs 22.13 at least.
+- **The editor's test pages stay in the client for now** (owner, 2026-12-27): moving them to
+  test-site changes how the browser checks open them, which is T-290.
+- The shared lint settings and the design system needed nothing more.

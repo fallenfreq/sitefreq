@@ -45,7 +45,8 @@ export default defineConfig<ThemeOption>({
 		})),
 	],
 	webServer: {
-		command: 'pnpm --filter test-site start',
+		// The site's commands run the api's built code, as an installed one does: it's built first.
+		command: 'pnpm --filter @sitefreq/api compile && pnpm --filter test-site start',
 		cwd: '..',
 		url: 'http://localhost:8789',
 		reuseExistingServer: true,

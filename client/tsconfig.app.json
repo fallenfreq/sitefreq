@@ -1,5 +1,5 @@
 {
-	"extends": ["@vue/tsconfig/tsconfig.dom.json", "../tsconfig.base.json"],
+	"extends": ["@vue/tsconfig/tsconfig.dom.json", "@sitefreq/tsconfig"],
 	"include": [
 		"tailwind.config.js",
 		"env.d.ts",

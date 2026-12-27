@@ -1,5 +1,5 @@
 {
-	"extends": "../tsconfig.base.json",
+	"extends": "@sitefreq/tsconfig",
 	"compilerOptions": {
 		"lib": ["esnext"],
 		"target": "ESNext",

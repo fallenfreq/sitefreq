@@ -10,8 +10,6 @@
 import { getTableName } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
 import { spawnSync } from 'node:child_process'
-import { dirname } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { createMemoryD1 } from './d1Memory.mjs'
 import { themeTables } from './themeTables.mjs'
 
@@ -21,12 +19,14 @@ if (target !== 'local' && target !== 'live') {
 	process.exit(1)
 }
 
-const apiDir = dirname(dirname(fileURLToPath(import.meta.url)))
 const siteDir = process.cwd()
 // The binding the platform's server reads (api/src/server/index.ts); wrangler takes it in place of
 // the database's name.
 const DATABASE = 'DB'
 
+// Wrangler is the site's own, at the version it pins (a peer of this package), run by name: the
+// site's scripts and `pnpm exec` put its installed tools on the path. Not npx, which may fetch
+// another version, and refuses a site whose `devEngines` names another package manager.
 // The command's output is shown only if it fails. It's taken whole, however long: a table is
 // read whole, and grows with each release (Node's default stops a command at 1 MiB of output).
 function run(command, args, options = {}) {
@@ -46,8 +46,7 @@ function run(command, args, options = {}) {
 	return result.stdout.toString()
 }
 
-// The check is read from dist, so the api's output is made first, as its build and tests make it.
-run('pnpm', ['run', 'compile'], { cwd: apiDir })
+// The api's built code, as its package ships it: in this repo, what runs the command builds it first.
 const { storedThemeFaults } = await import('../dist/domain/storedCheck.js')
 
 // The theme tables (src/schemas/theme.ts), which hold all the check reads. Each is read whole with
@@ -58,8 +57,7 @@ const TABLES = (await themeTables()).map((table) => getTableName(table))
 
 const rows = (sql) =>
 	JSON.parse(
-		run('npx', [
-			'wrangler',
+		run('wrangler', [
 			'd1',
 			'execute',
 			DATABASE,

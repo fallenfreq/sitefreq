@@ -3,6 +3,7 @@
 import { readFile } from 'node:fs/promises'
 import { defineConfig, type Rolldown, type UserConfig } from 'tsdown'
 import Vue from 'unplugin-vue/rolldown'
+import docs from './plugins/docs.ts'
 
 // Vite's `?raw`, which the built code can't leave to the site's Vite: its file isn't shipped. The
 // file's text becomes the import's default export.
@@ -23,15 +24,15 @@ const rawText: Rolldown.Plugin = {
 	},
 }
 
-// Our own files: relative, `#/`, absolute once resolved, and a plugin's own (`\0`, Vue's helper).
-const OWN_FILE = /^(\.|#\/|\/|\0)/
+// Our own files: relative, `#/`, absolute once resolved, a plugin's own (`\0`, Vue's helper), and
+// the public docs.
+const OWN_FILE = /^(\.|#\/|\/|\0|virtual:public-docs$)/
 
 // What both builds share.
 const shared = {
 	outDir: 'dist',
 	fixedExtension: false,
-	// Only our own files are joined: every other import stays an import, for the site to install
-	// or, as `virtual:public-docs`, for its Vite to make.
+	// Only our own files are joined: every other import stays an import, for the site to install.
 	deps: { neverBundle: (id: string) => !OWN_FILE.test(id) },
 } satisfies UserConfig
 
@@ -40,15 +41,35 @@ export default defineConfig([
 		...shared,
 		// The app, for the browser. The site's Vite builds it on, as its own code: it fills in
 		// `import.meta.env` with the site's values, builds the stylesheets the code imports, and
-		// resolves what only it can (`virtual:public-docs`, a library's file `?url`).
+		// resolves a library's file `?url`. The public docs are built in here, from this repo's
+		// docs/, by the plugin a site's Vite runs on the source: the package holds no docs folder.
 		entry: { index: './src/index.ts' },
 		platform: 'browser',
 		tsconfig: './tsconfig.app.json',
-		plugins: [Vue({ isProduction: true }), rawText],
+		plugins: [Vue({ isProduction: true }), rawText, docs('../docs')],
 		// One stylesheet per lazily loaded part, as Vite makes them, each imported by its code.
 		css: { inject: true, splitting: true },
-		// Beside the stylesheet that names it (`url(./MaterialSymbolsRounded.woff2)`).
-		copy: ['src/assets/MaterialSymbolsRounded.woff2'],
+		copy: [
+			// Beside the stylesheet that names it (`url(./MaterialSymbolsRounded.woff2)`).
+			'src/assets/MaterialSymbolsRounded.woff2',
+			// The licences of what the built code holds that isn't under the client's own: the icon
+			// font, the copies of TipTap's commands, and the spec's pages among the docs.
+			{
+				from: 'src/assets/MaterialSymbolsRounded.LICENSE.txt',
+				to: 'dist/licenses',
+				rename: 'material-symbols-Apache-2.0.txt',
+			},
+			{
+				from: 'src/editor/extensions/blockCommands/LICENSE.md',
+				to: 'dist/licenses',
+				rename: 'tiptap-MIT.txt',
+			},
+			{
+				from: '../docs/design-system/CC-BY-4.0.txt',
+				to: 'dist/licenses',
+				rename: 'design-system-spec-CC-BY-4.0.txt',
+			},
+		],
 		// Not type-checked, as builds never are: GitHub's checks type-check the client on every push.
 		dts: { tsc: { vue: true } },
 	},

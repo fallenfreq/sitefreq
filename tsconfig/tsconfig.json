@@ -1,0 +1,10 @@
+{
+	// The strictness the platform's packages and every site's type check share. Each one's own
+	// config adds only what's its own: its JavaScript version, its globals, and how it resolves and
+	// builds. Besides its strict flags, @tsconfig/strictest brings esModuleInterop, isolatedModules
+	// and skipLibCheck, which some libraries' own types need (drizzle-orm's don't pass a check).
+	"extends": "@tsconfig/strictest/tsconfig.json",
+	"compilerOptions": {
+		"verbatimModuleSyntax": true
+	}
+}

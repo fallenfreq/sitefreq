@@ -20,7 +20,6 @@ import { spawnSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { createInterface } from 'node:readline/promises'
-import { fileURLToPath } from 'node:url'
 import { createMemoryD1 } from './d1Memory.mjs'
 import { nameCopyTables, themeTables } from './themeTables.mjs'
 
@@ -30,7 +29,6 @@ if (target !== 'local' && target !== 'live') {
 	process.exit(1)
 }
 
-const apiDir = dirname(dirname(fileURLToPath(import.meta.url)))
 const siteDir = process.cwd()
 // The binding the platform's server reads (api/src/server/index.ts); wrangler takes it in place of
 // the database's name.
@@ -40,6 +38,9 @@ const OUTPUT = join(siteDir, `.wrangler/seed-${target}.sql`)
 // D1 refuses a statement over 100 KB; inserts are split well below that.
 const MAX_STATEMENT_BYTES = 50_000
 
+// Wrangler is the site's own, at the version it pins (a peer of this package), run by name: the
+// site's scripts and `pnpm exec` put its installed tools on the path. Not npx, which may fetch
+// another version, and refuses a site whose `devEngines` names another package manager.
 // With `quiet`, the command's output is shown only if it fails.
 function run(command, args, { quiet = false, ...options } = {}) {
 	const result = spawnSync(command, args, {
@@ -57,8 +58,7 @@ function run(command, args, { quiet = false, ...options } = {}) {
 	return result
 }
 
-// The seed is read from dist, so the api's output is made first, as its build and tests make it.
-run('pnpm', ['run', 'compile'], { cwd: apiDir, quiet: true })
+// The api's built code, as its package ships it: in this repo, what runs the command builds it first.
 const { seed } = await import('../dist/domain/seed.js')
 const { readSiteDesign } = await import('../dist/domain/siteDesign.js')
 const { buildStylesheet } = await import('../dist/domain/stylesheetBuilder.js')
@@ -181,15 +181,14 @@ writeFileSync(OUTPUT, `${statements.join('\n')}\n`)
 // ─── Apply ───────────────────────────────────────────────────────────────
 
 if (target === 'local') {
-	run('npx', ['wrangler', 'd1', 'execute', DATABASE, '--local', '--file', OUTPUT], {
+	run('wrangler', ['d1', 'execute', DATABASE, '--local', '--file', OUTPUT], {
 		quiet: true,
 	})
 	console.log(`Local database seeded: ${seeded}.`)
 } else {
 	const found = run(
-		'npx',
+		'wrangler',
 		[
-			'wrangler',
 			'd1',
 			'execute',
 			DATABASE,
@@ -217,6 +216,6 @@ if (target === 'local') {
 		console.log('Nothing changed.')
 		process.exit(0)
 	}
-	run('npx', ['wrangler', 'd1', 'execute', DATABASE, '--remote', '--file', OUTPUT, '--yes'])
+	run('wrangler', ['d1', 'execute', DATABASE, '--remote', '--file', OUTPUT, '--yes'])
 	console.log(`\nLive database seeded: ${seeded}.`)
 }

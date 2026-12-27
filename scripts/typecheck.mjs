@@ -10,10 +10,10 @@ import { relative, resolve, sep } from 'node:path'
 
 const root = resolve(import.meta.dirname, '..')
 
-// What decides every package's check: the root's settings and TypeScript, and what's installed
-// (a library's version, or a patch to it, can change its types).
-const FOR_EVERY_PACKAGE =
-	/^(tsconfig\.base\.json|package\.json|pnpm-(workspace|lock)\.yaml|patches\/.*)$/
+// What decides every package's check: the root's TypeScript, and what's installed (a library's
+// version, or a patch to it, can change its types). The shared settings are a package
+// (@sitefreq/tsconfig), so pnpm's graph finds what uses them.
+const FOR_EVERY_PACKAGE = /^(package\.json|pnpm-(workspace|lock)\.yaml|patches\/.*)$/
 
 function stagedFiles() {
 	return execFileSync('git', ['diff', '--cached', '--name-only', '--diff-filter=ACMR'], {

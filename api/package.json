@@ -3,6 +3,9 @@
 	"private": true,
 	"version": "4.1.0",
 	"type": "module",
+	"engines": {
+		"node": ">=24"
+	},
 	"exports": {
 		"./appRouter": {
 			"types": "./dist/routes/appRouter.d.ts"
@@ -61,7 +64,10 @@
 		"dist",
 		"generated",
 		"src",
-		"themes"
+		"themes",
+		"scripts/*.mjs",
+		"scripts/*.d.mts",
+		"migrations/*/migration.sql"
 	],
 	"scripts": {
 		"dev": "concurrently \"npm run build:watch\" \"npm run maintainer-docs:watch\"",
@@ -92,6 +98,7 @@
 	"peerDependencies": {
 		"drizzle-orm": "1.0.0-rc.4",
 		"typescript": "~6.0.3",
+		"wrangler": "^4.176.0",
 		"zod": "^4.6.5"
 	},
 	"nodemonConfig": {
@@ -106,12 +113,14 @@
 	"license": "FSL-1.1-MIT",
 	"devDependencies": {
 		"@cloudflare/workers-types": "4.20250906.0",
+		"@sitefreq/tsconfig": "workspace:*",
 		"@types/node": "20.19.13",
 		"@types/semver": "^7.8.0",
 		"ajv": "^8.20.0",
 		"drizzle-kit": "1.0.0-rc.4",
 		"drizzle-orm": "1.0.0-rc.4",
 		"typescript": "6.0.3",
+		"wrangler": "4.176.0",
 		"zod": "4.6.5"
 	}
 }

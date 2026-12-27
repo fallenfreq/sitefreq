@@ -4,6 +4,9 @@
 	"license": "MIT",
 	"private": true,
 	"type": "module",
+	"engines": {
+		"node": ">=24"
+	},
 	"exports": {
 		".": "./index.js"
 	},

@@ -1,0 +1,21 @@
+{
+	"name": "@sitefreq/tsconfig",
+	"version": "4.1.0",
+	"license": "MIT",
+	"private": true,
+	"exports": {
+		".": "./tsconfig.json"
+	},
+	"files": [
+		"tsconfig.json"
+	],
+	"dependencies": {
+		"@tsconfig/strictest": "2.0.8"
+	},
+	"peerDependencies": {
+		"typescript": "~6.0.3"
+	},
+	"devDependencies": {
+		"typescript": "6.0.3"
+	}
+}

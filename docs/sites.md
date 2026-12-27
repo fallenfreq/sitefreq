@@ -13,7 +13,13 @@ reaches into the platform.
 
 The platform never imports a site. A site's ESLint settings build on `@sitefreq/eslint-config`,
 which refuses a relative path into another package and an import of a package the site doesn't
-list.
+list, and its type settings on `@sitefreq/tsconfig`, the strict ones the platform is checked with
+(`"extends": ["@vue/tsconfig/tsconfig.dom.json", "@sitefreq/tsconfig"]` for its pages).
+
+The platform's packages run on Node 24 or later (their `engines`), the version they're checked
+with. That's for the build setup and the platform's commands (`sitefreq-migrations`,
+`sitefreq-seed`, `sitefreq-check-themes`), which run the installed platform's built code; the seed
+and the theme check build in a database in memory, with Node's own SQLite.
 
 The libraries a site shares with the platform, the site declares itself: `vue`, `vue-router`,
 `pinia` and `@tanstack/vue-query` for its pages, `drizzle-orm` and `zod` for its server, and
@@ -24,7 +30,8 @@ a copy of the platform's would be one they never use. The platform's packages na
 peer, with the versions they work with.
 
 Cloudflare's tools are the site's own too: `wrangler`, which runs its Worker and its database
-(the platform's `sitefreq-seed` and `sitefreq-check-themes` call it), and
+(the platform's `sitefreq-seed` and `sitefreq-check-themes` call it, so the api names it as a
+peer), and
 `@cloudflare/workers-types` in its server's tsconfig `types`, which give the database and
 binding names the platform's server types use. Everything else comes with the platform's
 packages, at the versions it was checked with, and they need no install settings.

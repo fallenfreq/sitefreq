@@ -2,7 +2,7 @@
 // builds the platform's code with the site's, adds what every page needs to the site's
 // index.html, and brings the platform's own public files. In this repo Node loads it as it is, so
 // its imports name their files' endings; a package ships it built (dist/build.js, at the same depth,
-// so `../public` holds in both; the docs folder doesn't yet, T-250).
+// so `../public` holds in both).
 import { DARK_MODE_KEPT_AS, DARK_THEME_CLASS } from '@sitefreq/shared/darkMode'
 import { STAMP_FILE, STAMP_META } from '@sitefreq/shared/stamp'
 import {
@@ -150,6 +150,10 @@ export function sitefreq(): PluginOption[] {
 		platformPage(),
 		buildStamp(),
 		piniaHMRPlugin(),
+		// The public docs, for the platform's source, which only this repo's sites build. A package's
+		// built code holds them already (tsdown.config.ts) and never asks for them, so for an
+		// installed site this does nothing (its dev server's watch on a folder that isn't there
+		// included).
 		docs(fromHere('../../docs')),
 		vue(),
 		// The platform's public files (the editor's demo pictures), beside the site's own, at the

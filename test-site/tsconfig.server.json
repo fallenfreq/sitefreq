@@ -1,6 +1,6 @@
 {
 	// The test site's server (server/), which runs on Cloudflare Workers.
-	"extends": "../tsconfig.base.json",
+	"extends": "@sitefreq/tsconfig",
 	"include": ["server/**/*.ts"],
 	"compilerOptions": {
 		"composite": true,

@@ -6,6 +6,7 @@ packages:
     - somefreq
     - test-site
     - eslint-config
+    - tsconfig
 
 onlyBuiltDependencies:
     - core-js

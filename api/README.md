@@ -25,6 +25,8 @@ built pages beside it.
     - `config/`: tRPC and the settings; `lib/`: helpers the routes share.
 - `migrations/`: the platform's, generated from `src/schemas` (`docs/database.md`, "Migrations").
 - `scripts/seed.mjs`: the seed's command, `sitefreq-seed`, which a site runs.
+- `scripts/`: what a site runs is JavaScript (`.mjs`), which the package ships; the repo's own tools are TypeScript (`.ts`), which it doesn't (Node won't run a
+  `.ts` file from an installed package).
 - `scripts/migrations.mjs`: a site's migrations, the platform's and its own, as one list;
   `scripts/gatherMigrations.mjs` is `sitefreq-migrations`, which copies them into the site's
   `gathered/` for wrangler.
@@ -41,8 +43,9 @@ built pages beside it.
 
 - `compile` makes the api's output: it writes `generated/`, then compiles `src/` without
   type-checking it (`tsc --build --noCheck`). The build clears the old output and runs it; the
-  tests and the seed run it first, so they never read an old build. A site's Worker bundles the
-  server from `dist/`.
+  tests run it first, and so do the root's `seed:*` and `themes:check:*` and the client's checks
+  before the site's commands, so they never read an old build. The commands themselves run
+  `dist/` as the package ships it. A site's Worker bundles the server from `dist/`.
 - Types: `tsconfig.check.json`. It reads `generated/`, so it needs a build first.
 - Tests: `test/`. The routes' tests call them from `dist/` on the in-memory D1
   (`api/scripts/d1Memory.mjs`), so `pnpm test` runs `compile` first.

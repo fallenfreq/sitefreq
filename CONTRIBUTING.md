@@ -14,7 +14,7 @@
 ## Dependencies
 
 A site installs the platform's packages (`client`, `api`, `shared`, `design-system`,
-`eslint-config`) and gets only what each declares, so the versions it runs are the ones the repo
+`eslint-config`, `tsconfig`) and gets only what each declares, so the versions it runs are the ones the repo
 is checked with:
 
 - A package's dependency is an exact version (`pnpm add` writes one, `.npmrc`).
