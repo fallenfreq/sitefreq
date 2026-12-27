@@ -44,6 +44,7 @@ const editor = useEditor({
 			},
 		],
 	},
+	editorProps: { attributes: { 'aria-label': 'Code view', 'aria-multiline': 'true' } },
 	onCreate: ({ editor }) => editorStore.codeViewOpened(editor),
 	onUpdate: ({ editor }) => {
 		editorStore.code = editor.getText()

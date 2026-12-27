@@ -297,6 +297,20 @@ const sheetCollection = (listed: { slug: string; name: string }[] = []) => ({
 	]),
 })
 
+// TipTap calls the box it draws a page in a text field, which a visitor would hear round the page.
+test('a published page is read as its content, not as a text field', async ({ page }) => {
+	await steadyRequests(page)
+	await fakeReplies(page, sheetCollection())
+	for (const [address, place] of [
+		['/', page.getByRole('main')],
+		['/c/test?open=in-sheet', page.getByRole('dialog')],
+	] as const) {
+		await page.goto(address)
+		await expect(place.getByText('Shown to the end')).toBeVisible()
+		await expect(place.getByRole('textbox'), `a text field at ${address}`).toHaveCount(0)
+	}
+})
+
 test("a page closed in a collection's sheet still shows as the sheet slides away", async ({
 	page,
 }) => {

@@ -25,6 +25,9 @@ const editor = useEditor({
 	content: '',
 	extensions: [...getContentExtensions({ components: usePageComponents() })],
 	editorProps: {
+		// TipTap calls every editor a text field. This one can't be typed in, so its box is nothing
+		// to a screen reader, which reads what's in it.
+		attributes: { role: 'none' },
 		handleDOMEvents: {
 			// A selection reaching outside the page's content (Select all) is the browser's to copy:
 			// ProseMirror doesn't follow it there, so it would copy what was selected before, such as

@@ -104,6 +104,9 @@ const editor = useEditor({
 		PasteNotice,
 	],
 	content: '',
+	// ARIA counts a text field as one line unless it says so. Chrome and Safari see that this one
+	// takes many; Firefox doesn't.
+	editorProps: { attributes: { 'aria-label': 'Page content', 'aria-multiline': 'true' } },
 	parseOptions: {},
 })
 

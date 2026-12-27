@@ -100,6 +100,7 @@ onMounted(() => {
 				]),
 				themeCompartment.of(darkModeStore.isDarkMode ? oneDark : []),
 				EditorView.lineWrapping,
+				EditorView.contentAttributes.of({ 'aria-label': 'Style' }),
 				EditorView.updateListener.of((update) => {
 					if (!update.docChanged) return
 					if (debounceTimer !== null) clearTimeout(debounceTimer)

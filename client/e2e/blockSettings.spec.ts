@@ -371,6 +371,27 @@ test('the block settings panel stacks its rows by its own width', async ({ page 
 	expect(name.bottom, 'the name above its field').toBeLessThanOrEqual(field.top)
 })
 
+test('the page, its code and a style are text fields a screen reader can name', async ({
+	page,
+}) => {
+	await setPage(page, '<p id="styled" style="color: red">Styled</p>')
+	const field = (name: string) => page.getByRole('textbox', { name, exact: true })
+	const manyLines = ['aria-multiline', 'true'] as const
+	await expect(field('Page content')).toHaveText('Styled')
+	await expect(field('Page content')).toHaveAttribute(...manyLines)
+	await selectBlock(page, 'styled')
+	await toolbar(page)
+		.getByRole('button', { name: /^Attributes/ })
+		.click()
+	await expect(field('Style')).toHaveText('color: red')
+	await expect(field('Style')).toHaveAttribute(...manyLines)
+	await page.keyboard.press('Escape')
+	await page.getByRole('button', { name: 'Code view' }).click()
+	await expect(field('Code view')).toContainText('Styled')
+	await expect(field('Code view')).toHaveAttribute(...manyLines)
+	await expect(field('Page content'), 'hidden under its code').toHaveCount(0)
+})
+
 // The style editor's full screen covers the screen even in a panel that scrolls, whose fade (a
 // mask) would cut a fixed box to the panel: it's a modal dialog, drawn in the top layer over
 // everything. Esc leaves full screen and the panel stays open.
