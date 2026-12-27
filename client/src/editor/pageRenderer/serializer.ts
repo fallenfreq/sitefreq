@@ -46,14 +46,16 @@ const drawColoured = (
 		const to = edges[i + 1] ?? from
 		const stretch = document.createTextNode(text.slice(from, to))
 		const over = colours.filter((colour) => colour.from <= from && colour.to >= to)
+		// `appendChild`, not `append`: a site whose browser check loads Workers' types has their
+		// `Element`, whose `append` takes only text (T-259).
 		if (!over.length) {
-			box.append(stretch)
+			box.appendChild(stretch)
 			continue
 		}
 		const span = document.createElement('span')
 		for (const { attributes } of over) applyLook(span, attributes)
-		span.append(stretch)
-		box.append(span)
+		span.appendChild(stretch)
+		box.appendChild(span)
 	}
 }
 

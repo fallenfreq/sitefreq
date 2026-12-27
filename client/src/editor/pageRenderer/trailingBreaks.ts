@@ -13,7 +13,10 @@ export function endsWithBreak(textblock: PMNode): boolean {
 	return Boolean(last.type.spec.linebreakReplacement)
 }
 
-/** Adds the break to each textblock's content box that needs one, once its content is drawn. */
+/**
+ * Adds the break to each textblock's content box that needs one, once its content is drawn
+ * (`appendChild`, as serializer.ts says why).
+ */
 export function addTrailingBreaks(document: Document, contentBoxes: Iterable<Element>): void {
-	for (const box of contentBoxes) box.append(document.createElement('br'))
+	for (const box of contentBoxes) box.appendChild(document.createElement('br'))
 }
