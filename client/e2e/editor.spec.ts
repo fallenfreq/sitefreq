@@ -1669,6 +1669,97 @@ test('a copy goes without an id the page has', async ({ page }) => {
 	await expect.soft(page.locator('.tiptap p:not([id])', { hasText: /^First$/ })).toHaveCount(1)
 })
 
+// Out of the editor, as a person goes: to its menu, closed again.
+const leaveEditor = async (page: Page) => {
+	await page.getByRole('button', { name: 'Editor actions' }).click()
+	await page.keyboard.press('Escape')
+	await settle(page)
+}
+// Just past a line's last word, where a person clicks to go on writing it.
+const endOf = async (line: Locator) => {
+	const { x, y, height } = (await line.boundingBox())!
+	const width = await line.evaluate((el) => {
+		const words = document.createRange()
+		words.selectNodeContents(el)
+		return words.getBoundingClientRect().width
+	})
+	return [x + width + 8, y + height / 2] as const
+}
+
+// On a page that starts with a picture, Safari put the cursor at its start (cursorBeforeFocus.ts), and
+// the words went there.
+test('a click back into the editor where the cursor was types there', async ({ page }) => {
+	await page.evaluate(() => {
+		document
+			.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+			.editor!.commands.setContent(
+				'<img src="/placeholders/bauhaus-400x300.svg" width="80" height="60"><p id="line">Words</p>',
+			)
+	})
+	await settle(page)
+	const at = await endOf(page.locator('#line'))
+	await page.mouse.click(...at)
+	await settle(page)
+	// The room beside the page.
+	await page.mouse.click(4, 400)
+	await settle(page)
+	// Past the time in which two presses are a double click.
+	await page.waitForTimeout(600)
+	await page.mouse.click(...at)
+	await settle(page)
+	await page.keyboard.type('!')
+	await expect(page.locator('#line')).toHaveText('Words!')
+	await expect(page.locator('.tiptap > *').first()).toHaveAttribute('width', '80')
+})
+
+// Safari scrolled to where the cursor was, and the line clicked went under the top bar.
+test('a click back into the editor somewhere else leaves the page where it is', async ({
+	page,
+}) => {
+	await page.evaluate(() => {
+		document
+			.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+			.editor!.commands.setContent(
+				Array.from({ length: 60 }, (_, i) => `<p id="line-${i}">Line ${i}</p>`).join(''),
+			)
+		document.querySelector('#line-50')!.scrollIntoView({ block: 'center' })
+	})
+	await settle(page)
+	await page.mouse.click(...(await endOf(page.locator('#line-50'))))
+	await settle(page)
+	await leaveEditor(page)
+	await page.evaluate(() => scrollTo(0, 0))
+	await page.waitForTimeout(600)
+	await page.mouse.click(...(await endOf(page.locator('#line-3'))))
+	await settle(page)
+	expect(await page.evaluate(() => scrollY)).toBe(0)
+	await page.keyboard.type('!')
+	await expect(page.locator('#line-3')).toHaveText('Line 3!')
+})
+
+// Chrome lost the drag as it began, on ProseMirror before 1.43.
+test('a drag back over an icon that ends a line selects it with its words', async ({ page }) => {
+	await page.evaluate(() => {
+		document
+			.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+			.editor!.commands.setContent(
+				`${'<p>Above</p>'.repeat(8)}<p id="line">Save <span class="material-symbols-rounded">home</span></p>`,
+			)
+		scrollTo(0, 0)
+	})
+	await settle(page)
+	const [x, y] = await endOf(page.locator('#line'))
+	const { x: start } = (await page.locator('#line').boundingBox())!
+	await page.mouse.move(x, y)
+	await page.mouse.down()
+	await page.mouse.move(start + 1, y, { steps: 10 })
+	await page.mouse.up()
+	await settle(page)
+	await page.keyboard.press('Backspace')
+	await expect(page.locator('#line')).toHaveText('')
+	await expect(page.locator('#line .sf-icon')).toHaveCount(0)
+})
+
 // The icon's name in its font isn't words: as plain text it's what a screen reader has for it.
 test('copied as plain text, a named icon is its name and one with none is nothing', async ({
 	page,

@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import { useEditor } from '#/composables/editor/useEditor'
 import { CodeBlockExtension } from '#/config/editor/codeBlockExtension'
+import { CursorBeforeFocus } from '#/editor/extensions/cursorBeforeFocus'
 import { OwnLook } from '#/editor/extensions/ownLook'
 import { ScrollClearOfEditorTopBar } from '#/editor/extensions/scrollClearOfEditorTopBar'
 import { useEditorStore } from '#/stores/editorStore'
@@ -30,6 +31,7 @@ const editor = useEditor({
 		UndoRedo,
 		OwnLook,
 		ScrollClearOfEditorTopBar,
+		CursorBeforeFocus,
 	],
 	content: {
 		type: 'doc',

@@ -25,6 +25,7 @@ import { getContentExtensions } from '#/config/editor/contentExtensions'
 import { usePageComponents } from '#/config/editor/pageComponents'
 import Commands from '#/editor/extensions/commands/commands'
 import suggestion from '#/editor/extensions/commands/suggestion'
+import { CursorBeforeFocus } from '#/editor/extensions/cursorBeforeFocus'
 import { DragHandle } from '#/editor/extensions/dragHandle'
 import { defaultToolbarItems } from '#/editor/extensions/floatingToolbar/defaultItems'
 import {
@@ -96,6 +97,7 @@ const editor = useEditor({
 		// The cursor is kept for a stored page (a new one once Save names it), and puts it in.
 		RememberCursor.configure({ key: () => useEditorStore().page?.slug ?? null }),
 		ScrollClearOfEditorTopBar,
+		CursorBeforeFocus,
 		PageWarnings,
 		PasteNotice,
 	],
