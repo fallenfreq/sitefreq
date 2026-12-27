@@ -1,0 +1,14 @@
+/* ProseMirror draws hidden items of its own in a line, for the cursor. In a line that is itself a
+   layout they would be items of the layout, and take a gap. */
+
+/* The empty picture beside an icon that starts or ends a line. */
+[class*='sl-'] > img.ProseMirror-separator {
+	position: absolute;
+}
+
+/* The line break after an icon or a tag that ends a line. Only a published page hides it: in the
+   editor a click past the icon needs it, and Chrome can't keep a line break without its gap. One that
+   makes an empty line, or the new line after a line break, stays. */
+.page-content [class*='sl-'] > br.ProseMirror-trailingBreak:not(:only-child, br + *) {
+	display: none;
+}

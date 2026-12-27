@@ -1380,6 +1380,46 @@ test('a page selected whole after a word or an icon in it is copied whole', asyn
 	}
 })
 
+// ProseMirror ends such a line with a line break of its own, for the cursor: here it was one more of
+// the row's items, and took a gap. One that makes an empty line, or a new last line, is still drawn.
+test("a right-aligned row that ends with an icon or a tag reaches its line's edge", async ({
+	page,
+	themeClass,
+}) => {
+	await steadyRequests(page)
+	const row = (id: string, content: Json[]) => ({
+		type: 'paragraph',
+		attrs: { id, class: 'sl-cluster sl-align-x-end sf-gap-lg' },
+		content,
+	})
+	const text = (text: string) => ({ type: 'text', text })
+	await fakeReplies(page, {
+		'Pages.getBySlug': storedPage('stored', 'Stored', [
+			row('ends-in-icon', [
+				text('Home '),
+				{ type: 'icon', attrs: { icon: 'home', id: 'icon' } },
+			]),
+			row('ends-in-tag', [
+				text('Coats '),
+				{ type: 'span', attrs: { class: 'sf-tag', id: 'tag' }, content: [text('Sale')] },
+			]),
+			row('one-line', [text('One')]),
+			row('empty', []),
+			row('new-line', [text('One'), { type: 'hardBreak' }]),
+		]),
+	})
+	await page.goto('/preview/stored')
+	await useTheme(page, themeClass)
+	const line = (id: string) => box(page.locator(`#${id}`))
+	for (const end of ['icon', 'tag'])
+		expect
+			.soft((await line(end)).right, end)
+			.toBeCloseTo((await line(`ends-in-${end}`)).right, 0)
+	const { height } = await line('one-line')
+	expect((await line('empty')).height).toBeCloseTo(height, 0)
+	expect((await line('new-line')).height).toBeCloseTo(height * 2, 0)
+})
+
 // Each page keeps where it was scrolled while the tab is open, and goes back there however it's
 // reached (Back, Forward, a link, a reload) when it can within a second; otherwise it stays at its
 // top, and the reader scrolling first keeps it there. Back and Forward opened a page at the top:
