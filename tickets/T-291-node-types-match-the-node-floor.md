@@ -21,3 +21,9 @@ They move to `@tsconfig/node24` and `@types/node` 24, wherever they're declared.
 
 Done: `@tsconfig/node24` 24.0.6 and `@types/node` 24.19.5 (the 24 line as of 2026-12-27) in the
 api, the client and both sites; every package's type check passes on them unchanged.
+
+A known limit, accepted (2026-12-27, the review): `@tsconfig/node24`'s `lib` names TypeScript's
+`ESNext` lists, which grow with TypeScript, so with TypeScript 6.0 the configs built on it allow
+`Map`'s `getOrInsert` and `getOrInsertComputed`, which Node 24 lacks. A use fails the moment the
+config file runs ("not a function"). The standard base stays as it is; it covers the build and
+Vite configs, not the platform's code.
