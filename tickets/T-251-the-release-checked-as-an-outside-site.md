@@ -7,7 +7,7 @@ state: unstarted
 priority:
 created: 2026-12-26
 completed:
-related: [T-160, T-161, T-247, T-248, T-249, T-250, T-252]
+related: [T-160, T-161, T-247, T-248, T-249, T-250, T-252, T-274, T-294]
 ---
 
 ## Who it's for and the problem
@@ -30,30 +30,37 @@ the platform's own site, copied outside the workspace: no workspace links, no re
 lockfile. Agreed with the owner 2026-12-26 after a review checked each part against what other
 projects do (`~/cfp-stack-parked/t160-cut/stage3-review.md`).
 
-**On every push:**
+**On every push**, in the checks' one job (`.github/workflows/checks.yml`), after the packing:
 
 1. Build and pack every published package (`pnpm sitefreq:pack`, T-247).
-2. Install them into test-site's outside copy. That copy keeps a lockfile of its own; the install
-   isn't frozen, so it rewrites only our archives' entries (a rebuilt archive changes its hash) and
-   keeps every other version as locked.
-3. Check the archives with publint and `@arethetypeswrong/cli` (`--profile esm-only`, as the
-   packages are ESM only), as TanStack and others do.
+2. Check the archives with publint.
+3. Install them into test-site's outside copy (`scripts/outside-site.mjs`), with no lockfile: what a
+   new site gets that day.
 4. Build test-site, type-check it, lint it.
-5. Start it with an empty database set up by the shipped commands only: migrations, seed and
-   `sitefreq-check-themes`.
-6. Open its home page in Chrome with one browser check of the existing ones, pointed at the outside
-   copy (Playwright's `webServer` runs `pnpm --filter test-site start` from the repo today).
-7. Start the outside copy's Vite dev server and open its home page in Chrome: the site's development
-   build is seen as one by the platform's code (T-247's check: the built code keeps `import.meta.env`
-   for the site's Vite to fill in).
+5. Start it with an empty database set up by the shipped commands only (its `start`: migrations and
+   seed), and open its first page in Chrome with a check of its own (`client/e2e/outside.spec.ts`,
+   nothing faked).
+6. `sitefreq-check-themes local` on what that start set up.
 
-**Daily and before a release:** the same, with test-site's lockfile deleted first, so newer versions of
-the shared libraries are found without holding up unrelated pushes (as Cargo's CI guide advises), and
-all of the browser checks, not one.
+**Cut when it was picked up** (owner, 2026-12-27: no part without a fault it alone catches; the
+plan and its review: `~/cfp-stack-parked/t251-plan.md`):
+
+- The copy's own lockfile and the daily and before-a-release run with a fresh install: an install
+  with no lockfile on every push finds newer libraries anyway, and a lockfile didn't hold
+  (archives reached only through overrides made pnpm resolve everything afresh). A library release
+  that breaks a site now turns the next push red, as it breaks a new site that day.
+- All of the browser checks against the copy: they run on the same code inside the repo; on
+  GitHub, T-274.
+- attw: publint checks that the type entries exist, tsdown writes the types, and attw fails on the
+  icon font's export.
+- The copy's Vite dev server in Chrome: T-247 measured the built code leaves `import.meta.env` to
+  the site, and little breaks if it didn't (a development-only warning and key). It couldn't work
+  either: T-294.
+- A second job: the steps add about three minutes to a job of two and a half.
 
 **The type check.** test-site keeps the standard strict settings, which skip other libraries' type
 files: a site can't pass with them checked, because of errors inside drizzle, tRPC, vue-router,
-vue-query and Node's own type files (measured). It gains one type-test file checked against the
+vue-query and Node's own type files (measured). It gains type-test files (`*.test-d.ts`, one for each of its type checks) checked against the
 shipped types, as Vue checks its own (its `dts-test`):
 
 - right use type-checks (test-site's own code already does);
@@ -73,6 +80,6 @@ shipped types, as Vue checks its own (its `dts-test`):
   misread Vue components (Vue's own lint settings turn them off); turning them on for the repo was
   measured at 793 findings (`~/cfp-stack-parked/t160-cut/lint-measure.md`) and isn't this ticket.
 
-The job is required before main takes a commit, like today's checks (`.github/workflows/checks.yml`,
-whose run is limited to 10 minutes), and a release is published only from a commit it passed (T-252).
+The steps are part of the checks main requires, and a release is published only from a commit they
+passed (T-252).
 Until Somefreq moves to a repo of its own (T-161), test-site is the only outside site.

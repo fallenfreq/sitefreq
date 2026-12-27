@@ -27,7 +27,7 @@ is checked with:
 ## Pushing
 
 A push to `main` goes live: Cloudflare deploys it. So GitHub takes a commit on `main` only once
-its checks (`.github/workflows/checks.yml`, about two minutes) have passed on that commit on a
+its checks (`.github/workflows/checks.yml`, about five minutes) have passed on that commit on a
 branch. A ruleset on `main` holds this; it's set on GitHub, not in the repo.
 
 1. Push the commit to a branch: `git push origin HEAD:refs/heads/<branch>`. The checks run on it.
@@ -44,6 +44,24 @@ branch. A ruleset on `main` holds this; it's set on GitHub, not in the repo.
    from step 1: the rebased commit is a new one, which hasn't been checked.
 
 `main` doesn't run the checks again: the commit it takes has passed already.
+
+## The outside-site check
+
+Every check above runs inside the repo, where packages reach each other's source. The last steps
+of the checks install the packed archives (`pnpm sitefreq:pack`) into a copy of test-site outside
+the repo, as a site installs a release, then build it, start it with the shipped commands and open
+its first page in Chrome. The copy has no lockfile: it gets what a new site would get that day, so
+a library release that breaks a site shows on the next push. Type checks that the shipped types
+refuse a wrong use and hand back nothing typed `any` are test-site's `*.test-d.ts` files.
+
+To run it on your machine, stop test-site's own server first (both use port 8789), pack, then:
+
+```sh
+node scripts/outside-site.mjs <a folder outside the repo>
+```
+
+and the steps after `pnpm sitefreq:pack` in `.github/workflows/checks.yml`, with that folder for
+`$RUNNER_TEMP/outside-site`. The script empties the folder first.
 
 ## Tickets
 

@@ -1,6 +1,6 @@
 # Every branch pushed: lint and check formatting across the repo, then
 # build, type-check every package and run the tests, then pack the published packages, which
-# builds what a site installs. The build comes before the type check because the api's check
+# builds what a site installs, and check those as an outside site installs them. The build comes before the type check because the api's check
 # reads its dist/. Cloudflare deploys each push to main, so
 # GitHub takes a commit on main only once this has passed on it elsewhere (a ruleset on main,
 # CONTRIBUTING.md, "Pushing"). Not on main itself: what's pushed there has passed already. Not
@@ -32,3 +32,22 @@ jobs:
             - run: node scripts/typecheck.mjs --all
             - run: pnpm test
             - run: pnpm sitefreq:pack
+            # The outside-site check (CONTRIBUTING.md, "The outside-site check"): the archives
+            # installed into a copy of test-site outside the repo, as a site installs a release.
+            - name: The archives' exports and files
+              run: for archive in packed/*.tgz; do pnpm exec publint run --strict "$archive"; done
+            - name: test-site copied outside the repo, installed from the archives
+              run: |
+                  node scripts/outside-site.mjs "$RUNNER_TEMP/outside-site"
+                  pnpm --dir "$RUNNER_TEMP/outside-site" install --no-frozen-lockfile
+            - name: The copy builds, type-checks and lints
+              working-directory: ${{ runner.temp }}/outside-site
+              run: pnpm build && pnpm type-check && pnpm exec eslint .
+            - name: The copy's first page, in Chrome
+              run: pnpm --filter @sitefreq/client exec playwright test --config playwright.outside.config.ts
+              env:
+                  SITEFREQ_OUTSIDE_SITE: ${{ runner.temp }}/outside-site
+                  WRANGLER_HIDE_BANNER: true
+            - name: The copy's themes, as its first start set them up
+              working-directory: ${{ runner.temp }}/outside-site
+              run: pnpm exec sitefreq-check-themes local

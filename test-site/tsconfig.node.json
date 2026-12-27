@@ -1,6 +1,6 @@
 {
 	"extends": ["@tsconfig/node24/tsconfig.json", "@sitefreq/tsconfig"],
-	"include": ["vite.config.ts"],
+	"include": ["vite.config.ts", "platformBuild.test-d.ts"],
 	"compilerOptions": {
 		"composite": true,
 		"noEmit": true,
