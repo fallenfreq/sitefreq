@@ -14,7 +14,7 @@ import {
 	getChildBlockPositions,
 	getSiblingPositions,
 	nodeAt,
-	type NodePos,
+	type NodePosition,
 } from '#/utils/editor/editorUtils'
 import { Fragment, type NodeType } from '@tiptap/pm/model'
 import type { Editor } from '@tiptap/vue-3'
@@ -23,7 +23,7 @@ import { blockNodeEntries } from './defaultItemsShared'
 import { toolbarButtonItem, toolbarCustomItem, toolbarItem } from './toolbarItemFactory'
 import type { ToolbarItemContext } from './types'
 
-const selPrevUnselected = (editor: Editor, ctx: ToolbarItemContext): NodePos | null => {
+const selPrevUnselected = (editor: Editor, ctx: ToolbarItemContext): NodePosition | null => {
 	if (ctx.nodePos === null) return null
 	const positions = useMultiSelectStore().positions
 	const siblings = getSiblingPositions(editor.state.doc, ctx.nodePos)
@@ -35,7 +35,7 @@ const selPrevUnselected = (editor: Editor, ctx: ToolbarItemContext): NodePos | n
 	return null
 }
 
-const selNextUnselected = (editor: Editor, ctx: ToolbarItemContext): NodePos | null => {
+const selNextUnselected = (editor: Editor, ctx: ToolbarItemContext): NodePosition | null => {
 	if (ctx.nodePos === null) return null
 	const positions = useMultiSelectStore().positions
 	const siblings = getSiblingPositions(editor.state.doc, ctx.nodePos)

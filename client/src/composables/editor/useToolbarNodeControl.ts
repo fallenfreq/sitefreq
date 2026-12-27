@@ -1,5 +1,5 @@
 import type { ToolbarItemContext } from '#/editor/extensions/floatingToolbar/types'
-import type { NodePos } from '#/utils/editor/editorUtils'
+import type { NodePosition } from '#/utils/editor/editorUtils'
 import { getStyleProp, setStyleProp } from '#/utils/editor/styleString'
 import type { Editor } from '@tiptap/vue-3'
 import { computed, ref, watch } from 'vue'
@@ -12,7 +12,7 @@ const sameNames = (a: string, b: string) => {
 
 export function useToolbarNodeControl(props: { editor: Editor; context: ToolbarItemContext }) {
 	const open = ref(false)
-	const capturedPos = ref<NodePos | null>(null)
+	const capturedPos = ref<NodePosition | null>(null)
 
 	// The panel reports opening and closing; opening remembers which node it's for.
 	const setOpen = (value: boolean) => {

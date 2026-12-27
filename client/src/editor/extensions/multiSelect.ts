@@ -1,4 +1,4 @@
-import { findBlockAtCoords, nodeAt, type NodePos } from '#/utils/editor/editorUtils'
+import { findBlockAtCoords, nodeAt, type NodePosition } from '#/utils/editor/editorUtils'
 import { Fragment, type Node as PMNode } from '@tiptap/pm/model'
 import { NodeSelection, Plugin, PluginKey, type Transaction } from '@tiptap/pm/state'
 import { ReplaceAroundStep, ReplaceStep, Transform, type Step } from '@tiptap/pm/transform'
@@ -6,12 +6,12 @@ import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view'
 import { Extension, type CommandProps } from '@tiptap/vue-3'
 
 export interface MultiSelectState {
-	positions: NodePos[]
+	positions: NodePosition[]
 }
 
 type MultiSelectAction =
-	| { action: 'add'; positions: NodePos[] }
-	| { action: 'remove'; pos: NodePos }
+	| { action: 'add'; positions: NodePosition[] }
+	| { action: 'remove'; pos: NodePosition }
 	| { action: 'clear' }
 
 // A change asked for partway through a transaction: its positions are in the document as it was
@@ -30,7 +30,7 @@ const askMultiSelect = (tr: Transaction, action: MultiSelectAction): Transaction
 	return tr.setMeta(multiSelectPluginKey, [...asked, { at: tr.steps.length, action }])
 }
 
-const applyAction = (positions: NodePos[], action: MultiSelectAction): NodePos[] => {
+const applyAction = (positions: NodePosition[], action: MultiSelectAction): NodePosition[] => {
 	if (action.action === 'add') return [...new Set([...positions, ...action.positions])]
 	if (action.action === 'remove') return positions.filter((p) => p !== action.pos)
 	return []
@@ -42,8 +42,8 @@ declare module '@tiptap/core' {
 	interface Commands<ReturnType> {
 		multiSelect: {
 			/** Adds blocks, by their positions, to the blocks selected together. */
-			addToMultiSelect: (positions: NodePos[]) => ReturnType
-			removeFromMultiSelect: (pos: NodePos) => ReturnType
+			addToMultiSelect: (positions: NodePosition[]) => ReturnType
+			removeFromMultiSelect: (pos: NodePosition) => ReturnType
 			clearMultiSelect: () => ReturnType
 		}
 	}
@@ -72,7 +72,7 @@ const changedInPlace = (step: Step, pos: number, doc: PMNode): boolean => {
 
 // The selected blocks that move, in page order. A block and one inside it can both be selected, but
 // the one inside moves with its block: moving it again would copy it.
-export const blocksToMove = (doc: PMNode, positions: NodePos[]): NodePos[] => {
+export const blocksToMove = (doc: PMNode, positions: NodePosition[]): NodePosition[] => {
 	let end = -1
 	return [...positions]
 		.sort((a, b) => a - b)
@@ -87,9 +87,9 @@ export const blocksToMove = (doc: PMNode, positions: NodePos[]): NodePos[] => {
 // toolbar's tools and a drop both ask.
 export const blocksToMoveTo = (
 	doc: PMNode,
-	positions: NodePos[],
-	target: NodePos,
-): NodePos[] | null => {
+	positions: NodePosition[],
+	target: NodePosition,
+): NodePosition[] | null => {
 	const blocks = blocksToMove(doc, positions)
 	return blocks.some((p) => target >= p && target < p + nodeAt(doc, p).nodeSize) ? null : blocks
 }
@@ -116,14 +116,14 @@ export interface BlockPlace {
 // must start with. A move to where the blocks already are goes nowhere; a copy goes there.
 export const whereBlocksGo = (
 	doc: PMNode,
-	blocks: NodePos[],
+	blocks: NodePosition[],
 	from: number,
 	to: number,
 	side: MoveSide,
 	copy = false,
 ): BlockPlace | null => {
 	const content = Fragment.fromArray(blocks.map((p) => nodeAt(doc, p)))
-	const end = (p: NodePos) => p + nodeAt(doc, p).nodeSize
+	const end = (p: NodePosition) => p + nodeAt(doc, p).nodeSize
 	const into = new Transform(doc)
 	if (!copy) for (const p of [...blocks].reverse()) into.delete(p, end(p))
 	const $into = (pos: number) => into.doc.resolve(into.mapping.map(pos))
@@ -169,7 +169,7 @@ const wrapper = (parent: PMNode, i: number, content: Fragment): Fragment | null 
 
 // Moves blocksToMoveTo's blocks in one go, to where whereBlocksGo put them: takes them out, then
 // puts in what it gave. Returns where they start.
-export const moveBlocks = (tr: Transaction, blocks: NodePos[], place: BlockPlace): number => {
+export const moveBlocks = (tr: Transaction, blocks: NodePosition[], place: BlockPlace): number => {
 	const start = tr.steps.length
 	for (const pos of [...blocks].reverse()) tr.delete(pos, pos + nodeAt(tr.doc, pos).nodeSize)
 	const mapping = tr.mapping.slice(start)
@@ -184,7 +184,7 @@ export const moveBlocks = (tr: Transaction, blocks: NodePos[], place: BlockPlace
 export const dropBlocks = (
 	view: EditorView,
 	event: MouseEvent,
-	blocks: NodePos[],
+	blocks: NodePosition[],
 	copy: boolean,
 ): Transaction | null => {
 	const { doc } = view.state
@@ -241,7 +241,7 @@ const MultiSelectExtension = Extension.create({
 							positions = positions.flatMap((pos) => {
 								if (changedInPlace(step, pos, tr.docs[i]!)) return [pos]
 								const result = step.getMap().mapResult(pos, 1)
-								return result.deleted ? [] : [result.pos as NodePos]
+								return result.deleted ? [] : [result.pos as NodePosition]
 							})
 						})
 						applyAskedAt(tr.steps.length)
@@ -275,12 +275,12 @@ const MultiSelectExtension = Extension.create({
 // --- Multi-drag ---
 // Positions of the blocks being dragged. Set by buildMultiDragSlice (called from the drag
 // handle's dragstart), cleared on drop or dragend.
-let pendingMultiDrag: NodePos[] | null = null
+let pendingMultiDrag: NodePosition[] | null = null
 
 // The picture that follows the pointer while dragging several blocks: a floating card with
 // a count and copies of the first three blocks. It's placed at the page's corner and all but
 // invisible; the browser takes its snapshot from it, then it's removed.
-const createMultiDragPreview = (view: EditorView, sorted: NodePos[]): HTMLElement => {
+const createMultiDragPreview = (view: EditorView, sorted: NodePosition[]): HTMLElement => {
 	const wrap = document.createElement('div')
 	wrap.className = 'sf-depth-3 sf-is-overlay sl-stack sf-gap-xs'
 	wrap.style.cssText =

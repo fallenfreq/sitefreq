@@ -9,12 +9,13 @@ import { type Editor } from '@tiptap/vue-3'
 
 // A position that is the "before" offset of an existing node in the document. Made by a cast
 // where the position comes from such a node: a node selection, `$pos.before()`, the node
-// beside a position, a child's offset, or a mapping that didn't delete it.
+// beside a position, a child's offset, or a mapping that didn't delete it. Not TipTap's `NodePos`,
+// which is a class.
 declare const _nodePos: unique symbol
-export type NodePos = number & { readonly [_nodePos]: true }
+export type NodePosition = number & { readonly [_nodePos]: true }
 
-// Overloaded so NodePos callers get Node directly; plain number callers get Node | null.
-function nodeAt(doc: ProseMirrorNode, pos: NodePos): ProseMirrorNode
+// Overloaded so NodePosition callers get Node directly; plain number callers get Node | null.
+function nodeAt(doc: ProseMirrorNode, pos: NodePosition): ProseMirrorNode
 function nodeAt(doc: ProseMirrorNode, pos: number): ProseMirrorNode | null
 function nodeAt(doc: ProseMirrorNode, pos: number): ProseMirrorNode | null {
 	return doc.nodeAt(pos)
@@ -101,35 +102,36 @@ const filterNonDefaultAttrs = (
 	)
 
 // Returns the "before" positions of all siblings of the node at nodePos (including itself).
-const getSiblingPositions = (doc: ProseMirrorNode, nodePos: NodePos): NodePos[] => {
+const getSiblingPositions = (doc: ProseMirrorNode, nodePos: NodePosition): NodePosition[] => {
 	const $pos = doc.resolve(nodePos)
 	const parentDepth = $pos.depth
 	const parent = $pos.node(parentDepth)
 	const parentStart = $pos.start(parentDepth)
-	const positions: NodePos[] = []
+	const positions: NodePosition[] = []
 	parent.forEach((_, offset) => {
-		positions.push((parentStart + offset) as NodePos)
+		positions.push((parentStart + offset) as NodePosition)
 	})
 	return positions
 }
 
 // Returns the "before" positions of all direct block children of the node at nodePos.
-const getChildBlockPositions = (doc: ProseMirrorNode, nodePos: NodePos): NodePos[] => {
+const getChildBlockPositions = (doc: ProseMirrorNode, nodePos: NodePosition): NodePosition[] => {
 	const node = nodeAt(doc, nodePos)
-	const contentStart = (nodePos + 1) as NodePos
-	const positions: NodePos[] = []
+	const contentStart = (nodePos + 1) as NodePosition
+	const positions: NodePosition[] = []
 	node.forEach((child, offset) => {
-		if (child.isBlock) positions.push((contentStart + offset) as NodePos)
+		if (child.isBlock) positions.push((contentStart + offset) as NodePosition)
 	})
 	return positions
 }
 
-// NodePos from a node selection, or from a resolved position's ancestor.
-const nodeSelectionPos = (selection: NodeSelection): NodePos => selection.from as NodePos
-const resolvedNodePos = ($pos: ResolvedPos, depth: number): NodePos => $pos.before(depth) as NodePos
+// NodePosition from a node selection, or from a resolved position's ancestor.
+const nodeSelectionPos = (selection: NodeSelection): NodePosition => selection.from as NodePosition
+const resolvedNodePos = ($pos: ResolvedPos, depth: number): NodePosition =>
+	$pos.before(depth) as NodePosition
 
 // Returns true if all positions share the same parent (i.e. are siblings of each other).
-const allAreSiblings = (doc: ProseMirrorNode, positions: NodePos[]): boolean => {
+const allAreSiblings = (doc: ProseMirrorNode, positions: NodePosition[]): boolean => {
 	const [first, ...rest] = positions
 	if (first === undefined) return true
 	const siblingSet = new Set(getSiblingPositions(doc, first))
@@ -143,7 +145,7 @@ const allAreSiblings = (doc: ProseMirrorNode, positions: NodePos[]): boolean => 
 const findBlockAtCoords = (
 	view: EditorView,
 	event: MouseEvent,
-): { pos: NodePos; node: ProseMirrorNode; insertBefore: boolean } | null => {
+): { pos: NodePosition; node: ProseMirrorNode; insertBefore: boolean } | null => {
 	const rawPos = view.posAtCoords({ left: event.clientX, top: event.clientY })
 	if (!rawPos) return null
 
@@ -153,7 +155,7 @@ const findBlockAtCoords = (
 	// Cursor is in the gap between siblings — direction follows which side the cursor is on.
 	const adjacent = $drop.nodeAfter ?? $drop.nodeBefore
 	if (adjacent && adjacent.isBlock) {
-		const pos = ($drop.nodeAfter ? $drop.pos : $drop.pos - adjacent.nodeSize) as NodePos
+		const pos = ($drop.nodeAfter ? $drop.pos : $drop.pos - adjacent.nodeSize) as NodePosition
 		return { pos, node: adjacent, insertBefore: !!$drop.nodeAfter }
 	}
 

@@ -21,7 +21,7 @@ export const COPIED_FROM_TIPTAP: {
 	readonly version: string
 	readonly files: Readonly<Record<string, readonly string[]>>
 } = {
-	version: '3.32.0',
+	version: '3.35.3',
 	files: {
 		'@tiptap/core': [
 			'src/commands/clearNodes.ts',

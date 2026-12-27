@@ -7,7 +7,7 @@ state: unstarted
 priority:
 created: 2026-12-27
 completed:
-related: [T-020, T-255]
+related: [T-020, T-255, T-272]
 ---
 
 ## Why
@@ -31,8 +31,9 @@ Read both changelogs for the mouse, the selection, focus and scrolling. Then:
 
 2. Try the faults below, and take off the list what's mended.
 
-TipTap is held at 3.32.0, as our block commands are copies of its own (`client/test/blockCommands.test.mjs`
-checks the version); 3.35.3 is out (2026-12-27).
+TipTap has copies of its block commands in our code, so each update also compares those
+(`client/test/blockCommands.test.mjs` says how). Last done for TipTap 3.35.3 (T-272, 2026-12-27): nothing in it
+touches the mouse, and both fixes are still needed.
 
 ## Known and left
 

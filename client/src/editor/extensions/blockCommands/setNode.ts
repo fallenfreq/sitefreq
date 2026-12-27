@@ -5,34 +5,79 @@ import { liftTarget } from '@tiptap/pm/transform'
 
 export const clearNodes: RawCommands['clearNodes'] =
 	() =>
-	({ state, tr, dispatch }) => {
-		const { selection } = tr
-		const { ranges } = selection
+	({ tr, dispatch }) => {
+		const { ranges } = tr.selection
 
 		if (!dispatch) return true
 
-		ranges.forEach(({ $from, $to }) => {
-			state.doc.nodesBetween($from.pos, $to.pos, (node, pos) => {
-				if (node.type.isText) return
+		// Earlier commands may already have changed the document.
+		const startMapsLength = tr.mapping.maps.length
 
-				const { doc, mapping } = tr
-				const $mappedFrom = doc.resolve(mapping.map(pos))
-				const $mappedTo = doc.resolve(mapping.map(pos + node.nodeSize))
-				const nodeRange = $mappedFrom.blockRange($mappedTo)
+		ranges.forEach(({ $from: { pos: from }, $to: { pos: to } }) => {
+			// A lift can only run once the nesting above it is gone, so the number of sweeps is
+			// bounded by how deep the range is.
+			const depthMapping = tr.mapping.slice(startMapsLength)
+			let maxSweeps = 1
 
-				if (!nodeRange) return
-
-				const targetLiftDepth = liftTarget(nodeRange)
-
-				if (node.type.isTextblock) {
-					const { defaultType } = $mappedFrom.parent.contentMatchAt($mappedFrom.index())
-
-					// The block keeps its own settings; TipTap's took the type's defaults.
-					tr.setNodeMarkup(nodeRange.start, defaultType, node.attrs)
-				}
-
-				if (targetLiftDepth || targetLiftDepth === 0) tr.lift(nodeRange, targetLiftDepth)
+			tr.doc.nodesBetween(depthMapping.map(from), depthMapping.map(to), (_node, pos) => {
+				maxSweeps = Math.max(maxSweeps, tr.doc.resolve(pos).depth + 1)
 			})
+
+			// Swept until no more lifts are possible: one can make nested items liftable.
+			for (let sweep = 0; sweep < maxSweeps; sweep += 1) {
+				const docBefore = tr.doc
+				const sweepMapsLength = tr.mapping.maps.length
+				const rangeMapping = tr.mapping.slice(startMapsLength)
+
+				// Positions are docBefore's; the mapping is made again after each change.
+				let cachedMapsLength = sweepMapsLength
+				let sweepMapping = tr.mapping.slice(sweepMapsLength)
+
+				docBefore.nodesBetween(
+					rangeMapping.map(from),
+					rangeMapping.map(to),
+					(node, pos) => {
+						if (node.type.isText) return
+
+						if (tr.mapping.maps.length !== cachedMapsLength) {
+							cachedMapsLength = tr.mapping.maps.length
+							sweepMapping = tr.mapping.slice(sweepMapsLength)
+						}
+
+						const $mappedFrom = tr.doc.resolve(sweepMapping.map(pos))
+						const $mappedTo = tr.doc.resolve(sweepMapping.map(pos + node.nodeSize))
+						const nodeRange = $mappedFrom.blockRange($mappedTo)
+
+						if (!nodeRange) return
+
+						const targetLiftDepth = liftTarget(nodeRange)
+
+						if (node.type.isTextblock) {
+							const { defaultType } = $mappedFrom.parent.contentMatchAt(
+								$mappedFrom.index(),
+							)
+							const target = tr.doc.nodeAt(nodeRange.start)
+
+							// The block keeps its own settings; TipTap's took the type's defaults.
+							if (
+								defaultType
+								&& target
+								&& !target.hasMarkup(
+									defaultType,
+									defaultType.create(target.attrs).attrs,
+								)
+								&& defaultType.validContent(target.content)
+							)
+								tr.setNodeMarkup(nodeRange.start, defaultType, target.attrs)
+						}
+
+						if (targetLiftDepth || targetLiftDepth === 0)
+							tr.lift(nodeRange, targetLiftDepth)
+					},
+				)
+
+				if (tr.doc.eq(docBefore)) break
+			}
 		})
 
 		return true

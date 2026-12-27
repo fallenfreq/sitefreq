@@ -1461,6 +1461,37 @@ test('Enter with text or an item selected gives the new block the class and styl
 	])
 })
 
+// The text went before Enter found it couldn't split the item there, and the item was split from its list.
+test('Enter with a whole heading in a list item selected replaces it, and the list stays', async ({
+	page,
+}) => {
+	await page.evaluate(() => {
+		const { editor } = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+		editor!.commands.setContent('<ul><li><p>Item</p><h2 id="heading">Heading</h2></li></ul>')
+	})
+	await page.locator('#heading').click({ clickCount: 3 })
+	await page.keyboard.press('Enter')
+	await page.keyboard.type('Next')
+	const item = page.locator('.tiptap > ul > li')
+	await expect(item).toHaveCount(1)
+	await expect(item.locator('p')).toHaveText(['Item', 'Next'])
+	await expect(item.locator('h2')).toHaveText('')
+})
+
+// Only the deepest lines became headings: the items above them stayed in lists.
+test('a nested list selected whole becomes headings at every level', async ({ page }) => {
+	await page.evaluate(() => {
+		const { editor } = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+		editor!.commands.setContent(
+			'<ul><li><p id="one">One</p><ul><li><p>Two</p><ul><li><p id="three">Three</p></li></ul></li></ul></li></ul>',
+		)
+	})
+	await cursorAt(page, 'one', 0, ['three', 5])
+	await page.keyboard.press('ControlOrMeta+Alt+2')
+	await expect(page.locator('.tiptap h2')).toHaveText(['One', 'Two', 'Three'])
+	await expect(page.locator('.tiptap ul')).toHaveCount(0)
+})
+
 // A paragraph that Enter leaves as it is adds no change of its own, so typing after Enter at its
 // start undoes with it, as with TipTap's own Enter (blockCommands/splitBlock.ts).
 test('Enter at the start of a paragraph and typing after it undo together', async ({ page }) => {

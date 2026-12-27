@@ -7,7 +7,7 @@ import {
 	type NodeType,
 } from '@tiptap/pm/model'
 import { EditorState, NodeSelection, TextSelection, type Transaction } from '@tiptap/pm/state'
-import { canSplit } from '@tiptap/pm/transform'
+import { canSplit, Transform } from '@tiptap/pm/transform'
 
 // A block left as it is adds no step, so that typing after Enter undoes with it.
 function setMarkupIfChanged(tr: Transaction, pos: number, type: NodeType, attrs: Attrs) {
@@ -240,8 +240,6 @@ export const splitListItem: RawCommands['splitListItem'] =
 		const splitsAtStartOfBlock = !nextType && $from.parentOffset === 0
 		const itemStart = $from.before(-1)
 
-		tr.delete($from.pos, $to.pos)
-
 		const trailingTypeAttributes = splitsAtStartOfItem ? grandParent.attrs : newTypeAttributes
 
 		const types = [
@@ -254,14 +252,23 @@ export const splitListItem: RawCommands['splitListItem'] =
 					},
 		]
 
-		if (!canSplit(tr.doc, $from.pos, 2)) return false
+		// Checked against the document as it will be after the deletion, as in splitBlock.
+		const deletedTr =
+			$from.pos === $to.pos ? null : new Transform(tr.doc).delete($from.pos, $to.pos)
+		const splitDoc = deletedTr ? deletedTr.doc : tr.doc
+		const splitPos = deletedTr ? deletedTr.mapping.map($from.pos) : $from.pos
+
+		if (!canSplit(splitDoc, splitPos, 2)) return false
 
 		if (dispatch) {
 			const { selection, storedMarks } = state
 			const { splittableMarks } = editor.extensionManager
 			const marks = storedMarks || (selection.$to.parentOffset && selection.$from.marks())
 
-			tr.split($from.pos, 2, types).scrollIntoView()
+			const mapFrom = tr.steps.length
+
+			tr.delete($from.pos, $to.pos)
+			tr.split(tr.mapping.slice(mapFrom).map($from.pos), 2, types).scrollIntoView()
 
 			if (splitsAtStartOfItem) tr.setNodeMarkup(itemStart, undefined, newTypeAttributes)
 
