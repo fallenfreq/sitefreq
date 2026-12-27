@@ -84,13 +84,14 @@
 		"prepack": "pnpm run build",
 		"compile": "node scripts/maintainerDocs.ts && tsc --build --noCheck",
 		"maintainer-docs": "node scripts/maintainerDocs.ts",
-		"maintainer-docs:watch": "node --watch-path=../docs --watch-path=../shared/docs.ts --watch-path=../design-system/docs.ts scripts/maintainerDocs.ts",
+		"maintainer-docs:watch": "node --watch-path=../docs --watch-path=../shared/docs.ts scripts/maintainerDocs.ts",
 		"type-check": "tsc --pretty -p tsconfig.check.json && tsc --pretty -p tsconfig.node.json --noEmit && tsc --pretty -p scripts/tsconfig.json",
 		"test": "pnpm run compile && node --test 'test/*.test.mjs'",
 		"themes:schema": "pnpm run compile && node scripts/themeSchema.ts",
 		"sitefreq:release": "pnpm run compile && node scripts/release.ts",
 		"migrate": "drizzle-kit generate",
-		"migrate:custom": "drizzle-kit generate --custom"
+		"migrate:custom": "drizzle-kit generate --custom",
+		"properties:longhands": "node scripts/themePropertyLonghands.mjs"
 	},
 	"dependencies": {
 		"@eslint/css-tree": "4.1.2",
@@ -124,9 +125,11 @@
 		"@sitefreq/tsconfig": "workspace:*",
 		"@types/node": "24.19.5",
 		"@types/semver": "^7.8.0",
+		"@webref/css": "^8.8.4",
 		"ajv": "^8.20.0",
 		"drizzle-kit": "1.0.0-rc.4",
 		"drizzle-orm": "1.0.0-rc.4",
+		"prettier": "^3.10.2",
 		"typescript": "6.0.3",
 		"wrangler": "4.176.0",
 		"zod": "4.6.5"

@@ -40,6 +40,14 @@ export const COMPOSITE_PART_TYPES = {
 	[K in keyof typeof COMPOSITE_PARTS]: Record<(typeof COMPOSITE_PARTS)[K][number], string | null>
 }
 
+// The composite tokens' parts above on their way out, by kind and part (`shadow.blur`): each still
+// works, until a later release removes it (docs/design-system/changing-the-vocabulary.md,
+// "Removing or changing a name").
+type CompositePartName = {
+	[K in keyof typeof COMPOSITE_PARTS]: `${K}.${(typeof COMPOSITE_PARTS)[K][number]}`
+}[keyof typeof COMPOSITE_PARTS]
+export const DEPRECATED_COMPOSITE_PARTS: readonly CompositePartName[] = []
+
 // A class a family makes: its prefix, and what it sets in the usual CSS or design term, as the
 // Reference lists it. A `property` or `themeColour` class sets the property its setting names, so
 // its words are that property's (PROPERTY_WORDS).

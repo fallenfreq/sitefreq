@@ -1,10 +1,9 @@
-// The sl- layout classes as lists, read as they are by the stylesheet's code (api/src/domain/) and
-// the validator, so each is written once. A new layout goes on each list it belongs to.
+// The sl- layout classes as lists, each a fact the spec states, so each is written once. A new
+// layout goes on each list it belongs to.
 
-// Layouts that space what's inside them with a gap (sl-row takes its parent grid's). The one
-// list the fixed CSS reads to tell a layout from a box of running text: block spacing leaves a
-// layout's items to its gap (blockSpacing.ts), and a layout's content box is `display: contents`
-// so the blocks inside are its own items (nodeViews.ts).
+// Layouts that space what's inside them with a gap (sl-row takes its parent grid's), which tells
+// a layout from a box of running text (docs/design-system/essentials/layout.md, "One arrangement
+// per box").
 export const GAP_LAYOUTS = [
 	'sl-stack',
 	'sl-cluster',

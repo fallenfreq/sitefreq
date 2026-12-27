@@ -23,7 +23,7 @@ import type { ToolbarItemContext } from '#/editor/extensions/floatingToolbar/typ
 import { useThemeTokensStore } from '#/stores/themeTokensStore'
 import { getClassToken } from '#/utils/editor/classTokens'
 import { getStyleProp } from '#/utils/editor/styleString'
-import { CORNER_PROPERTIES } from '@sitefreq/design-system/corners'
+import { CORNER_PROPERTIES } from '@sitefreq/shared/corners'
 import type { Editor } from '@tiptap/vue-3'
 import { computed } from 'vue'
 import ToolbarPanelItem from './ToolbarPanelItem.vue'

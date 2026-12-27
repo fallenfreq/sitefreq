@@ -1,12 +1,6 @@
+import { isTextLooks, lookClass, looksIn } from '#/editor/textLooks'
 import { setStyleProp } from '#/utils/editor/styleString'
-import {
-	isTextLooks,
-	LOOK_SETTINGS,
-	lookClass,
-	LOOKS,
-	looksIn,
-	type LookSetting,
-} from '@sitefreq/design-system/textLooks'
+import { LOOK_SETTINGS, LOOKS, type LookSetting } from '@sitefreq/design-system/textLooks'
 import { TextStyle } from '@tiptap/extension-text-style'
 
 declare module '@tiptap/core' {

@@ -7,6 +7,8 @@
 		"types": ["node"],
 		// A fixed standard Node 24 has all of; without it, TypeScript's default adds the browser's.
 		"lib": ["ES2025"],
+		// Node runs them as they are, so one imports another by its `.ts` ending.
+		"allowImportingTsExtensions": true,
 		"tsBuildInfoFile": "../node_modules/.tmp/scripts.tsbuildinfo"
 	},
 	"include": ["*.ts"]

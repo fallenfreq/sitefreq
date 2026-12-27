@@ -10,5 +10,5 @@
 		// Its imports name `.ts`; the JavaScript names `.js`.
 		"rewriteRelativeImportExtensions": true
 	},
-	"exclude": ["dist", "test", "validator/test"]
+	"exclude": ["dist", "test"]
 }

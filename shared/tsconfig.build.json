@@ -1,6 +1,7 @@
 {
-	// What a pack ships (T-247): JavaScript and type files in dist/. Not type-checked, as
-	// builds never are: GitHub's checks type-check every package (tsconfig.json) on every push.
+	// What a pack ships (T-247): JavaScript and type files in dist/, and leaves out the tests. Not
+	// type-checked, as builds never are: GitHub's checks type-check every package (tsconfig.json) on
+	// every push.
 	"extends": "./tsconfig.json",
 	"compilerOptions": {
 		"noEmit": false,
@@ -10,5 +11,5 @@
 		// Its imports name `.ts`; the JavaScript names `.js`.
 		"rewriteRelativeImportExtensions": true
 	},
-	"exclude": ["dist"]
+	"exclude": ["dist", "validator/test"]
 }

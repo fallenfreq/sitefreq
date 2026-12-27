@@ -8,23 +8,16 @@
 		"node": ">=24"
 	},
 	"exports": {
-		"./corners": "./corners.ts",
-		"./docs": "./docs.ts",
 		"./elements": "./elements.ts",
 		"./glossary": "./glossary.ts",
 		"./headings": "./headings.ts",
 		"./layouts": "./layouts.ts",
 		"./textLooks": "./textLooks.ts",
 		"./themeProperties": "./themeProperties.ts",
-		"./themePropertyLonghands": "./themePropertyLonghands.ts",
 		"./tokens": "./tokens.ts",
+		"./validatorRules": "./validatorRules.ts",
 		"./version": "./version.ts",
-		"./vocabulary": "./vocabulary.ts",
-		"./validator": "./validator/core.ts",
-		"./validator/rules": "./validator/rules.ts",
-		"./validator/rules/*": "./validator/rules/*.ts",
-		"./validator/test/checkExample": "./validator/test/checkExample.mjs",
-		"./validator/test/readCssExample": "./validator/test/readCssExample.mjs"
+		"./vocabulary": "./vocabulary.ts"
 	},
 	"files": [
 		"dist"
@@ -33,26 +26,13 @@
 		"build": "rm -rf dist && tsc -p tsconfig.build.json",
 		"prepack": "pnpm run build",
 		"type-check": "tsc --pretty -p tsconfig.json",
-		"test": "node --test 'test/*.test.mjs' 'validator/test/*.test.mjs'",
-		"properties:longhands": "node scripts/themePropertyLonghands.mjs"
+		"test": "node --test 'test/*.test.mjs'"
 	},
 	"dependencies": {
-		"@eslint/css-tree": "4.1.2",
-		"@types/hast": "3.0.5",
-		"mdn-data": "2.37.2",
-		"unist-util-visit": "5.2.0",
-		"unist-util-visit-parents": "6.1.0"
+		"mdn-data": "2.37.2"
 	},
 	"publishConfig": {
 		"exports": {
-			"./corners": {
-				"types": "./dist/corners.d.ts",
-				"default": "./dist/corners.js"
-			},
-			"./docs": {
-				"types": "./dist/docs.d.ts",
-				"default": "./dist/docs.js"
-			},
 			"./elements": {
 				"types": "./dist/elements.d.ts",
 				"default": "./dist/elements.js"
@@ -77,13 +57,13 @@
 				"types": "./dist/themeProperties.d.ts",
 				"default": "./dist/themeProperties.js"
 			},
-			"./themePropertyLonghands": {
-				"types": "./dist/themePropertyLonghands.d.ts",
-				"default": "./dist/themePropertyLonghands.js"
-			},
 			"./tokens": {
 				"types": "./dist/tokens.d.ts",
 				"default": "./dist/tokens.js"
+			},
+			"./validatorRules": {
+				"types": "./dist/validatorRules.d.ts",
+				"default": "./dist/validatorRules.js"
 			},
 			"./version": {
 				"types": "./dist/version.d.ts",
@@ -92,25 +72,11 @@
 			"./vocabulary": {
 				"types": "./dist/vocabulary.d.ts",
 				"default": "./dist/vocabulary.js"
-			},
-			"./validator": {
-				"types": "./dist/validator/core.d.ts",
-				"default": "./dist/validator/core.js"
-			},
-			"./validator/rules": {
-				"types": "./dist/validator/rules.d.ts",
-				"default": "./dist/validator/rules.js"
-			},
-			"./validator/rules/*": {
-				"types": "./dist/validator/rules/*.d.ts",
-				"default": "./dist/validator/rules/*.js"
 			}
 		}
 	},
 	"devDependencies": {
-		"@sitefreq/tsconfig": "workspace:*",
-		"@webref/css": "^8.8.4",
-		"hast-util-from-html": "^2.1.0",
-		"prettier": "^3.10.2"
+		"@eslint/css-tree": "4.1.2",
+		"@sitefreq/tsconfig": "workspace:*"
 	}
 }

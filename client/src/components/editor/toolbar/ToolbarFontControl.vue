@@ -19,8 +19,9 @@
 <script setup lang="ts">
 import { useToolbarMarkControl } from '#/composables/editor/useToolbarMarkControl'
 import type { ToolbarItemContext } from '#/editor/extensions/floatingToolbar/types'
+import { lookClass, looksIn, readLook } from '#/editor/textLooks'
 import { FONT_SETTINGS, type FontLooks, type FontSetting } from '#/utils/editor/fontPalette'
-import { LOOKS, lookClass, looksIn, readLook } from '@sitefreq/design-system/textLooks'
+import { LOOKS } from '@sitefreq/design-system/textLooks'
 import type { Editor } from '@tiptap/vue-3'
 import { computed } from 'vue'
 import FontPicker from './FontPicker.vue'

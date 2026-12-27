@@ -5,7 +5,7 @@
 			<div class="fp-row">
 				<SfChip
 					size="xs"
-					:title="`Default ${LOOKS.fontFamily.displayName}`"
+					:title="`Default ${TEXT_LOOK_WORDS.fontFamily}`"
 					:selected="!activeFamily"
 					@mousedown.prevent
 					@click="pickFamily(null)"
@@ -32,7 +32,7 @@
 			<div class="fp-row">
 				<SfChip
 					size="xs"
-					:title="`Default ${LOOKS.fontSize.displayName}`"
+					:title="`Default ${TEXT_LOOK_WORDS.fontSize}`"
 					:selected="!activeSize"
 					@mousedown.prevent
 					@click="pickSize(null)"
@@ -58,7 +58,7 @@
 			<div class="fp-row">
 				<SfChip
 					size="xs"
-					:title="`Default ${LOOKS.lineHeight.displayName}`"
+					:title="`Default ${TEXT_LOOK_WORDS.lineHeight}`"
 					:selected="!activeLeading"
 					@mousedown.prevent
 					@click="pickLeading(null)"
@@ -84,7 +84,7 @@
 			<div class="fp-row">
 				<SfChip
 					size="xs"
-					:title="`Default ${LOOKS.letterSpacing.displayName}`"
+					:title="`Default ${TEXT_LOOK_WORDS.letterSpacing}`"
 					:selected="!activeTracking"
 					@mousedown.prevent
 					@click="pickTracking(null)"
@@ -111,13 +111,14 @@
 import SfChip from '#/components/SfChip.vue'
 import { useThemeTokensStore } from '#/stores/themeTokensStore'
 import { SIZE_TO_LEADING, useFontPalette, type FontLooks } from '#/utils/editor/fontPalette'
-import { LOOKS, SIZES, type LookSetting } from '@sitefreq/design-system/textLooks'
+import { SIZES, type LookSetting } from '@sitefreq/design-system/textLooks'
+import { TEXT_LOOK_WORDS } from '@sitefreq/shared/textLookWords'
 import { ref, watch } from 'vue'
 
 // Each section is named as the validator's messages name its look ("Line height").
 const sectionName = (setting: LookSetting) => {
-	const { displayName } = LOOKS[setting]
-	return displayName.charAt(0).toUpperCase() + displayName.slice(1)
+	const word = TEXT_LOOK_WORDS[setting]
+	return word.charAt(0).toUpperCase() + word.slice(1)
 }
 
 // Each a step name ('2', 'lg'), or none.

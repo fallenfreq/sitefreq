@@ -135,8 +135,12 @@ A new scale's [steps](../glossary.md#scale-step) are named in one of the two way
 
 ## Removing or changing a name
 
-The spec has a version, as a package does: adding a name, or deprecating one, raises its minor
-version; removing one raises its major version.
+The spec has a version, as a package does. Removing a name, letting a
+[theme](../glossary.md#theme) set a property in fewer places (themes/README.md, "What a theme may
+write"), or anything else that takes away from what a theme or page may write raises its major
+version. Adding a name, deprecating one, letting a theme set a property in more places, or anything
+else it adds raises its minor version. Any other change, such as a wording made clearer, raises its
+patch version.
 
 - **A name is deprecated for at least one release before it's removed.** It keeps working
   meanwhile, and a theme using it is warned, so its author has that long to change it.

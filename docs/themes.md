@@ -296,17 +296,29 @@ code editor.
 **For maintainers.** A release is made by `pnpm sitefreq:release`, which keeps a record of what
 themes can use (`api/last-release.json`); `pnpm test` fails until a change to it is released. The
 last version that changed what themes can use rises with a name of any kind removed, an update of
-css-tree or mdn-data that takes something away from a property themes can use, a change to the
-theme file's format that takes something away, or a property's place made stricter (where a theme
-may set it); that rise is a major of the platform and the spec. After such an update the record's
-test lists the rules that changed: read them, decide whether any takes something away, and release
-with `--grammar takes-away` or `--grammar adds`. A change to the theme file's format (its published
-schema, less its lists of names, descriptions and examples) is released the same way, with
-`--format takes-away` or `--format adds`. A format that takes something away is a new one: today's
-entry in the list of formats (`api/src/domain/themeFileFormats.ts`) must begin at the version being
-released, and the files made before get an entry of their own. If one removes a name themes may use, deprecate the name
-in a release first (its mark in the design system's lists, or the platform's list in
-`api/src/domain/releaseNames.ts`) and update after.
+css-tree or mdn-data that takes something away from a property themes can use, a change that takes
+something away from what a [token](glossary.md#token) or part holds, or from the theme file's
+format, or a
+property's place made stricter (where a theme may set it); that rise is a major of the platform.
+
+After an update of css-tree or mdn-data the record's test lists the rules that changed: read them,
+decide whether any takes something away, and release with `--grammar takes-away` or
+`--grammar adds`. A change to what a kind of token, a spec part or a composite token's part holds
+is released the same way, with `--value-types`, and a change to the theme file's
+format (its published schema, less its lists of names, descriptions and examples) with `--format`.
+A format that takes something away is a new one: today's entry in the list of formats
+(`api/src/domain/themeFileFormats.ts`) must begin at the version being released, and the files made
+before get an entry of their own.
+
+The spec's version moves only for what the spec states (changing-the-vocabulary.md, "Removing or
+changing a name"): css-tree's and mdn-data's rules, the platform's own kinds of name and the theme
+file's format move the platform's alone. The record also holds a fingerprint of what the spec
+package ships, which only the release reads: when it differs, the release shows what changed in the
+package since the last release and asks whether that takes something away, adds or neither
+(`--spec takes-away`, `adds` or `neither`), a major, minor or patch of the spec's version alone.
+
+If one removes a name themes may use, deprecate the name in a release first (its mark in the design
+system's lists, or the platform's list in `api/src/domain/releaseNames.ts`) and update after.
 
 Root and Dark are versioned by the platform's releases: the record holds each one's version, file
 hash and what its children and pages rely on (its class, its parts and the properties it makes),

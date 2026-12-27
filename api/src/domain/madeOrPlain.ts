@@ -3,12 +3,9 @@
 // physical side a logical name means depends on the writing mode; per target, the rule's decoration,
 // as which elements two rules meet on can't be known from their shapes; within a theme, and between
 // a theme and its parent. The longhands and groups are W3C's, from the design system.
-import {
-	LOGICAL_PROPERTY_GROUPS,
-	THEME_PROPERTY_LONGHANDS,
-} from '@sitefreq/design-system/themePropertyLonghands'
 import { ruleLabel } from './shapeKey.js'
 import type { RulePiece } from './themePieces.js'
+import { LOGICAL_PROPERTY_GROUPS, THEME_PROPERTY_LONGHANDS } from './themePropertyLonghands.js'
 
 const LONGHANDS: ReadonlyMap<string, readonly string[]> = new Map(
 	Object.entries(THEME_PROPERTY_LONGHANDS),

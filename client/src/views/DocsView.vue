@@ -60,7 +60,7 @@ import SfPageShell from '#/components/ui/SfPageShell.vue'
 // plain text.
 import { hasRole, whenSignInKnown } from '#/services/session'
 import { INTRODUCTION, parseDoc, renderDoc, routeOf, sectionId, type Reader } from '#/utils/docs'
-import { citedDoc, CONTENTS, docsContents } from '@sitefreq/design-system/docs'
+import { citedDoc, CONTENTS, docsContents } from '@sitefreq/shared/docs'
 import { publicDocs, rootDocs } from 'virtual:public-docs'
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'

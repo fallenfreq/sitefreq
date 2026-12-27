@@ -1,12 +1,10 @@
-// The docs' glossary: each word a reader of the docs might not know, defined once. `pnpm
-// docs:lists` makes docs/glossary.md from it; pages link a word's first use in each section to its
-// entry (docs/README.md, "The glossary").
+// The spec's glossary: each word a reader of the spec might not know, defined once: the spec's own
+// and CSS's (or the web's). A platform adds its own words beside them.
 import { TOKEN_LIST, type RangeName } from './tokens.ts'
 import { VOCABULARY } from './vocabulary.ts'
 
-// Where a term belongs: the spec every theme shares, CSS's own (or the web's), the root theme's,
-// or the editor's. The glossary page groups its entries by it.
-export const TERM_KINDS = ['spec', 'css', 'root-theme', 'editor'] as const
+// Where a term belongs: the spec every theme shares, or CSS's own (or the web's).
+export const TERM_KINDS = ['spec', 'css'] as const
 export type TermKind = (typeof TERM_KINDS)[number]
 
 // A definition is written once: here, or the meaning a class or a token range already has in its
@@ -458,7 +456,7 @@ export const GLOSSARY: readonly Term[] = [
 		name: 'Text style',
 		kind: 'spec',
 		definition:
-			"One of the looks text can take from the theme: its colour, font, size, line height or letter spacing, written on a span. TipTap's name.",
+			'One of the looks text can take from the theme: its colour, font, size, line height or letter spacing, written on a span.',
 		forms: ['text style', 'text styles'],
 		checked: true,
 		more: [doc('docs/design-system/essentials/page-format.md', 'Text styles')],
@@ -476,7 +474,7 @@ export const GLOSSARY: readonly Term[] = [
 		name: 'Problem',
 		kind: 'spec',
 		definition:
-			"Something on a page the editor flags as wrong. The theme draws it (`sf-is-error`). ESLint's name for a rule of this kind.",
+			"Something on a page a validator rule finds wrong. Where it's shown, the theme draws it (`sf-is-error`). ESLint's name for a rule of this kind.",
 		forms: ['problem', 'problems'],
 		checked: false,
 		more: [doc('docs/design-system/reference/validator-rules.md', 'Validator rules')],
@@ -486,7 +484,7 @@ export const GLOSSARY: readonly Term[] = [
 		name: 'Suggestion',
 		kind: 'spec',
 		definition:
-			"Something on a page the editor suggests changing, though it isn't wrong. The theme draws it (`sf-is-warning`). ESLint's name for a rule of this kind.",
+			"Something on a page a validator rule suggests changing, though it isn't wrong. Where it's shown, the theme draws it (`sf-is-warning`). ESLint's name for a rule of this kind.",
 		forms: ['suggestion', 'suggestions'],
 		checked: false,
 		more: [doc('docs/design-system/reference/validator-rules.md', 'Validator rules')],
@@ -705,89 +703,12 @@ export const GLOSSARY: readonly Term[] = [
 		checked: true,
 		more: [mdn('Web/CSS/outline-offset', 'outline-offset')],
 	},
-
-	// The root theme's own
-	{
-		name: 'Part',
-		kind: 'root-theme',
-		definition:
-			"A custom property the root theme's rules set for each other to read (`--sfx-*`), such as a line's thickness. Pages and components never set one; a theme built on our root theme does, and the app reads three.",
-		forms: ['part', 'parts'],
-		checked: false,
-		more: [doc('docs/design-system/themes/root-theme/parts.md', "Our root theme's parts")],
-	},
-	{
-		name: 'Bridge',
-		kind: 'root-theme',
-		definition:
-			"A part a depth sets so a later rule can read its value, such as its surface's colour.",
-		forms: ['bridge', 'bridges'],
-		checked: true,
-		more: [doc('docs/design-system/themes/root-theme/parts.md', 'Bridges')],
-	},
-	{
-		name: 'Glow',
-		kind: 'root-theme',
-		definition:
-			'The ring of colour round a box at loudness 2 or 3 that is current or selected, whether or not it has a fill of its own.',
-		forms: ['glow'],
-		checked: true,
-		more: [doc('docs/design-system/themes/root-theme/parts.md', 'Fill parts')],
-	},
-
-	// The editor's
-	{
-		name: 'Attributes panel',
-		kind: 'editor',
-		definition:
-			"The editor's panel listing a block's classes and settings, and why it has a warning.",
-		forms: ['Attributes panel'],
-		checked: true,
-	},
-	{
-		name: 'Code view',
-		kind: 'editor',
-		definition: "The editor's view of the page as HTML, which can be edited.",
-		forms: ['code view'],
-		checked: true,
-	},
-	{
-		name: 'Breadcrumbs',
-		kind: 'editor',
-		definition:
-			"The second row of the editor's top bar, naming the blocks around the cursor; a click on one selects it.",
-		forms: ['breadcrumbs'],
-		checked: true,
-	},
-	{
-		name: 'Unsaved-changes prompt',
-		kind: 'editor',
-		definition: 'The question asked before leaving a page with changes not saved.',
-		forms: ['unsaved-changes prompt'],
-		checked: true,
-	},
-	{
-		name: 'Tools',
-		kind: 'editor',
-		definition:
-			"The editor's controls that set classes on a block or on its text: the colours, Corners and the text styles.",
-		forms: ['tools'],
-		checked: false,
-	},
-	{
-		name: 'Node view',
-		kind: 'editor',
-		definition: "A block the editor draws with a Vue component. TipTap's name.",
-		forms: ['node view', 'node views'],
-		checked: true,
-		more: [doc('docs/design-system/components/README.md', 'Components')],
-	},
 ]
 
 // A term's definition: its own, or the meaning its data keeps, after the class's or range's name,
 // as the meaning is written for its line in a list; undefined if the data hasn't it. Code is in
 // backticks, the one mark a definition has.
-export function definitionOf({ definition }: Term): string | undefined {
+export function definitionOf({ definition }: Pick<Term, 'definition'>): string | undefined {
 	if (typeof definition === 'string') return definition
 	const name = 'class' in definition ? definition.class : `--sf-${definition.range}-*`
 	const meaning =

@@ -1,3 +1,3 @@
-// The spec's version: a major when a name is removed, a minor when one is added or deprecated. The
-// release command (`pnpm sitefreq:release`) sets it, never by hand.
+// The spec's version (docs/design-system/changing-the-vocabulary.md, "Removing or changing a
+// name"). The release command (`pnpm sitefreq:release`) sets it, never by hand.
 export const SPEC_VERSION = '4.1.0'

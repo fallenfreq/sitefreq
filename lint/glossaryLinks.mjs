@@ -4,8 +4,8 @@
 // Reference's indexes made from data hold no links, so they're skipped, as are citations (a doc's
 // path and the sections it names); a longer word is matched before one inside it ("container
 // query" before "container").
-import { CITATION } from '@sitefreq/design-system/docs'
-import { GLOSSARY } from '@sitefreq/design-system/glossary'
+import { CITATION } from '@sitefreq/shared/docs'
+import { GLOSSARY } from '@sitefreq/shared/glossary'
 import { dirname, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { anchor } from '../test/glossary.mjs'

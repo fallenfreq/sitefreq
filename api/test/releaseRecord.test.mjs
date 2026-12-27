@@ -18,7 +18,7 @@ import {
 	changesForThemes,
 	describeChanges,
 	nextPlatformThemes,
-	nextRelease,
+	nextRelease as nextReleaseOf,
 	platformThemesOf,
 	releaseRecord,
 	thisRelease,
@@ -59,8 +59,11 @@ test('the last release is this release: a change to what themes can use is made 
 		last.platformThemes,
 		`Root or Dark changed since the last release: make a release (${RELEASE})`,
 	)
-	// What describeChanges doesn't list: each list's order.
-	assert.deepEqual(now, last)
+	// What describeChanges doesn't list: each list's order. The spec package's fingerprint is the
+	// release command's to read and compare.
+	const { specPackageHash, ...lastLessPackage } = last
+	assert.match(specPackageHash, /^[0-9a-f]{64}$/)
+	assert.deepEqual(now, lastLessPackage)
 })
 
 test('every deprecated name is one this release has', () => {
@@ -113,9 +116,11 @@ const record = ({
 	names = {},
 	deprecated = {},
 	grammar = {},
+	valueTypes = {},
 	tokenDefaults = [],
 	places = {},
 	themeFileFormatHash = 'format-1',
+	specPackageHash = 'package-1',
 } = {}) => ({
 	platform: '1.4.2',
 	spec: '1.2.0',
@@ -123,14 +128,33 @@ const record = ({
 	names: { ...noNames(), class: ['sf-card', 'sf-old'], unit: ['px', 'rem'], ...names },
 	deprecated: { ...noNames(), ...deprecated },
 	grammar: { "<'color'>": '<color>', ...grammar },
+	valueTypes: {
+		length: '<length>',
+		'shadow.blur': '<length>',
+		'shadow.inset': null,
+		...valueTypes,
+	},
 	tokenDefaults,
 	places: { color: 'anyRule', display: 'ownContent', margin: 'decorations', ...places },
 	themeFileFormatHash,
+	specPackageHash,
 })
-const canUse = ({ names, deprecated, grammar, tokenDefaults, places, themeFileFormatHash }) => ({
+// The spec package as the last release's, unless a test says.
+const nextRelease = (last, now, choices) =>
+	nextReleaseOf(last, now, { specPackageHash: 'package-1', ...choices })
+const canUse = ({
 	names,
 	deprecated,
 	grammar,
+	valueTypes,
+	tokenDefaults,
+	places,
+	themeFileFormatHash,
+}) => ({
+	names,
+	deprecated,
+	grammar,
+	valueTypes,
 	tokenDefaults,
 	places,
 	themeFileFormatHash,
@@ -185,21 +209,83 @@ test('adding or deprecating a name is at least a minor of both; a bigger bump as
 	assert.equal(released(record(), added, { bump: 'major' }).platform, '2.0.0')
 })
 
+test("a composite token's part is the spec's: adding one moves the spec's version too", () => {
+	const added = record({ names: { compositePart: ['shadow.blur', 'shadow.ring'] } })
+	assert.deepEqual(
+		released(record({ names: { compositePart: ['shadow.blur'] } }), added, {
+			bump: 'patch',
+		}),
+		{ platform: '1.5.0', spec: '1.3.0', lastChangeForThemes: '1.0.0' },
+	)
+})
+
+test("a name of the platform's kinds moves the platform's version and the last change, never the spec's", () => {
+	const added = record({ names: { unit: ['px', 'rem', 'em'] } })
+	assert.deepEqual(released(record(), added, { bump: 'patch' }), {
+		platform: '1.5.0',
+		spec: '1.2.0',
+		lastChangeForThemes: '1.0.0',
+	})
+	const last = record({ deprecated: { unit: ['px'] } })
+	assert.deepEqual(released(last, record({ names: { unit: ['rem'] } }), { bump: 'patch' }), {
+		platform: '2.0.0',
+		spec: '1.2.0',
+		lastChangeForThemes: '2.0.0',
+	})
+})
+
 test("a change to css-tree's rules needs the maintainer's word on whether it takes anything away", () => {
 	const now = record({ grammar: { "<'color'>": '<color> | <named-color>' } })
 	const next = nextRelease(record(), canUse(now), { bump: 'patch' })
 	assert.ok('refused' in next)
 	assert.match(next.refused.join('\n'), /css-tree's rules changed for <'color'>/)
+	// css-tree's rules are the platform's: the spec stays.
 	assert.deepEqual(released(record(), now, { bump: 'patch', grammar: 'adds' }), {
 		platform: '1.5.0',
-		spec: '1.3.0',
+		spec: '1.2.0',
 		lastChangeForThemes: '1.0.0',
 	})
 	assert.deepEqual(released(record(), now, { bump: 'patch', grammar: 'takes-away' }), {
 		platform: '2.0.0',
+		spec: '1.2.0',
+		lastChangeForThemes: '2.0.0',
+	})
+})
+
+test("a change to what a token or part holds needs the maintainer's word, and moves both versions", () => {
+	const now = record({ valueTypes: { length: '<length-percentage>' } })
+	const next = nextRelease(record(), canUse(now), { bump: 'patch' })
+	assert.ok('refused' in next)
+	assert.match(next.refused.join('\n'), /What length hold changed/)
+	assert.deepEqual(released(record(), now, { bump: 'patch', valueTypes: 'adds' }), {
+		platform: '1.5.0',
+		spec: '1.3.0',
+		lastChangeForThemes: '1.0.0',
+	})
+	assert.deepEqual(released(record(), now, { bump: 'patch', valueTypes: 'takes-away' }), {
+		platform: '2.0.0',
 		spec: '2.0.0',
 		lastChangeForThemes: '2.0.0',
 	})
+	// One added comes with its name, which the release already levels.
+	const added = record({ valueTypes: { '--sf-new': '<length>' } })
+	assert.deepEqual(changesForThemes(record(), canUse(added)).valueTypes, [])
+	// A composite token's part is the spec's too.
+	const part = record({ valueTypes: { 'shadow.blur': '<length-percentage>' } })
+	assert.equal(released(record(), part, { bump: 'patch', valueTypes: 'adds' }).spec, '1.3.0')
+})
+
+test("a word given for a change there isn't is refused", () => {
+	for (const word of [
+		{ grammar: 'takes-away' },
+		{ format: 'adds' },
+		{ valueTypes: 'takes-away' },
+		{ spec: 'adds' },
+	]) {
+		const next = nextRelease(record(), canUse(record()), { bump: 'patch', ...word })
+		assert.ok('refused' in next, JSON.stringify(word))
+		assert.match(next.refused.join('\n'), /changed: leave it out/)
+	}
 })
 
 test('the changes say exactly which names and rules differ, both ways', () => {
@@ -214,6 +300,7 @@ test('the changes say exactly which names and rules differ, both ways', () => {
 		deprecated: {},
 		undeprecated: { unit: ['px'] },
 		grammar: ['<gone>', '<new>'],
+		valueTypes: [],
 		defaultsAdded: [],
 		defaultsRemoved: [],
 		placesStricter: [],
@@ -246,6 +333,35 @@ test("a property's place made stricter is a major of both and the last change; l
 		'Set in fewer places: color',
 		'Set in more places: margin',
 	])
+})
+
+test("a change to the spec package needs the maintainer's word, and moves the spec's version alone", () => {
+	const changed = { specPackageHash: 'package-2' }
+	const next = nextRelease(record(), canUse(record()), { bump: 'patch', ...changed })
+	assert.ok('refused' in next)
+	assert.match(next.refused.join('\n'), /The spec package changed/)
+	for (const [spec, raised] of [
+		['takes-away', '2.0.0'],
+		['adds', '1.3.0'],
+		['neither', '1.2.1'],
+	])
+		assert.deepEqual(released(record(), record(), { bump: 'patch', ...changed, spec }), {
+			platform: '1.4.3',
+			spec: raised,
+			lastChangeForThemes: '1.0.0',
+		})
+	// With a name the spec adds too, the higher level stands.
+	const added = record({ names: { class: ['sf-card', 'sf-new', 'sf-old'] } })
+	assert.equal(
+		released(record(), added, { bump: 'patch', ...changed, spec: 'neither' }).spec,
+		'1.3.0',
+	)
+	const recorded = nextRelease(record(), canUse(record()), {
+		bump: 'patch',
+		...changed,
+		spec: 'neither',
+	})
+	assert.equal(recorded.record.specPackageHash, 'package-2')
 })
 
 // ─── The platform's own fixed CSS ────────────────────────────────────────
@@ -307,15 +423,16 @@ test("a change to the theme file's format needs the maintainer's word on whether
 	const next = nextRelease(record(), canUse(now), { bump: 'patch' })
 	assert.ok('refused' in next)
 	assert.match(next.refused.join('\n'), /The theme file's format changed/)
+	// The theme file's format is the platform's: the spec stays.
 	assert.deepEqual(released(record(), now, { bump: 'patch', format: 'adds' }), {
 		platform: '1.5.0',
-		spec: '1.3.0',
+		spec: '1.2.0',
 		lastChangeForThemes: '1.0.0',
 	})
 	const takesAway = { bump: 'patch', format: 'takes-away' }
 	assert.deepEqual(released(record(), now, { ...takesAway, formatSince: '2.0.0' }), {
 		platform: '2.0.0',
-		spec: '2.0.0',
+		spec: '1.2.0',
 		lastChangeForThemes: '2.0.0',
 	})
 	// Today's entry in the list of formats begins at another version.

@@ -135,6 +135,9 @@ importers:
       '@types/semver':
         specifier: ^7.8.0
         version: 7.8.0
+      '@webref/css':
+        specifier: ^8.8.4
+        version: 8.8.4(css-tree@3.2.1)
       ajv:
         specifier: ^8.20.0
         version: 8.20.0
@@ -144,6 +147,9 @@ importers:
       drizzle-orm:
         specifier: 1.0.0-rc.4
         version: 1.0.0-rc.4(@cloudflare/workers-types@4.20250906.0)(zod@4.6.5)
+      prettier:
+        specifier: ^3.10.2
+        version: 3.10.2
       typescript:
         specifier: 6.0.3
         version: 6.0.3
@@ -376,34 +382,16 @@ importers:
 
   design-system:
     dependencies:
-      '@eslint/css-tree':
-        specifier: 4.1.2
-        version: 4.1.2
-      '@types/hast':
-        specifier: 3.0.5
-        version: 3.0.5
       mdn-data:
         specifier: 2.37.2
         version: 2.37.2
-      unist-util-visit:
-        specifier: 5.2.0
-        version: 5.2.0
-      unist-util-visit-parents:
-        specifier: 6.1.0
-        version: 6.1.0
     devDependencies:
+      '@eslint/css-tree':
+        specifier: 4.1.2
+        version: 4.1.2
       '@sitefreq/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
-      '@webref/css':
-        specifier: ^8.8.4
-        version: 8.8.4(css-tree@3.2.1)
-      hast-util-from-html:
-        specifier: ^2.1.0
-        version: 2.1.0
-      prettier:
-        specifier: ^3.10.2
-        version: 3.10.2
 
   eslint-config:
     dependencies:
@@ -447,13 +435,28 @@ importers:
 
   shared:
     dependencies:
+      '@eslint/css-tree':
+        specifier: 4.1.2
+        version: 4.1.2
       '@sitefreq/design-system':
         specifier: workspace:*
         version: link:../design-system
+      '@types/hast':
+        specifier: 3.0.5
+        version: 3.0.5
+      unist-util-visit:
+        specifier: 5.2.0
+        version: 5.2.0
+      unist-util-visit-parents:
+        specifier: 6.1.0
+        version: 6.1.0
     devDependencies:
       '@sitefreq/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
+      hast-util-from-html:
+        specifier: ^2.1.0
+        version: 2.1.0
 
   somefreq:
     dependencies:

@@ -5,7 +5,7 @@
 // and no `var()`, as a file reads tokens and parts through its own reads.
 import { type DSNode, definitionSyntax, lexer } from '@eslint/css-tree'
 import { THEME_PROPERTIES } from '@sitefreq/design-system/themeProperties'
-import { CONTAINER_UNITS } from '@sitefreq/design-system/validator/rules/noContainerUnits'
+import { CONTAINER_UNITS } from '@sitefreq/shared/validator/rules/noContainerUnits'
 import cssFunctions from 'mdn-data/css/functions.json' with { type: 'json' }
 import { byCodeUnit } from './codeUnits.js'
 

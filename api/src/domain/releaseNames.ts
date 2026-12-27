@@ -14,25 +14,28 @@ import {
 	SPEC_PARTS,
 	THEME_PROPERTIES,
 } from '@sitefreq/design-system/themeProperties'
-import { COMPOSITE_PARTS, TOKENS_IN_FULL } from '@sitefreq/design-system/tokens'
+import {
+	COMPOSITE_PARTS,
+	DEPRECATED_COMPOSITE_PARTS,
+	TOKENS_IN_FULL,
+} from '@sitefreq/design-system/tokens'
 import { VOCABULARY } from '@sitefreq/design-system/vocabulary'
 import { COLOUR_SPACES, CSS_TYPE_NAMES, THEME_FUNCTIONS, THEME_UNITS } from './themeValues.js'
 
 // The kinds of the spec's names, one for each of its lists.
-const SPEC_NAME_KINDS = [
+export const SPEC_NAME_KINDS = [
 	'class',
 	'token',
 	'property',
 	'element',
 	'specPart',
 	'decoration',
+	'compositePart',
 ] as const
 type SpecNameKind = (typeof SPEC_NAME_KINDS)[number]
 
-// The kinds the platform adds to the spec's: what css-tree and mdn-data name, and a composite
-// token's parts (the W3C format's).
+// The kinds the platform adds to the spec's: what css-tree and mdn-data name.
 const PLATFORM_NAME_KINDS = [
-	'compositePart',
 	'unit',
 	'colourSpace',
 	'function',
@@ -88,12 +91,12 @@ const DEPRECATED_SPEC_NAMES: Record<SpecNameKind, readonly string[]> = {
 	element: DEPRECATED_ELEMENTS,
 	specPart: DEPRECATED_SPEC_PARTS,
 	decoration: DEPRECATED_PSEUDO_ELEMENTS,
+	compositePart: DEPRECATED_COMPOSITE_PARTS,
 }
 
 // The platform's own deprecated names: of a kind css-tree or mdn-data name, which can't carry a
 // mark, deprecated before an update that removes them, as the spec's are.
 const DEPRECATED_PLATFORM_NAMES: Record<PlatformNameKind, readonly string[]> = {
-	compositePart: [],
 	unit: [],
 	colourSpace: [],
 	function: [],

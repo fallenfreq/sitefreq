@@ -1,6 +1,6 @@
 import { Icon } from '#/editor/extensions/iconExtension'
 import { TextStyleMark } from '#/editor/extensions/textStyleMark'
-import { isLookProperty, readLook } from '@sitefreq/design-system/textLooks'
+import { isLookProperty, readLook } from '#/editor/textLooks'
 import {
 	DOMParser,
 	DOMSerializer,

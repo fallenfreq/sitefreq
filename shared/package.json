@@ -8,12 +8,20 @@
 		"node": ">=24"
 	},
 	"exports": {
+		"./corners": "./corners.ts",
 		"./darkMode": "./darkMode.ts",
 		"./docs": "./docs.ts",
 		"./elementsHoldingBlocks": "./elementsHoldingBlocks.ts",
+		"./glossary": "./glossary.ts",
 		"./slug": "./slug.ts",
 		"./stamp": "./stamp.ts",
-		"./stylesheet": "./stylesheet.ts"
+		"./stylesheet": "./stylesheet.ts",
+		"./textLookWords": "./textLookWords.ts",
+		"./validator": "./validator/core.ts",
+		"./validator/rules": "./validator/rules.ts",
+		"./validator/rules/*": "./validator/rules/*.ts",
+		"./validator/test/checkExample": "./validator/test/checkExample.mjs",
+		"./validator/test/readCssExample": "./validator/test/readCssExample.mjs"
 	},
 	"files": [
 		"dist"
@@ -21,13 +29,22 @@
 	"scripts": {
 		"build": "rm -rf dist && tsc -p tsconfig.build.json",
 		"prepack": "pnpm run build",
-		"type-check": "tsc --pretty -p tsconfig.json"
+		"type-check": "tsc --pretty -p tsconfig.json",
+		"test": "node --test 'validator/test/*.test.mjs'"
 	},
 	"dependencies": {
-		"@sitefreq/design-system": "workspace:*"
+		"@eslint/css-tree": "4.1.2",
+		"@sitefreq/design-system": "workspace:*",
+		"@types/hast": "3.0.5",
+		"unist-util-visit": "5.2.0",
+		"unist-util-visit-parents": "6.1.0"
 	},
 	"publishConfig": {
 		"exports": {
+			"./corners": {
+				"types": "./dist/corners.d.ts",
+				"default": "./dist/corners.js"
+			},
 			"./darkMode": {
 				"types": "./dist/darkMode.d.ts",
 				"default": "./dist/darkMode.js"
@@ -40,6 +57,10 @@
 				"types": "./dist/elementsHoldingBlocks.d.ts",
 				"default": "./dist/elementsHoldingBlocks.js"
 			},
+			"./glossary": {
+				"types": "./dist/glossary.d.ts",
+				"default": "./dist/glossary.js"
+			},
 			"./slug": {
 				"types": "./dist/slug.d.ts",
 				"default": "./dist/slug.js"
@@ -51,10 +72,27 @@
 			"./stylesheet": {
 				"types": "./dist/stylesheet.d.ts",
 				"default": "./dist/stylesheet.js"
+			},
+			"./textLookWords": {
+				"types": "./dist/textLookWords.d.ts",
+				"default": "./dist/textLookWords.js"
+			},
+			"./validator": {
+				"types": "./dist/validator/core.d.ts",
+				"default": "./dist/validator/core.js"
+			},
+			"./validator/rules": {
+				"types": "./dist/validator/rules.d.ts",
+				"default": "./dist/validator/rules.js"
+			},
+			"./validator/rules/*": {
+				"types": "./dist/validator/rules/*.d.ts",
+				"default": "./dist/validator/rules/*.js"
 			}
 		}
 	},
 	"devDependencies": {
-		"@sitefreq/tsconfig": "workspace:*"
+		"@sitefreq/tsconfig": "workspace:*",
+		"hast-util-from-html": "^2.1.0"
 	}
 }

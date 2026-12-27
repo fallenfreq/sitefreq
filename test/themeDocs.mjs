@@ -2,13 +2,7 @@
 // its kind is counted, so it can only go down (docs/README.md, "The design system's docs"), and its
 // class, token, rule and name lists are as the spec's data makes them. The tests check every page;
 // the Claude hook checks the page just edited (.claude/hooks/).
-import {
-	citedDoc,
-	CONTENTS,
-	docHeadings,
-	docsContents,
-	sectionName,
-} from '@sitefreq/design-system/docs'
+import { citedDoc, CONTENTS, docHeadings, docsContents, sectionName } from '@sitefreq/shared/docs'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -105,11 +99,11 @@ export function fromCheckout(root, specifier) {
 
 // The spec's data from the checkout a page is in, so a page in a worktree is checked against its
 // own: the classes and their meanings (design-system/vocabulary.ts), the tokens and the pair
-// properties their classes set (design-system/tokens.ts), the validator's rules, and the lists of
+// properties their classes set (design-system/tokens.ts), the validator's rules
+// (design-system/validatorRules.ts), and the lists of
 // names, each array of strings design-system/layouts.ts or design-system/elements.ts exports, and our
 // root and dark themes' parts and token values, from their theme files, each value as the stylesheet
-// writes it (the API's build, api/dist, which `pnpm dev` keeps built). The rules need the checkout's
-// packages.
+// writes it (the API's build, api/dist, which `pnpm dev` keeps built).
 export async function loadSpec(root) {
 	const load = (specifier) => fromCheckout(root, specifier)
 	const [
@@ -119,7 +113,7 @@ export async function loadSpec(root) {
 		{ COLLAPSE_THRESHOLDS },
 		layouts,
 		elements,
-		{ RULES: rules },
+		{ VALIDATOR_RULES },
 	] = await Promise.all([
 		load('@sitefreq/design-system/vocabulary'),
 		load('@sitefreq/design-system/tokens'),
@@ -131,9 +125,7 @@ export async function loadSpec(root) {
 		load('@sitefreq/api/collapseThresholdDefaults'),
 		load('@sitefreq/design-system/layouts'),
 		load('@sitefreq/design-system/elements'),
-		load('@sitefreq/design-system/validator/rules').catch((cause) => {
-			throw new Error(`${RULES} can't load: run pnpm install in this checkout`, { cause })
-		}),
+		load('@sitefreq/design-system/validatorRules'),
 	])
 	const lists = Object.entries({ ...layouts, ...elements })
 		.filter(
@@ -172,7 +164,7 @@ export async function loadSpec(root) {
 		pairProperties: PAIR_PROPERTIES,
 		values: { light: tokenValues(rootTheme), dark: tokenValues(themeFile(DARK_THEME)) },
 		breakpoints: COLLAPSE_THRESHOLDS,
-		rules,
+		rules: Object.entries(VALIDATOR_RULES).map(([name, rule]) => ({ name, ...rule })),
 		lists,
 		parts,
 	}
@@ -186,7 +178,7 @@ export async function loadSpec(root) {
 // part list (`<!-- begin part list: fill-color -->`) names our root theme's parts, from its file.
 const ROOT_THEME = 'api/themes/root.json'
 const DARK_THEME = 'api/themes/dark.json'
-const RULES = 'design-system/validator/rules/'
+const RULES = 'design-system/validatorRules.ts'
 const NAME_LISTS = 'design-system/layouts.ts or design-system/elements.ts'
 const LISTS = {
 	class: { of: (spec) => spec.classes, file: 'design-system/vocabulary.ts', make: list },
@@ -362,7 +354,7 @@ export function listPlaces(texts) {
 }
 
 // The Guide's pages, from the repo's root: those its Introduction's contents list under "The
-// Guide" (design-system/docs.ts, `docsContents`).
+// Guide" (shared/docs.ts, `docsContents`).
 export function guidePages(introductionText, docs) {
 	let top = ''
 	return docsContents(introductionText).flatMap(({ heading, depth, docs: listed }) => {

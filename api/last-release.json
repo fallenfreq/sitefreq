@@ -2658,6 +2658,30 @@
 		"<y>": "<number>",
 		"<zero>": null
 	},
+	"valueTypes": {
+		"--sf-bg-alpha": "<number>",
+		"--sf-border-alpha": "<number>",
+		"--sf-color-alpha": "<number>",
+		"--sf-divider": "<'border'>",
+		"--sf-gap": "<length>",
+		"--sf-padding": "<length>",
+		"--sf-shadow-alpha": "<number>",
+		"--sf-shadow-color": "<color>",
+		"--sfx-line-gap": "<length>",
+		"--sfx-line-width": "<length>",
+		"--sfx-ring-alpha": "<number [0,1]>",
+		"color-triplet": "<color>",
+		"length": "<length>",
+		"number": "<number>",
+		"shadow": "<shadow>#",
+		"shadow.blur": "<length>",
+		"shadow.color": "<color>",
+		"shadow.inset": null,
+		"shadow.offsetX": "<length>",
+		"shadow.offsetY": "<length>",
+		"shadow.spread": "<length>",
+		"text": "<'font-family'>#"
+	},
 	"tokenDefaults": [
 		"--sf-accent",
 		"--sf-accent_ink",
@@ -2951,6 +2975,7 @@
 		"z-index": "decorations"
 	},
 	"themeFileFormatHash": "a0bd91b568f50843705199063440231403225f6ca364fee3cb069c596dd7c882",
+	"specPackageHash": "f0a5dbf04671cfeb85cd962d8dd1c916b8f71adfbe213f945cc8c521e4068826",
 	"platformThemes": {
 		"01000000-0000-7000-8000-000000000000": {
 			"version": "2.135.2",

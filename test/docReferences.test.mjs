@@ -3,11 +3,11 @@ import {
 	beforeContents,
 	CITATION,
 	citedDoc,
+	isPublicDoc,
 	sectionName,
 	sectionNames,
 	shortSectionName,
-} from '@sitefreq/design-system/docs'
-import { isPublicDoc } from '@sitefreq/shared/docs'
+} from '@sitefreq/shared/docs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'

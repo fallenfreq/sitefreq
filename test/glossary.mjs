@@ -1,6 +1,7 @@
-// The glossary page, docs/glossary.md, made from its data (design-system/glossary.ts) by
-// `pnpm docs:lists`: each term a heading, so a page can link to it, grouped by kind and in
-// alphabetical order within it, each definition as design-system/glossary.ts's definitionOf gives it.
+// The glossary page, docs/glossary.md, made from its data (shared/glossary.ts: the spec's words,
+// design-system/glossary.ts, and the platform's) by `pnpm docs:lists`: each term a heading, so a
+// page can link to it, grouped by kind and in alphabetical order within it, each definition as
+// definitionOf gives it.
 import GithubSlugger from 'github-slugger'
 import { fromCheckout, wrap } from './themeDocs.mjs'
 
@@ -16,7 +17,7 @@ const HEADINGS = {
 export async function loadGlossary(root) {
 	const { GLOSSARY, TERM_KINDS, definitionOf } = await fromCheckout(
 		root,
-		'@sitefreq/design-system/glossary',
+		'@sitefreq/shared/glossary',
 	)
 	return { terms: GLOSSARY, kinds: TERM_KINDS, definitionOf }
 }

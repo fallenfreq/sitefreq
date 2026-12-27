@@ -230,7 +230,7 @@ test('a rule list is a bullet a rule, one line each, which prettier leaves as it
 	])
 	assert.equal(await format(made, { ...CONFIG, parser: 'markdown' }), made)
 	assert.deepEqual(checkPage('a page', page('rule', 'c-rule'), spec), [
-		"a page: a rule list names c-rule, which design-system/validator/rules/ hasn't",
+		"a page: a rule list names c-rule, which design-system/validatorRules.ts hasn't",
 	])
 })
 

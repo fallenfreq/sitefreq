@@ -250,8 +250,8 @@ another"](design-system/essentials/placing-over.md).
 
 ### Problem
 
-Something on a page the editor flags as wrong. The theme draws it (`sf-is-error`). ESLint's name for
-a rule of this kind.
+Something on a page a validator rule finds wrong. Where it's shown, the theme draws it
+(`sf-is-error`). ESLint's name for a rule of this kind.
 
 More: [design-system/reference/validator-rules.md, "Validator
 rules"](design-system/reference/validator-rules.md). See also: [Suggestion](#suggestion).
@@ -320,8 +320,8 @@ classes"](design-system/essentials/context-and-states.md). See also: [Pinned](#p
 
 ### Suggestion
 
-Something on a page the editor suggests changing, though it isn't wrong. The theme draws it
-(`sf-is-warning`). ESLint's name for a rule of this kind.
+Something on a page a validator rule suggests changing, though it isn't wrong. Where it's shown, the
+theme draws it (`sf-is-warning`). ESLint's name for a rule of this kind.
 
 More: [design-system/reference/validator-rules.md, "Validator
 rules"](design-system/reference/validator-rules.md). See also: [Problem](#problem).
@@ -343,7 +343,7 @@ See also: [Selected](#selected), [Current](#current).
 ### Text style
 
 One of the looks text can take from the theme: its colour, font, size, line height or letter
-spacing, written on a span. TipTap's name.
+spacing, written on a span.
 
 More: [design-system/essentials/page-format.md, "Text
 styles"](design-system/essentials/page-format.md).

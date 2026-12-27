@@ -3,8 +3,16 @@
 // it, as api/last-release.json; the tests check it equals this release's, so any change to what
 // themes can use, or to Root or Dark, is a release, made in the same change, and a theme published
 // between releases never states a version that lacks a name it uses.
-import { THEME_PROPERTIES, THEME_PROPERTY_PLACES } from '@sitefreq/design-system/themeProperties'
-import { TOKEN_DEFAULTS } from '@sitefreq/design-system/tokens'
+import {
+	SPEC_PART_TYPES,
+	THEME_PROPERTIES,
+	THEME_PROPERTY_PLACES,
+} from '@sitefreq/design-system/themeProperties'
+import {
+	COMPOSITE_PART_TYPES,
+	TOKEN_DEFAULTS,
+	TOKEN_KIND_TYPES,
+} from '@sitefreq/design-system/tokens'
 import { SPEC_VERSION } from '@sitefreq/design-system/version'
 import canonicalize from 'canonicalize'
 import semver from 'semver'
@@ -14,11 +22,13 @@ import { byCodeUnit } from './codeUnits.js'
 import { hexDigest } from './digest.js'
 import { platformThemeFiles } from './platformThemes.js'
 import {
+	compositePartName,
 	DEPRECATED_NAMES,
 	NAME_KIND_WORDS,
 	NAME_KINDS,
 	type NameKind,
 	RELEASE_NAMES,
+	SPEC_NAME_KINDS,
 } from './releaseNames.js'
 import { type ThemeFile, themeFileFormat, themeId, releaseVersion as version } from './themeFile.js'
 import { releaseLevel, themeInterface, themeInterfaceOf } from './themeInterface.js'
@@ -35,6 +45,10 @@ export const releaseRecord = z.strictObject({
 	deprecated: namesByKind,
 	// css-tree's rules for each property themes can use and what those reach (themeGrammar).
 	grammar: z.record(z.string(), z.string().nullable()),
+	// What each kind of token, each part of a composite token and each spec part holds, as the
+	// spec gives it in CSS's value definition syntax (valueTypes): a theme's values are checked
+	// against it, so a change can take something away with no name changing to show it.
+	valueTypes: z.record(z.string(), z.string().nullable()),
 	// The tokens with a default (TOKEN_DEFAULTS), which a main theme needn't set.
 	tokenDefaults: z.array(z.string()).readonly(),
 	// Where a theme may set each property (T-216): a stricter place takes something away from every
@@ -42,6 +56,10 @@ export const releaseRecord = z.strictObject({
 	places: z.record(z.string(), z.enum(THEME_PROPERTY_PLACES)),
 	// The hash of the theme file's format (themeFileFormatHash): a change to it is a release.
 	themeFileFormatHash: z.string(),
+	// The fingerprint of what the spec package ships (api/scripts/specPackage.ts), so the release
+	// notices a change to the spec its lists can't see. Read from files, so only the release
+	// command reads it, and the record's test leaves it out.
+	specPackageHash: z.string(),
 	// Root's and Dark's releases, by theme ID, so T-181 can install each by its ID and version
 	// after a deploy.
 	platformThemes: z.record(
@@ -56,6 +74,7 @@ const namesByKindAndGrammar = releaseRecord.pick({
 	names: true,
 	deprecated: true,
 	grammar: true,
+	valueTypes: true,
 	tokenDefaults: true,
 	places: true,
 	themeFileFormatHash: true,
@@ -78,11 +97,29 @@ export async function themeFileFormatHash(): Promise<string> {
 	return hexDigest('SHA-256', text)
 }
 
+// Entries by name, in code-unit order.
+const byName = <Value>(entries: readonly (readonly [string, Value])[]): Record<string, Value> =>
+	Object.fromEntries(entries.toSorted(([a], [b]) => byCodeUnit(a, b)))
+
+/** What the spec says each kind of token (`shadow`), composite token's part (`shadow.blur`) and
+ * spec part (`--sl-gutter`) holds. */
+const valueTypes = () =>
+	byName<string | null>([
+		...Object.entries(TOKEN_KIND_TYPES),
+		...Object.entries(COMPOSITE_PART_TYPES).flatMap(([kind, parts]) =>
+			Object.entries(parts).map(
+				([part, type]) => [compositePartName(kind, part), type] as const,
+			),
+		),
+		...SPEC_PART_TYPES,
+	])
+
 export async function themesCanUse(): Promise<ThemesCanUse> {
 	return namesByKindAndGrammar.parse({
 		names: sortedByKind(RELEASE_NAMES),
 		deprecated: sortedByKind(DEPRECATED_NAMES),
 		grammar: themeGrammar(),
+		valueTypes: valueTypes(),
 		tokenDefaults: Object.keys(TOKEN_DEFAULTS).toSorted(),
 		places: Object.fromEntries(
 			THEME_PROPERTIES.toSorted((a, b) => byCodeUnit(a.name, b.name)).map(
@@ -112,8 +149,8 @@ export async function platformThemesOf(files: readonly ThemeFile[]): Promise<Pla
 	return entries
 }
 
-/** This release, as its record holds it. */
-export async function thisRelease(): Promise<ReleaseRecord> {
+/** This release, as its record holds it, less the spec package's fingerprint, read from files. */
+export async function thisRelease(): Promise<Omit<ReleaseRecord, 'specPackageHash'>> {
 	return {
 		platform: PLATFORM_VERSION,
 		spec: SPEC_VERSION,
@@ -132,6 +169,8 @@ export interface ChangesForThemes {
 	deprecated: NamesOfKinds
 	undeprecated: NamesOfKinds
 	grammar: string[]
+	// The names in both records whose value type changed; one added or removed comes with its name.
+	valueTypes: string[]
 	defaultsAdded: string[]
 	defaultsRemoved: string[]
 	// The properties in both whose place is stricter, or looser, than in the last release.
@@ -170,6 +209,12 @@ function placesMoved(
 		.sort(byCodeUnit)
 }
 
+// The names in both whose type differs.
+const typesChanged = (
+	last: Readonly<Record<string, string | null>>,
+	now: Readonly<Record<string, string | null>>,
+) => Object.keys(now).filter((name) => Object.hasOwn(last, name) && last[name] !== now[name])
+
 export function changesForThemes(last: ThemesCanUse, now: ThemesCanUse): ChangesForThemes {
 	const ruleNames = new Set([...Object.keys(last.grammar), ...Object.keys(now.grammar)])
 	return {
@@ -178,6 +223,7 @@ export function changesForThemes(last: ThemesCanUse, now: ThemesCanUse): Changes
 		deprecated: missing(now.deprecated, last.deprecated),
 		undeprecated: missing(last.deprecated, now.deprecated),
 		grammar: [...ruleNames].filter((name) => last.grammar[name] !== now.grammar[name]).sort(),
+		valueTypes: typesChanged(last.valueTypes, now.valueTypes),
 		defaultsAdded: now.tokenDefaults.filter((name) => !last.tokenDefaults.includes(name)),
 		defaultsRemoved: last.tokenDefaults.filter((name) => !now.tokenDefaults.includes(name)),
 		placesStricter: placesMoved(last.places, now.places, (from, to) => to > from),
@@ -187,15 +233,25 @@ export function changesForThemes(last: ThemesCanUse, now: ThemesCanUse): Changes
 }
 
 const anyNames = (names: NamesOfKinds) => Object.keys(names).length > 0
+const anySpecNames = (names: NamesOfKinds) => SPEC_NAME_KINDS.some((kind) => kind in names)
 const listed = (names: NamesOfKinds) =>
 	Object.entries(names).map(([kind, list]) => `${kind}: ${list.join(', ')}`)
 
 /** Whether a change to css-tree's rules or to the theme file's format takes anything away from what
  * themes can write, or only adds: the maintainer's call, as no check can tell. */
 export type AddsOrTakesAway = 'adds' | 'takes-away'
+/** The same for a change to the spec package, which may do neither (a wording fixed). */
+export type SpecChange = AddsOrTakesAway | 'neither'
+const SPEC_CHANGE_LEVELS: Record<SpecChange, Bump> = {
+	'takes-away': 'major',
+	adds: 'minor',
+	neither: 'patch',
+}
 export type Bump = 'major' | 'minor' | 'patch'
 const BUMPS: readonly Bump[] = ['patch', 'minor', 'major']
 const atLeast = (a: Bump, b: Bump): Bump => (BUMPS.indexOf(a) >= BUMPS.indexOf(b) ? a : b)
+const highest = (a: Bump | undefined, b: Bump | undefined): Bump | undefined =>
+	a === undefined ? b : b === undefined ? a : atLeast(a, b)
 
 function raise(from: string, by: Bump): string {
 	const raised = semver.inc(from, by)
@@ -205,20 +261,36 @@ function raise(from: string, by: Bump): string {
 
 /** The next release's record from the last's and what themes can use now, or why there can't be
  * one; its platform themes are nextPlatformThemes's. A name removed must have been deprecated in
- * the last release; removing one, a grammar or format change that takes something away, or a
- * property's place made stricter, is a major of the platform and the spec and raises the last
- * change for themes; anything else that changes for themes is at least a minor of both. A format
- * that takes something away is a new one, so today's entry in the list of formats
- * (themeFileFormats.ts), begun at `formatSince`, must begin at this release. */
+ * the last release; removing one, a grammar, value type or format change that takes something
+ * away, or a property's place made stricter, is a major of the platform and raises the last change
+ * for themes; anything else that changes for themes is at least a minor of it. The spec's version
+ * moves only for what the spec states, its names, defaults, places and value types, by the same
+ * levels (docs/design-system/changing-the-vocabulary.md, "Removing or changing a name"):
+ * css-tree's rules, the platform's kinds of name and the theme file's format are the platform's. A change to the spec package (`specPackageHash`) is the maintainer's
+ * to level (`spec`), and moves the spec's version alone: what themes can use is in the record's
+ * lists. A word given for a change there isn't is refused. A format that takes something away is a
+ * new one, so today's entry in the list of formats (themeFileFormats.ts), begun at `formatSince`,
+ * must begin at this release. */
 export function nextRelease(
 	last: ReleaseRecord,
 	now: ThemesCanUse,
 	{
 		bump,
 		grammar,
+		valueTypes,
 		format,
 		formatSince,
-	}: { bump: Bump; grammar?: AddsOrTakesAway; format?: AddsOrTakesAway; formatSince: string },
+		specPackageHash,
+		spec,
+	}: {
+		bump: Bump
+		grammar?: AddsOrTakesAway
+		valueTypes?: AddsOrTakesAway
+		format?: AddsOrTakesAway
+		formatSince: string
+		specPackageHash: string
+		spec?: SpecChange
+	},
 ):
 	| { record: Omit<ReleaseRecord, 'platformThemes'>; changes: ChangesForThemes }
 	| { refused: string[] } {
@@ -254,11 +326,30 @@ export function nextRelease(
 		refused.push(
 			"The theme file's format changed: say whether it takes something away (--format takes-away) or only adds (--format adds)",
 		)
+	if (changes.valueTypes.length > 0 && valueTypes === undefined)
+		refused.push(
+			`What ${changes.valueTypes.join(', ')} hold changed: say whether any takes something away (--value-types takes-away) or they only add (--value-types adds)`,
+		)
+	const specPackageChanged = specPackageHash !== last.specPackageHash
+	if (specPackageChanged && spec === undefined)
+		refused.push(
+			'The spec package changed: read what changed, and say whether it takes something away (--spec takes-away), adds (--spec adds) or neither (--spec neither)',
+		)
+	// A word given for a change there isn't would move a version for nothing.
+	for (const [given, changed, flag] of [
+		[grammar, changes.grammar.length > 0, '--grammar'],
+		[format, changes.format, '--format'],
+		[valueTypes, changes.valueTypes.length > 0, '--value-types'],
+		[spec, specPackageChanged, '--spec'],
+	] as const)
+		if (given !== undefined && !changed)
+			refused.push(`Nothing ${flag} is for changed: leave it out`)
 	if (refused.length > 0) return { refused }
 
 	const takesAway =
 		anyNames(changes.removed)
 		|| grammar === 'takes-away'
+		|| valueTypes === 'takes-away'
 		|| format === 'takes-away'
 		|| changes.placesStricter.length > 0
 	const changesThemes =
@@ -268,9 +359,26 @@ export function nextRelease(
 		|| anyNames(changes.deprecated)
 		|| anyNames(changes.undeprecated)
 		|| changes.grammar.length > 0
+		|| changes.valueTypes.length > 0
 		|| changes.defaultsAdded.length > 0
 		|| changes.placesLooser.length > 0
 	const forThemes: Bump | undefined = takesAway ? 'major' : changesThemes ? 'minor' : undefined
+	const specTakesAway =
+		anySpecNames(changes.removed)
+		|| valueTypes === 'takes-away'
+		|| changes.placesStricter.length > 0
+	const specChanges =
+		specTakesAway
+		|| anySpecNames(changes.added)
+		|| anySpecNames(changes.deprecated)
+		|| anySpecNames(changes.undeprecated)
+		|| changes.valueTypes.length > 0
+		|| changes.defaultsAdded.length > 0
+		|| changes.placesLooser.length > 0
+	const forSpec = highest(
+		specTakesAway ? 'major' : specChanges ? 'minor' : undefined,
+		specPackageChanged && spec ? SPEC_CHANGE_LEVELS[spec] : undefined,
+	)
 	const platform = raise(last.platform, forThemes ? atLeast(bump, forThemes) : bump)
 	if (changes.format && format === 'takes-away' && formatSince !== platform)
 		return {
@@ -281,9 +389,10 @@ export function nextRelease(
 	return {
 		record: {
 			platform,
-			spec: forThemes ? raise(last.spec, forThemes) : last.spec,
+			spec: forSpec ? raise(last.spec, forSpec) : last.spec,
 			lastChangeForThemes: takesAway ? platform : last.lastChangeForThemes,
 			...now,
+			specPackageHash,
 		},
 		changes,
 	}
@@ -298,6 +407,9 @@ export function describeChanges(changes: ChangesForThemes): string[] {
 		...listed(changes.undeprecated).map((line) => `No longer deprecated ${line}`),
 		...(changes.grammar.length > 0
 			? [`css-tree's rules changed: ${changes.grammar.join(', ')}`]
+			: []),
+		...(changes.valueTypes.length > 0
+			? [`What these hold changed: ${changes.valueTypes.join(', ')}`]
 			: []),
 		...(changes.defaultsAdded.length > 0
 			? [`Defaults added: ${changes.defaultsAdded.join(', ')}`]

@@ -1,11 +1,5 @@
 // From the root: node --test 'test/*.test.mjs'
-import {
-	citedDoc,
-	CONTENTS,
-	docsContents,
-	docTitle,
-	sectionName,
-} from '@sitefreq/design-system/docs'
+import { citedDoc, CONTENTS, docsContents, docTitle, sectionName } from '@sitefreq/shared/docs'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'

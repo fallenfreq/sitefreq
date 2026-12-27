@@ -1,8 +1,8 @@
-// The page as the rules read it (design-system/validator/README.md, "The shape"): its blocks as hast elements,
+// The page as the rules read it (shared/validator/README.md, "The shape"): its blocks as hast elements,
 // each tied to its block, and each block's own style as CSS, with the styles its text is written
 // with.
 import type { Worn } from '#/editor/extensions/ownLook'
-import { readStyle } from '@sitefreq/design-system/validator'
+import { readStyle } from '@sitefreq/shared/validator'
 import type { Mark, NodeType, Node as PMNode } from '@tiptap/pm/model'
 import type { Element, ElementContent, Root } from 'hast'
 import { h } from 'hastscript'

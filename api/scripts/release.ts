@@ -1,7 +1,9 @@
-// `pnpm sitefreq:release <major|minor|patch> [--grammar adds|takes-away] [--format adds|takes-away]`:
-// makes a release of Sitefreq (T-206), from the built API. It works out the next versions from the
-// last release's record (last-release.json) and what themes can use now, by nextRelease's rules,
-// and Root's and Dark's, by nextPlatformThemes's (T-224). Then it writes the record, the platform's
+// `pnpm sitefreq:release <major|minor|patch> [--grammar adds|takes-away]
+// [--value-types adds|takes-away] [--format adds|takes-away] [--spec takes-away|adds|neither]`: makes a release of Sitefreq (T-206), from the built API. It
+// works out the next versions from the last release's record (last-release.json), what themes can
+// use now and the spec package's fingerprint (specPackage.ts), by nextRelease's rules, and Root's
+// and Dark's, by nextPlatformThemes's (T-224). When the spec package changed, it shows what
+// changed since the last release and asks how much (--spec). Then it writes the record, the platform's
 // version (src/version.ts), the spec's (design-system/version.ts), the version in each platform
 // package's package.json (the root's and every `@sitefreq/` one's but the design system's, which
 // states the spec's), and Root's and Dark's files. test/releaseRecord.test.mjs checks all of them
@@ -20,6 +22,7 @@ import {
 	themesCanUse,
 } from '../dist/domain/releaseRecord.js'
 import { todaysFormatSince } from '../dist/domain/themeFileFormats.js'
+import { specPackageFiles, specPackageHash } from './specPackage.ts'
 
 const api = path.resolve(import.meta.dirname, '..')
 const RECORD = path.join(api, 'last-release.json')
@@ -29,28 +32,63 @@ const DESIGN_SYSTEM = '@sitefreq/design-system'
 
 const { positionals, values } = parseArgs({
 	allowPositionals: true,
-	options: { grammar: { type: 'string' }, format: { type: 'string' } },
+	options: {
+		grammar: { type: 'string' },
+		'value-types': { type: 'string' },
+		format: { type: 'string' },
+		spec: { type: 'string' },
+	},
 })
 const [bump] = positionals
-const { grammar, format } = values
+const { grammar, 'value-types': valueTypes, format, spec } = values
 if (
 	(bump !== 'major' && bump !== 'minor' && bump !== 'patch')
 	|| positionals.length !== 1
 	|| (grammar !== undefined && grammar !== 'adds' && grammar !== 'takes-away')
+	|| (valueTypes !== undefined && valueTypes !== 'adds' && valueTypes !== 'takes-away')
 	|| (format !== undefined && format !== 'adds' && format !== 'takes-away')
+	|| (spec !== undefined && spec !== 'adds' && spec !== 'takes-away' && spec !== 'neither')
 ) {
 	console.error(
-		'Usage: pnpm sitefreq:release <major|minor|patch> [--grammar adds|takes-away] [--format adds|takes-away]',
+		'Usage: pnpm sitefreq:release <major|minor|patch> [--grammar adds|takes-away] [--value-types adds|takes-away] [--format adds|takes-away] [--spec takes-away|adds|neither]',
 	)
 	process.exit(1)
 }
 
+// The workspace's packages, as pnpm lists them.
+const workspacePackages = z.array(z.object({ name: z.string(), path: z.string() }))
+const packages = workspacePackages.parse(
+	JSON.parse(
+		execFileSync('pnpm', ['ls', '--recursive', '--depth', '-1', '--json'], {
+			cwd: api,
+			encoding: 'utf8',
+		}),
+	),
+)
+const designSystem = packages.find(({ name }) => name === DESIGN_SYSTEM)
+if (!designSystem) throw new Error(`The workspace has no ${DESIGN_SYSTEM}`)
+
 const last = releaseRecord.parse(JSON.parse(fs.readFileSync(RECORD, 'utf8')))
+const specPackage = specPackageHash(designSystem.path, specPackageFiles(designSystem.path))
+if (specPackage !== last.specPackageHash && spec === undefined) {
+	// What changed in the spec package since the last release, committed or not, for the maintainer
+	// to read: since the last commit that changed the record's platform version, which only a
+	// release does (a change that only adds to the record's lists isn't one).
+	const git = (...args: string[]) =>
+		execFileSync('git', args, { cwd: designSystem.path, encoding: 'utf8' })
+	const released = git('log', '-1', '--format=%H', '-G', '^\t"platform": ', '--', RECORD).trim()
+	console.log(git('diff', released, '--', '.'))
+	const added = git('ls-files', '--others', '--exclude-standard', '.').trim()
+	if (added) console.log(`New files:\n${added}`)
+}
 const next = nextRelease(last, await themesCanUse(), {
 	bump,
 	...(grammar === undefined ? {} : { grammar }),
+	...(valueTypes === undefined ? {} : { valueTypes }),
 	...(format === undefined ? {} : { format }),
 	formatSince: todaysFormatSince(),
+	specPackageHash: specPackage,
+	...(spec === undefined ? {} : { spec }),
 })
 if ('refused' in next) {
 	console.error(`No release:\n${next.refused.map((line) => `- ${line}`).join('\n')}`)
@@ -82,24 +120,11 @@ function withConstants(file: string, values: Record<string, string>): string {
 	return text
 }
 
-// The workspace's packages, as pnpm lists them, and a package's manifest, of which only the version
-// is changed. A record keeps the keys in the file's order, where an object schema would put the
-// version first.
-const workspacePackages = z.array(z.object({ name: z.string(), path: z.string() }))
+// A package's manifest, of which only the version is changed. A record keeps the keys in the file's
+// order, where an object schema would put the version first.
 const manifestOf = z
 	.record(z.string(), z.unknown())
 	.refine(({ version }) => typeof version === 'string', 'A package.json states its version')
-
-const packages = workspacePackages.parse(
-	JSON.parse(
-		execFileSync('pnpm', ['ls', '--recursive', '--depth', '-1', '--json'], {
-			cwd: api,
-			encoding: 'utf8',
-		}),
-	),
-)
-const designSystem = packages.find(({ name }) => name === DESIGN_SYSTEM)
-if (!designSystem) throw new Error(`The workspace has no ${DESIGN_SYSTEM}`)
 
 const SPEC_VERSION_FILE = path.join(designSystem.path, 'version.ts')
 const platformVersion = withConstants(PLATFORM_VERSION_FILE, {

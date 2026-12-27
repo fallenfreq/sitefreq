@@ -1,21 +1,23 @@
 // From the root: node --test 'test/*.test.mjs'
-import { checkExample } from '@sitefreq/design-system/validator/test/checkExample'
-import { layerOrder, readCssExample } from '@sitefreq/design-system/validator/test/readCssExample'
+import { checkExample } from '@sitefreq/shared/validator/test/checkExample'
+import { layerOrder, readCssExample } from '@sitefreq/shared/validator/test/readCssExample'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { listed, loadSpec, pages } from './themeDocs.mjs'
+import { fromCheckout, listed, loadSpec, pages } from './themeDocs.mjs'
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url))
 const SPEC = await loadSpec(ROOT)
+// The platform's validator, which builds each of the spec's rules.
+const { RULES } = await fromCheckout(ROOT, '@sitefreq/shared/validator/rules')
 
 // Which rules read elements and which read CSS: the rules page's two lists say, in that order.
 const [elementNames, cssNames] = listed(
 	readFileSync(ROOT + 'docs/design-system/reference/validator-rules.md', 'utf8'),
 	'rule',
 )
-const rulesNamed = (names) => names.map((name) => SPEC.rules.find((rule) => rule.name === name))
+const rulesNamed = (names) => names.map((name) => RULES.find((rule) => rule.name === name))
 
 // A docs example is a fenced `html` block. One that shows what not to do is fenced
 // `html incorrect`, as ESLint marks its rule docs' examples.

@@ -3,8 +3,7 @@
 // server's /maintainer-docs/ (src/server/maintainerDocs.ts) imports it, so the docs go into the
 // server's bundle and nowhere else: the built site's files are anyone's to fetch, whatever
 // address checks the server makes. Run by the build; `pnpm dev` reruns it when a doc changes.
-import { docTitle } from '@sitefreq/design-system/docs'
-import { isPublicDoc, isSiteDoc } from '@sitefreq/shared/docs'
+import { docTitle, isPublicDoc, isSiteDoc } from '@sitefreq/shared/docs'
 import fs from 'node:fs'
 import path from 'node:path'
 

@@ -114,8 +114,8 @@ export default defineConfig([
 							group: [
 								'**/pageRules',
 								'**/readPage',
-								'@sitefreq/design-system/validator',
-								'@sitefreq/design-system/validator/**',
+								'@sitefreq/shared/validator',
+								'@sitefreq/shared/validator/**',
 							],
 							allowTypeImports: true,
 							message:
