@@ -27,9 +27,15 @@ const siteDir = process.cwd()
 // the database's name.
 const DATABASE = 'DB'
 
-// The command's output is shown only if it fails.
+// The command's output is shown only if it fails. It's taken whole, however long: a table is
+// read whole, and grows with each release (Node's default stops a command at 1 MiB of output).
 function run(command, args, options = {}) {
-	const result = spawnSync(command, args, { cwd: siteDir, stdio: 'pipe', ...options })
+	const result = spawnSync(command, args, {
+		cwd: siteDir,
+		stdio: 'pipe',
+		maxBuffer: Infinity,
+		...options,
+	})
 	if (result.status !== 0) {
 		// Wrangler's errors may go to stdout.
 		for (const output of [result.stdout, result.stderr])
