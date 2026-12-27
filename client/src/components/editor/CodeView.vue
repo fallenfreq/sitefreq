@@ -7,6 +7,7 @@ import { useEditor } from '#/composables/editor/useEditor'
 import { CodeBlockExtension } from '#/config/editor/codeBlockExtension'
 import { CursorBeforeFocus } from '#/editor/extensions/cursorBeforeFocus'
 import { OwnLook } from '#/editor/extensions/ownLook'
+import { PressKeepsPage } from '#/editor/extensions/pressKeepsPage'
 import { ScrollClearOfEditorTopBar } from '#/editor/extensions/scrollClearOfEditorTopBar'
 import { useEditorStore } from '#/stores/editorStore'
 import { Document } from '@tiptap/extension-document'
@@ -32,6 +33,7 @@ const editor = useEditor({
 		OwnLook,
 		ScrollClearOfEditorTopBar,
 		CursorBeforeFocus,
+		PressKeepsPage,
 	],
 	content: {
 		type: 'doc',

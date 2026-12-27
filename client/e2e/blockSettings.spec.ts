@@ -217,6 +217,18 @@ test("an icon that starts a line laid out as a row sits at the line's edge", asy
 	expect(icon.left).toBeCloseTo(line.left, 0)
 })
 
+// The line break ProseMirror ends the row with is hidden where a page is read, and is needed here.
+test('a click past an icon that ends a row writes after it', async ({ page }) => {
+	await setPage(
+		page,
+		'<p>Above</p><p id="line" class="sl-cluster sf-gap-lg">Home <span id="icon" class="material-symbols-rounded">home</span></p>',
+	)
+	const icon = await box(page.locator('#icon'))
+	await page.mouse.click(icon.right + 60, (icon.top + icon.bottom) / 2)
+	await page.keyboard.type('x')
+	await expect(page.locator('#line')).toHaveText('Home homex')
+})
+
 // The toolbar works on what the breadcrumbs say, however deep they were last used.
 test('with the cursor beside an icon, the toolbar works on its line', async ({ page }) => {
 	await setPage(

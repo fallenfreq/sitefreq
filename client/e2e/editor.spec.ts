@@ -1675,6 +1675,7 @@ const leaveEditor = async (page: Page) => {
 	await page.keyboard.press('Escape')
 	await settle(page)
 }
+const selectedText = (page: Page) => page.evaluate(() => getSelection()!.toString())
 // Just past a line's last word, where a person clicks to go on writing it.
 const endOf = async (line: Locator) => {
 	const { x, y, height } = (await line.boundingBox())!
@@ -1736,6 +1737,80 @@ test('a click back into the editor somewhere else leaves the page where it is', 
 	await page.keyboard.type('!')
 	await expect(page.locator('#line-3')).toHaveText('Line 3!')
 })
+
+// The press took the selection away, so there was nothing to drag.
+test('a word selected before leaving the editor can still be dragged', async ({ page }) => {
+	await page.evaluate(() => {
+		document
+			.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+			.editor!.commands.setContent(
+				`${'<p>Above</p>'.repeat(8)}<p id="from">One two three</p><p>Between</p><p id="to">Four</p>`,
+			)
+	})
+	await settle(page)
+	const { x, y, height } = (await page.locator('#from').boundingBox())!
+	const word = [x + 45, y + height / 2] as const
+	await page.mouse.dblclick(...word)
+	await leaveEditor(page)
+	// Past the time in which the presses are a double click.
+	await page.waitForTimeout(600)
+	await page.mouse.move(...word)
+	await page.mouse.down()
+	// On a Mac a press on words drags them once it has been held a moment.
+	await page.waitForTimeout(300)
+	for (let by = 1; by < 8; by++) await page.mouse.move(word[0], word[1] + by)
+	const to = (await page.locator('#to').boundingBox())!
+	await page.mouse.move(to.x + 1, to.y + to.height / 2, { steps: 10 })
+	await page.mouse.up()
+	await expect(page.locator('#from')).toHaveText('One  three')
+	await expect(page.locator('#to')).toHaveText('twoFour')
+})
+
+// The page scrolled as the line was pressed, so the mouse was on another line by its next move.
+for (const edge of ['under the top bar', 'below the window'])
+	test(`a line half off the screen, ${edge}, is clicked and dragged along where it is`, async ({
+		page,
+	}) => {
+		await page.evaluate(() => {
+			document
+				.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+				.editor!.commands.setContent(
+					Array.from(
+						{ length: 80 },
+						(_, i) => `<p id="line-${i}">Line ${i} here</p>`,
+					).join(''),
+				)
+		})
+		await settle(page)
+		const line = page.locator('#line-40')
+		const bar = (await page.locator('.editor-top-bar').boundingBox())!
+		const top = bar.y + bar.height
+		const bottom = page.viewportSize()!.height
+		const half = edge === 'under the top bar' ? top - 12 : bottom - 14
+		await line.evaluate((el, half) => scrollBy(0, el.getBoundingClientRect().top - half), half)
+		await settle(page)
+		const scrolled = await page.evaluate(() => scrollY)
+		const { x } = (await line.boundingBox())!
+		const y = edge === 'under the top bar' ? top + 2 : bottom - 3
+
+		// A hand moves a little as it clicks.
+		await page.mouse.move(x + 1, y)
+		await page.mouse.down()
+		await page.mouse.move(x + 2, y)
+		await page.mouse.up()
+		await settle(page)
+		expect(await page.evaluate(() => scrollY)).toBe(scrolled)
+		expect(await selectedText(page)).toBe('')
+
+		await page.waitForTimeout(600)
+		await page.mouse.move(x + 1, y)
+		await page.mouse.down()
+		await page.mouse.move(x + 200, y, { steps: 20 })
+		await page.mouse.up()
+		await settle(page)
+		expect(await page.evaluate(() => scrollY)).toBe(scrolled)
+		expect(await selectedText(page)).toBe('Line 40 here')
+	})
 
 // Chrome lost the drag as it began, on ProseMirror before 1.43.
 test('a drag back over an icon that ends a line selects it with its words', async ({ page }) => {

@@ -18,8 +18,16 @@ export const CursorBeforeFocus = Extension.create({
 						if (button !== 0 || !view.editable || view.hasFocus()) return false
 						// Not in every Firefox, which has no need of it.
 						const at = document.caretRangeFromPoint?.(clientX, clientY)
-						if (at && view.dom.contains(at.startContainer))
-							getSelection()?.collapse(at.startContainer, at.startOffset)
+						const selection = getSelection()
+						if (!at || !selection || !view.dom.contains(at.startContainer)) return false
+						const { startContainer: node, startOffset: offset } = at
+						// Words still selected stay so when pressed, to be dragged.
+						if (
+							!selection.isCollapsed
+							&& selection.getRangeAt(0).isPointInRange(node, offset)
+						)
+							return false
+						selection.collapse(node, offset)
 						return false
 					},
 				},
