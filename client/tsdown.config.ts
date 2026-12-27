@@ -1,5 +1,5 @@
 // What the client's package ships (T-247): its app code and its build setup, built into dist/. Only
-// a pack builds it, after the client's type check (`prepack`); in this repo, sites use the source.
+// a pack builds it (`prepack`); in this repo, sites use the source.
 import { readFile } from 'node:fs/promises'
 import { defineConfig, type Rolldown, type UserConfig } from 'tsdown'
 import Vue from 'unplugin-vue/rolldown'
@@ -49,7 +49,7 @@ export default defineConfig([
 		css: { inject: true, splitting: true },
 		// Beside the stylesheet that names it (`url(./MaterialSymbolsRounded.woff2)`).
 		copy: ['src/assets/MaterialSymbolsRounded.woff2'],
-		// The pack runs the client's own type check first (`prepack`), so this one is off.
+		// Not type-checked, as builds never are: GitHub's checks type-check the client on every push.
 		dts: { tsc: { vue: true } },
 	},
 	{

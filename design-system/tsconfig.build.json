@@ -1,6 +1,6 @@
 {
-	// What a pack ships (T-247): JavaScript and type files in dist/, and leaves out the tests. Not type-checked here:
-	// the pack runs the package's own check (tsconfig.json) first, as builds never check.
+	// What a pack ships (T-247): JavaScript and type files in dist/, and leaves out the tests. Not type-checked, as
+	// builds never are: GitHub's checks type-check every package (tsconfig.json) on every push.
 	"extends": "./tsconfig.json",
 	"compilerOptions": {
 		"noEmit": false,

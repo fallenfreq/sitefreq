@@ -21,7 +21,7 @@
 		"lint": "eslint --fix",
 		"format": "prettier --write .",
 		"build": "tsdown",
-		"prepack": "pnpm run type-check && pnpm run build"
+		"prepack": "pnpm run build"
 	},
 	"dependencies": {
 		"@babel/parser": "7.29.9",

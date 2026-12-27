@@ -17,7 +17,7 @@
 	],
 	"scripts": {
 		"build": "rm -rf dist && tsc -p tsconfig.build.json",
-		"prepack": "pnpm run type-check && pnpm run build",
+		"prepack": "pnpm run build",
 		"type-check": "tsc --pretty -p tsconfig.json"
 	},
 	"dependencies": {

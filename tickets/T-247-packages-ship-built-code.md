@@ -60,9 +60,11 @@ Tried first (`~/cfp-stack-parked/t247-trial.md`, the plan beside it):
 - **The repo keeps using the source**: each package's `exports` name the source and its
   `publishConfig` the built files, which `pnpm pack` writes into the package. Live reloading in
   this repo is unchanged.
-- **Builds don't type-check; a pack checks first**, the repo's rule since the api's build failed its
-  check unnoticed (b425ad61). Each package's `prepack` runs its check and its build, so nothing is
-  packed from code that fails it.
+- **Builds don't type-check**, the repo's rule since the api's build failed its check unnoticed
+  (b425ad61): each package's `prepack` builds it, and GitHub's checks type-check every package on
+  every push, before a pack and before main takes the commit. A check in the pack too only ran it
+  twice (owner, 2026-12-27). The ticket's "full checking" was about type files naming what the
+  installed package doesn't have, which T-251's checks of the packed packages catch.
 - **The site's build values need nothing of ours**: the built code keeps `import.meta.env` as
   written and the site's Vite fills in its own, in a build and in its dev server (measured with a
   site under `/sub/`). The bullet above, which expected the build setup to pass them in, measured

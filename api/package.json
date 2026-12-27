@@ -67,7 +67,7 @@
 		"dev": "concurrently \"npm run build:watch\" \"npm run maintainer-docs:watch\"",
 		"build:watch": "tsc --build -w --noCheck",
 		"build": "rm -rf dist generated .tsbuildinfo && pnpm run compile",
-		"prepack": "pnpm run build && pnpm run type-check",
+		"prepack": "pnpm run build",
 		"compile": "node scripts/maintainerDocs.ts && tsc --build --noCheck",
 		"maintainer-docs": "node scripts/maintainerDocs.ts",
 		"maintainer-docs:watch": "node --watch-path=../docs --watch-path=../shared/docs.ts --watch-path=../design-system/docs.ts scripts/maintainerDocs.ts",

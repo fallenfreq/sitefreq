@@ -15,7 +15,7 @@ floor rises: T-189.
 - Its own files import each other by `#/` paths (`imports` in `package.json`), which only the
   platform's files can use.
 - `tsdown.config.ts`: the package a site installs, built into `dist/` when it's packed
-  (`pnpm sitefreq:pack`), after the type check. In this repo, Somefreq and test-site use the
+  (`pnpm sitefreq:pack`). In this repo, Somefreq and test-site use the
   source (`exports`); the package names the built files (`publishConfig`). tsdown, as Vue's own
   libraries build: TypeScript's compiler can't read `.vue` files, their styles or the icon font.
 - `src/views/`: the pages, and `src/router/` maps addresses to them.
