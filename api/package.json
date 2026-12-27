@@ -114,7 +114,7 @@
 	"devDependencies": {
 		"@cloudflare/workers-types": "4.20250906.0",
 		"@sitefreq/tsconfig": "workspace:*",
-		"@types/node": "20.19.13",
+		"@types/node": "24.19.5",
 		"@types/semver": "^7.8.0",
 		"ajv": "^8.20.0",
 		"drizzle-kit": "1.0.0-rc.4",

@@ -1,5 +1,5 @@
 {
-	"extends": ["@tsconfig/node20/tsconfig.json", "@sitefreq/tsconfig"],
+	"extends": ["@tsconfig/node24/tsconfig.json", "@sitefreq/tsconfig"],
 	"include": ["build", "plugins", "tsdown.config.ts"],
 	"compilerOptions": {
 		"composite": true,

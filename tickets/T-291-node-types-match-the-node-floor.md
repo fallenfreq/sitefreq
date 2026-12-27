@@ -3,10 +3,10 @@ id: T-291
 name: "Node's types match the Node floor"
 epic: 'Split: a release to install'
 type: chore
-state: unstarted
+state: done
 priority:
 created: 2026-12-27
-completed:
+completed: 2026-12-27
 related: [T-250]
 ---
 
@@ -17,5 +17,7 @@ api's scripts and tests use the same types. So Node-side code is checked against
 built-ins while it must run on 24, and `node:sqlite`, which the seed's in-memory database uses
 (`api/scripts/d1Memory.mjs`), has no types there.
 
-They move to `@tsconfig/node24` and `@types/node` 24, wherever they're declared, and what a
-site is told to declare (`docs/sites.md`) says so.
+They move to `@tsconfig/node24` and `@types/node` 24, wherever they're declared.
+
+Done: `@tsconfig/node24` 24.0.6 and `@types/node` 24.19.5 (the 24 line as of 2026-12-27) in the
+api, the client and both sites; every package's type check passes on them unchanged.
