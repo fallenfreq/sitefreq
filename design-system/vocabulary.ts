@@ -760,6 +760,13 @@ export const VOCABULARY: readonly VocabularyClass[] = [
 		examples: ['a long menu'],
 	},
 	{
+		name: 'sl-scrollbars',
+		kind: 'layout',
+		description:
+			'A scroll area whose scrollbars show, for content too big to find your way round without them',
+		examples: ['a large grid or table'],
+	},
+	{
 		name: 'sl-scroll-frame',
 		kind: 'layout',
 		description:

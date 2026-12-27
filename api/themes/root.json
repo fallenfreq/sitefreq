@@ -6,7 +6,7 @@
 	"id": "01000000-0000-7000-8000-000000000000",
 	"name": "Root",
 	"class": "theme-root",
-	"version": "2.135.1",
+	"version": "2.135.2",
 	"author": "sitefreq",
 	"note": "Sitefreq's own main theme: a soft lilac brand on a light grey page, with what's raised off it white and lifted by its shadow.",
 	"tokens": {
@@ -8514,6 +8514,21 @@
 		},
 		{
 			"classes": [
+				"sf-is-overflow-top",
+				"sl-scrollbars"
+			],
+			"parts": {
+				"top-edge-fades": {
+					"value": 0
+				}
+			},
+			"makes": [
+				"mask-image"
+			],
+			"note": "A scroll area that shows its scrollbars doesn't fade: the mask would fade the scrollbars too, and they already show there's more."
+		},
+		{
+			"classes": [
 				"sf-is-overflow-right"
 			],
 			"parts": {
@@ -8540,6 +8555,21 @@
 			"makes": [
 				"mask-image"
 			]
+		},
+		{
+			"classes": [
+				"sf-is-overflow-right",
+				"sl-scrollbars"
+			],
+			"parts": {
+				"right-edge-fades": {
+					"value": 0
+				}
+			},
+			"makes": [
+				"mask-image"
+			],
+			"note": "A scroll area that shows its scrollbars doesn't fade: the mask would fade the scrollbars too, and they already show there's more."
 		},
 		{
 			"classes": [
@@ -8572,6 +8602,21 @@
 		},
 		{
 			"classes": [
+				"sf-is-overflow-bottom",
+				"sl-scrollbars"
+			],
+			"parts": {
+				"bottom-edge-fades": {
+					"value": 0
+				}
+			},
+			"makes": [
+				"mask-image"
+			],
+			"note": "A scroll area that shows its scrollbars doesn't fade: the mask would fade the scrollbars too, and they already show there's more."
+		},
+		{
+			"classes": [
 				"sf-is-overflow-left"
 			],
 			"parts": {
@@ -8598,6 +8643,21 @@
 			"makes": [
 				"mask-image"
 			]
+		},
+		{
+			"classes": [
+				"sf-is-overflow-left",
+				"sl-scrollbars"
+			],
+			"parts": {
+				"left-edge-fades": {
+					"value": 0
+				}
+			},
+			"makes": [
+				"mask-image"
+			],
+			"note": "A scroll area that shows its scrollbars doesn't fade: the mask would fade the scrollbars too, and they already show there's more."
 		},
 		{
 			"classes": [

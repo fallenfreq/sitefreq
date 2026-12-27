@@ -383,6 +383,18 @@
 	<p>Four</p>
 </layout-columns>
 
+<h3>A block that scrolls sideways hides its scrollbars, unless it asks to show them</h3>
+<layout-columns columns="4" class="sf-gap-md">
+	<div data-container id="scrollbars-hidden" class="sl-scroll-x sf-depth-1">
+		<p>Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogogoch</p>
+	</div>
+	<div data-container id="scrollbars-shown" class="sl-scroll-x sl-scrollbars sf-depth-1">
+		<p>Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogogoch</p>
+	</div>
+	<p>Three</p>
+	<p>Four</p>
+</layout-columns>
+
 <h3>In a row, a block with a shape keeps its shape and its column, as a plain block does</h3>
 <layout-columns columns="4" class="sf-gap-md">
 	<layout-stack id="shape-stack" class="sl-aspect-1-1 sf-depth-1"><p>Square</p></layout-stack>

@@ -1,6 +1,6 @@
 {
-	"platform": "4.0.0",
-	"spec": "4.0.0",
+	"platform": "4.1.0",
+	"spec": "4.1.0",
 	"lastChangeForThemes": "4.0.0",
 	"names": {
 		"class": [
@@ -119,6 +119,7 @@
 			"sl-scroll-frame",
 			"sl-scroll-x",
 			"sl-scroll-y",
+			"sl-scrollbars",
 			"sl-show-below-md",
 			"sl-show-below-sm",
 			"sl-show-below-xs",
@@ -2952,8 +2953,8 @@
 	"themeFileFormatHash": "a0bd91b568f50843705199063440231403225f6ca364fee3cb069c596dd7c882",
 	"platformThemes": {
 		"01000000-0000-7000-8000-000000000000": {
-			"version": "2.135.1",
-			"fileHash": "6eab8da9eefbe3a46fe26b1f6c31675b47739e3b0a0d081fedbbe29b4dc318e3",
+			"version": "2.135.2",
+			"fileHash": "185a38a4802c19556ff5f74c5974dcb2167106ca3bd2158fbf2ef794b7f36db6",
 			"interface": {
 				"class": "theme-root",
 				"parts": {

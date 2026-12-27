@@ -493,3 +493,14 @@ test('a to-do item with a class of its own keeps its checkbox beside its text', 
 	expect(plain.besideCheckbox).toBe(true)
 	expect(await taskItemLayout(page.locator('#task-own'))).toEqual(plain)
 })
+
+test('a block that scrolls sideways hides its scrollbars, unless it asks to show them', async ({
+	page,
+}) => {
+	// What the box asks the browser for: a check's browser draws no scrollbars to measure
+	// (Chromium's run hides them, WebKit on a Mac lays them over the content).
+	const scrollbars = (id: string) =>
+		page.locator(`#${id}`).evaluate((el) => getComputedStyle(el).scrollbarWidth)
+	expect(await scrollbars('scrollbars-hidden')).toBe('none')
+	expect(await scrollbars('scrollbars-shown')).toBe('auto')
+})

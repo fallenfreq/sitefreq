@@ -45,7 +45,7 @@
 			<div
 				ref="pairsBox"
 				:class="[
-					'grid-box sl-scroll-x sl-scroll-y',
+					'grid-box sl-scroll-x sl-scroll-y sl-scrollbars',
 					{
 						'sf-is-overflow-top': pairsOverflow.top.value,
 						'sf-is-overflow-right': pairsOverflow.right.value,
@@ -93,7 +93,7 @@
 			<div
 				ref="statesBox"
 				:class="[
-					'grid-box sl-scroll-x sl-scroll-y',
+					'grid-box sl-scroll-x sl-scroll-y sl-scrollbars',
 					{
 						'sf-is-overflow-top': statesOverflow.top.value,
 						'sf-is-overflow-right': statesOverflow.right.value,

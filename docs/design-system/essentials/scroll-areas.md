@@ -9,13 +9,16 @@ A [scroll area](../../glossary.md#scroll-area) is a box whose content scrolls in
 or up and down, when there's more than fits. An element [pinned](../../glossary.md#pinned) to one of
 its edges stays there while the content scrolls under it, as a table's header row does.
 
-<!-- begin class list: sl-scroll-x sl-scroll-y sl-squeeze sl-scroll-frame sl-pin-top sl-pin-right sl-pin-bottom sl-pin-left -->
+<!-- begin class list: sl-scroll-x sl-scroll-y sl-scrollbars sl-squeeze sl-scroll-frame sl-pin-top sl-pin-right sl-pin-bottom sl-pin-left -->
 
 ```text
 sl-scroll-x       A scroll area: content wider than it scrolls sideways
                   e.g. a row of chips too long for the screen
 sl-scroll-y       A scroll area: content taller than it scrolls up and down
                   e.g. a long menu
+sl-scrollbars     A scroll area whose scrollbars show, for content too big to find your way round
+                  without them
+                  e.g. a large grid or table
 sl-squeeze        Keeps a cluster's items on one line by narrowing them: text wraps, icons and
                   controls keep their size
                   e.g. a menu row
@@ -39,7 +42,8 @@ line instead:
 - `sl-squeeze` narrows its items to fit: text in them wraps, while icons and controls keep their
   size (an icon beside a sentence, a menu's row).
 
-On any `sl-scroll-x`, a swipe that reaches the end stops there rather than scrolling the page.
+On any `sl-scroll-x`, a swipe that reaches the end stops there rather than scrolling the page,
+and the scroll area's scrollbars are hidden, both ways, unless it wears `sl-scrollbars` as well.
 
 **A table wider than its column** makes the whole page scroll sideways: a table is as wide as its
 columns' widths add up to (two of 900px make it 1800px). Give it narrower columns, or put it in a

@@ -126,6 +126,7 @@ explains it; then every class the [tokens](../../glossary.md#token) make.
 - **`sl-scroll-x`**: A scroll area: content wider than it scrolls sideways (scroll-areas.md)
 - **`sl-squeeze`**: Keeps a cluster's items on one line by narrowing them: text wraps, icons and controls keep their size (scroll-areas.md)
 - **`sl-scroll-y`**: A scroll area: content taller than it scrolls up and down (scroll-areas.md)
+- **`sl-scrollbars`**: A scroll area whose scrollbars show, for content too big to find your way round without them (scroll-areas.md)
 - **`sl-scroll-frame`**: A box round one scroll area whose edges can hold things outside the scrolling part (scroll-areas.md)
 - **`sl-pin-top`**: Stays at its scroll area's top edge while content scrolls under it (scroll-areas.md)
 - **`sl-pin-right`**: Stays at its scroll area's right edge while content scrolls under it (scroll-areas.md)

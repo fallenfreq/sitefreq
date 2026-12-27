@@ -228,4 +228,4 @@ inside an inset), is the maintainers' decision, not a theme's. It's
 [fixed CSS](../../glossary.md#fixed-css), the same under every theme, in a
 [cascade layer](../../glossary.md#cascade-layer) after the `sf-` classes' (cascade-layers.md). A
 theme's own rules on `sl-` classes go in that layer too and win a tie with it, so they set looks
-only, such as hiding `sl-scroll-x`'s scrollbar or drawing arrows on a scroll frame.
+only, such as a [pinned](../../glossary.md#pinned) element's shadow or arrows on a scroll frame.

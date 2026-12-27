@@ -3,10 +3,10 @@ id: T-260
 name: 'A scroll area that shows its scrollbars'
 epic: Theme and classes
 type: feature
-state: unstarted
+state: done
 priority:
 created: 2026-12-26
-completed:
+completed: 2026-12-26
 related: [T-239]
 ---
 

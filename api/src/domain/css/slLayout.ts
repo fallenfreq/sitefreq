@@ -58,6 +58,10 @@ import { throughNodeViews } from './nodeViewSelectors.js'
 //   sl-scroll-* — scroll areas. On sl-scroll-x a swipe that reaches the end stops there instead
 //     of carrying on to the page (which can fire the browser's back gesture). A row hides its
 //     scrollbar, as a compact row has no room for one; the theme's fades show what's hidden.
+//     `scrollbar-width` is one setting for the whole box, so that hides an sl-scroll-y's too.
+//     sl-scrollbars keeps them, for content too big to find your way round without (a large
+//     grid): an exception to the hiding rather than a rule of its own, so no `::-webkit-scrollbar`
+//     rule matches it at all and the browser draws its own.
 //     (`::-webkit-scrollbar` stays until the browser floor has `scrollbar-width`: Safari 18.2.)
 //   sl-scroll-frame — positions overlays on a scroll area's edges; the scroll area fills it
 //     and can still shrink (minmax(0, …)).
@@ -232,8 +236,9 @@ export const SL_LAYOUT = `@layer sl-layout {
 	.sl-pin-top { position: sticky; top: 0; z-index: 2; }
 	.sl-row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
 	.sl-scroll-frame { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); }
-	.sl-scroll-x { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
-	.sl-scroll-x::-webkit-scrollbar { display: none; }
+	.sl-scroll-x { overflow-x: auto; overscroll-behavior-x: contain; }
+	.sl-scroll-x:not(.sl-scrollbars) { scrollbar-width: none; }
+	.sl-scroll-x:not(.sl-scrollbars)::-webkit-scrollbar { display: none; }
 	.sl-scroll-y { overflow-y: auto; }
 	.sl-split { display: grid; grid-template-columns: var(--sl-template, auto 1fr); gap: var(--sf-gap, var(--sf-spacing-md)); }
 	.sl-stack { display: flex; flex-direction: column; gap: var(--sf-gap, var(--sf-spacing-md)); }
