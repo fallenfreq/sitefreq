@@ -982,7 +982,7 @@ const openMenu = async (page: Page, iconName: string) => {
 test('Change Type on a paragraph logs no warnings', async ({ page }) => {
 	const warnings: string[] = []
 	page.on('console', (message) => {
-		// The app's own code: the browser's own warnings (an unused preload) have the page's address.
+		// The app's own code: the browser's own warnings have the page's address.
 		if (message.type() === 'warning' && message.location().url.includes('/assets/'))
 			warnings.push(message.text())
 	})

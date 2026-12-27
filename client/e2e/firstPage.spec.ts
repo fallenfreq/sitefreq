@@ -30,6 +30,10 @@ test("the site's page says it is loading until the app starts, which replaces it
 	// never runs out there.
 	test.skip(browserName !== 'chromium', 'WebKit draws nothing before the code arrives')
 	await steadyRequests(page)
+	const iconFont: string[] = []
+	page.on('request', (request) => {
+		if (/\/MaterialSymbols[^/]*\.woff2$/.test(request.url())) iconFont.push(request.url())
+	})
 	const letGo = await holdBack(page, /\/assets\/index-[\w-]+\.js$/)
 	await page.goto('/about', { waitUntil: 'commit' })
 	await expect(loading(page)).toBeAttached()
@@ -45,9 +49,13 @@ test("the site's page says it is loading until the app starts, which replaces it
 	await expect(loading(page)).toBeHidden()
 	await at(200)
 	await expect(loading(page)).toBeVisible()
+	// The icon font (4.5 MB) isn't asked for until an icon is drawn, so the app's code never waits
+	// behind it (T-280).
+	expect(iconFont).toEqual([])
 	letGo()
 	await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 	await expect(loading(page)).toHaveCount(0)
+	await expect.poll(() => iconFont.length).toBe(1)
 })
 
 const couldNotLoad = (page: Page) =>

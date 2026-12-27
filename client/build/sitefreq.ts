@@ -12,24 +12,13 @@ import {
 	THEMES_ON_PROPERTY,
 } from '@sitefreq/shared/stylesheet'
 import vue from '@vitejs/plugin-vue'
-import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import {
-	normalizePath,
-	type HtmlTagDescriptor,
-	type Plugin,
-	type PluginOption,
-	type ResolvedConfig,
-} from 'vite'
+import { normalizePath, type HtmlTagDescriptor, type Plugin, type PluginOption } from 'vite'
 import { viteStaticCopy } from 'vite-plugin-static-copy'
 import docs from '../plugins/docs.ts'
 import { piniaHMRPlugin } from '../plugins/piniaHMR.ts'
 
 const fromHere = (relative: string) => fileURLToPath(new URL(relative, import.meta.url))
-// Self-hosted. Google's hosted icon font is the alternative: its stylesheet in place of this
-// preload, naming the icons it loads (`icon_names=`). The file the stylesheet names, which is in
-// the source in this repo and among the built files in a package: its export says which.
-const ICON_FONT = fileURLToPath(import.meta.resolve('@sitefreq/client/iconFont'))
 
 const TEXT_FONTS =
 	'https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,400;0,700;1,400;1,700&family=Lora:ital,wght@0,400;0,700;1,400&family=Source+Code+Pro:wght@400;700&display=swap'
@@ -57,16 +46,6 @@ const FIRST_THEME = `{
 	// The page has the main theme, the first, without its class.
 	if (theme && theme !== on[0]) document.documentElement.classList.add(theme)
 }`
-
-// The address the dev server gives a file, as Vite writes it in a stylesheet (its `fileToDevUrl`,
-// not exported): from the site's folder for a file inside it, as an installed package's are, else
-// /@fs/ and its path, as this repo's source is to its sites. Vite adds the site's base to it, as to
-// any address in the page starting with `/`.
-function devAddress({ root }: ResolvedConfig, file: string): string {
-	const fromRoot = path.relative(root, file)
-	const inRoot = !fromRoot.startsWith('..') && !path.isAbsolute(fromRoot)
-	return inRoot ? `/${normalizePath(fromRoot)}` : `/@fs${normalizePath(file)}`
-}
 
 // Where the build goes, how the dev server reaches the API, and what every page's head holds.
 function platformPage(): Plugin {
@@ -97,29 +76,15 @@ function platformPage(): Plugin {
 			},
 		}),
 		transformIndexHtml: {
-			// Before Vite reads the page, so it builds the icon font's address as it builds the
-			// page's own, the same file the font's CSS names, fetched once.
+			// Before Vite adds the app's code and styles to the head, so these come above them.
 			order: 'pre',
-			handler(_html, { filename, server }): HtmlTagDescriptor[] {
-				const iconFont = server
-					? devAddress(server.config, ICON_FONT)
-					: path.relative(path.dirname(filename), ICON_FONT)
+			handler(): HtmlTagDescriptor[] {
 				return [
 					// Above the inline script, which holds the app's start until it has loaded: Safari
 					// otherwise can start the app first, and the colour fades then play from no theme.
 					{ tag: 'link', attrs: { rel: 'stylesheet', href: STYLESHEET_PATH } },
 					{ tag: 'script', children: FIRST_THEME },
 					{ tag: 'link', attrs: { rel: 'stylesheet', href: TEXT_FONTS } },
-					{
-						tag: 'link',
-						attrs: {
-							rel: 'preload',
-							href: iconFont,
-							as: 'font',
-							type: 'font/woff2',
-							crossorigin: 'anonymous',
-						},
-					},
 				].map((tag) => ({ ...tag, injectTo: 'head' }))
 			},
 		},

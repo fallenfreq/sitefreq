@@ -4,8 +4,11 @@
 	font-family: 'Material Symbols Rounded';
 	font-style: normal;
 	font-weight: 100 700; /* the font's weight range, so font-weight picks a real weight */
-	font-display: block; /* Prevents FOUC by blocking until font loads */
-	/* Built by Vite, as index.html's preload is, so both name the same file and it's fetched once. */
+	/* While the font is on its way an icon is blank, for up to about 3 s; then the browser shows
+	   its name, cut off (T-281). */
+	font-display: block;
+	/* Asked for when the first icon is drawn, never sooner (no preload): it's 4.5 MB, and on a first
+	   visit the app's code would wait behind it. */
 	src: url(./MaterialSymbolsRounded.woff2) format('woff2');
 }
 

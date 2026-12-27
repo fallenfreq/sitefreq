@@ -50,7 +50,7 @@ export default defineConfig({ plugins: sitefreq() })
 
 The setup builds the platform's code with the site's and adds what every page needs to the site's
 `index.html`: its light or dark theme from the first paint (the one last chosen, else as the device
-asks), the fonts, the icon font's preload and the theme's stylesheet. The site's `index.html` holds
+asks), the text fonts and the theme's stylesheet. The site's `index.html` holds
 only what's its own: its title, its favicon, the `#app` box with what it shows until the app starts
 ("Its page"), and its start. The platform's public files
 (the editor demo's pictures) are served beside the site's, at the same addresses, so a site doesn't

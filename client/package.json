@@ -9,8 +9,7 @@
 	},
 	"exports": {
 		".": "./src/index.ts",
-		"./build": "./build/sitefreq.ts",
-		"./iconFont": "./src/assets/MaterialSymbolsRounded.woff2"
+		"./build": "./build/sitefreq.ts"
 	},
 	"files": [
 		"dist",
@@ -100,8 +99,7 @@
 			"./build": {
 				"types": "./dist/build.d.ts",
 				"default": "./dist/build.js"
-			},
-			"./iconFont": "./dist/MaterialSymbolsRounded.woff2"
+			}
 		},
 		"imports": {}
 	},
