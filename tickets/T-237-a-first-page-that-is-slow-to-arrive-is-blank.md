@@ -34,5 +34,8 @@ On a slow phone (Chrome: 150 ms round trip, 1.6 Mbps, CPU 4x slower), every page
 the app's code arrived (3.1 s), the editor until its own code had too (7.0 s); the icon font
 shares the connection (T-280). The rare slow load didn't come back in 2,500 loads (slowest 2.0 s).
 Now a first page says "Loading…" from 200 ms until it's drawn: the site's page until the app
-starts (docs/sites.md, "Its page"), then the app (client/README.md, "The first page"). With the
+starts (docs/sites.md, "Its page"), then the app (client/README.md, "The first page"). If the
+app's code doesn't load or the app stops before it starts, the site's page says it couldn't load,
+in the app's words, in place of a "Loading…" that would never end. Accepted limit: a script Cloudflare adds
+at the site's address that loads and then throws says so too until the app replaces it. With the
 code held, Playwright's WebKit drew nothing until it arrived; real Safari not yet tried.

@@ -50,6 +50,74 @@ test("the site's page says it is loading until the app starts, which replaces it
 	await expect(loading(page)).toHaveCount(0)
 })
 
+const couldNotLoad = (page: Page) =>
+	page.getByText("This page couldn't load. Refresh to try again.", { exact: true })
+
+test("the site's page says it couldn't load when the app's code doesn't arrive or isn't code", async ({
+	page,
+}) => {
+	await steadyRequests(page)
+	const appCode = /\/assets\/index-[\w-]+\.js$/
+	// The network failed.
+	await page.route(appCode, (route) => route.abort())
+	await page.goto('/about')
+	// The site's page says it: the app never started.
+	await expect(couldNotLoad(page)).toHaveCount(1)
+	await expect(page.getByRole('main')).toHaveCount(0)
+	await expect(loading(page)).toHaveCount(0)
+	// The file is gone, as after a deploy, and the server answers with the site's page.
+	await page.unroute(appCode)
+	await page.route(appCode, (route) =>
+		route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>x</title>' }),
+	)
+	await page.goto('/about')
+	await expect(couldNotLoad(page)).toHaveCount(1)
+	await expect(page.getByRole('main')).toHaveCount(0)
+	await expect(loading(page)).toHaveCount(0)
+})
+
+test("a script that isn't the site's code failing doesn't make the site's page say it couldn't load", async ({
+	page,
+	browserName,
+}) => {
+	await steadyRequests(page)
+	// Refused, as an ad blocker might: another site's module script, and a script at the site's
+	// address that isn't its code (as Cloudflare adds); and a script written in the page that
+	// fails. The app's code held.
+	await page.route('https://elsewhere.test/**', (route) => route.abort())
+	await page.route('**/cdn-cgi/**', (route) => route.abort())
+	await page.route(
+		(url) => url.pathname === '/about',
+		async (route) => {
+			const answer = await route.fetch()
+			// At the page's end, after the message, where Cloudflare puts its own.
+			const body = (await answer.text()).replace(
+				'</body>',
+				'<script type="module" async src="https://elsewhere.test/script.js" onerror="window.refusedElsewhere = true"></script>'
+					+ '<script src="/cdn-cgi/script.js"></script>'
+					+ "<script>throw new Error('a script written in the page')</script></body>",
+			)
+			await route.fulfill({ response: answer, body })
+		},
+	)
+	const refused = page.waitForEvent('requestfailed', (request) =>
+		request.url().includes('/cdn-cgi/'),
+	)
+	const letGo = await holdBack(page, /\/assets\/index-[\w-]+\.js$/)
+	await page.goto('/about', { waitUntil: 'commit' })
+	await refused
+	// The page is read past the plain script only once its failure is handled, and the module's
+	// own handler runs after the page's: in Chrome only, as WebKit reports it once the app's code
+	// has arrived.
+	await expect.poll(() => page.evaluate(() => document.readyState)).not.toBe('loading')
+	if (browserName === 'chromium')
+		await expect.poll(() => page.evaluate(() => 'refusedElsewhere' in window)).toBe(true)
+	await expect(loading(page)).toHaveCount(1)
+	await expect(couldNotLoad(page)).toHaveCount(0)
+	letGo()
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+})
+
 test("the editor says it is loading until its code has arrived, the page's header hidden", async ({
 	page,
 }) => {

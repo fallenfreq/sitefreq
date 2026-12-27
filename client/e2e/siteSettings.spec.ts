@@ -22,8 +22,8 @@ async function openWith(page: Page, settings: string, path: string, themeClass: 
 
 const admin = { name: 'Admin', email: 'admin@example.test', roles: ['admin'] }
 
-// A setting the platform refuses stops startup: the app draws nothing (the site's page stays as it
-// was, its "Loading…" with it: docs/sites.md, "Its page"), and the console says why. Each
+// A setting the platform refuses stops startup: the app draws nothing, the site's page says it
+// couldn't load (docs/sites.md, "Its page"), and the console says why. Each
 // rule's message is checked in client/test/routes.test.mjs, pageComponents.test.mjs and
 // keybindings.test.mjs; here, that a site meets it as it starts.
 test('a setting the platform refuses stops startup, saying why', async ({ page }) => {
@@ -64,6 +64,10 @@ test('a setting the platform refuses stops startup, saying why', async ({ page }
 			.poll(() => errors, settings)
 			.toEqual([typeof message === 'string' ? message : expect.stringMatching(message)])
 		await expect(page.getByRole('main'), `${settings}: nothing drawn`).toHaveCount(0)
+		await expect(
+			page.getByText("This page couldn't load. Refresh to try again.", { exact: true }),
+			`${settings}: the site's page says so`,
+		).toHaveCount(1)
 		page.off('pageerror', onError)
 	}
 })

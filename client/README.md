@@ -52,7 +52,8 @@ and the pages make a block of each:
 
 A first page that takes more than a moment (200 ms) says "Loading…" where the page goes until it's
 drawn. Until the app's code arrives, the site's page says it (docs/sites.md, "Its page"), and
-mounting the app replaces it. Then the app says it while the page's own code arrives, and while
+mounting the app replaces it; if the app's code doesn't load, or the app stops before it starts,
+the site's page says it couldn't load. Then the app says it while the page's own code arrives, and while
 the browser leaves for sign-in (`src/App.vue`), by Vue Router's first navigation: Suspense and
 async components can't see that wait, as the router loads a page's code before it draws anything.
 After that a page shows its own (the editor's "Loading editor…"); later pages keep the one before

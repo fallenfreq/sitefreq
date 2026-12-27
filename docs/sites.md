@@ -65,7 +65,9 @@ Until the app's code has arrived, which on a slow phone takes seconds, only the 
 `index.html` can show anything. What's in its `#app` box shows until the app starts, and mounting
 the app replaces it, as Vue does with any app. A site says "Loading…" there as the app does, and
 the app then says it in the page's place until the first page is drawn. Shown only once the page
-has been loading 200 ms, so a fast load never flashes it:
+has been loading 200 ms, so a fast load never flashes it. If the app's code doesn't load (offline,
+or a file gone after a deploy) or the app stops before it starts, the page says it couldn't load,
+in the app's words:
 
 ```html
 <!-- index.html -->
@@ -79,6 +81,31 @@ has been loading 200 ms, so a fast load never flashes it:
 			}
 		}
 	</style>
+	<script>
+		// The app's code didn't load, or stopped with an error before the app started: the page
+		// says so in place of its "Loading…", which the app replaces once it starts. Counted: a
+		// module script (the app's code) that fails to load, or an error thrown in a file at this
+		// site's address. Not a script of any other kind failing to load (Cloudflare's own, which an
+		// ad blocker may refuse), another site's, or a script written in the page.
+		addEventListener(
+			'error',
+			(event) => {
+				const { target } = event
+				const from =
+					event instanceof ErrorEvent
+						? event.filename
+						: target instanceof HTMLScriptElement && target.type === 'module'
+							? target.src
+							: ''
+				const message = document.getElementById('app-loading')
+				if (!message || !from) return
+				const url = new URL(from)
+				if (url.origin === location.origin && url.pathname !== location.pathname)
+					message.textContent = "This page couldn't load. Refresh to try again."
+			},
+			true,
+		)
+	</script>
 </head>
 <body>
 	<div id="app">
@@ -86,7 +113,9 @@ has been loading 200 ms, so a fast load never flashes it:
 			class="sl-cover"
 			style="--sl-cover-min: 20rem; animation: 0s 200ms both hidden-at-first"
 		>
-			<div class="sl-stack sf-gap-sm"><p class="sf-loudness-1">Loading…</p></div>
+			<div class="sl-stack sf-gap-sm">
+				<p id="app-loading" class="sf-loudness-1">Loading…</p>
+			</div>
 		</div>
 	</div>
 	<script type="module" src="/src/main.ts"></script>

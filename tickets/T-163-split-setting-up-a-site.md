@@ -34,8 +34,9 @@ admin publishes it from the themes page, not by the plan's install/update step o
 
 ## To include (2026-12-27)
 
-- A new site's `index.html` says "Loading…" in its `#app` box until the app starts
-  (docs/sites.md, "Its page"; T-237), so an owner who doesn't write code has it without knowing.
+- A new site's `index.html` says "Loading…" in its `#app` box until the app starts, and that
+  the page couldn't load if the app doesn't start (docs/sites.md, "Its page"; T-237), so an owner
+  who doesn't write code has both without knowing.
 
 ## The plan's part
 
