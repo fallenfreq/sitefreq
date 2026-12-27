@@ -27,6 +27,6 @@ the check reads the line before it has settled.
 From `client/`, `playwright test app.spec.ts --repeat-each 12 -g "where its cursor was left"` in both
 WebKit projects: 4 of 24 failed on `main` (2026-12-24).
 
-Maybe the same 2px: "without anchor positioning, popovers and tooltips sit where the CSS puts them, 400px"
-(`anchorFallback.spec.ts`), where the slash menu is 2px off in WebKit with the test theme: 11 of 120 failed on
-`main` (6ee7f65b, 2026-12-25).
+Maybe the same cause as the slash menu's case in `anchorFallback.spec.ts`, fixed 2026-12-27: it scrolled the
+page as it focused the editor, which scrolls the cursor into view a frame later, so the page came to rest a
+pixel apart from one load to the next.

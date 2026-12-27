@@ -107,19 +107,20 @@ const CASES: { name: string; open: (page: Page) => Promise<void> }[] = [
 	{
 		name: 'the slash menu',
 		open: async (page) => {
-			await page
-				.locator('.tiptap p')
-				.nth(12)
-				.evaluate((el) => {
-					const editor =
-						document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
-					editor
-						.chain()
-						.focus()
-						.setTextSelection(editor.view.posAtDOM(el, el.childNodes.length))
-						.run()
-					window.scrollBy(0, el.getBoundingClientRect().top - innerHeight * 0.4)
-				})
+			const paragraph = page.locator('.tiptap p').nth(12)
+			await paragraph.evaluate((el) => {
+				const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+				editor
+					.chain()
+					.focus()
+					.setTextSelection(editor.view.posAtDOM(el, el.childNodes.length))
+					.run()
+			})
+			// Focusing scrolls the cursor into view a frame later, so before this scroll.
+			await settle(page)
+			await paragraph.evaluate((el) =>
+				window.scrollBy(0, el.getBoundingClientRect().top - innerHeight * 0.4),
+			)
 			await page.keyboard.type(' /h')
 		},
 	},
