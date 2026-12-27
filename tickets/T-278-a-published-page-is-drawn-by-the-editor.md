@@ -60,4 +60,6 @@ button, or the ⋮ menu's Translate): the page's own words stay as they were.
 ## Going live
 
 An admin opens the site straight after the deploy, so the stored stylesheet is rebuilt; until then
-the editor and published pages lose spacing, the text rules and the collapse container.
+the editor and published pages lose spacing, the text rules and the collapse container. For now,
+opening the admin page after a deploy does it; later an admin's update of the platform does it in
+their browser (owner, 2026-12-27).

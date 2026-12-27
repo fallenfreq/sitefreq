@@ -35,12 +35,24 @@ Not "dynamic rendering" (rendering only for bots): Google calls it a workaround,
 ## How
 
 Decided by a measurement first: the CPU time of a Worker rendering the app with the largest test
-page, on a cold start. The free plan gives 10 ms a request.
+page, on a cold start. The free plan gives 10 ms a request. T-278's renderer builds its HTML in a
+DOM, which a Worker doesn't have: TipTap's own server rendering uses happy-dom, measured too slow
+and too big for a Worker (8–11 ms for the largest test page, 13 MB), so the measurement includes a
+light document for it.
 
 - **It fits:** Vue renders the app on the Worker and the browser takes it over (hydration), Vue's
   standard way. The app's start and its router are browser-only today and need making safe for it.
-- **It doesn't:** each page's HTML is rendered when it's saved, in the editor's browser, and stored,
-  rebuilt after each release by the next admin to open the site, as the site's stylesheet is.
+- **It doesn't:** a page's HTML is rendered when it's saved, in the editor's browser, and stored
+  (owner, 2026-12-27). Open, to look into before building:
+    - **Which pages.** Storing every page's HTML may be an issue (its size, and every page rebuilt
+      after each release), so maybe only some pages (owner): chosen how, and what a page with none
+      stored answers with (rendered per request where it fits, or the shell as today).
+    - **Where and how it's stored**, the best way for this (owner): beside the page in D1, in KV, in
+      R2, or Cloudflare's cache; what others do (Ghost keeps an `html` column beside the page, Framer
+      renders its most visited pages at publish and the rest on first request, cached).
+    - **Rebuilt after a release**, as the site's stylesheet is. For now, opening the admin page after
+      a deploy does it; later an admin's update of the platform does it in their browser (owner,
+      2026-12-27).
 
 Measured so far (Node on a Mac, orders of size only): the content of the largest test page renders
 in 0.3–6 ms; code colours take about 7 ms the first time per language, so they aren't rendered
