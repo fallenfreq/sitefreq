@@ -29,7 +29,7 @@ export const component: ComponentData = {
 	// @ts-expect-error A component's content is ProseMirror's content expression.
 	content: 1,
 }
-// @ts-expect-error The default is one of the choices.
+// @ts-expect-error The default is of the choices' type.
 enumAttr(1, ['plain', 'loud'] as const)
 // @ts-expect-error A site's settings.
 createSiteApp('Test site')

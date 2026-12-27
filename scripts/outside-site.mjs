@@ -1,20 +1,42 @@
 // Makes a copy of test-site outside the repo that installs the packed archives (`pnpm
 // sitefreq:pack`) as a site installs a release, for the outside-site check (CONTRIBUTING.md,
 // "The outside-site check"). Usage: node scripts/outside-site.mjs <folder>, then `pnpm install`
-// in it. No lockfile: the check gets what a new site would get that day.
+// in it. No lockfile: the check gets what a new site would get that day. It copies test-site's
+// files as they are on disk, but only those git tracks: add a new one first.
 import { execFileSync } from 'node:child_process'
-import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+	cpSync,
+	existsSync,
+	mkdirSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 
 const root = resolve(import.meta.dirname, '..')
 const folder = process.argv[2] && resolve(process.argv[2])
 if (!folder) throw new Error('Usage: node scripts/outside-site.mjs <folder>')
-// Inside the repo, pnpm would find the workspace above it.
-if (!relative(root, folder).startsWith('..'))
-	throw new Error(`${folder} is inside the repo; the copy must be outside it`)
+// Within a pnpm workspace, this repo or another, pnpm would install the copy as part of it.
+for (let above = folder; above !== dirname(above); above = dirname(above))
+	if (existsSync(join(above, 'pnpm-workspace.yaml')))
+		throw new Error(
+			`${folder} is within the pnpm workspace ${above}; the copy must be outside it`,
+		)
 
-// Emptied first: pnpm doesn't recheck a `file:` archive it has already installed.
-rmSync(folder, { recursive: true, force: true })
+// Emptied first, as pnpm doesn't recheck a `file:` archive it has already installed; but only a
+// copy this made, so a mistyped folder is never deleted.
+if (existsSync(folder)) {
+	const copy = join(folder, 'package.json')
+	const earlierCopy =
+		existsSync(join(folder, 'archives'))
+		&& existsSync(copy)
+		&& JSON.parse(readFileSync(copy, 'utf8')).name === 'test-site'
+	if (!earlierCopy && readdirSync(folder).length > 0)
+		throw new Error(`${folder} holds something other than an earlier copy: give a new folder`)
+	rmSync(folder, { recursive: true })
+}
 mkdirSync(join(folder, 'archives'), { recursive: true })
 
 const tracked = execFileSync('git', ['ls-files', 'test-site'], { cwd: root, encoding: 'utf8' })
@@ -28,7 +50,7 @@ for (const file of tracked) {
 // Each archive by its package's name, read from the archive's file name as pnpm writes it
 // (@sitefreq/client 4.1.0 → sitefreq-client-4.1.0.tgz).
 const archives = new Map()
-for (const file of readdirSync(join(root, 'packed'))) {
+for (const file of readdirSync(join(root, 'packed')).filter((f) => f.endsWith('.tgz'))) {
 	const name = /^sitefreq-(.+)-\d+\.\d+\.\d+.*\.tgz$/.exec(file)?.[1]
 	if (!name) throw new Error(`Not a packed archive: packed/${file}`)
 	cpSync(join(root, 'packed', file), join(folder, 'archives', file))

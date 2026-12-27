@@ -3,7 +3,7 @@ id: T-251
 name: 'The release checked as an outside site'
 epic: 'Split: a release to install'
 type: feature
-state: unstarted
+state: started
 priority:
 created: 2026-12-26
 completed:

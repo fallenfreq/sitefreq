@@ -61,7 +61,8 @@ node scripts/outside-site.mjs <a folder outside the repo>
 ```
 
 and the steps after `pnpm sitefreq:pack` in `.github/workflows/checks.yml`, with that folder for
-`$RUNNER_TEMP/outside-site`. The script empties the folder first.
+`$RUNNER_TEMP/outside-site`. The script empties an earlier copy first, and refuses a folder
+holding anything else.
 
 ## Tickets
 
