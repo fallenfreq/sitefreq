@@ -5,6 +5,8 @@
 	"compilerOptions": {
 		"noEmit": true,
 		"types": ["node"],
+		// A fixed standard Node 24 has all of; without it, TypeScript's default adds the browser's.
+		"lib": ["ES2025"],
 		"tsBuildInfoFile": "../node_modules/.tmp/scripts.tsbuildinfo"
 	},
 	"include": ["*.ts"]

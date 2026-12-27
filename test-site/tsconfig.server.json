@@ -6,7 +6,9 @@
 		"composite": true,
 		"noEmit": true,
 		"tsBuildInfoFile": "./node_modules/.tmp/tsconfig.server.tsbuildinfo",
-		"lib": ["esnext"],
+		// A fixed standard that Node 24 and the sites' Workers both have all of, as it runs on
+		// Workers and in Node: TypeScript's ESNext grows past either.
+		"lib": ["ES2025"],
 		"module": "ESNext",
 		"moduleResolution": "Bundler",
 		// Its files name their endings, so Node runs them as they are in its tests.
