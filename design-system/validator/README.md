@@ -10,12 +10,12 @@ and shows the results its own way. A component's code rules read Vue's script, s
 IDE linter's own.
 
 - **Elements** are hast, HTML's syntax tree as unified's tools (rehype, MDX) have it: its tags,
-  classes, ids, attributes and children. A block's element also wears the classes the block
-  always wears, which the page doesn't save: a built-in block's own look (a to-do item's
-  `sl-split`), or the classes a component draws on its root (the Centre's `sl-center sl-stack`).
-  Never what the editor shows only while you work (`sf-on-targeted`, `sf-is-error`,
-  `sf-is-warning`). The editor reads a
-  component's from its drawn root, the one thing it reads from the page as drawn; the IDE linter
+  classes, ids, attributes and children. A block's element also has what the block
+  always has on the page, which the page doesn't save: a built-in block's own look (a to-do item's
+  `sl-split`) and what a screen reader is told of it (an icon's `aria-hidden`), or the classes a
+  component draws on its root (the Centre's `sl-center sl-stack`). Never what the editor shows only
+  while you work (`sf-on-targeted`, `sf-is-error`, `sf-is-warning`). The editor reads a component's
+  from its drawn root, the one thing it reads from the page as drawn; the IDE linter
   from its file, where a class set by a setting is only one that may be set.
 - **CSS** is CSSTree's tree, which ESLint's CSS language reads: declarations, values and
   selectors, each with its place in the text. A block's own style, a theme's rules and a

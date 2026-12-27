@@ -11,6 +11,9 @@ import { test } from 'node:test'
 import { readPage } from '../src/editor/readPage.ts'
 import { block, elementsOf, page, read, schema } from './editorPage.mjs'
 
+// What a block always has: these classes.
+const worn = (...classes) => ({ classes, attributes: {} })
+
 // Each block with an id, by its position on the page.
 const idsOf = (doc) => {
 	const ids = new Map()
@@ -68,15 +71,14 @@ test('each block reads as the page writes it', () => {
 <div class="sl-cluster" data-container=""><p>In a box</p></div>
 <layout-card class="sf-padding-md"><p>In a Card</p></layout-card>
 <layout-center maxwidth="md"><layout-stack align="center" style="overflow: hidden"><p>In a Stack</p></layout-stack></layout-center>`
-	assert.deepEqual(readPage(doc, () => []).elements.children, elementsOf(html).children)
+	assert.deepEqual(readPage(doc, () => worn()).elements.children, elementsOf(html).children)
 })
 
 test('every kind of block in the editor reads', () => {
 	for (const type of Object.values(schema.nodes)) {
 		if (type.name === 'doc' || type.isText) continue
-		const { elements } = readPage(
-			schema.nodes.doc.create(null, [type.createAndFill()]),
-			() => [],
+		const { elements } = readPage(schema.nodes.doc.create(null, [type.createAndFill()]), () =>
+			worn(),
 		)
 		assert.equal(elements.children[0]?.type, 'element', type.name)
 	}
@@ -93,19 +95,20 @@ test('a line reads as the page writes it: its text, and what is in one mark toge
 			'paragraph',
 			null,
 			schema.text('Bold', [bold.create()]),
-			block('span', { class: 'sf-icon' }, 'Icon'),
+			block('span', { class: 'mine' }, 'Piece'),
+			block('icon', { icon: 'home' }),
 			block('hardBreak'),
 			'Plain ',
 			schema.text('A ', [home]),
 			schema.text('bold', [home, bold.create()]),
-			block('span', { class: 'sf-icon' }, 'home').mark([home]),
+			block('icon', { icon: 'home', 'aria-label': 'Home' }).mark([home]),
 			schema.text('Another', [link.create({ href: '/b' })]),
 		),
 	)
 	assert.deepEqual(
 		read(doc).elements.children,
 		elementsOf(
-			`<p class="sf"><strong>Bold</strong><span class="sf-icon">Icon</span><br>Plain ${a('/')}A <strong>bold</strong><span class="sf-icon">home</span></a>${a('/b')}Another</a></p>`,
+			`<p class="sf"><strong>Bold</strong><span class="mine">Piece</span><span class="sf-icon material-symbols-rounded" aria-hidden="true">home</span><br>Plain ${a('/')}A <strong>bold</strong><span class="sf-icon material-symbols-rounded" aria-label="Home" role="img">home</span></a>${a('/b')}Another</a></p>`,
 		).children,
 	)
 })
@@ -132,8 +135,8 @@ test('each element wears what its block always wears, once, and what its page bu
 		block('table', null, block('tableRow', null, block('tableCell', null, block('paragraph')))),
 	)
 	assert.deepEqual(
-		readPage(table, (node) => (node.type.name === 'table' ? ['sf-depth-1'] : [])).elements
-			.children,
+		readPage(table, (node) => worn(...(node.type.name === 'table' ? ['sf-depth-1'] : [])))
+			.elements.children,
 		elementsOf('<table class="sf-depth-1"><tbody><tr><td><p></p></td></tr></tbody></table>')
 			.children,
 	)

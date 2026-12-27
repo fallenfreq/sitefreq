@@ -1669,16 +1669,14 @@ test('a copy goes without an id the page has', async ({ page }) => {
 	await expect.soft(page.locator('.tiptap p:not([id])', { hasText: /^First$/ })).toHaveCount(1)
 })
 
-// A size on an icon read it as sized text, losing the icon (textStyleMark.ts); its word copied
-// pasted as the word alone, ProseMirror putting in only the text of an inline block the copy is
-// open into (copyAndPaste.ts).
-test('an icon with a size, copied whole, by its word or from a page, pastes as the icon', async ({
+// A size on an icon read it as sized text, losing the icon (textStyleMark.ts).
+test('an icon with a size, copied whole, in its line or from a page, pastes as the icon', async ({
 	page,
 }) => {
 	await insertAtEnd(
 		page,
-		'<p>Go <span id="icon" class="material-symbols-rounded sf-icon">home</span> now</p>'
-			+ '<p id="whole-into">Here</p><p id="word-into">Here</p><p id="page-into">Here</p>',
+		'<p id="line">Go <span id="icon" class="material-symbols-rounded sf-icon">home</span> now</p>'
+			+ '<p id="whole-into">Here</p><p id="line-into">Here</p><p id="page-into">Here</p>',
 	)
 	const pasted = (id: string) =>
 		page.locator(`#${id} span.material-symbols-rounded.sf-icon.sf-text-2xl`)
@@ -1705,27 +1703,24 @@ test('an icon with a size, copied whole, by its word or from a page, pastes as t
 	await pasteAt('whole-into')
 	await expect.soft(pasted('whole-into'), 'copied whole').toHaveText('home')
 
-	await page.evaluate(() => {
-		const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
-		editor.state.doc.descendants((node, pos) => {
-			if (node.attrs['id'] === 'icon')
-				editor
-					.chain()
-					.focus()
-					.setTextSelection({ from: pos + 1, to: pos + node.nodeSize - 1 })
-					.run()
-		})
-	})
+	await cursorAt(page, 'line', 1, ['line', 6])
 	await page.keyboard.press('ControlOrMeta+c')
-	await pasteAt('word-into')
-	await expect.soft(pasted('word-into'), 'its word copied').toHaveText('home')
+	await pasteAt('line-into')
+	await expect.soft(pasted('line-into'), 'copied with its words').toHaveText('home')
 
-	// From a published page, ending the copy: copied alone, the browser copies only its word.
+	// From a published page, in a copy the browser makes itself.
 	await page.evaluate(() => {
 		const elsewhere = document.createElement('div')
 		elsewhere.id = 'elsewhere'
-		elsewhere.innerHTML =
-			'<p>Go <span class="material-symbols-rounded sf-icon sf-text-2xl">home</span></p>'
+		elsewhere.innerHTML = '<p>Go </p>'
+		// As the page draws it.
+		const drawn = document.querySelector('#icon')!.cloneNode(true)
+		if (drawn instanceof Element) drawn.removeAttribute('id')
+		elsewhere.querySelector('p')!.append(drawn)
+		// What ProseMirror puts beside one at a line's start.
+		elsewhere
+			.querySelector('p')!
+			.insertAdjacentHTML('afterbegin', '<img class="ProseMirror-separator" alt="">')
 		document.body.append(elsewhere)
 		getSelection()!.selectAllChildren(elsewhere)
 	})
@@ -1733,29 +1728,30 @@ test('an icon with a size, copied whole, by its word or from a page, pastes as t
 	await page.locator('#elsewhere').evaluate((el) => el.remove())
 	await pasteAt('page-into')
 	await expect.soft(pasted('page-into'), 'from a page').toHaveText('home')
+	// What a page draws on an icon isn't something the author lost.
+	await expect.soft(page.locator('.toast'), 'nothing lost').toHaveCount(0)
 })
 
-// A click just after an icon puts the cursor inside it, at its end: a copy from there holds the icon
-// empty, which pasted an empty icon (copyAndPaste.ts, the copy's edges).
-test("a copy from just inside an icon's end pastes its words alone", async ({ page }) => {
+// The cursor inside a piece of a line, at its end: a copy from there holds the piece empty, which
+// pasted an empty one (copyAndPaste.ts, the copy's edges).
+test("a copy from just inside a piece's end pastes its words alone", async ({ page }) => {
 	await insertAtEnd(
 		page,
-		'<p>Go <span id="from-icon" class="material-symbols-rounded sf-icon">home</span> now</p>'
-			+ '<p id="from-icon-into">Target</p>'
-			+ '<p>Go <span class="mine"><span id="from-inner-icon" class="material-symbols-rounded sf-icon">home</span></span> now</p>'
-			+ '<p id="from-inner-icon-into">Target</p>',
+		'<p>Go <span id="from-piece" class="mine">home</span> now</p>'
+			+ '<p id="from-piece-into">Target</p>'
+			+ '<p>Go <span class="mine"><span id="from-inner-piece" class="mine">home</span></span> now</p>'
+			+ '<p id="from-inner-piece-into">Target</p>',
 	)
-	// From the icon's end to the line's end; then with an inline node around the icon, left empty
-	// too.
-	for (const [icon, into, around] of [
-		['from-icon', 'from-icon-into', 0],
-		['from-inner-icon', 'from-inner-icon-into', 1],
+	// From the piece's end to the line's end; then with another piece around it, left empty too.
+	for (const [piece, into, around] of [
+		['from-piece', 'from-piece-into', 0],
+		['from-inner-piece', 'from-inner-piece-into', 1],
 	] as const) {
 		await page.evaluate(
-			([icon, around]) => {
+			([piece, around]) => {
 				const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
 				editor.state.doc.descendants((node, pos) => {
-					if (node.attrs['id'] !== icon) return
+					if (node.attrs['id'] !== piece) return
 					const end = pos + node.nodeSize - 1
 					editor
 						.chain()
@@ -1764,14 +1760,14 @@ test("a copy from just inside an icon's end pastes its words alone", async ({ pa
 						.run()
 				})
 			},
-			[icon, around] as const,
+			[piece, around] as const,
 		)
 		await page.keyboard.press('ControlOrMeta+c')
 		await cursorAt(page, into, 2)
 		await page.keyboard.press('ControlOrMeta+v')
 		await settle(page)
-		await expect.soft(page.locator(`#${into}`), icon).toHaveText('Ta nowrget')
-		await expect.soft(page.locator(`#${into} span`), icon).toHaveCount(0)
+		await expect.soft(page.locator(`#${into}`), piece).toHaveText('Ta nowrget')
+		await expect.soft(page.locator(`#${into} span`), piece).toHaveCount(0)
 	}
 })
 
@@ -3901,6 +3897,11 @@ test("code the page can't keep keeps the code view open, saying what", async ({ 
 			'<p><span class="material-symbols-rounded" aria-hidden="true">home</span></p>',
 			`The page can't keep aria-hidden="true" on <span>: an icon with no aria-label is hidden from screen readers already.`,
 		],
+		// A link or formatting goes round an icon, which has nothing inside it.
+		[
+			'<p><span class="material-symbols-rounded"><strong>home</strong></span></p>',
+			"The page can't keep <strong> inside <span>. Put it around the icon.",
+		],
 		// A look in bold's style goes on a span too; two looks of one kind are one too many.
 		[
 			'<p><strong style="color: red">B</strong></p>',
@@ -4086,6 +4087,7 @@ test('code the page rewrites itself goes into the page', async ({ page }) => {
 		'<p><span style="color: red; margin: 0 auto">Centred</span></p>',
 		'<p><span class="sf-color-danger sf-color-alpha-">C</span></p>',
 		'<p><span class="material-symbols-rounded sf-icon sf-text-2xl">home</span></p>',
+		'<p><a href="https://example.test">Back <span class="material-symbols-rounded" aria-label="Home">home</span></a></p>',
 		// Looks around an inline node holding its own: ProseMirror puts the outer ones on the node.
 		'<p><span class="sf-font-2">a <span id="inside">b <span class="sf-color-danger">c</span></span></span></p>',
 	]

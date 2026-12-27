@@ -30,7 +30,7 @@ export const withWarnings = (tr: Transaction, warnings: readonly PageWarning[]) 
 	return tr.setMeta('addToHistory', false)
 }
 
-/** The classes each block always wears, a component's as its box is drawn in this editor. */
+/** What each block always has on the page, a component's classes as its box is drawn in this editor. */
 export const blockWearsIn = ({
 	extensionManager,
 	view,
@@ -41,7 +41,7 @@ export const blockWearsIn = ({
 export const pageWarnings = (state: EditorState): readonly PageWarning[] =>
 	key.getState(state)?.all ?? []
 
-// The line an inline piece (a span) is in: the nearest block of text around it. None for a block.
+// The line an inline piece (a span, an icon) is in: the nearest block of text around it. None for a block.
 const lineOf = (doc: PMNode, pos: number) => {
 	const $pos = doc.resolve(pos)
 	for (let depth = $pos.depth; depth > 0; depth--)

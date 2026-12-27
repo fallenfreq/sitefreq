@@ -22,9 +22,10 @@ import {
 declare module '@tiptap/core' {
 	interface NodeConfig<Options, Storage> {
 		/**
-		 * The classes and style the block wears on the page, as a component's template draws its
-		 * own: drawn only (`OwnLook`), never one of its settings, so copying, the code view and the
-		 * saved page leave them out.
+		 * What the block has on the page beside its settings, as a component's template draws its
+		 * own: classes, a style, or what a screen reader is told of it (`aria-hidden`). Drawn only
+		 * (`OwnLook`), never one of its settings, so copying, the code view and the saved page
+		 * leave it out.
 		 */
 		ownLook?: (
 			this: {
@@ -68,28 +69,29 @@ const looksOf = (extensions: Extensions) => {
 }
 
 /**
- * The classes a block wears for its kind's own look (a to-do item's
- * `sl-split sl-align-y-start sf-gap-md`).
- */
-export const ownLookClasses = (extensions: Extensions) => {
-	const looks = looksOf(extensions)
-	return (node: PMNode): readonly string[] | undefined =>
-		looks.get(node.type.name)?.(node)?.class?.split(/\s+/).filter(Boolean)
-}
-
-/**
- * The classes a block always wears on the page, which the page doesn't save: its kind's own look,
- * or those its component drew on its box at that position (in the editor,
+ * What a block always has on the page that the page doesn't save: its kind's own look, or the
+ * classes its component drew on its box at that position (in the editor,
  * `componentClassesIn(view)`, for the page the view shows, once drawn). Never what the editor
- * draws only while you work.
+ * draws only while you work, nor a style, which a rule would read as the author's.
  */
 export const blockWears = (
 	extensions: Extensions,
 	componentClassesAt: (pos: number) => readonly string[] | undefined,
 ) => {
-	const own = ownLookClasses(extensions)
-	return (node: PMNode, pos: number): readonly string[] =>
-		own(node) ?? componentClassesAt(pos) ?? []
+	const looks = looksOf(extensions)
+	return (node: PMNode, pos: number): Worn => {
+		const look = looks.get(node.type.name)?.(node)
+		if (!look) return { classes: componentClassesAt(pos) ?? [], attributes: {} }
+		const { class: classes, style: _, ...attributes } = look
+		return { classes: classes?.split(/\s+/).filter(Boolean) ?? [], attributes }
+	}
+}
+
+/** What a block always has on the page that the page doesn't save. */
+export interface Worn {
+	classes: readonly string[]
+	/** Its other attributes (`aria-hidden`). */
+	attributes: DecorationAttrs
 }
 
 // Each kind of mark's `ownLook`, by its name.

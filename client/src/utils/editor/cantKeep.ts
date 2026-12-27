@@ -1,4 +1,4 @@
-import { isIcon } from '#/editor/extensions/spanExtension'
+import { Icon } from '#/editor/extensions/iconExtension'
 import { TextStyleMark } from '#/editor/extensions/textStyleMark'
 import { isLookProperty, readLook } from '@sitefreq/design-system/textLooks'
 import {
@@ -310,6 +310,7 @@ export const cantKeep = (
 			? bare.outerHTML.replace(/<\/[^>]*>$/, '')
 			: el.outerHTML
 	}
+	const isIcon = (el: Element) => takenAs.get(el)?.name === Icon.name
 	const lost = (el: Element): Lost[] => {
 		if (passedOver.has(el)) return []
 		const rule = taken.get(el)
@@ -347,6 +348,8 @@ export const cantKeep = (
 					el,
 					short(named(el), 40)
 						+ (around && around !== body ? ` inside ${label(around)}` : ''),
+					// A link or formatting on an icon.
+					around && isIcon(around) ? '. Put it around the icon' : '',
 				),
 			]
 		}
@@ -390,9 +393,9 @@ export const cantKeep = (
 					lostOf(
 						el,
 						`${value ? `${name}=${quoted(value)}` : name} on ${name === 'id' ? `<${el.localName}>` : label(el)}`,
-						// Drawn on every icon, never written (docs/design-system/essentials/page-format.md,
-						// "Icons").
-						name === 'aria-hidden' && isIcon(el.className)
+						// Drawn on every icon with no name, never written
+						// (docs/design-system/essentials/page-format.md, "Icons").
+						name === 'aria-hidden' && isIcon(el)
 							? ': an icon with no aria-label is hidden from screen readers already'
 							: '',
 						name,

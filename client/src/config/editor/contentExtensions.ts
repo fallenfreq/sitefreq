@@ -7,6 +7,7 @@ import { ComponentBlocks } from '#/editor/extensions/componentBlocks'
 import { CopyAndPaste } from '#/editor/extensions/copyAndPaste'
 import { CustomTaskItem } from '#/editor/extensions/customTaskItem'
 import Div from '#/editor/extensions/divExtension'
+import { Icon } from '#/editor/extensions/iconExtension'
 import { OwnLook } from '#/editor/extensions/ownLook'
 import Span from '#/editor/extensions/spanExtension'
 import { TextStyleMark } from '#/editor/extensions/textStyleMark'
@@ -193,6 +194,7 @@ export function getContentExtensions({
 		TableHeader.extend(themeLook),
 		TableRow.extend(themeLook),
 		Span,
+		Icon,
 		TextStyleMark,
 		Div,
 		ComponentBlocks.configure({ components }),

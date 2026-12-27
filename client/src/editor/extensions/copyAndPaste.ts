@@ -46,14 +46,14 @@ const withoutLine = (content: Fragment, depth: number, side: -1 | 1): [Fragment,
 }
 
 // The copy without an inline block at its start (side -1) or end (1) that it holds nothing of,
-// and how deep it's still open there: a selection from inside an icon's end, where a click just
-// after it puts the cursor, copies the icon empty and open into it.
+// and how deep it's still open there: a selection from inside the end of one copies it empty and
+// open into it.
 const withoutEmptyEdge = (content: Fragment, open: number, side: -1 | 1): [Fragment, number] => {
 	const index = side < 0 ? 0 : content.childCount - 1
 	const node = open ? content.maybeChild(index) : null
 	if (!node) return [content, 0]
 	if (node.isText) return [content, open]
-	// Inside first: an inline node holding only an empty icon is left empty too.
+	// Inside first: one holding only an empty one is left empty too.
 	const [inner, innerOpen] = withoutEmptyEdge(node.content, open - 1, side)
 	if (node.isInline && !inner.size)
 		return [

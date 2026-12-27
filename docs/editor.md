@@ -79,8 +79,7 @@ too.
 
 **A copy's edges** (`copyAndPaste.ts`): an [inline node](glossary.md#inline-node) at an edge of
 the copy, holding some of the copied text, is copied whole, as part of bold text pastes bold; one
-holding none of it is left out. A click just after an icon puts the cursor inside it, at its end,
-and a copy from there would otherwise hold an empty icon.
+holding none of it is left out, as when the cursor was inside its end.
 
 Every kind of [block](glossary.md#block) can be selected whole; none is marked not selectable.
 Undo and Redo bring back a block selected whole as one only if its kind is selectable, and the app

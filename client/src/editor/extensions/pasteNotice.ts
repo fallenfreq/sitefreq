@@ -1,3 +1,4 @@
+import { ICON_TAG } from '#/editor/extensions/iconExtension'
 import { notify } from '#/services/toast'
 import { cantKeep, type Lost } from '#/utils/editor/cantKeep'
 import { DOMParser, type ParseOptions, type Schema, type Slice } from '@tiptap/pm/model'
@@ -13,6 +14,14 @@ import { Extension } from '@tiptap/vue-3'
 const addedByClipboard: ((lost: Lost) => boolean)[] = [
 	// ProseMirror's, on every copy from this page: how many blocks the copy cut into.
 	({ attribute }) => attribute === 'data-pm-slice',
+	// In a copy of a page the browser made itself (all of it selected): ProseMirror's, on a picture or
+	// an icon and beside an icon at a line's start, and what a page draws on an icon.
+	({ about }) => about instanceof Element && about.matches('img.ProseMirror-separator'),
+	({ attribute }) => attribute === 'contenteditable' || attribute === 'draggable',
+	({ about, attribute }) =>
+		(attribute === 'aria-hidden' || attribute === 'role')
+		&& about instanceof Element
+		&& about.matches(ICON_TAG),
 	// Windows', around every copy.
 	({ about }) => about instanceof Comment && /^(Start|End)Fragment$/.test(about.data),
 	// A whole document's header, as Word and others put a copy on the clipboard, wherever it is:

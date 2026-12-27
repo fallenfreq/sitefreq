@@ -21,20 +21,21 @@ const ANNOUNCED = new Map([
 // element named with a hyphen, `layout-card`) can have words of its own.
 const SHOW_THEIR_OWN = new Set(['audio', 'iframe', 'input', 'select', 'textarea', 'video'])
 
-const hasIconMarker = ({ properties }: Element) => (properties.className ?? []).includes('sf-icon')
 const isFilled = (value: unknown) => typeof value === 'string' && value.trim() !== ''
+const isHidden = ({ properties }: Element) => properties.ariaHidden === 'true'
 
-// The icon itself: a box holding an icon wears `sf-icon` too.
-const isIcon = (element: Element) =>
-	hasIconMarker(element) && element.children.every(({ type }) => type === 'text')
+// An icon with no name is hidden from screen readers (docs/design-system/essentials/page-format.md,
+// "Icons").
+const isUnnamedIcon = (element: Element) =>
+	isHidden(element) && (element.properties.className ?? []).includes('sf-icon')
 
-const isRead = (part: ElementContent, isInIcon = false): boolean => {
-	// An icon's text is its name in the icon font, not words.
-	if (part.type === 'text') return !isInIcon && isFilled(part.value)
-	if (part.type !== 'element' || part.properties.ariaHidden === 'true') return false
-	if (isFilled(part.properties.ariaLabel) || isFilled(part.properties.alt)) return true
+const isRead = (part: ElementContent): boolean => {
+	if (part.type === 'text') return isFilled(part.value)
+	if (part.type !== 'element' || isHidden(part)) return false
+	const { ariaLabel, alt, title } = part.properties
+	if ([ariaLabel, alt, title].some(isFilled)) return true
 	if (SHOW_THEIR_OWN.has(part.tagName) || part.tagName.includes('-')) return true
-	return part.children.some((child) => isRead(child, isInIcon || hasIconMarker(part)))
+	return part.children.some(isRead)
 }
 
 export const requireIconName: ElementRule = {
@@ -45,8 +46,8 @@ export const requireIconName: ElementRule = {
 		// Several icons in one (five stars in a cell) are one result.
 		const iconsIn = new Map<Element, [Element, ...Element[]]>()
 		visitParents(tree, 'element', (icon, ancestors) => {
-			if (!isIcon(icon)) return
-			const around = [...ancestors, icon]
+			if (!isUnnamedIcon(icon)) return
+			const around = ancestors
 				.filter((ancestor) => ancestor.type === 'element')
 				.reverse()
 				.find(({ tagName }) => ANNOUNCED.has(tagName))

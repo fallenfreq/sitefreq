@@ -1,13 +1,14 @@
 // The page as the rules read it (design-system/validator/README.md, "The shape"): its blocks as hast elements,
 // each tied to its block, and each block's own style as CSS, with the styles its text is written
 // with.
+import type { Worn } from '#/editor/extensions/ownLook'
 import { readStyle } from '@sitefreq/design-system/validator'
 import type { Mark, NodeType, Node as PMNode } from '@tiptap/pm/model'
 import type { Element, ElementContent, Root } from 'hast'
 import { h } from 'hastscript'
 
-/** The classes a block always wears, which the page doesn't save (`blockWears`, ownLook.ts). */
-export type Wears = (node: PMNode, pos: number) => readonly string[]
+/** What a block always has on the page, which the page doesn't save (`blockWears`, ownLook.ts). */
+export type Wears = (node: PMNode, pos: number) => Worn
 
 /** A block's own style, or one its text is written with, as the rules that read CSS take it. */
 export interface BlockStyle {
@@ -26,7 +27,7 @@ export interface BlockStyle {
 export interface PageForRules {
 	/**
 	 * Its HTML as the page writes it, every setting included (the code view leaves out those at
-	 * their defaults), and each block wearing the classes it always wears. The styles its text is
+	 * their defaults), and what each block always has beside them. The styles its text is
 	 * written with are read under `styles` too.
 	 */
 	elements: Root
@@ -55,15 +56,18 @@ const isAttributes = (part: unknown): part is object =>
 
 // Each attribute as the page writes it: named in lower case, as HTML's are, its value as text, and
 // left out when there's none.
-const propertiesOf = (attributes: object, wears: readonly string[]) => {
+const propertiesOf = (attributes: object, worn: Worn) => {
 	const properties: Record<string, string> = {}
-	const entries: [string, unknown][] = Object.entries(attributes)
+	const entries: [string, unknown][] = Object.entries({ ...attributes, ...worn.attributes })
 	for (const [name, value] of entries)
 		if (value != null) properties[name.toLowerCase()] = String(value)
-	const classes = [...wears, ...(properties['class']?.split(/\s+/) ?? [])].filter(Boolean)
+	const classes = [...worn.classes, ...(properties['class']?.split(/\s+/) ?? [])].filter(Boolean)
 	if (classes.length) properties['class'] = [...new Set(classes)].join(' ')
 	return properties
 }
+
+// A part of a block's HTML other than its own element, and a mark: no rule needs a mark's look.
+const NOTHING_WORN: Worn = { classes: [], attributes: {} }
 
 // Text or a block, and the marks on it still to be written.
 interface Part {
@@ -83,7 +87,7 @@ export function readPage(doc: PMNode, wears: Wears): PageForRules {
 		part: unknown,
 		pos: number,
 		inHole: () => ElementContent[],
-		wearing: readonly string[],
+		worn: Worn,
 	): Element => {
 		const [tag, ...rest]: unknown[] = Array.isArray(part) ? part : []
 		if (typeof tag !== 'string')
@@ -93,13 +97,13 @@ export function readPage(doc: PMNode, wears: Wears): PageForRules {
 		const inside = isAttributes(first) ? others : rest
 		const built = h(
 			tag,
-			propertiesOf(attributes, wearing),
+			propertiesOf(attributes, worn),
 			inside.map((child) =>
 				child === 0
 					? inHole()
 					: typeof child === 'string'
 						? child
-						: element(child, pos, inHole, []),
+						: element(child, pos, inHole, NOTHING_WORN),
 			),
 		)
 		blockOf.set(built, pos)
@@ -139,7 +143,9 @@ export function readPage(doc: PMNode, wears: Wears): PageForRules {
 				.map((inside) => ({ ...inside, marks: inside.marks.slice(1) }))
 			const toDOM = mark.type.spec.toDOM
 			if (!toDOM) throw new Error(`The ${mark.type.name} mark isn't written as HTML`)
-			content.push(element(toDOM(mark, true), inBlock, () => written(inMark, inBlock), []))
+			content.push(
+				element(toDOM(mark, true), inBlock, () => written(inMark, inBlock), NOTHING_WORN),
+			)
 			i = end
 		}
 		return content

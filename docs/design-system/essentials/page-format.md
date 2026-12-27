@@ -97,9 +97,8 @@ styles set, in the inline style (`color`, `font-family`, `font-size`, `line-heig
 `letter-spacing`). An alpha step counts only beside a colour class. An id, another class or any
 other property in the inline style makes the span an inline node. Classes and inline style are
 treated alike, and no marker tells formatting from an inline node. Neither kind of span keeps other
-attributes (`title`, `data-*`), but for an icon's name ("Icons", below). So an inline node holding
-only text styles reads back as formatted text, looking the same; to stay an inline node it needs a
-class or id of its own.
+attributes (`title`, `data-*`). So an inline node holding only text styles reads back as formatted
+text, looking the same; to stay an inline node it needs a class or id of its own.
 
 Why no marker: it would be on the page only for the editor, and a paste would never carry one.
 
@@ -125,20 +124,22 @@ none.
 
 ## Icons
 
-An icon on a page is a span wearing `sf-icon` and the icon font's class, its text the icon's name
-in that font: `<span class="material-symbols-rounded sf-icon">home</span>`.
+An icon on a page is a span with the icon font's class, its text the icon's name in that font:
+`<span class="material-symbols-rounded">home</span>`. That class makes it an icon, not one of the
+spans above. It's one thing with nothing inside it, so a link or formatting goes round it:
+`<a href="/"><span class="material-symbols-rounded">home</span></a>`.
 
 **A screen reader doesn't read an icon**, as its text isn't words for a person ("aspect_ratio").
 So an icon beside words that say the same needs nothing more: "Save" with a tick is read as "Save".
 
 **An icon that says something the words don't has a name**, its `aria-label`, read out in its
-place: in "use the (icon) toolbar", `<span class="material-symbols-rounded sf-icon"
-aria-label="Aspect ratio">aspect_ratio</span>`. Only an icon keeps one. Without it the sentence has
-a gap, which only its author can tell. The validator can tell where there's nothing else to read, as
-in a link holding only an icon, and says so (`require-icon-name`).
+place: in "use the (icon) toolbar", `<span class="material-symbols-rounded" aria-label="Aspect
+ratio">aspect_ratio</span>`. Only an icon keeps one. Without it the sentence has a gap, which only
+its author can tell. The validator can tell where there's nothing else to read, as in a link holding
+only an icon, and says so (`require-icon-name`).
 
-What hides an icon or reads out its name (`aria-hidden`, `role="img"`) is drawn, never written, as
-a block's own look is ("Blocks", below).
+Its `sf-icon`, and what hides it or reads out its name (`aria-hidden`, `role="img"`), are drawn, as a
+block's own look is ("Blocks", below), so they needn't be written.
 
 ## Blocks
 

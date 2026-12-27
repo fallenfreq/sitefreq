@@ -78,5 +78,5 @@ export const HOLDS_BLOCKS_BY_ELEMENT = {
 	time: false, // phrasing only in HTML
 	u: false, // phrasing only in HTML
 	div: true, // the editor's div
-	span: false, // the editor's span
+	span: false, // the editor's icon, span
 } satisfies Record<RuleElement, boolean>

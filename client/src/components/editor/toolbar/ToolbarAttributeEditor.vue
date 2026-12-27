@@ -106,10 +106,9 @@ import { useNodeClassTokens } from '#/config/editor/nodeClassTokens'
 import type { EnumExtensionAttribute } from '#/editor/enumAttr'
 import type { ToolbarItemContext } from '#/editor/extensions/floatingToolbar/types'
 import { blockWearsIn, warningsOn, warningVariantOf } from '#/editor/extensions/pageWarnings'
-import type { SettingFor } from '#/editor/settingFor'
 import { getClassToken } from '#/utils/editor/classTokens'
 import { filterNonDefaultAttrs } from '#/utils/editor/editorUtils'
-import type { Editor, ExtensionAttribute } from '@tiptap/vue-3'
+import type { Editor } from '@tiptap/vue-3'
 import { computed, nextTick, ref, watch } from 'vue'
 import ToolbarAttrRow from './ToolbarAttrRow.vue'
 import ToolbarPanelItem from './ToolbarPanelItem.vue'
@@ -133,7 +132,7 @@ const warnings = computed(() =>
 )
 const warningVariant = computed(() => warningVariantOf(warnings.value))
 const ownClasses = computed(() =>
-	blockPos.value === null ? [] : blockWearsIn(props.editor)(block.value, blockPos.value),
+	blockPos.value === null ? [] : blockWearsIn(props.editor)(block.value, blockPos.value).classes,
 )
 const buttonName = computed(() => {
 	const count = warnings.value.length
@@ -141,22 +140,9 @@ const buttonName = computed(() => {
 	return `${props.tooltip}: ${count} ${count === 1 ? 'warning' : 'warnings'}`
 })
 
-// The block's settings, less those that only others of its kind can have.
-const specAttrs = computed(() => {
-	const { type, attrs } = block.value
-	const settings: (ExtensionAttribute & { attribute: Partial<SettingFor> })[] =
-		props.editor.extensionManager.attributes
-	const notItsOwn = new Set(
-		settings
-			.filter((entry) => entry.type === type.name && entry.attribute.isFor?.(attrs) === false)
-			.map(({ name }) => name),
-	)
-	return Object.fromEntries(
-		Object.entries(type.spec.attrs as Record<string, { default?: unknown }>).filter(
-			([name]) => !notItsOwn.has(name),
-		),
-	)
-})
+const specAttrs = computed(
+	() => block.value.type.spec.attrs as Record<string, { default?: unknown }>,
+)
 
 const propOptions = computed(() => {
 	const nodeName = block.value.type.name

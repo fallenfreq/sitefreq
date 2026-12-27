@@ -121,8 +121,7 @@ test("an icon isn't read out, or by the name it's given, which a link with nothi
 	await setPage(
 		page,
 		`<p id="beside">Go ${icon('unnamed')} back</p>`
-			+ `<p id="line"><a href="/">${icon('icon')}</a></p>`
-			+ '<p>A <span id="piece" class="mine">piece</span></p>',
+			+ `<p id="line"><a href="/">${icon('icon')}</a></p>`,
 	)
 	expect(await page.locator('#beside').ariaSnapshot()).toBe('- paragraph: Go back')
 	const attributes = toolbar(page).getByRole('button', { name: /^Attributes/ })
@@ -144,12 +143,67 @@ test("an icon isn't read out, or by the name it's given, which a link with nothi
 	)
 	expect(kept).toContain('aria-label="Back home"')
 	expect(kept).not.toMatch(/aria-hidden|role=/)
-	// Another piece of a line can't have one, so it isn't offered.
-	await page.keyboard.press('Escape')
-	await selectBlock(page, 'piece')
-	await attributes.click()
-	await expect(panel(page).getByRole('button', { name: 'style' })).toBeVisible()
-	await expect(panel(page).getByRole('button', { name: 'aria-label' })).toHaveCount(0)
+	// A name of spaces only is none: its text isn't read in place of it.
+	await name.fill(' ')
+	await name.press('Enter')
+	await expect(page.locator('#icon')).toHaveClass(named('sf-is-error'))
+	await expect(page.locator('#icon')).toHaveAttribute('aria-hidden', 'true')
+})
+
+// An icon is one thing with nothing inside it, so what's put on a line goes round it with the words
+// beside it, and the cursor never goes in.
+test('a link and bold go round an icon with the words beside it, and typing stays out of it', async ({
+	page,
+}) => {
+	await setPage(
+		page,
+		'<p id="line">Read more <span id="icon" class="material-symbols-rounded sf-icon">arrow_forward</span></p>',
+	)
+	await page.evaluate(() => {
+		const { editor } = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+		const end = editor!.state.doc.content.size - 1
+		editor!.chain().focus().setTextSelection({ from: 1, to: end }).run()
+	})
+	const linkTo = async (address: string) => {
+		await toolbar(page).getByRole('button', { name: 'Link', exact: true }).click()
+		await page.getByPlaceholder('https://example.com').fill(address)
+		await page.keyboard.press('Enter')
+	}
+	await linkTo('https://example.test')
+	const link = page.locator('#line a')
+	await expect(link).toHaveCount(1)
+	await expect(link.locator('#icon')).toHaveCount(1)
+	await expect(page.locator('#icon a')).toHaveCount(0)
+	await expect(page.getByRole('link', { name: 'Read more', exact: true })).toBeVisible()
+
+	// The icon alone in a link: bold on it doesn't pass for words.
+	await setPage(
+		page,
+		'<p id="line"><span id="icon" class="material-symbols-rounded sf-icon">home</span></p>',
+	)
+	await selectBlock(page, 'icon')
+	await linkTo('https://example.test')
+	await expect(page.locator('#line a #icon')).toHaveClass(named('sf-is-error'))
+	await selectBlock(page, 'icon')
+	await page.keyboard.press('ControlOrMeta+b')
+	await expect(page.locator('#line strong #icon')).toHaveClass(named('sf-is-error'))
+
+	await setPage(
+		page,
+		'<p id="line">Go <span id="icon" class="material-symbols-rounded sf-icon">home</span> now</p>',
+	)
+	const icon = await box(page.locator('#icon'))
+	await page.mouse.click(icon.right + 1, (icon.top + icon.bottom) / 2)
+	await page.keyboard.type('x')
+	// Past the x, on to the icon, which it selects whole as it does a picture, and past it.
+	for (const isOnIcon of [false, true, false]) {
+		await page.keyboard.press('ArrowLeft')
+		await settle(page)
+		await expect(page.locator('#icon.ProseMirror-selectednode')).toHaveCount(isOnIcon ? 1 : 0)
+	}
+	await page.keyboard.type('y')
+	await expect(page.locator('#icon')).toHaveText('home')
+	await expect(page.locator('#line')).toHaveText('Go yhomex now')
 })
 
 // Font goes by the theme's sizes, not by what a class starts with: sf-text-block isn't one.

@@ -15,6 +15,7 @@ const nodesWithStyle = [
 	'paragraph',
 	// custom nodes
 	'span',
+	'icon',
 	'div',
 	// extra imported nodes
 	'youtube',
