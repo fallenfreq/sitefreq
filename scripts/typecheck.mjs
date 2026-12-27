@@ -2,6 +2,9 @@
 // (pre-commit), or every package with --all (CI, after it builds). Each package's `type-check`
 // script does the checking; pnpm's graph, from each package's dependencies, says which depend on
 // which. Builds themselves don't type-check.
+//
+// Packages read the api's built type files (dist/), so the packages with a `compile` script build
+// first: a change to the api is then checked against what uses it.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { relative, resolve, sep } from 'node:path'
 
@@ -49,6 +52,11 @@ if (changed?.length === 0) process.exit(0)
 const selection = changed
 	? changed.flatMap((folder) => ['--filter', `...{./${folder}}`])
 	: ['--recursive']
+const compiled = spawnSync('pnpm', ['--recursive', '--if-present', 'compile'], {
+	cwd: root,
+	stdio: 'inherit',
+})
+if (compiled.status !== 0) process.exit(compiled.status ?? 1)
 const result = spawnSync(
 	'pnpm',
 	[...selection, '--no-bail', '--aggregate-output', '--reporter=append-only', 'type-check'],

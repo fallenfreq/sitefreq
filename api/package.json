@@ -5,7 +5,7 @@
 	"type": "module",
 	"exports": {
 		"./appRouter": {
-			"types": "./src/routes/appRouter.ts"
+			"types": "./dist/routes/appRouter.d.ts"
 		},
 		"./server": {
 			"types": "./dist/server/index.d.ts",

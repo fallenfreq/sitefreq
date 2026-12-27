@@ -175,6 +175,24 @@ test("a page's collections change one at a time, the others left as they are", a
 	assert.deepEqual(await tags(), [events.tagId])
 })
 
+test('a delete answers with what it deleted, and 404 when there was nothing to delete', async () => {
+	const page = await addPage('Gone soon')
+	assert.deepEqual(await admin.adminPages.delete({ pageId: page.pageId }), {
+		pageId: page.pageId,
+	})
+	await assert.rejects(admin.adminPages.delete({ pageId: page.pageId }), {
+		code: 'NOT_FOUND',
+		message: 'Page not found',
+	})
+
+	const tag = await admin.adminTags.create({ name: 'Gone soon' })
+	assert.deepEqual(await admin.adminTags.delete({ tagId: tag.tagId }), { tagId: tag.tagId })
+	await assert.rejects(admin.adminTags.delete({ tagId: tag.tagId }), {
+		code: 'NOT_FOUND',
+		message: 'Collection not found',
+	})
+})
+
 test('names are trimmed, and a name of spaces is refused', async () => {
 	const page = await addPage('  Trimmed  ')
 	assert.equal((await admin.adminPages.getBySlug({ slug: page.slug }))?.name, 'Trimmed')

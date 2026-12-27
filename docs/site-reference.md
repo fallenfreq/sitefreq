@@ -477,7 +477,7 @@ const useDarkModeStore: StoreDefinition<
 			ownLight: ComputedRef<string | undefined>
 			pickOwn(mode, themeClass): void
 		},
-		'light' | 'dark' | 'isDarkMode' | 'ownLight' | 'ownDark' | 'isAvailable' | 'isSwitchShown'
+		'dark' | 'light' | 'isDarkMode' | 'ownLight' | 'ownDark' | 'isAvailable' | 'isSwitchShown'
 	>,
 	Pick<
 		{
@@ -776,7 +776,7 @@ Its words.
 
 ###### variant?
 
-`"success"` \| `"danger"` \| `"warning"` \| `"info"`
+`"danger"` \| `"warning"` \| `"success"` \| `"info"`
 
 What kind of message it is: `danger` (an error), `warning`, `success` or
 `info`.

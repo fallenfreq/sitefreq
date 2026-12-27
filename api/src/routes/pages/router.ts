@@ -4,7 +4,7 @@ import { createSelectSchema } from 'drizzle-orm/zod'
 import { z } from 'zod'
 import { adminProcedure, publicProcedure, router } from '../../config/trpc.js'
 import { type Db, writeTogether } from '../../db.js'
-import { ConflictError } from '../../domain/errors.js'
+import { ConflictError, NotFoundError } from '../../domain/errors.js'
 import {
 	conflictIfSlugTaken,
 	definedFields,
@@ -344,9 +344,16 @@ export const adminPagesRouter = router({
 			return { pageId }
 		}),
 
+	// Answers with what it deleted, as the other changes do, never the database's own reply.
 	delete: adminProcedure
 		.input(pageInput.pick({ pageId: true }))
-		.mutation(({ input, ctx }) =>
-			ctx.db.delete(sitePages).where(eq(sitePages.pageId, input.pageId)),
-		),
+		.mutation(async ({ input, ctx }) => {
+			const deleted = await ctx.db
+				.delete(sitePages)
+				.where(eq(sitePages.pageId, input.pageId))
+				.returning({ pageId: sitePages.pageId })
+				.get()
+			if (!deleted) throw new NotFoundError('Page not found')
+			return deleted
+		}),
 })

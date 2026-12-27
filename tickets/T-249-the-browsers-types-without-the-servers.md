@@ -3,24 +3,37 @@ id: T-249
 name: "The browser's types without the server's"
 epic: 'Split: a release to install'
 type: chore
-state: unstarted
+state: done
 priority:
 created: 2026-12-26
-completed:
-related: [T-160, T-247, T-251]
+completed: 2026-12-27
+related: [T-160, T-247, T-251, T-259, T-269]
 ---
 
-A site's browser code types its calls to the server from the api's router (`@sitefreq/api/appRouter`,
-`api/src/routes/appRouter.ts`). That file names Cloudflare Workers' types
-(`/// <reference types="@cloudflare/workers-types" />`) and reaches drizzle through `api/src/db.ts` and
-`api/src/auth/sessions.ts`, so a site's browser type check loads the server's types beside the browser's.
-Measured outside the repo (2026-12-26, `~/cfp-stack-parked/t160-cut/t160-outside-site.md`): 53 errors in
-the Workers types and 13 in the DOM's, where the two clash, and drizzle's 76 errors, all in the browser
-check. The old plan's review found the same ("Workers/DOM conflicts") and asked for the browser's and
-the server's types to be kept apart (`~/cfp-stack-parked/platform-split-handover/plan.md`, "Release
-packaging and public types").
+## What happened
 
-What it should do: the type files a browser check loads reach no Workers or drizzle types. The
-router's type is still made from the router (no hand-written copy of what it takes and gives); what
-leaks is found by following what the shipped type file imports, and fixed where it's made. Checked by
-T-251: test-site's browser check, on built packages, loads no Workers or drizzle types.
+The editor's browser type check read the api's source, and the api's router file loaded Cloudflare
+Workers' types for it (added 2026-10-06, fbdff32a, as the api's own files name the database's
+`D1Database`). So browser code could use server-only names, `new HTMLRewriter()` or `D1Database`,
+and pass the check (measured 2026-12-26). The package export pointed sites' browser checks at the same
+source file, so a site got the same.
+
+## What changed
+
+- `@sitefreq/api/appRouter` gives the router's built types, as the api's other exports do, and the
+  router no longer loads Workers' types. The client reads the api only through its package, as
+  Somefreq and test-site already did.
+- The guarantee of 293354b8 (2026-10-01) holds: an api change the client doesn't fit fails the
+  client's check. The client's check lists the api's built types, so its cache sees them change, and
+  the commit check builds the api first. A renamed api call, or a changed answer, fails the client's
+  check in the commit check with the api built before the change (tried 2026-12-27); the sites'
+  checks catch it only in a fresh run, as in CI (T-269).
+- The two deletes (`adminPages.delete`, `adminTags.delete`) answered with the database's own reply,
+  typed with Workers' `D1Response`. They answer with what they deleted, as the api's other changes do,
+  and with "Page not found" or "Collection not found" when there was nothing to delete, as updating does.
+- Somefreq's browser check reads its own server's calls, whose answers are typed with Workers' names; it
+  had them only through the router's line. Its config names them itself; T-259 keeps a site's own
+  server types out of its browser check.
+
+drizzle's types still load in a browser check through the router's types (the request's context, the
+theme rows). They define nothing global, and other libraries' type files are skipped, as T-251 settled.

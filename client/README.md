@@ -20,9 +20,9 @@ floor rises: T-189.
 - `src/services/`: the API's data as the pages use it, who's signed in, toasts and prompts, and
   what an error says (`errors.ts`; how failures are worded and shown: `docs/errors.md`).
 - `src/stores/`, `src/composables/`: shared state and behaviour.
-- `src/trpc.ts`: the API's client, typed from `api/src/routes/appRouter.ts`. Writes go through
-  `useMutation`, so one that fails says why, as a read through `useQuery` does (docs/errors.md,
-  "In the browser").
+- `src/trpc.ts`: the API's client, typed from its router's built types (`@sitefreq/api/appRouter`).
+  Writes go through `useMutation`, so one that fails says why, as a read through `useQuery` does
+  (docs/errors.md, "In the browser").
 - `src/assets/`: the base styles and the icon font.
 - `e2e/`: the layout checks. `test/`: the quick tests. `preview/`: the component preview.
 

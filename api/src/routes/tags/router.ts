@@ -86,9 +86,16 @@ export const adminTagsRouter = router({
 			return updated
 		}),
 
+	// Answers with what it deleted, as the other changes do, never the database's own reply.
 	delete: adminProcedure
 		.input(siteTagInput.pick({ tagId: true }))
-		.mutation(({ input, ctx }) =>
-			ctx.db.delete(siteTags).where(eq(siteTags.tagId, input.tagId)),
-		),
+		.mutation(async ({ input, ctx }) => {
+			const deleted = await ctx.db
+				.delete(siteTags)
+				.where(eq(siteTags.tagId, input.tagId))
+				.returning({ tagId: siteTags.tagId })
+				.get()
+			if (!deleted) throw new NotFoundError('Collection not found')
+			return deleted
+		}),
 })
