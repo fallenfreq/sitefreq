@@ -21,14 +21,11 @@ type Pointer = 'over' | 'pressing'
 // Each case on every surface it occurs on: the page and a bar or Card (depth 1), and, but for a
 // block's lines, which are only ever in the page, a menu (depth 2) and a modal (depth 3) (owner,
 // 2026-11-28).
-const IN_PAGE = [
-	{ name: 'the page', depth: 'sf-depth-0' },
-	{ name: 'a bar', depth: 'sf-depth-1' },
-]
 const SURFACES = [
-	...IN_PAGE,
-	{ name: 'a menu', depth: 'sf-depth-2' },
-	{ name: 'a modal', depth: 'sf-depth-3' },
+	{ name: 'the page', depth: 'sf-depth-0', inPage: true },
+	{ name: 'a bar', depth: 'sf-depth-1', inPage: true },
+	{ name: 'a menu', depth: 'sf-depth-2', inPage: false },
+	{ name: 'a modal', depth: 'sf-depth-3', inPage: false },
 ]
 
 const CASES: {
@@ -418,20 +415,23 @@ const measure = (page: Page, part: Part) =>
 		return ratio(paint([...under, color]), paint(under))
 	}, part)
 
+// A check for each surface, side by side: a case waits up to a tenth of a second for the pointer and
+// the fades, so all of them in one check run out of time.
 for (const mode of MODES)
-	test(`lines, focus edges and text can be seen on every surface, ${mode.name}`, async ({
-		page,
-	}) => {
-		await steadyRequests(page)
-		await page.goto('/')
-		await page.evaluate(
-			(dark) => document.documentElement.classList.toggle('theme-dark', dark),
-			mode.dark,
-		)
-		await settle(page)
+	for (const surface of SURFACES)
+		test(`lines, focus edges and text can be seen on ${surface.name}, ${mode.name}`, async ({
+			page,
+		}) => {
+			await steadyRequests(page)
+			await page.goto('/')
+			await page.evaluate(
+				(dark) => document.documentElement.classList.toggle('theme-dark', dark),
+				mode.dark,
+			)
+			await settle(page)
 
-		for (const c of CASES)
-			for (const surface of c.inPage ? IN_PAGE : SURFACES) {
+			for (const c of CASES) {
+				if (c.inPage && !surface.inPage) continue
 				await show(page, c.html, surface.depth)
 				await putPointer(page, c.pointer)
 				const measured = await measure(page, c.part)
@@ -441,7 +441,7 @@ for (const mode of MODES)
 					.soft(measured, `${c.name}, on ${surface.name}: ${measured.toFixed(2)}:1`)
 					.toBeGreaterThanOrEqual(least)
 			}
-	})
+		})
 
 // Under the pointer, coloured text steps towards the text colour but stays its colour, and a
 // count in the colour inside the button steps with them: the editor's amber "Next warning" and
