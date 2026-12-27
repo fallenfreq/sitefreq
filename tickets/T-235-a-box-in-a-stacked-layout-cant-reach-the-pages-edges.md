@@ -7,7 +7,7 @@ state: unstarted
 priority:
 created: 2026-12-25
 completed:
-related: [T-230]
+related: [T-230, T-261]
 ---
 
 **Who it's for and the problem.** Page authors and the app's own screens. A box can reach its
