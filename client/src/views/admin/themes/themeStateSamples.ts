@@ -221,11 +221,11 @@ export const ELEMENT_SAMPLES: Readonly<Record<ElementWithALook, StateSample>> = 
 	u: { tag: 'u', classes: ['sf'], content: ['Marked out'] },
 }
 
-// The app's icons are words drawn by its icon font.
+// The app's icons are words drawn by its icon font, marked so a translation leaves them as they are.
 const icon = (name: string): SampleElement => ({
 	tag: 'span',
 	classes: ['material-symbols-rounded', 'sf-icon'],
-	attrs: { 'aria-hidden': 'true' },
+	attrs: { 'aria-hidden': 'true', translate: 'no' },
 	content: [name],
 })
 
@@ -290,7 +290,7 @@ export const MARKER_SAMPLES: Readonly<Record<string, StateSample>> = {
 	'sf-icon': {
 		tag: 'span',
 		classes: ['material-symbols-rounded', 'sf-icon'],
-		attrs: { 'aria-hidden': 'true' },
+		attrs: { 'aria-hidden': 'true', translate: 'no' },
 		content: ['close'],
 	},
 	'sf-single-line': { tag: 'span', classes: ['sf-single-line'], content: ['One line of text'] },

@@ -311,6 +311,27 @@ test('a published page is read as its content, not as a text field', async ({ pa
 	}
 })
 
+// An icon is its name drawn by the icon font: translated ("mode sombre"), it draws as words.
+test("a browser's translation leaves the app's icons as they are", async ({ page }) => {
+	await steadyRequests(page)
+	await fakeReplies(page, sheetCollection())
+	await page.goto('/')
+	await expect(page.getByRole('switch', { name: 'Dark mode' })).toBeVisible()
+	// The words a translation would change: those not marked to be left (`translate`, inherited).
+	const translatable = await page.evaluate(() => {
+		const words: string[] = []
+		const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+		while (walker.nextNode()) {
+			const { parentElement, textContent } = walker.currentNode
+			if (parentElement?.translate && textContent?.trim()) words.push(textContent.trim())
+		}
+		return words
+	})
+	expect(translatable, 'the header is translated').not.toEqual([])
+	for (const name of ['expand_more', 'light_mode', 'dark_mode'])
+		expect(translatable).not.toContain(name)
+})
+
 test("a page closed in a collection's sheet still shows as the sheet slides away", async ({
 	page,
 }) => {
