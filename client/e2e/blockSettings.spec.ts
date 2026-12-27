@@ -206,6 +206,32 @@ test('a link and bold go round an icon with the words beside it, and typing stay
 	await expect(page.locator('#line')).toHaveText('Go yhomex now')
 })
 
+// ProseMirror's own picture beside it, for the cursor, isn't one of the row's items.
+test("an icon that starts a line laid out as a row sits at the line's edge", async ({ page }) => {
+	await setPage(
+		page,
+		'<p id="line" class="sl-cluster sf-gap-lg"><span id="icon" class="material-symbols-rounded">home</span> Save</p>',
+	)
+	await expect(page.locator('#line > img')).toHaveCount(1)
+	const [line, icon] = [await box(page.locator('#line')), await box(page.locator('#icon'))]
+	expect(icon.left).toBeCloseTo(line.left, 0)
+})
+
+// The toolbar works on what the breadcrumbs say, however deep they were last used.
+test('with the cursor beside an icon, the toolbar works on its line', async ({ page }) => {
+	await setPage(
+		page,
+		'<p>Above</p><p id="line">Read more <span id="icon" class="material-symbols-rounded">home</span></p>',
+	)
+	await selectBlock(page, 'icon')
+	await expect(toolbar(page).getByRole('button', { name: 'heading 1' })).toHaveCount(0)
+	await page.evaluate(() => {
+		const { editor } = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+		editor!.commands.setTextSelection(editor!.state.doc.content.size - 1)
+	})
+	await expect(toolbar(page).getByRole('button', { name: 'heading 1' })).toBeVisible()
+})
+
 // Font goes by the theme's sizes, not by what a class starts with: sf-text-block isn't one.
 test("Font shows and replaces a block's size, keeping its other sf-text- classes and its font", async ({
 	page,

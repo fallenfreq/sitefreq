@@ -20,3 +20,11 @@
 		transition: var(--transition);
 	}
 }
+
+@layer ui {
+	/* ProseMirror puts an empty picture beside an icon that starts or ends a line, so the cursor shows
+	   there. In a line laid out as a row it would be one of the row's items, and take a gap. */
+	[class*='sl-'] > img.ProseMirror-separator {
+		position: absolute;
+	}
+}

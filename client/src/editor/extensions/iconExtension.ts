@@ -51,4 +51,6 @@ export const Icon = Node.create({
 		mergeAttributes({ class: FONT }, HTMLAttributes),
 		String(node.attrs['icon']),
 	],
+	// In a copy as plain text: as a screen reader has it.
+	renderText: ({ node }) => named(node.attrs['aria-label']) ?? '',
 })

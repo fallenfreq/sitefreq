@@ -1669,6 +1669,26 @@ test('a copy goes without an id the page has', async ({ page }) => {
 	await expect.soft(page.locator('.tiptap p:not([id])', { hasText: /^First$/ })).toHaveCount(1)
 })
 
+// The icon's name in its font isn't words: as plain text it's what a screen reader has for it.
+test('copied as plain text, a named icon is its name and one with none is nothing', async ({
+	page,
+}) => {
+	await insertAtEnd(
+		page,
+		'<p id="line">Use <span class="material-symbols-rounded" aria-label="Settings">settings</span> or <span class="material-symbols-rounded">bolt</span> now</p>',
+	)
+	await cursorAt(page, 'line', 0, ['line', 'Use  or  now'.length + 2])
+	await page.keyboard.press('ControlOrMeta+c')
+	await page.evaluate(() => {
+		const field = document.createElement('textarea')
+		field.id = 'pasted'
+		document.body.append(field)
+		field.focus()
+	})
+	await page.keyboard.press('ControlOrMeta+v')
+	await expect(page.locator('#pasted')).toHaveValue('Use Settings or  now')
+})
+
 // A size on an icon read it as sized text, losing the icon (textStyleMark.ts).
 test('an icon with a size, copied whole, in its line or from a page, pastes as the icon', async ({
 	page,

@@ -1337,6 +1337,49 @@ async function holdRequests(page: Page, url: string, late: { ms: number }) {
 	})
 }
 
+// ProseMirror copied what was selected before, not all of the page: the words, or the icon.
+test('a page selected whole after a word or an icon in it is copied whole', async ({
+	page,
+	themeClass,
+}) => {
+	await steadyRequests(page)
+	const text = (text: string) => ({ type: 'text', text })
+	const icon = (attrs: Json) => ({ type: 'icon', attrs })
+	await fakeReplies(page, {
+		'Pages.getBySlug': storedPage('stored', 'Stored', [
+			{
+				type: 'paragraph',
+				content: [
+					text('Press '),
+					icon({ icon: 'settings', 'aria-label': 'Settings' }),
+					text(' or '),
+					icon({ icon: 'bolt', id: 'unnamed' }),
+					text(' now'),
+				],
+			},
+		]),
+	})
+	await page.goto('/preview/stored')
+	await useTheme(page, themeClass)
+	for (const [first, select] of [
+		['a word', () => page.getByText('Press').dblclick({ position: { x: 10, y: 10 } })],
+		['an icon', () => page.locator('#unnamed').click()],
+	] as const) {
+		await select()
+		await page.keyboard.press('ControlOrMeta+a')
+		await page.keyboard.press('ControlOrMeta+c')
+		await page.evaluate(() => {
+			const field = document.createElement('textarea')
+			field.id = 'pasted'
+			document.body.append(field)
+			field.focus()
+		})
+		await page.keyboard.press('ControlOrMeta+v')
+		await expect.soft(page.locator('#pasted'), first).toHaveValue(/Press [^]* or [^]* now/)
+		await page.locator('#pasted').evaluate((field) => field.remove())
+	}
+})
+
 // Each page keeps where it was scrolled while the tab is open, and goes back there however it's
 // reached (Back, Forward, a link, a reload) when it can within a second; otherwise it stays at its
 // top, and the reader scrolling first keeps it there. Back and Forward opened a page at the top:

@@ -24,6 +24,17 @@ const editor = useEditor({
 	editable: false,
 	content: '',
 	extensions: [...getContentExtensions({ components: usePageComponents() })],
+	editorProps: {
+		handleDOMEvents: {
+			// A selection reaching outside the page's content (Select all) is the browser's to copy:
+			// ProseMirror doesn't follow it there, so it would copy what was selected before, such as
+			// a few words or an icon clicked on.
+			copy: ({ dom }) => {
+				const { anchorNode, focusNode } = getSelection() ?? {}
+				return ![anchorNode, focusNode].every((node) => node && dom.contains(node))
+			},
+		},
+	},
 })
 
 watch(

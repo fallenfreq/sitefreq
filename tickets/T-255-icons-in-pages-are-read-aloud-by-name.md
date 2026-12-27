@@ -6,7 +6,7 @@ type: bug
 state: done
 priority:
 created: 2026-12-26
-completed: 2026-12-26
+completed: 2026-12-27
 related: [T-036, T-098, T-240]
 ---
 

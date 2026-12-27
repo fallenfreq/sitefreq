@@ -1,7 +1,7 @@
 import { dropBlocks } from '#/editor/extensions/multiSelect'
 import { type NodePos } from '#/utils/editor/editorUtils'
 import type { Node as ProseMirrorNode, Slice } from '@tiptap/pm/model'
-import { NodeSelection, Plugin } from '@tiptap/pm/state'
+import { NodeSelection, Plugin, TextSelection } from '@tiptap/pm/state'
 import { dropPoint } from '@tiptap/pm/transform'
 import { type EditorView } from '@tiptap/pm/view'
 import { Extension } from '@tiptap/vue-3'
@@ -100,12 +100,21 @@ function resolveDragHandleTargetFromSelection(
 	// Non-leaf NodeSelection's anchor sits before the node at the parent depth;
 	// pushing one step inside lets the depth walk land at the node itself.
 	// Everything else (TextSelection, leaf NodeSelection, AllSelection) goes
-	// through the adjacent check.
+	// through the adjacent check, but for a cursor beside a piece of its line (an
+	// icon): it's in the line, as the breadcrumbs say, not on the piece.
 	const startPos =
 		selection instanceof NodeSelection && !selection.node.isLeaf
 			? selection.from + 1
 			: selection.anchor
-	return findClosestDraggableParent(state, startPos, options)
+	return findClosestDraggableParent(state, startPos, {
+		...options,
+		shouldShowHandle: (node, depth) =>
+			!(
+				selection instanceof TextSelection
+				&& node.isInline
+				&& depth > selection.$anchor.depth
+			) && options.shouldShowHandle(node, depth),
+	})
 }
 
 function findNodeDOM(view: EditorView, pos: number): HTMLElement | null {
