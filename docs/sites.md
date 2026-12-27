@@ -30,8 +30,8 @@ a copy of the platform's would be one they never use. The platform's packages na
 peer, with the versions they work with.
 
 Cloudflare's tools are the site's own too: `wrangler`, which runs its Worker and its database
-(the platform's `sitefreq-seed` and `sitefreq-check-themes` call it, so the api names it as a
-peer), and
+(the platform's `sitefreq-seed` and `sitefreq-check-themes` call it and its build setup reads the
+site's config with it, so the api and the client name it as a peer), and
 `@cloudflare/workers-types` in its server's tsconfig `types`, which give the database and
 binding names the platform's server types use. Everything else comes with the platform's
 packages, at the versions it was checked with, and they need no install settings.
@@ -144,6 +144,19 @@ there without asking the server; any other address reaches the server, which ans
 platform's own and gives the app's page for the rest. Its dev server is `wrangler dev`, which
 reloads when the site or the platform's server is rebuilt. Somefreq's is `somefreq/wrangler.toml`
 (`docs/hosting.md`, "The Worker").
+
+For hot reload as well, run `vite` beside it: its own address serves the pages, and passes the
+stylesheet, the calls and signing in to the Worker, on the port the site's Wrangler config gives it:
+
+```toml
+# wrangler.toml
+[dev]
+port = 8788
+```
+
+Set it there, not with `wrangler dev --port`, which Vite can't see. Give each site its own: with none
+set, Wrangler uses 8787, or any free port when another site's Worker has that one, and Vite would
+then show the other site's.
 
 A new site's design is set up by the first admin to open it (docs/themes.md, "A new site's design"), and
 its themes are managed on the themes page, a newer Root or Dark among them (docs/themes.md, "Managing a

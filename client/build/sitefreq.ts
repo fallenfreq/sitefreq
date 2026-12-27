@@ -12,8 +12,15 @@ import {
 	THEMES_ON_PROPERTY,
 } from '@sitefreq/shared/stylesheet'
 import vue from '@vitejs/plugin-vue'
+import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { normalizePath, type HtmlTagDescriptor, type Plugin, type PluginOption } from 'vite'
+import {
+	normalizePath,
+	type HtmlTagDescriptor,
+	type Plugin,
+	type PluginOption,
+	type ServerOptions,
+} from 'vite'
 import { viteStaticCopy } from 'vite-plugin-static-copy'
 import docs from '../plugins/docs.ts'
 import { piniaHMRPlugin } from '../plugins/piniaHMR.ts'
@@ -47,23 +54,38 @@ const FIRST_THEME = `{
 	if (theme && theme !== on[0]) document.documentElement.classList.add(theme)
 }`
 
+// Where `wrangler dev` runs the site's Worker, as the site's Wrangler config says. Wrangler is loaded
+// only when asked, so a build doesn't wait for it.
+async function workerAddress(siteRoot: string): Promise<string> {
+	const { unstable_readConfig } = await import('wrangler')
+	// `script` is only where the search for the config starts (its folder, then those above): the
+	// site's, not the folder Vite was started from.
+	const { dev } = unstable_readConfig(
+		{ script: join(siteRoot, 'index.html') },
+		{ hideWarnings: true },
+	)
+	// 8787 is Wrangler's own default, which its config leaves out.
+	return `http://localhost:${dev.port ?? 8787}`
+}
+
+// In dev, the stylesheet, the API and signing in live on the site's Worker: Vite's server passes
+// them on, so the page calls its own origin in both modes. Live, the Worker serves them all on one
+// origin. The API and signing in keep the Host the browser used: the server builds addresses and
+// checks origins from it.
+const toWorker = (target: string): NonNullable<ServerOptions['proxy']> => ({
+	'/styles': target,
+	'/trpc': { target, changeOrigin: false },
+	'/auth/': { target, changeOrigin: false },
+	'/maintainer-docs/': { target, changeOrigin: false },
+})
+
 // Where the build goes, how the dev server reaches the API, and what every page's head holds.
 function platformPage(): Plugin {
 	return {
 		name: 'sitefreq:page',
-		config: () => ({
-			// In dev, the stylesheet, the API and signing in live on the wrangler server (8788):
-			// Vite's server passes them on, so the page calls its own origin in both modes. Live,
-			// the site's Worker serves them all on one origin. The API and signing in keep the Host
-			// the browser used: the server builds addresses and checks origins from it.
-			server: {
-				proxy: {
-					'/styles': 'http://localhost:8788',
-					'/trpc': { target: 'http://localhost:8788', changeOrigin: false },
-					'/auth/': { target: 'http://localhost:8788', changeOrigin: false },
-					'/maintainer-docs/': { target: 'http://localhost:8788', changeOrigin: false },
-				},
-			},
+		config: async ({ root = '.' }, { command }) => ({
+			server:
+				command === 'serve' ? { proxy: toWorker(await workerAddress(resolve(root))) } : {},
 			build: {
 				// Into the site's dist/, which its Worker serves (its wrangler.toml). Emptied only when
 				// told (the site's build: --emptyOutDir): the watch build leaves the old files for tabs

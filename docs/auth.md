@@ -203,7 +203,7 @@ cookie, `code`, the verifier, or request bodies.
   redirect would: Back from sign-in goes to the page before, not to one never drawn (the browser
   would show it as it was left, "Loading…"). From a link, Back comes to the page it was on.
 - Account composables call `account.*`. No tokens, axios or provider URLs in the client.
-- tRPC uses a relative `/trpc`; Vite proxies `/trpc` and `/auth/` to 8788 with
+- tRPC uses a relative `/trpc`; Vite proxies `/trpc` and `/auth/` to the site's Worker with
   `changeOrigin: false` (the shorthand rewrites Host, which breaks the origin check and the
   callback address on 5173).
 - The component preview has stand-ins for `services/session.ts` and the router, so the router
