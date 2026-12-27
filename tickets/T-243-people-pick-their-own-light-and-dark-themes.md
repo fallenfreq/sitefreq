@@ -3,10 +3,10 @@ id: T-243
 name: 'People pick their own light and dark themes'
 epic: 'Split: safe setup and themes'
 type: feature
-state: started
+state: done
 priority:
 created: 2026-12-26
-completed:
+completed: 2026-12-26
 related: [T-176, T-182, T-192, T-238]
 ---
 
@@ -68,3 +68,4 @@ which the dark mode store keeps. This gives everyone the same, and a dark one.
 - **Built 2026-12-26**, and reviewed three times by a separate agent. Taken, at their causes: Esc lost the keyboard's place;
   a list went blank where the site's dark theme was the person's light one; the rule that one theme is never both was
   the list's alone, so the key broke it (now the store's); the list was out of date after a publish on the same page.
+- **Live 2026-12-26**, and tried there: a right click, Lilac picked, kept over a reload, and on the Account page.
