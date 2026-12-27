@@ -10,9 +10,9 @@ interface Place {
 // ProseMirror (from 1.43) scrolls to the cursor as the mouse is pressed, and on each move after it.
 // On a line partly under the top bar, or partly below the window, the page moved under the mouse, so
 // the next move, however small, selected up to another line, and typing replaced it. While the mouse
-// is still on the line pressed there's nothing to scroll to: the line is where the mouse is. Dragged
-// to another line, the page scrolls as before. Remove once the checks "a line half off the screen"
-// (client/e2e/editor.spec.ts) pass without it.
+// is still on the line pressed, the page stays: the line is where the mouse is. Dragged to another
+// line, the page scrolls as before. Remove once the checks "a line half off the screen"
+// (client/e2e/editor.spec.ts) pass without it (T-271, with what it doesn't cover).
 export const PressKeepsPage = Extension.create({
 	name: 'pressKeepsPage',
 

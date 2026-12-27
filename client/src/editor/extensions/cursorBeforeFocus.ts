@@ -6,7 +6,7 @@ import { Extension } from '@tiptap/vue-3'
 // cursor. Safari, given an editor whose cursor it no longer has, goes back to one of its own: it
 // scrolls to where the cursor was, or puts it at the page's start. ProseMirror undoes that, but not
 // on a page that starts with a picture or a divider, so what was typed went there. Remove once the
-// checks "a click back into the editor" (client/e2e/editor.spec.ts) pass without it.
+// checks "a click back into the editor" (client/e2e/editor.spec.ts) pass without it (T-271).
 export const CursorBeforeFocus = Extension.create({
 	name: 'cursorBeforeFocus',
 

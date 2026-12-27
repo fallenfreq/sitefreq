@@ -7,7 +7,7 @@ state: done
 priority:
 created: 2026-10-18
 completed: 2026-12-27
-related: []
+related: [T-271]
 ---
 
 **A drag across a component block.** The rule, agreed: a drag in from outside
