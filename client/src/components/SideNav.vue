@@ -4,7 +4,8 @@
 	     split's container: the split stacks by the width between the margins, the width the
 	     nav's two lists ask too (responsive.md, "Which box is the container"). The page's side
 	     can get narrower than what's in it, so a wide list scrolls in its own box (layout.md, "A
-	     column narrower than what's in it"). -->
+	     column narrower than what's in it"). The page's side is a stack, so a box in the page that
+	     bleeds reaches the screen's edges once the split has stacked (side-margins.md). -->
 	<div class="sl-inset">
 		<div class="sl-stack">
 			<div
@@ -38,7 +39,7 @@
 						</li>
 					</ul>
 				</nav>
-				<div><slot /></div>
+				<div class="sl-stack"><slot /></div>
 			</div>
 		</div>
 	</div>

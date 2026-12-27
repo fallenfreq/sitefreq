@@ -8,11 +8,13 @@ for: [theme, component, content, maintainers]
 A page's content lines up inside its side margins, the room an [inset](../../glossary.md#inset)
 keeps at its sides (not CSS `margin`). A box can [bleed](../../glossary.md#bleed) across them to the
 edges, such as a picture from one side of the screen to the other, and a box that bleeds can still
-keep its content in line with the page's.
+keep its content in line with the page's. It can bleed from inside a stack or a layout that has
+collapsed too, such as a picture in a section's column on a phone.
 
 `sl-inset` is a stack whose children sit inside side margins. The inner edge of those margins is
 the [inset line](../../glossary.md#inset-line): where content starts. `sl-bleed` on a
-[direct child](../../glossary.md#direct-child) lets it span the margins and reach the inset's edges;
+[direct child](../../glossary.md#direct-child) lets it span the margins and reach the inset's edges,
+and on a box deeper in, inside one full-width column, too ("Bleeding from inside a column" below);
 `sl-inset-line` on any element puts its content back on the inset line.
 
 <!-- begin class list: sl-bleed sl-inset-line -->
@@ -107,6 +109,38 @@ In a scroll area that is also `sl-inset-line`, a [pinned](../../glossary.md#pinn
 (`sl-pin-*`) sits at the scroll area's edge, not on the inset line: the edge that holds it drops
 `sl-inset-line`'s padding, as it drops any padding (scroll-areas.md, "Layout guarantee").
 
+**Bleeding from inside a column.** A box set to [bleed](../../glossary.md#bleed) deeper in an
+[inset](../../glossary.md#inset) than its own children reaches the inset's edges when every box
+between it and the inset is one full-width column:
+
+- a stack (`sl-stack`), padded or not: the box crosses the stack's padding, and the stack's other
+  content keeps it;
+- a layout that has [collapsed](../../glossary.md#collapse) to one column (Columns, a split, a grid,
+  a cluster), while it's collapsed; side by side, the box stays in its column;
+- a document, wherever it's shown.
+
+Anything else between stops it, and the box stays where it would be without `sl-bleed`: a plain
+box, a raised box that isn't an inset (a card), a centred column (`sl-center`), a layout aligned
+sideways (`sl-align-x-*`), a [scroll area](../../glossary.md#scroll-area), and a box that bleeds
+itself. So does an inset that can't be a [container](../../glossary.md#container) (responsive.md, "Which box is the
+container").
+
+A box that bleeds this way carries the [inset line](../../glossary.md#inset-line) as a
+[direct child](../../glossary.md#direct-child) does: a bar's content
+(`sl-inset-line`) and a [full-bleed box](../../glossary.md#full-bleed-box)'s (`sl-bleed sl-inset`)
+land on the inset's line, not on a padded stack's. A picture in a two-column section that reaches
+the screen's edges once the section [collapses](../../glossary.md#collapse) on a phone:
+
+```html
+<div class="sl-inset">
+	<div class="sl-columns sl-collapse-sm">
+		<img class="sl-bleed" src="hills.jpg" alt="Hills at dawn" width="1600" height="900" />
+		<!-- in its column side by side; edge to edge once collapsed -->
+		<p>Beside it</p>
+	</div>
+</div>
+```
+
 **A document in an inset.** Whatever shows a document decides whether it sits in an
 [inset](../../glossary.md#inset); the app shows every page in one. In one, the document's own [blocks](../../glossary.md#block) count as the inset's children:
 
@@ -124,10 +158,11 @@ Outside an inset, a document has no margins of its own, so it can be shown anywh
   inside it. Outside an `sl-inset`, `sl-bleed` does nothing.
 - `sl-inset` arranges its children, so it takes no other arrangement (layout.md, "Layout
   primitives", "One arrangement per box").
-- **Direct children only.** `sl-bleed` works only on a
-  [direct child](../../glossary.md#direct-child) of an [inset](../../glossary.md#inset), and
-  reaches that inset's edges. A document's own [blocks](../../glossary.md#block) count as the
-  inset's children.
+- **Direct children, or through one full-width column.** `sl-bleed` works on a
+  [direct child](../../glossary.md#direct-child) of an [inset](../../glossary.md#inset), and a box
+  can [bleed](../../glossary.md#bleed) from deeper in when every box between is one full-width
+  column ("Bleeding from inside a column"); either reaches that inset's edges. A document's own [blocks](../../glossary.md#block)
+  count as the inset's children.
 - **A centred column doesn't bleed.** A reading column that spans edge to edge has no clear
   meaning. For a [full-bleed box](../../glossary.md#full-bleed-box) holding a centred column, set a box
   to [bleed](../../glossary.md#bleed) and put the column in it.
@@ -135,7 +170,9 @@ Outside an inset, a document has no margins of its own, so it can be shown anywh
   [full-bleed box](../../glossary.md#full-bleed-box) as touching the screen's edges for you: write
   `sf-is-edge-left sf-is-edge-right` on it (context-and-states.md, "Context classes"). Mark only
   the edges it always touches: its sides, not the top or bottom, which a box that scrolls with the
-  page touches only now and then.
+  page touches only now and then. A box that reaches the edges only once its layout has collapsed
+  doesn't always touch them either, so it isn't written there; code that measures it can add
+  them while it does.
   `sf-is-edge-*` only says a box touches the screen's edge; the [theme](../../glossary.md#theme)
   decides the look. It adds no spacing.
 

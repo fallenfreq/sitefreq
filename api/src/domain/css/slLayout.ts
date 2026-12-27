@@ -23,14 +23,15 @@ import { throughNodeViews } from './nodeViewSelectors.js'
 //     only its sides.
 //   sl-row — joins the parent grid's columns (subgrid). Gaps follow the parent's. Only
 //     changes where cells are drawn; reading and tab order stay the source order.
-//   sl-inset — a stack whose side margins are grid tracks, so a child can opt into them
+//   sl-inset — a stack whose side margins are grid tracks, so its own child can opt into them
 //     (sl-bleed) instead of pulling itself out with a negative margin. The margin is
 //     --sfx-inset-margin: inherited from the inset it sits in, else the page margin. A plain
 //     box only reads it, so it never picks up stray padding. The content column stops at
-//     --sfx-inset-width, which an inset sets on itself (the page width; a card's is its full
-//     width) and is inherited the same way; each margin is the larger of the set margin and
-//     half the leftover width, so the column centres. sl-bleed only means something inside
-//     an sl-inset, so its rules are in slCombined.ts.
+//     --sfx-inset-width, which an inset sets on itself (the page width; a card's is none: a
+//     length larger than any screen, as a % can't be measured into a length, slCombined.ts) and is
+//     inherited the same way; each margin is the larger of the set margin and half the leftover
+//     width, so the column centres. sl-bleed only means something inside an sl-inset, so its
+//     rules are in slCombined.ts, a box deeper in the inset that bleeds included.
 //   A document in an inset — its blocks are the inset's items, though TipTap puts two boxes
 //     between: the box it mounts the document in, and the document. The mount box spans the
 //     inset's edges and the document pads itself to the inset line (the same sum, its % reading
@@ -43,7 +44,7 @@ import { throughNodeViews } from './nodeViewSelectors.js'
 //     it and everything inside, so a card looks unchanged and its children can bleed to its
 //     edges. Relies on the theme contract that a surface's padding goes through --sf-padding, which
 //     these boxes set on themselves. The page width limit is the page's, not a box's: a box's
-//     column is its full width (100%). A new padding-owning class needs its own entry here.
+//     column is its full width (no limit). A new padding-owning class needs its own entry here.
 //   sl-cover — fills at least 100dvh with content centred both axes, spaced by its gap like
 //     the other layouts that hold blocks. --sl-cover-min sets another floor: compact (20rem),
 //     viewport (100vh), or fill-parent (100% — needs a parent chain with defined heights).
@@ -105,14 +106,29 @@ export const forBlocks = (selector: string, shown = '', only = ''): string =>
 // column's limit if that's more. One sum for an inset's tracks, sl-inset-line's padding and a
 // document's padding, so they share one line. An inset sets its own width; elsewhere, no
 // width set means no limit (100%).
-const LINE_MARGIN =
+export const LINE_MARGIN =
 	'max(var(--sfx-inset-margin, var(--sf-spacing_page)), (100% - var(--sfx-inset-width, 100%)) / 2)'
+
+// A content column with no limit: a raised inset's, wider than any screen. A length, not 100%,
+// so the line can be measured into a length (slCombined.ts).
+export const NO_WIDTH_LIMIT = '100000px'
+
+// The raised boxes: a surface's padding goes through --sf-padding (an inset on one uses it as
+// its margins). And the layouts aligned sideways, whose items take their content's width.
+export const RAISED = ':is(.sf-depth-1, .sf-depth-2, .sf-depth-3)'
+export const ALIGNED_SIDEWAYS = '.sl-align-x-start, .sl-align-x-center, .sl-align-x-end'
+// A box placed over another and aligned sideways (sl-over) is as wide as its content, so it
+// never becomes a container (it would be 0 wide): the collapse layer, slCombined.ts.
+export const PLACED_SIDEWAYS = `.sl-over:is(${ALIGNED_SIDEWAYS})`
+
+// A document: TipTap's box for the page's blocks, in the editor and on published pages.
+export const DOCUMENT = '.tiptap.ProseMirror'
 
 // A document that's an inset's item: TipTap's mount box, which whatever shows a page marks
 // page-content (PageContent.vue, TiptapEditor.vue), as the inset's own item, and the document in
 // it. Its top-level blocks are the inset's items (slCombined.ts, the collapse layer).
 export const INSET_DOCUMENT_MOUNT = '.sl-inset > .page-content'
-export const INSET_DOCUMENT = `${INSET_DOCUMENT_MOUNT} > .tiptap.ProseMirror`
+export const INSET_DOCUMENT = `${INSET_DOCUMENT_MOUNT} > ${DOCUMENT}`
 
 // Anything that collapses by its container's width, and anything that swaps (hides or shows)
 // by it.
@@ -195,11 +211,13 @@ export const shownIn = (band: WidthBand): string =>
 // its content, so one in here would be 0 wide. Nothing in here becomes one; what it holds
 // queries the next box out (the collapse layer). Documents only: app screens put popovers and
 // menus inside rows, where what's inside an element isn't laid out by it.
+// Anything inside those boxes but the split's column, on any screen (slCombined.ts reads it too).
+export const IN_BOX_SIZED_BY_CONTENT = `:is(td, th, .sl-cluster, .sl-cover, ${ALIGNED_SIDEWAYS}) *`
 const AUTO_SPLIT_COLUMN = forBlocks('.sl-split:not([style*="--sl-template"]) > :first-child')
 export const SIZED_BY_CONTENT_SELECTOR = [
-	'.tiptap.ProseMirror :is(td, th, .sl-cluster, .sl-cover, .sl-align-x-start, .sl-align-x-center, .sl-align-x-end) *',
-	`.tiptap.ProseMirror ${AUTO_SPLIT_COLUMN}`,
-	`.tiptap.ProseMirror ${AUTO_SPLIT_COLUMN} *`,
+	`${DOCUMENT} ${IN_BOX_SIZED_BY_CONTENT}`,
+	`${DOCUMENT} ${AUTO_SPLIT_COLUMN}`,
+	`${DOCUMENT} ${AUTO_SPLIT_COLUMN} *`,
 ].join(', ')
 
 export const COLLAPSE_HOST_SELECTOR = COLLAPSE_HOSTS.map((name) => `.${name}`).join(', ')
@@ -229,7 +247,7 @@ export const SL_LAYOUT = `@layer sl-layout {
 	${forBlocks('.sl-inset > *')} { grid-column: content; }
 	${INSET_DOCUMENT_MOUNT} { grid-column: full; }
 	${INSET_DOCUMENT} { padding-inline: ${LINE_MARGIN}; }
-	:is(.sf-depth-1, .sf-depth-2, .sf-depth-3).sl-inset { --sfx-inset-margin: var(--sf-padding, 0px); --sfx-inset-width: 100%; }
+	${RAISED}.sl-inset { --sfx-inset-margin: var(--sf-padding, 0px); --sfx-inset-width: ${NO_WIDTH_LIMIT}; }
 	.sl-pin-bottom { position: sticky; bottom: 0; z-index: 2; }
 	.sl-pin-left { position: sticky; left: 0; z-index: 2; }
 	.sl-pin-right { position: sticky; right: 0; z-index: 2; }
@@ -271,7 +289,7 @@ export const SL_LAYOUT = `@layer sl-layout {
 	.sl-stack:not(.sl-center) { padding: var(--sf-padding); }
 	:where(${SHAPE_SELECTOR}) { height: min-content; }
 	.sl-center:not(img, svg, video, canvas, audio, iframe, embed, object) { width: -webkit-fill-available; width: stretch; }
-	${forBlocks(':is(.sl-align-x-start, .sl-align-x-center, .sl-align-x-end) > .sl-center')} { width: auto; }
+	${forBlocks(`:is(${ALIGNED_SIDEWAYS}) > .sl-center`)} { width: auto; }
 	:where(:not(dialog, [popover])):has(> .sl-over) { position: relative; }
 	.sl-over.sl-align-x-center { inline-size: fit-content; }
 	.sl-over.sl-align-y-center { block-size: fit-content; }

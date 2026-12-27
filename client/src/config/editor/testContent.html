@@ -666,6 +666,96 @@
 	<p>Two</p>
 </layout-columns>
 
+<h3>In a Stack, padded or not, blocks set to bleed reach the edges, their content on the line</h3>
+<layout-stack class="sf-padding-md">
+	<p>A Stack with padding</p>
+	<img
+		id="line-stack-image"
+		class="sl-bleed"
+		src="https://placehold.co/1200x100/png"
+		style="width: 100%"
+	/>
+	<div data-container id="line-stack-bar" class="sl-bleed sl-inset-line sf-depth-1">
+		<p id="line-stack-bar-text">On the line</p>
+	</div>
+	<div data-container class="sl-bleed sl-inset sf-depth-1">
+		<p id="line-stack-band-text">On the line</p>
+	</div>
+	<div data-container class="sl-stack">
+		<div data-container id="line-stack-deeper" class="sl-bleed sf-depth-1">
+			<p>Edge to edge</p>
+		</div>
+	</div>
+</layout-stack>
+
+<h3>
+	In Columns, a block set to bleed reaches the edges once they've stacked, and stays in its column
+	side by side
+</h3>
+<div data-container id="line-stacked-columns" class="sl-columns sl-collapse-sm">
+	<div data-container id="line-stacked-bleed" class="sl-bleed sf-depth-1">
+		<p>Edge to edge</p>
+	</div>
+	<p>Two</p>
+</div>
+<layout-columns id="line-component-stacked-columns" columns="2" class="sf-gap-md sl-collapse-sm">
+	<div data-container id="line-component-stacked-bleed" class="sl-bleed sf-depth-1">
+		<p>Edge to edge</p>
+	</div>
+	<p>Two</p>
+</layout-columns>
+
+<h3>
+	A centred column, a raised box, a row aligned to the start and a scroll area stop a block set to
+	bleed
+</h3>
+<div data-container class="sl-center sl-stack">
+	<div data-container id="line-stop-center" class="sl-bleed sf-depth-1"><p>In the column</p></div>
+</div>
+<div data-container class="sl-stack sf-depth-1">
+	<div data-container id="line-stop-raised" class="sl-bleed sf-depth-2">
+		<p>In the raised box</p>
+	</div>
+</div>
+<layout-stack align="start">
+	<div data-container class="sl-stack">
+		<div data-container id="line-stop-aligned" class="sl-bleed sf-depth-1">
+			<p>In the row</p>
+		</div>
+	</div>
+</layout-stack>
+<div data-container class="sl-stack sl-scroll-y">
+	<div data-container id="line-stop-scroll" class="sl-bleed sf-depth-1">
+		<p>In the scroll area</p>
+	</div>
+</div>
+
+<h3>
+	In Columns side by side, a full-bleed box and a bar set to bleed keep their own line, as the
+	ones beside them that don't bleed
+</h3>
+<div data-container id="line-stopped-columns" class="sl-columns sl-collapse-sm">
+	<div data-container id="line-stopped-band" class="sl-bleed sl-inset sf-depth-1">
+		<p id="line-stopped-band-text">On its own line</p>
+	</div>
+	<div data-container id="line-own-band" class="sl-inset sf-depth-1">
+		<p id="line-own-band-text">On its own line</p>
+	</div>
+	<div data-container id="line-stopped-bar" class="sl-bleed sl-inset-line sf-depth-1">
+		<p id="line-stopped-bar-text">On its own line</p>
+	</div>
+	<div data-container id="line-own-bar" class="sl-inset-line sf-depth-1">
+		<p id="line-own-bar-text">On its own line</p>
+	</div>
+</div>
+
+<h3>In a row that narrows its items, one set to bleed keeps its width, as its twin does</h3>
+<div data-container class="sl-cluster sl-squeeze">
+	<div data-container id="line-squeeze-bleed" class="sl-bleed"><p>Supercalifragilistic</p></div>
+	<div data-container id="line-squeeze-twin"><p>Supercalifragilistic</p></div>
+	<p>A long sentence of short words that the row narrows to fit, so the others narrow too</p>
+</div>
+
 <h2>Collapse</h2>
 <p>
 	Columns stack when the box they measure is at or below their breakpoint; each heading says which

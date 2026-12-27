@@ -56,17 +56,20 @@ and must be the inset's own child. `PageContent` adds the class; a component tha
 TipTap's `EditorContent` directly adds it itself. The document pads itself to the line. A bleeding block
 pulls out of that padding to the width of TipTap's box around the document, which is
 measured. A block that is both `sl-center` and `sl-bleed`, a Centre block set to bleed
-included, goes edge to edge instead of staying centred. That combination isn't supported
-(validator-rules.md, "no-bleeding-center").
+included, goes edge to edge where it reaches the edges instead of staying centred, and sits at
+the start where something stops it. That combination isn't supported (validator-rules.md,
+"no-bleeding-center").
 
-**The fixed CSS's own parts.** The layout rules (`slLayout.ts`, `slCombined.ts`) pass three
+**The fixed CSS's own parts.** The layout rules (`slLayout.ts`, `slCombined.ts`) pass five
 `--sfx-` parts among themselves; no theme sets or reads them:
 
-| Part                 | Says                                      | Set by                                                                                 | Read by                                               |
-| -------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| `--sfx-inset-margin` | the margin before an inset's line         | `sf-depth-1` to `-3` + `sl-inset`; a bleeding inset inherits it                        | `sl-inset`, `sl-inset-line`, a document (descendants) |
-| `--sfx-inset-width`  | where an inset's content column stops     | `sl-inset` (the page width; a chrome inset's full width); a bleeding inset inherits it | the same                                              |
-| `--sfx-bleed-width`  | the width a block in a document bleeds to | a document in an inset (measured)                                                      | a bleeding block in it                                |
+| Part                 | Says                                                        | Set by                                                                                                                                                                             | Read by                                                     |
+| -------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `--sfx-inset-margin` | the margin before an inset's line                           | `sf-depth-1` to `-3` + `sl-inset`; a bleeding inset inherits it (one bleeding from inside a column only in an inset; a raised one there takes `--sfx-bleed-line` while it reaches) | `sl-inset`, `sl-inset-line`, a document (descendants)       |
+| `--sfx-inset-width`  | where an inset's content column stops                       | `sl-inset` (the page width; none, a very large length, for a chrome inset); a bleeding inset inherits it (from inside a column, as above; a raised one there has none)             | the same                                                    |
+| `--sfx-bleed-width`  | the width a box bleeds to from inside a column              | an inset holding a box that bleeds deeper than its children, and a document in an inset (measured); 0 past a box a bleed doesn't pass                                              | a bleeding box in a stack, a collapsed layout or a document |
+| `--sfx-bleed-line`   | that inset's line, as a length                              | the same                                                                                                                                                                           | a bar's or a full-bleed box's line there                    |
+| `--sfx-bleed-min`    | the minimum width a box bleeding from inside a column keeps | `auto` on a layout that collapses while side by side (its items keep their automatic minimum); unset elsewhere, so the box's minimum is `--sfx-bleed-width`                        | that box                                                    |
 
 `--sfx-inset-margin` is set by layout rules and read by descendants rather than the same element:
 a chrome box that is also an inset publishes its padding as the margin for everything inside it,

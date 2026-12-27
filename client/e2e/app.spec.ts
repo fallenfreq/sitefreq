@@ -2438,8 +2438,10 @@ test('/admin opens Pages, and the admin nav moves between the admin pages', asyn
 })
 
 // The admin nav and page sit between the page's margins, as the site's nav bar does; on a phone the
-// nav is a row above the title, and a list too wide scrolls in its card instead of widening the page
-// (docs/design-system/essentials/layout.md, "A column narrower than what's in it").
+// nav is a row above the title, and the list's card, set to bleed, reaches the screen's edges with
+// its rows on the page's line, marked as touching them; a list too wide scrolls in its card
+// instead of widening the page (docs/design-system/essentials/side-margins.md, layout.md, "A
+// column narrower than what's in it").
 test('the admin nav lines up with the site nav bar, and on a phone is a row above the title', async ({
 	page,
 	themeClass,
@@ -2466,6 +2468,10 @@ test('the admin nav lines up with the site nav bar, and on a phone is a row abov
 			'wide: the page ends with the bar',
 		)
 		.toBeLessThanOrEqual(1)
+	const cardLocator = list.locator('..')
+	await expect(cardLocator, "wide: the list's card isn't marked as at the edge").not.toHaveClass(
+		/\bsf-is-edge-(left|right)\b/,
+	)
 
 	await page.setViewportSize({ width: 390, height: 844 })
 	await settle(page)
@@ -2476,13 +2482,23 @@ test('the admin nav lines up with the site nav bar, and on a phone is a row abov
 			.soft((await box(navLink(page, name))).bottom, `phone: ${name} above the title`)
 			.toBeLessThanOrEqual(title.top)
 	// The list's card, which holds its scroll area.
-	const card = await box(list.locator('..'))
-	expect.soft(card.left, "phone: the list off the screen's edge").toBeGreaterThan(1)
+	const card = await box(cardLocator)
+	const screen = await page.evaluate(() => document.documentElement.clientWidth)
 	expect
-		.soft(Math.abs(card.left - phone.left), 'phone: the list starts with the bar')
+		.soft(Math.abs(card.left), "phone: the list starts at the screen's edge")
 		.toBeLessThanOrEqual(1)
 	expect
-		.soft(Math.abs(card.right - phone.right), 'phone: the list ends with the bar')
+		.soft(Math.abs(card.right - screen), "phone: the list ends at the screen's edge")
+		.toBeLessThanOrEqual(1)
+	await expect(cardLocator, 'phone: marked as touching both edges').toHaveClass(
+		/(?=.*\bsf-is-edge-left\b)(?=.*\bsf-is-edge-right\b)/,
+	)
+	const firstCell = await box(list.getByRole('columnheader').first())
+	expect
+		.soft(
+			Math.abs(firstCell.left - phone.left),
+			"phone: the rows start on the page's line, as the bar does",
+		)
 		.toBeLessThanOrEqual(1)
 	expect
 		.soft(

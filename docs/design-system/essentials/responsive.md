@@ -75,6 +75,13 @@ anywhere inside them:
 
 <!-- end name list -->
 
+An [inset](../../glossary.md#inset) also becomes one when a box set to
+[bleed](../../glossary.md#bleed) sits deeper in it than its own children (side-margins.md,
+"Bleeding from inside a column"). Not one sized by its content ("Nothing sized by its content is a
+container" below), nor a [placed box](../../glossary.md#placed-box) aligned sideways (`sl-over` with `sl-align-x-*`), nor one inside
+a table cell, a cluster's or a cover's items or a layout aligned sideways, on any screen: there the
+box doesn't bleed.
+
 So the container an element queries is one of these:
 
 - **A layout around it**: a [block](../../glossary.md#block) that

@@ -27,7 +27,9 @@ import { BLEEDS_FROM_DOCUMENT, SL_COMBINED } from './css/slCombined.js'
 import {
 	COLLAPSE_CLASS_SELECTOR,
 	COLLAPSE_HOST_SELECTOR,
+	DOCUMENT,
 	DOCUMENT_CONTAINER,
+	PLACED_SIDEWAYS,
 	SIZED_BY_CONTENT_SELECTOR,
 	SL_LAYOUT,
 	SWAP_CLASS_SELECTOR,
@@ -571,6 +573,11 @@ const section = (title: string): string =>
 //     so a layout there collapses by the box it bleeds into (sf-bleed-area, slCombined.ts)
 //     instead. A block that bleeds is a container when it holds a collapsing element,
 //     so what's inside queries it, not the narrower document; it's never sized by its content.
+//   A layout that collapses passes a bleed from deeper in on to its items (slCombined.ts) only
+//     while stacked: side by side it hands down 0, decided on itself by the width it stacks by
+//     (its items would ask a nearer container when it is one). Not one that bleeds itself: it
+//     needs its own width to pull, and its items stop anyway. While stacked its items lose the
+//     automatic minimum width they keep side by side (--sfx-bleed-min).
 
 const COLLAPSE_GRID = COLUMN_LAYOUTS.map((name) => `.${name}`)
 // The other layouts that collapse are rows that wrap (a cluster).
@@ -578,7 +585,6 @@ const columnLayouts = new Set<string>(COLUMN_LAYOUTS)
 const COLLAPSE_FLEX = COLLAPSING_LAYOUTS.filter((name) => !columnLayouts.has(name)).map(
 	(name) => `.${name}`,
 )
-const DOCUMENT = '.tiptap.ProseMirror'
 const OUTSIDE_DOCUMENTS = `:where(:not(${DOCUMENT} *))`
 
 // A collapsing layout at a breakpoint stacks: a grid goes to one column, a cluster to a
@@ -591,17 +597,38 @@ function stackRules(name: string, scope: string): string {
 	return (
 		`${at(COLLAPSE_GRID)} { grid-template-columns: minmax(0, 1fr); }\n`
 		+ `${at(COLLAPSE_FLEX)} { flex-direction: column; align-items: stretch; }\n`
+		+ `${at([...COLLAPSE_GRID, ...COLLAPSE_FLEX])} { --sfx-bleed-min: initial; }\n`
 	)
+}
+
+// A collapsing layout whose width the site doesn't have never stacks: it's always side by side,
+// so it always hands a bleed down as 0 (slCombined.ts). With no widths, every one.
+function neverStacksRules(names: readonly string[]): string {
+	const known = names.map((name) => `.sl-collapse-${name}`).join(', ')
+	const unknown = known ? `:where(:not(${known}))` : ''
+	const layouts = [...COLLAPSE_GRID, ...COLLAPSE_FLEX]
+		.map((s) => `\t${s}${COLLAPSE_CLASS_SELECTOR}${unknown}:where(:not(.sl-bleed))`)
+		.join(',\n')
+	return `${layouts} { --sfx-bleed-width: 0px; --sfx-bleed-line: 0px; }\n`
+}
+
+// A collapsing layout side by side hands a bleed down as 0 (slCombined.ts).
+function sideBySideRules(name: string): string {
+	const layouts = [...COLLAPSE_GRID, ...COLLAPSE_FLEX]
+		.map((s) => `\t\t${s}.sl-collapse-${name}:where(:not(.sl-bleed))`)
+		.join(',\n')
+	return `${layouts} { --sfx-bleed-width: 0px; --sfx-bleed-line: 0px; }\n`
 }
 
 function emitCollapseLayer(
 	collapseThresholds: KeptDesign['collapseThresholds'],
 	bands: readonly WidthBand[],
 ): string {
-	if (collapseThresholds.length === 0) return ''
+	const neverStacks = neverStacksRules(collapseThresholds.map(({ name }) => name))
+	if (collapseThresholds.length === 0) return `@layer sl-layout {\n${neverStacks}}\n`
 
 	const notSized = `:where(:not(${SIZED_BY_CONTENT_SELECTOR}))`
-	let body = `\t${DOCUMENT} { container: ${DOCUMENT_CONTAINER} / inline-size; }\n`
+	let body = `\t${DOCUMENT} { container: ${DOCUMENT_CONTAINER} / inline-size; }\n${neverStacks}`
 	for (const host of [
 		...hostsFor(notSized, COLLAPSE_CLASS_SELECTOR),
 		...hostsFor(`${notSized}${OUTSIDE_DOCUMENTS}`, SWAP_CLASS_SELECTOR),
@@ -609,6 +636,9 @@ function emitCollapseLayer(
 	])
 		body += `\t${host} { container-type: inline-size; }\n`
 	for (const { name, value } of collapseThresholds) {
+		body += `\t@container (width > ${value}) {\n`
+		body += sideBySideRules(name)
+		body += '\t}\n'
 		body += `\t@container (width <= ${value}) {\n`
 		body += stackRules(name, `:where(:not(${BLEEDS_FROM_DOCUMENT}))`)
 		body += '\t}\n'
@@ -643,7 +673,6 @@ function emitCollapseLayer(
 // that width. Nor a box placed over another and aligned sideways (sl-over): as wide as its
 // content, it would be 0 wide too. One held to both sides is as wide as its box and is a
 // container as usual.
-const PLACED_SIDEWAYS = '.sl-over:is(.sl-align-x-start, .sl-align-x-center, .sl-align-x-end)'
 function hostsFor(scope: string, inside: string): string[] {
 	const host = `:is(${COLLAPSE_HOST_SELECTOR})${scope}:where(:not(${PLACED_SIDEWAYS}))`
 	return [
