@@ -22,8 +22,8 @@ import {
 	tokenValueFindings,
 } from '../dist/domain/themeFile.js'
 import { setEnabledThemes } from '../dist/domain/themes.js'
+import { createMemoryD1 } from '../dist/node/d1Memory.js'
 import { PLATFORM_VERSION } from '../dist/version.js'
-import { createMemoryD1 } from '../scripts/d1Memory.mjs'
 import { dark, root, storeFile } from './themeFiles.mjs'
 
 const TRIAL = '00000000-0000-4000-8000-0000000000a1'

@@ -5,7 +5,7 @@ paths:
     - api/src/domain/**
     - api/src/routes/themes/**
     - api/src/server/stylesheet.ts
-    - api/scripts/seed.mjs
+    - api/src/node/seed.ts
     - api/test/nodeViewSelectors.test.mjs
     - docs/design-system/**
     - docs/editor.md

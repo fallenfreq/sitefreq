@@ -15,7 +15,7 @@ import { themePieces } from '../dist/domain/themePieces.js'
 import { readThemeRows } from '../dist/domain/themeRead.js'
 import { themeRowsOf } from '../dist/domain/themeRows.js'
 import { listEnabledThemes } from '../dist/domain/themes.js'
-import { createMemoryD1 } from '../scripts/d1Memory.mjs'
+import { createMemoryD1 } from '../dist/node/d1Memory.js'
 import { dark, root, storeFile } from './themeFiles.mjs'
 
 async function seeded() {

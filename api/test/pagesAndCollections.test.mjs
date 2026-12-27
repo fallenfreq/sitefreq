@@ -5,8 +5,8 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import superjson from 'superjson'
+import { createMemoryD1 } from '../dist/node/d1Memory.js'
 import { appRouter } from '../dist/routes/appRouter.js'
-import { createMemoryD1 } from '../scripts/d1Memory.mjs'
 
 const d1 = createMemoryD1()
 const context = {

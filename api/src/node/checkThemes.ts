@@ -1,4 +1,3 @@
-#!/usr/bin/env -S node --no-warnings
 // pnpm themes:check:local / pnpm themes:check:live — the check of what the theme tables store
 // (src/domain/storedCheck.ts) on a site's database: the one its wrangler.toml binds as DB, run
 // from the site's folder. Only reads. Run after a migration that touched the design's tables (docs/database.md, "Applying a migration on live").
@@ -10,8 +9,10 @@
 import { getTableName } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
 import { spawnSync } from 'node:child_process'
-import { createMemoryD1 } from './d1Memory.mjs'
-import { themeTables } from './themeTables.mjs'
+import { z } from 'zod'
+import { storedThemeFaults } from '../domain/storedCheck.js'
+import { createMemoryD1 } from './d1Memory.js'
+import { themeTables } from './themeTables.js'
 
 const target = process.argv[2]
 if (target !== 'local' && target !== 'live') {
@@ -29,12 +30,11 @@ const DATABASE = 'DB'
 // another version, and refuses a site whose `devEngines` names another package manager.
 // The command's output is shown only if it fails. It's taken whole, however long: a table is
 // read whole, and grows with each release (Node's default stops a command at 1 MiB of output).
-function run(command, args, options = {}) {
+function run(command: string, args: string[]) {
 	const result = spawnSync(command, args, {
 		cwd: siteDir,
 		stdio: 'pipe',
 		maxBuffer: Infinity,
-		...options,
 	})
 	if (result.status !== 0) {
 		// Wrangler's errors may go to stdout.
@@ -46,26 +46,28 @@ function run(command, args, options = {}) {
 	return result.stdout.toString()
 }
 
-// The api's built code, as its package ships it: in this repo, what runs the command builds it first.
-const { storedThemeFaults } = await import('../dist/domain/storedCheck.js')
-
 // The theme tables (src/schemas/theme.ts), which hold all the check reads. Each is read whole with
 // a plain SELECT and its rows copied as they are into a database in memory, where the check runs
 // exactly as the tests run it. (Not D1's export: it locks the database while it runs, and needs
 // write access.)
-const TABLES = (await themeTables()).map((table) => getTableName(table))
+const TABLES = themeTables().map((table) => getTableName(table))
 
-const rows = (sql) =>
-	JSON.parse(
-		run('wrangler', [
-			'd1',
-			'execute',
-			DATABASE,
-			target === 'local' ? '--local' : '--remote',
-			'--json',
-			'--command',
-			sql,
-		]),
+// What `wrangler d1 execute --json` prints: one answer a statement; the rows of the first.
+const wranglerAnswer = z.array(z.object({ results: z.array(z.record(z.string(), z.unknown())) }))
+
+const rows = (sql: string) =>
+	wranglerAnswer.parse(
+		JSON.parse(
+			run('wrangler', [
+				'd1',
+				'execute',
+				DATABASE,
+				target === 'local' ? '--local' : '--remote',
+				'--json',
+				'--command',
+				sql,
+			]),
+		),
 	)[0]?.results ?? []
 
 // The platform's tables as its migrations leave them: the theme rows empty, the names filled, so a

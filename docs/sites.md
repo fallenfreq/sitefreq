@@ -139,7 +139,9 @@ own, which a site never copies or changes.
 `wrangler.toml` applies: the platform's at the top, the site's under its package's name
 (`gathered/somefreq/…`). The site's `migrate:push:local` and `migrate:push:live` run it first. A
 site's tests make an in-memory database from the same list (`siteMigrations` from
-`@sitefreq/api/migrations`, `createMemoryD1` from `@sitefreq/api/d1Memory`).
+`@sitefreq/api/migrations`, `createMemoryD1` from `@sitefreq/api/d1Memory`). Its type is its own,
+not Workers' `D1Database`, so a test in TypeScript that hands it to drizzle loads Node's types,
+not Workers'.
 
 ## Its settings
 

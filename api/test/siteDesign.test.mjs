@@ -2,8 +2,8 @@
 import { drizzle } from 'drizzle-orm/d1'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { createMemoryD1 } from '../dist/node/d1Memory.js'
 import { siteDesign, stylesheetPieces } from '../dist/schemas/siteDesign.js'
-import { createMemoryD1 } from '../scripts/d1Memory.mjs'
 
 // The design record's guard (its migration, `…_site_design_saves_in_order`): a design save is one
 // batch that updates the record first, and a refused update drops the whole batch.

@@ -7,9 +7,9 @@ import { seed } from '../dist/domain/seed.js'
 import { readSiteDesign, readStoredStylesheet } from '../dist/domain/siteDesign.js'
 import { MAX_STYLESHEET_BYTES } from '../dist/domain/storedStylesheet.js'
 import { buildStylesheet } from '../dist/domain/stylesheetBuilder.js'
+import { createMemoryD1 } from '../dist/node/d1Memory.js'
 import { appRouter } from '../dist/routes/appRouter.js'
 import { siteDesign } from '../dist/schemas/siteDesign.js'
-import { createMemoryD1 } from '../scripts/d1Memory.mjs'
 
 // The rebuild after an update (T-201): an admin's page asks whether the stored stylesheet is this
 // release's, builds it and its token list from the design it's sent, and sends them back to be

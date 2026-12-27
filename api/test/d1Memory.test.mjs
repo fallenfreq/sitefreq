@@ -1,7 +1,7 @@
 // From api/: node --test 'test/*.test.mjs'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createMemoryD1 } from '../scripts/d1Memory.mjs'
+import { createMemoryD1 } from '../dist/node/d1Memory.js'
 
 const d1 = createMemoryD1()
 const addTag = (slug) =>

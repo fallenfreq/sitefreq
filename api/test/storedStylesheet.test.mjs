@@ -3,8 +3,8 @@ import { drizzle } from 'drizzle-orm/d1'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { cutIntoPieces, stylesheetHash } from '../dist/domain/storedStylesheet.js'
+import { createMemoryD1 } from '../dist/node/d1Memory.js'
 import { MAX_PIECE_BYTES, stylesheetPieces } from '../dist/schemas/siteDesign.js'
-import { createMemoryD1 } from '../scripts/d1Memory.mjs'
 
 const bytes = (text) => Buffer.byteLength(text)
 

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { seed } from '../dist/domain/seed.js'
 import { storedThemeFaults } from '../dist/domain/storedCheck.js'
-import { createMemoryD1 } from '../scripts/d1Memory.mjs'
+import { createMemoryD1 } from '../dist/node/d1Memory.js'
 
 async function seeded() {
 	const d1 = createMemoryD1()

@@ -11,7 +11,8 @@
 		// them reaches this check's cache, which watches only listed files.
 		"../api/dist/**/*.d.ts"
 	],
-	"exclude": ["src/**/__tests__/*"],
+	// The api's Node code's types (src/node/), which no browser code reads.
+	"exclude": ["src/**/__tests__/*", "../api/dist/node/**"],
 	"compilerOptions": {
 		// The browser floor, Safari 17.4 (README.md), has every ES2024 built-in (`Map.groupBy`).
 		"lib": ["ES2024", "DOM", "DOM.Iterable"],

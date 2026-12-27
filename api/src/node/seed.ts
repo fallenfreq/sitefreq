@@ -1,4 +1,3 @@
-#!/usr/bin/env -S node --no-warnings
 // pnpm seed:local / pnpm seed:live — puts the design-system seed (src/domain/seed.ts) into a
 // site's database: the one its wrangler.toml binds as DB, run from the site's folder. The seed
 // runs here, in a throwaway database in memory, with all its checks; its rows then go out as one
@@ -15,13 +14,20 @@
 // wrangler says so for live), so a failed run can be retried.
 import { getTableName } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
-import { getTableConfig } from 'drizzle-orm/sqlite-core'
-import { spawnSync } from 'node:child_process'
+import { getTableConfig, type SQLiteTable } from 'drizzle-orm/sqlite-core'
+import { spawnSync, type SpawnSyncOptions } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { createInterface } from 'node:readline/promises'
-import { createMemoryD1 } from './d1Memory.mjs'
-import { nameCopyTables, themeTables } from './themeTables.mjs'
+import type { SQLOutputValue } from 'node:sqlite'
+import { z } from 'zod'
+import { buildWarningMessage } from '../domain/buildWarningMessage.js'
+import { seed } from '../domain/seed.js'
+import { readSiteDesign } from '../domain/siteDesign.js'
+import { cutIntoPieces, stylesheetHash } from '../domain/storedStylesheet.js'
+import { buildStylesheet } from '../domain/stylesheetBuilder.js'
+import { createMemoryD1 } from './d1Memory.js'
+import { nameCopyTables, themeTables } from './themeTables.js'
 
 const target = process.argv[2]
 if (target !== 'local' && target !== 'live') {
@@ -42,7 +48,11 @@ const MAX_STATEMENT_BYTES = 50_000
 // site's scripts and `pnpm exec` put its installed tools on the path. Not npx, which may fetch
 // another version, and refuses a site whose `devEngines` names another package manager.
 // With `quiet`, the command's output is shown only if it fails.
-function run(command, args, { quiet = false, ...options } = {}) {
+function run(
+	command: string,
+	args: string[],
+	{ quiet = false, ...options }: { quiet?: boolean } & SpawnSyncOptions = {},
+) {
 	const result = spawnSync(command, args, {
 		cwd: siteDir,
 		stdio: quiet ? 'pipe' : 'inherit',
@@ -58,21 +68,25 @@ function run(command, args, { quiet = false, ...options } = {}) {
 	return result
 }
 
-// The api's built code, as its package ships it: in this repo, what runs the command builds it first.
-const { seed } = await import('../dist/domain/seed.js')
-const { readSiteDesign } = await import('../dist/domain/siteDesign.js')
-const { buildStylesheet } = await import('../dist/domain/stylesheetBuilder.js')
-const { buildWarningMessage } = await import('../dist/domain/buildWarningMessage.js')
-const { cutIntoPieces, stylesheetHash } = await import('../dist/domain/storedStylesheet.js')
-
 const d1 = createMemoryD1()
-const rows = async (sql) => (await d1.prepare(sql).all()).results
-const TABLES = "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
-const rowCount = async (table) => (await rows(`SELECT count(*) AS n FROM "${table}"`))[0].n
+const rows = async (sql: string) => (await d1.prepare(sql).all()).results
+const tableNames = async () =>
+	z
+		.array(z.object({ name: z.string() }))
+		.parse(
+			await rows(
+				"SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+			),
+		)
+		.map(({ name }) => name)
+const rowCount = async (table: string) =>
+	z
+		.tuple([z.object({ n: z.number() })])
+		.parse(await rows(`SELECT count(*) AS n FROM "${table}"`))[0].n
 
 // The rows the migrations put in (the design record's), so only the seed's own are counted below.
-const migrated = new Map()
-for (const { name } of await rows(TABLES)) migrated.set(name, await rowCount(name))
+const migrated = new Map<string, number>()
+for (const name of await tableNames()) migrated.set(name, await rowCount(name))
 await seed(drizzle(d1))
 const built = buildStylesheet(await readSiteDesign(drizzle(d1)))
 // The seed's themes are the platform's own: anything a build would warn about is a fault here.
@@ -88,24 +102,38 @@ const enabledTokens = JSON.stringify(built.enabledTokens)
 
 // A database's themes by name and version, as the seed's are listed and live's are asked for.
 const THEMES_BY_VERSION = 'SELECT name, version FROM theme_releases ORDER BY name, version'
-const named = (themes) => themes.map(({ name, version }) => `${name} ${version}`).join(', ')
+const themeVersions = z.array(z.object({ name: z.string(), version: z.string() }))
+const named = (themes: unknown) =>
+	themeVersions
+		.parse(themes)
+		.map(({ name, version }) => `${name} ${version}`)
+		.join(', ')
 const seeded = named(await rows(THEMES_BY_VERSION))
+
+// What `wrangler d1 execute --json` prints: one answer a statement; the rows of the first.
+function wranglerResults(output: string) {
+	const [answer] = z.array(z.object({ results: z.array(z.unknown()) })).parse(JSON.parse(output))
+	return answer?.results ?? []
+}
 
 // ─── SQL ─────────────────────────────────────────────────────────────────
 
-const quote = (value) => {
-	if (value === null) return 'NULL'
+type Row = Record<string, SQLOutputValue>
+
+const quote = (value: SQLOutputValue | undefined) => {
+	if (value === null || value === undefined) return 'NULL'
 	if (typeof value === 'number' || typeof value === 'bigint') return String(value)
 	return `'${String(value).replaceAll("'", "''")}'`
 }
 
 // Multi-row inserts, split by size.
-function inserts(table, list, { verb = 'INSERT' } = {}) {
-	if (list.length === 0) return []
-	const names = Object.keys(list[0])
+function inserts(table: string, list: Row[], { verb = 'INSERT' } = {}) {
+	const [first] = list
+	if (!first) return []
+	const names = Object.keys(first)
 	const head = `${verb} INTO ${table} (${names.join(', ')}) VALUES\n`
-	const statements = []
-	let tuples = []
+	const statements: string[] = []
+	let tuples: string[] = []
 	let bytes = 0
 	for (const row of list) {
 		const tuple = `(${names.map((n) => quote(row[n])).join(', ')})`
@@ -124,14 +152,14 @@ function inserts(table, list, { verb = 'INSERT' } = {}) {
 
 // The theme tables the seed writes, from the schema (src/schemas/theme.ts): all but the names,
 // which only migrations write. Each comes after the tables it points at.
-const written = new Set()
-for (const { name } of await rows(TABLES))
+const written = new Set<string>()
+for (const name of await tableNames())
 	if ((await rowCount(name)) !== migrated.get(name)) written.add(name)
-const allThemeTables = await themeTables()
+const allThemeTables = themeTables()
 const names = nameCopyTables(allThemeTables)
 const seededTables = allThemeTables.filter((table) => !names.has(table))
-const themeTablesInOrder = []
-const placeAfterWhatItPointsAt = (table) => {
+const themeTablesInOrder: string[] = []
+const placeAfterWhatItPointsAt = (table: SQLiteTable) => {
 	const name = getTableName(table)
 	if (themeTablesInOrder.includes(name)) return
 	for (const key of getTableConfig(table).foreignKeys) {
@@ -147,14 +175,16 @@ const copied = themeTablesInOrder.filter((name) => written.has(name))
 const THRESHOLDS = 'collapse_thresholds'
 for (const name of written)
 	if (!copied.includes(name) && name !== THRESHOLDS)
-		throw new Error(`The seed writes to ${name}, which scripts/seed.mjs doesn't copy`)
+		throw new Error(
+			`The seed writes to ${name}, which the seed command (src/node/seed.ts) doesn't copy`,
+		)
 
-const themeRowInserts = []
+const themeRowInserts: string[] = []
 for (const table of copied)
 	themeRowInserts.push(...inserts(table, await rows(`SELECT * FROM ${table}`)))
 
 const statements = [
-	`-- The seed (${seeded}), generated by scripts/seed.mjs from src/domain/seed.ts. Regenerated`,
+	`-- The seed (${seeded}), generated by src/node/seed.ts from src/domain/seed.ts. Regenerated`,
 	'-- on every run; edit the seed, not this file.',
 	// A design save, so it updates the record first: a new version, made from the one the design
 	// is at, by no tab. Tabs open on the old version are refused their next save.
@@ -199,7 +229,7 @@ if (target === 'local') {
 		],
 		{ stdio: ['inherit', 'pipe', 'inherit'] },
 	)
-	const live = named(JSON.parse(found.stdout.toString())[0]?.results ?? [])
+	const live = named(wranglerResults(found.stdout.toString()))
 	console.log(
 		live
 			? `\nLive has ${live}. This replaces the whole live design with ${seeded}.`
@@ -207,7 +237,7 @@ if (target === 'local') {
 	)
 	// Input that ends without an answer (not run from a terminal) counts as no.
 	const prompt = createInterface({ input: process.stdin, output: process.stdout })
-	const answer = await new Promise((resolve) => {
+	const answer = await new Promise<string>((resolve) => {
 		prompt.question('Continue? (y/N) ').then(resolve, () => resolve(''))
 		prompt.once('close', () => resolve(''))
 	})

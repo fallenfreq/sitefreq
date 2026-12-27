@@ -23,13 +23,16 @@ built pages beside it.
     - `auth/`, `providers/`: signing in, and the provider (Zitadel).
     - `schemas/`: the tables; `db.ts`: the database (`docs/database.md`).
     - `config/`: tRPC and the settings; `lib/`: helpers the routes share.
+    - `node/`: what runs in Node, not on Workers, so typed with Node's types
+      (`tsconfig.node.json`): a site's commands (`seed.ts` is `sitefreq-seed`, `checkThemes.ts`
+      `sitefreq-check-themes`, `gatherMigrations.ts` `sitefreq-migrations`), and what its tests
+      use: `d1Memory.ts`, a D1 database in memory, and `migrations.ts`, a site's migrations (the
+      platform's and its own) as one list (`@sitefreq/api/d1Memory`, `/migrations`,
+      `/themeFileBuild`).
+- `bin/`: the commands' files, each loading its built code: there before any build, as pnpm links
+  a command when it installs.
 - `migrations/`: the platform's, generated from `src/schemas` (`docs/database.md`, "Migrations").
-- `scripts/seed.mjs`: the seed's command, `sitefreq-seed`, which a site runs.
-- `scripts/`: what a site runs is JavaScript (`.mjs`), which the package ships; the repo's own tools are TypeScript (`.ts`), which it doesn't (Node won't run a
-  `.ts` file from an installed package).
-- `scripts/migrations.mjs`: a site's migrations, the platform's and its own, as one list;
-  `scripts/gatherMigrations.mjs` is `sitefreq-migrations`, which copies them into the site's
-  `gathered/` for wrangler.
+- `scripts/`: the repo's own tools, which Node runs as they are and the package doesn't ship.
 - `scripts/maintainerDocs.ts`: builds the maintainers' docs into `generated/`, which the server
   imports; run by the build and `pnpm dev`. Type-checked by `scripts/tsconfig.json`.
 - `themes/`: the platform's theme files, and `theme.schema.json`, the published JSON Schema that
@@ -42,13 +45,15 @@ built pages beside it.
 ## Building and checking it
 
 - `compile` makes the api's output: it writes `generated/`, then compiles `src/` without
-  type-checking it (`tsc --build --noCheck`). The build clears the old output and runs it; the
-  tests run it first, and so do the root's `seed:*` and `themes:check:*` and the client's checks
-  before the site's commands, so they never read an old build. The commands themselves run
+  type-checking it (`tsc --build --noCheck`), `src/node/` with Node's types. The build clears the
+  old output and runs it; the tests run it first, and so do the root's `seed:*`,
+  `themes:check:*` and `preview:components` and the client's checks before the site's commands,
+  so they never read an old build. The commands themselves run
   `dist/` as the package ships it. A site's Worker bundles the server from `dist/`.
-- Types: `tsconfig.check.json`. It reads `generated/`, so it needs a build first.
+- Types: `tsconfig.check.json`, and `tsconfig.node.json` for `src/node/`. They read `generated/`
+  and the built types, so they need a build first.
 - Tests: `test/`. The routes' tests call them from `dist/` on the in-memory D1
-  (`api/scripts/d1Memory.mjs`), so `pnpm test` runs `compile` first.
+  (`dist/node/d1Memory.js`), so `pnpm test` runs `compile` first.
 
 Running it and its checks, from the root: `README.md`, "Developing" and "Commands".
 

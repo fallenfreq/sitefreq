@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { listCollapseThresholds, setCollapseThreshold } from '../dist/domain/collapseThresholds.js'
 import { shownAlways, widthBands } from '../dist/domain/css/slLayout.js'
-import { createMemoryD1 } from '../scripts/d1Memory.mjs'
+import { createMemoryD1 } from '../dist/node/d1Memory.js'
 
 test('the widths make bands, narrowest first, each listing every class hidden in it', () => {
 	const widths = [

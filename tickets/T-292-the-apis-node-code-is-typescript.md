@@ -3,11 +3,11 @@ id: T-292
 name: "The api's Node code is TypeScript"
 epic: 'Split: a release to install'
 type: chore
-state: unstarted
+state: done
 priority:
 created: 2026-12-27
-completed:
-related: [T-248, T-250, T-251, T-252, T-291]
+completed: 2026-12-27
+related: [T-248, T-250, T-251, T-252, T-291, T-293]
 ---
 
 The api's code that runs in Node, its three commands (`sitefreq-migrations`, `sitefreq-seed`,
@@ -27,3 +27,16 @@ own TypeScript tools (`maintainerDocs.ts`, `release.ts`, `themeSchema.ts`), whic
 they are and no package ships, stay as they are. Before T-252 publishes, so the first release has
 its types. Needs T-291 first: Node 20's types have no `node:sqlite`, which the in-memory database
 uses.
+
+## Done (2026-12-27)
+
+- `api/src/node/`, typed with Node's types by its own project (`tsconfig.node.json`), which reads
+  the rest of the api through its built types; built into `dist/node/`. The exports name its built
+  files and types. Untrusted input (wrangler's JSON, a query's rows, a site's `package.json`) is
+  checked with zod where it comes in.
+- The commands are `bin/*.js`, each loading its built code: pnpm links a command when it installs,
+  and skips one whose file isn't there yet (measured), which in this repo is before any build. The
+  same shape as TypeScript's and Vite's commands.
+- The in-memory D1 is typed by its own shape, not Workers' `D1Database`, which no copy can match
+  without a cast: whether the tests use Cloudflare's own D1 instead is T-293.
+- `pnpm preview:components` builds the api first, as the other users of its Node code do.

@@ -1,0 +1,15 @@
+{
+	// The api's code that runs in Node, not on Workers (src/node/): a site's commands and the
+	// helpers its tests use. Built beside the rest into dist/, with Node's types; it reads the
+	// rest of the api through its built types.
+	"extends": "./tsconfig.base.json",
+	"compilerOptions": {
+		"composite": true,
+		"outDir": "./dist",
+		"rootDir": "./src",
+		"types": ["node"],
+		"tsBuildInfoFile": "./node_modules/.tmp/node.tsbuildinfo"
+	},
+	"include": ["src/node/**/*.ts"],
+	"references": [{ "path": "./tsconfig.src.json" }]
+}

@@ -27,8 +27,8 @@ import { seed } from '../dist/domain/seed.js'
 import { readSiteDesign } from '../dist/domain/siteDesign.js'
 import { buildStylesheet } from '../dist/domain/stylesheetBuilder.js'
 import { themeFileFormat } from '../dist/domain/themeFile.js'
+import { createMemoryD1 } from '../dist/node/d1Memory.js'
 import { LAST_CHANGE_FOR_THEMES, PLATFORM_VERSION } from '../dist/version.js'
-import { createMemoryD1 } from '../scripts/d1Memory.mjs'
 
 const RECORD = new URL('../last-release.json', import.meta.url)
 

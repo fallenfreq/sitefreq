@@ -36,7 +36,7 @@
 		"build:site": "pnpm --filter somefreq build",
 		"build:api": "pnpm --filter @sitefreq/api build",
 		"preview:site": "pnpm --filter somefreq preview",
-		"preview:components": "node --no-warnings client/preview/build.mjs",
+		"preview:components": "pnpm --filter @sitefreq/api compile && node --no-warnings client/preview/build.mjs",
 		"lint": "eslint --flag v10_config_lookup_from_file --fix",
 		"format": "prettier --write .",
 		"migrate:api": "pnpm --filter @sitefreq/api migrate",

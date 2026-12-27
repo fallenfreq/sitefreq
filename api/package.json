@@ -14,9 +14,18 @@
 			"types": "./dist/server/index.d.ts",
 			"default": "./dist/server/index.js"
 		},
-		"./d1Memory": "./scripts/d1Memory.mjs",
-		"./themeFileBuild": "./scripts/themeFileBuild.mjs",
-		"./migrations": "./scripts/migrations.mjs",
+		"./d1Memory": {
+			"types": "./dist/node/d1Memory.d.ts",
+			"default": "./dist/node/d1Memory.js"
+		},
+		"./themeFileBuild": {
+			"types": "./dist/node/themeFileBuild.d.ts",
+			"default": "./dist/node/themeFileBuild.js"
+		},
+		"./migrations": {
+			"types": "./dist/node/migrations.d.ts",
+			"default": "./dist/node/migrations.js"
+		},
 		"./themeTokensCss": "./dist/domain/css/themeTokensCss.js",
 		"./stylesheetBuilder": {
 			"types": "./dist/domain/stylesheetBuilder.d.ts",
@@ -56,28 +65,27 @@
 		}
 	},
 	"bin": {
-		"sitefreq-migrations": "./scripts/gatherMigrations.mjs",
-		"sitefreq-seed": "./scripts/seed.mjs",
-		"sitefreq-check-themes": "./scripts/checkThemes.mjs"
+		"sitefreq-migrations": "./bin/sitefreq-migrations.js",
+		"sitefreq-seed": "./bin/sitefreq-seed.js",
+		"sitefreq-check-themes": "./bin/sitefreq-check-themes.js"
 	},
 	"files": [
+		"bin",
 		"dist",
 		"generated",
 		"src",
 		"themes",
-		"scripts/*.mjs",
-		"scripts/*.d.mts",
 		"migrations/*/migration.sql"
 	],
 	"scripts": {
 		"dev": "concurrently \"npm run build:watch\" \"npm run maintainer-docs:watch\"",
 		"build:watch": "tsc --build -w --noCheck",
-		"build": "rm -rf dist generated .tsbuildinfo && pnpm run compile",
+		"build": "rm -rf dist generated .tsbuildinfo node_modules/.tmp/node.tsbuildinfo && pnpm run compile",
 		"prepack": "pnpm run build",
 		"compile": "node scripts/maintainerDocs.ts && tsc --build --noCheck",
 		"maintainer-docs": "node scripts/maintainerDocs.ts",
 		"maintainer-docs:watch": "node --watch-path=../docs --watch-path=../shared/docs.ts --watch-path=../design-system/docs.ts scripts/maintainerDocs.ts",
-		"type-check": "tsc --pretty -p tsconfig.check.json && tsc --pretty -p scripts/tsconfig.json",
+		"type-check": "tsc --pretty -p tsconfig.check.json && tsc --pretty -p tsconfig.node.json --noEmit && tsc --pretty -p scripts/tsconfig.json",
 		"test": "pnpm run compile && node --test 'test/*.test.mjs'",
 		"themes:schema": "pnpm run compile && node scripts/themeSchema.ts",
 		"sitefreq:release": "pnpm run compile && node scripts/release.ts",

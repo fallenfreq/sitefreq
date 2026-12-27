@@ -2,9 +2,9 @@
 import { drizzle } from 'drizzle-orm/d1'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { createMemoryD1 } from '../dist/node/d1Memory.js'
 import { siteDesign, stylesheetPieces } from '../dist/schemas/siteDesign.js'
 import { stylesheet } from '../dist/server/stylesheet.js'
-import { createMemoryD1 } from '../scripts/d1Memory.mjs'
 
 // The address sends the stored stylesheet. Cloudflare's edge cache stands in as an empty one that
 // keeps nothing, so every request reads the database.

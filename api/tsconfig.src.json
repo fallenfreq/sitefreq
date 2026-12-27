@@ -1,6 +1,8 @@
 {
 	"extends": "./tsconfig.base.json",
 	"compilerOptions": {
+		// A project the Node code's (tsconfig.node.json) builds on.
+		"composite": true,
 		"outDir": "./dist",
 		"rootDir": "./src",
 		"paths": {
@@ -8,5 +10,7 @@
 			"@/*": ["./src/*"]
 		}
 	},
-	"include": ["src/**/*.ts", "src/**/*.d.ts"]
+	"include": ["src/**/*.ts", "src/**/*.d.ts"],
+	// The code that runs in Node, not on Workers: tsconfig.node.json.
+	"exclude": ["src/node"]
 }

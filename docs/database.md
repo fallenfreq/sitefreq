@@ -80,7 +80,7 @@ How the API talks to D1. The code that follows it is the example for anything ne
       whose key points at columns with no unique index yet ("foreign key mismatch"), even inside
       a rebuild. A unique index another table's key points at moves to just after its table is
       made, as in `…_theme_releases`. The tests' database applies each migration in one
-      transaction, as D1 does, so it checks keys the same way (`scripts/d1Memory.mjs`).
+      transaction, as D1 does, so it checks keys the same way (`api/src/node/d1Memory.ts`).
     - A migration's comments have no `;`. Live D1 splits the SQL at each `;` without seeing
       comments, so a `;` in one leaves a piece with no statement, and the migration fails
       ("SQL code did not contain a statement"). Locally wrangler splits it itself, so only live

@@ -19,9 +19,9 @@ import {
 	readStoredStylesheet,
 } from '../dist/domain/siteDesign.js'
 import { buildStylesheet } from '../dist/domain/stylesheetBuilder.js'
+import { createMemoryD1 } from '../dist/node/d1Memory.js'
 import { appRouter } from '../dist/routes/appRouter.js'
 import { siteDesign } from '../dist/schemas/siteDesign.js'
-import { createMemoryD1 } from '../scripts/d1Memory.mjs'
 import { dark, root, storeFile } from './themeFiles.mjs'
 
 const BUILD = '1797689406521'

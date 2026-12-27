@@ -9,9 +9,9 @@ import { readSiteDesign } from '../dist/domain/siteDesign.js'
 import { buildStylesheet } from '../dist/domain/stylesheetBuilder.js'
 import { themeFile } from '../dist/domain/themeFile.js'
 import { listEnabledThemes, setEnabledThemes } from '../dist/domain/themes.js'
+import { applyMigration, createMemoryD1 } from '../dist/node/d1Memory.js'
+import { platformMigrations } from '../dist/node/migrations.js'
 import { themeReleases, themeSettings, themes } from '../dist/schemas/theme.js'
-import { applyMigration, createMemoryD1 } from '../scripts/d1Memory.mjs'
-import { platformMigrations } from '../scripts/migrations.mjs'
 import { dark as darkFile, root as rootFile, storeFile } from './themeFiles.mjs'
 
 async function seeded() {

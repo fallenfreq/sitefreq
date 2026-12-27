@@ -1,9 +1,8 @@
-#!/usr/bin/env node
 // sitefreq-migrations, from a site's folder: gathers the platform's migrations and the site's into
-// its gathered/ (migrations.mjs), refusing one that live D1 couldn't apply. Its migrate commands
+// its gathered/ (migrations.ts), refusing one that live D1 couldn't apply. Its migrate commands
 // run it before wrangler applies them.
 import { readFileSync } from 'node:fs'
-import { gatherMigrations, semicolonsInComments } from './migrations.mjs'
+import { gatherMigrations, semicolonsInComments } from './migrations.js'
 
 const migrations = gatherMigrations(process.cwd())
 const refused = migrations.flatMap(({ path, file }) =>

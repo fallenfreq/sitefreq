@@ -13,7 +13,7 @@ paths:
     - somefreq/server/schemas/**
     - somefreq/server/map/**
     - somefreq/migrations/**
-    - api/scripts/seed.mjs
+    - api/src/node/seed.ts
     - somefreq/default-pages/**
     - somefreq/sample-data/**
     - api/drizzle.config.ts

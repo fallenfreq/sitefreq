@@ -9,9 +9,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { RELEASE_NAMES } from '../dist/domain/releaseNames.js'
 import { seed } from '../dist/domain/seed.js'
+import { createMemoryD1 } from '../dist/node/d1Memory.js'
+import { nameCopyTables, themeTables } from '../dist/node/themeTables.js'
 import * as themeSchema from '../dist/schemas/theme.js'
-import { createMemoryD1 } from '../scripts/d1Memory.mjs'
-import { nameCopyTables, themeTables } from '../scripts/themeTables.mjs'
 
 const { classVocabulary, cssProperties, designTokens, specParts, themeElements } = themeSchema
 
@@ -25,9 +25,7 @@ const COPIES = {
 }
 
 test("the copies are every table a theme's rows point at by a name", async () => {
-	const pointedAt = [...nameCopyTables(await themeTables())].map(
-		(table) => getTableConfig(table).name,
-	)
+	const pointedAt = [...nameCopyTables(themeTables())].map((table) => getTableConfig(table).name)
 	const copies = Object.values(COPIES).map((table) => getTableConfig(table).name)
 	assert.deepEqual(pointedAt.sort(), copies.sort())
 })
