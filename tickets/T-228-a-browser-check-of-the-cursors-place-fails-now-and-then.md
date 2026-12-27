@@ -33,18 +33,24 @@ pixel apart from one load to the next.
 
 ## Found (2026-12-27)
 
-The first failure (the line isn't under the bar) is the app's, not the check's. The editor scrolls to the
-cursor's line once, as it opens (`rememberCursor.ts`), and leaves the browser to keep the line there as
-pictures above it arrive. WebKit doesn't when one arrives after that scroll and before the next frame: a
-600px picture given its height at that moment pushed the line from 101px to 701px down the window, and it
-stayed there. Given it in the same task as the scroll, or three frames later, WebKit kept the line in place;
-Chrome kept it at every moment tried. In the check the pictures arrive whenever they do, so it fails when one
-lands in that gap. Tried in Playwright's WebKit, not real Safari. Repeating the check can't show more.
+The cause isn't known. Read once as it failed (WebKit, after the reload): the page was at its very top, the
+cursor in the right line about 3,450px down, the pictures at their full height. So the editor's one scroll as
+it opens (`rememberCursor.ts`) didn't take, or was undone. Nothing else of ours, nor the router's scroll
+restoration, scrolls the editor's page then.
 
-The 2px and 1px failures are most likely the text font's: in most of these runs the editor's top bar was 96px
-as the editor scrolled and 98px soon after, and 98px from the start in the one where the font was seen loaded
-already. The place under the bar is worked out from its height.
+Ruled out:
 
-To do: put the line back under the bar if it has moved by the time the first frame is drawn, unless the
-person has scrolled, clicked or typed; and have the check wait for the text font before it measures, with a
-case of its own for a picture arriving in that gap.
+- **The pictures having no size.** With a width and height on them the check still failed (2 of 6 in WebKit,
+  then 1 of 30).
+- **A plain reload.** 163 in one WebKit tab, one after another, all opened on the right line, so what the check
+  does before it reloads matters, or how busy the computer is.
+
+Seen on the way: a picture with no size that arrives between the editor's scroll and the next frame pushes the
+line down in Playwright's WebKit, not in Chrome. The app does nothing about it: the editor warns about a picture
+with no size (`require-picture-size`), and the author gives it one (owner).
+
+The 2px and 1px failures are most likely the text font's: in most trial runs the editor's top bar was 96px as the
+editor scrolled and 98px soon after, and 98px from the start in the one where the font was seen loaded already.
+
+Next, if picked up: note the page's place at each frame through the check itself, which showed nothing when more
+than that was recorded (it changed the timing).
