@@ -1107,6 +1107,8 @@ test('a theme picked somewhere else meanwhile is never published over', async ({
 	await page.goto('/admin/themes')
 	await picker(page, 'Dark').selectOption('Test')
 	await expect(publish(page)).toBeEnabled()
+	// The bar reads the themes as it shows, which would find it out too.
+	await page.waitForLoadState('networkidle')
 	at.drawnIn({ light: 'Test', dark: 'Dark' })
 	await publish(page).click()
 	await expect(bar(page)).toContainText('The themes were changed somewhere else')
