@@ -28,7 +28,8 @@ theirs (`~/cfp-stack-parked/t160-cut/research-t160.md`, "Where a release is publ
 - **From GitHub, not a laptop.** A GitHub Actions workflow publishes with npm's trusted publishing:
   no long-lived token, and provenance added by itself for a public package from a public repo. It
   needs npm 11.5.1 or later and a cloud runner. pnpm's publish turns `workspace:*` into the exact
-  version. A release publishes only from a commit whose checks passed, T-251's outside-site check
+  version. It publishes the packed archives (`pnpm sitefreq:pack`, T-247): the entry points a site
+  gets are each package's `publishConfig`, which pnpm's pack writes into the package. A release publishes only from a commit whose checks passed, T-251's outside-site check
   included.
 - **The first time.** A trusted publisher can be set only for a package that already exists, so each
   package's first publish is by hand (or by npm's staged publishing for new packages), and a new

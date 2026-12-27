@@ -24,11 +24,13 @@ exports are put right, and its commands run without this repo.
 - **The build's docs pages.** The build setup reads the repo's `docs/`
   (`docs(fromHere('../../docs'))`, `client/build/sitefreq.ts:136`), which no package carries: the
   pages it serves go in the client's package.
-- **The client without its tests.** It has no `files`, so its pack holds everything: `e2e/`, `test/`,
-  `preview/`, the Playwright and type settings (297 files, 4.99 MB).
-- **The design system without its tests.** Its pack holds `test/` and `scripts/`, and it exports two
-  test helpers (`./validator/test/checkExample`, `./validator/test/readCssExample`) that only this
-  repo's `test/docExamples.test.mjs` uses: they stop being exports a site sees.
+- **The client without its tests.** It had no `files`, so its pack held everything: `e2e/`, `test/`,
+  `preview/`, the Playwright and type settings (297 files, 4.99 MB). Since T-247 its `files` are
+  `dist` and `public` (80 files): what else it carries is this ticket's.
+- **The design system without its tests.** Done by T-247: its pack holds only `dist`, and the two
+  test helpers (`./validator/test/checkExample`, `./validator/test/readCssExample`), which only this
+  repo's `test/docExamples.test.mjs` uses, aren't among the packed package's exports
+  (`publishConfig`); the repo's own exports keep them for that test.
 - **Type settings for a site.** Every site's tsconfig extends this repo's `../tsconfig.base.json`
   (`somefreq/tsconfig.app.json:2` and the others), which a site outside the repo doesn't have. The
   base settings a site builds on ship in a package; its export's name goes to the owner first.

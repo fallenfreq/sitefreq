@@ -1,7 +1,8 @@
 // The platform's build setup, which a site's Vite config uses as its plugins: `sitefreq()`. It
 // builds the platform's code with the site's, adds what every page needs to the site's
-// index.html, and brings the platform's own public files. Node loads it as it is, so its imports
-// name their files' endings.
+// index.html, and brings the platform's own public files. In this repo Node loads it as it is, so
+// its imports name their files' endings; a package ships it built (dist/build.js, at the same depth,
+// so `../public` holds in both; the docs folder doesn't yet, T-250).
 import { DARK_MODE_KEPT_AS, DARK_THEME_CLASS } from '@sitefreq/shared/darkMode'
 import { STAMP_FILE, STAMP_META } from '@sitefreq/shared/stamp'
 import {
@@ -13,15 +14,22 @@ import {
 import vue from '@vitejs/plugin-vue'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { normalizePath, type HtmlTagDescriptor, type Plugin, type PluginOption } from 'vite'
+import {
+	normalizePath,
+	type HtmlTagDescriptor,
+	type Plugin,
+	type PluginOption,
+	type ResolvedConfig,
+} from 'vite'
 import { viteStaticCopy } from 'vite-plugin-static-copy'
 import docs from '../plugins/docs.ts'
 import { piniaHMRPlugin } from '../plugins/piniaHMR.ts'
 
 const fromHere = (relative: string) => fileURLToPath(new URL(relative, import.meta.url))
 // Self-hosted. Google's hosted icon font is the alternative: its stylesheet in place of this
-// preload, naming the icons it loads (`icon_names=`).
-const ICON_FONT = fromHere('../src/assets/MaterialSymbolsRounded.woff2')
+// preload, naming the icons it loads (`icon_names=`). The file the stylesheet names, which is in
+// the source in this repo and among the built files in a package: its export says which.
+const ICON_FONT = fileURLToPath(import.meta.resolve('@sitefreq/client/iconFont'))
 
 const TEXT_FONTS =
 	'https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,400;0,700;1,400;1,700&family=Lora:ital,wght@0,400;0,700;1,400&family=Source+Code+Pro:wght@400;700&display=swap'
@@ -49,6 +57,16 @@ const FIRST_THEME = `{
 	// The page has the main theme, the first, without its class.
 	if (theme && theme !== on[0]) document.documentElement.classList.add(theme)
 }`
+
+// The address the dev server gives a file, as Vite writes it in a stylesheet (its `fileToDevUrl`,
+// not exported): from the site's folder for a file inside it, as an installed package's are, else
+// /@fs/ and its path, as this repo's source is to its sites. Vite adds the site's base to it, as to
+// any address in the page starting with `/`.
+function devAddress({ root }: ResolvedConfig, file: string): string {
+	const fromRoot = path.relative(root, file)
+	const inRoot = !fromRoot.startsWith('..') && !path.isAbsolute(fromRoot)
+	return inRoot ? `/${normalizePath(fromRoot)}` : `/@fs${normalizePath(file)}`
+}
 
 // Where the build goes, how the dev server reaches the API, and what every page's head holds.
 function platformPage(): Plugin {
@@ -83,9 +101,8 @@ function platformPage(): Plugin {
 			// page's own, the same file the font's CSS names, fetched once.
 			order: 'pre',
 			handler(_html, { filename, server }): HtmlTagDescriptor[] {
-				// The dev server serves a file outside the site's folder at /@fs/ and its path.
 				const iconFont = server
-					? `/@fs${ICON_FONT}`
+					? devAddress(server.config, ICON_FONT)
 					: path.relative(path.dirname(filename), ICON_FONT)
 				return [
 					// Above the inline script, which holds the app's start until it has loaded: Safari

@@ -33,6 +33,8 @@ node_modules/
 
 # stop build file syncing
 dist/
+# the packages `pnpm sitefreq:pack` packs
+/packed/
 
 .tsbuildinfo
 TODO.md

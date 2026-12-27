@@ -12,10 +12,43 @@
 		"./stamp": "./stamp.ts",
 		"./stylesheet": "./stylesheet.ts"
 	},
+	"files": [
+		"dist"
+	],
 	"scripts": {
+		"build": "rm -rf dist && tsc -p tsconfig.build.json",
+		"prepack": "pnpm run type-check && pnpm run build",
 		"type-check": "tsc --pretty -p tsconfig.json"
 	},
 	"dependencies": {
 		"@sitefreq/design-system": "workspace:*"
+	},
+	"publishConfig": {
+		"exports": {
+			"./darkMode": {
+				"types": "./dist/darkMode.d.ts",
+				"default": "./dist/darkMode.js"
+			},
+			"./docs": {
+				"types": "./dist/docs.d.ts",
+				"default": "./dist/docs.js"
+			},
+			"./elementsHoldingBlocks": {
+				"types": "./dist/elementsHoldingBlocks.d.ts",
+				"default": "./dist/elementsHoldingBlocks.js"
+			},
+			"./slug": {
+				"types": "./dist/slug.d.ts",
+				"default": "./dist/slug.js"
+			},
+			"./stamp": {
+				"types": "./dist/stamp.d.ts",
+				"default": "./dist/stamp.js"
+			},
+			"./stylesheet": {
+				"types": "./dist/stylesheet.d.ts",
+				"default": "./dist/stylesheet.js"
+			}
+		}
 	}
 }

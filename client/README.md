@@ -14,6 +14,10 @@ floor rises: T-189.
 - `build/sitefreq.ts`: the build setup a site's Vite config uses (`@sitefreq/client/build`).
 - Its own files import each other by `#/` paths (`imports` in `package.json`), which only the
   platform's files can use.
+- `tsdown.config.ts`: the package a site installs, built into `dist/` when it's packed
+  (`pnpm sitefreq:pack`), after the type check. In this repo, Somefreq and test-site use the
+  source (`exports`); the package names the built files (`publishConfig`). tsdown, as Vue's own
+  libraries build: TypeScript's compiler can't read `.vue` files, their styles or the icon font.
 - `src/views/`: the pages, and `src/router/` maps addresses to them.
 - `src/components/`: the platform's parts, and the editor's (`editor/`).
 - `src/editor/extensions/`: what the editor (TipTap) adds to its blocks and marks.

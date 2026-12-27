@@ -23,7 +23,12 @@
 		"./validator/test/checkExample": "./validator/test/checkExample.mjs",
 		"./validator/test/readCssExample": "./validator/test/readCssExample.mjs"
 	},
+	"files": [
+		"dist"
+	],
 	"scripts": {
+		"build": "rm -rf dist && tsc -p tsconfig.build.json",
+		"prepack": "pnpm run type-check && pnpm run build",
 		"type-check": "tsc --pretty -p tsconfig.json",
 		"test": "node --test 'test/*.test.mjs' 'validator/test/*.test.mjs'",
 		"properties:longhands": "node scripts/themePropertyLonghands.mjs"
@@ -39,5 +44,69 @@
 		"@webref/css": "^8.8.4",
 		"hast-util-from-html": "^2.1.0",
 		"prettier": "^3.10.2"
+	},
+	"publishConfig": {
+		"exports": {
+			"./corners": {
+				"types": "./dist/corners.d.ts",
+				"default": "./dist/corners.js"
+			},
+			"./docs": {
+				"types": "./dist/docs.d.ts",
+				"default": "./dist/docs.js"
+			},
+			"./elements": {
+				"types": "./dist/elements.d.ts",
+				"default": "./dist/elements.js"
+			},
+			"./glossary": {
+				"types": "./dist/glossary.d.ts",
+				"default": "./dist/glossary.js"
+			},
+			"./headings": {
+				"types": "./dist/headings.d.ts",
+				"default": "./dist/headings.js"
+			},
+			"./layouts": {
+				"types": "./dist/layouts.d.ts",
+				"default": "./dist/layouts.js"
+			},
+			"./textLooks": {
+				"types": "./dist/textLooks.d.ts",
+				"default": "./dist/textLooks.js"
+			},
+			"./themeProperties": {
+				"types": "./dist/themeProperties.d.ts",
+				"default": "./dist/themeProperties.js"
+			},
+			"./themePropertyLonghands": {
+				"types": "./dist/themePropertyLonghands.d.ts",
+				"default": "./dist/themePropertyLonghands.js"
+			},
+			"./tokens": {
+				"types": "./dist/tokens.d.ts",
+				"default": "./dist/tokens.js"
+			},
+			"./version": {
+				"types": "./dist/version.d.ts",
+				"default": "./dist/version.js"
+			},
+			"./vocabulary": {
+				"types": "./dist/vocabulary.d.ts",
+				"default": "./dist/vocabulary.js"
+			},
+			"./validator": {
+				"types": "./dist/validator/core.d.ts",
+				"default": "./dist/validator/core.js"
+			},
+			"./validator/rules": {
+				"types": "./dist/validator/rules.d.ts",
+				"default": "./dist/validator/rules.js"
+			},
+			"./validator/rules/*": {
+				"types": "./dist/validator/rules/*.d.ts",
+				"default": "./dist/validator/rules/*.js"
+			}
+		}
 	}
 }

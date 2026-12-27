@@ -3,10 +3,10 @@ id: T-247
 name: 'Packages ship built code'
 epic: 'Split: a release to install'
 type: feature
-state: unstarted
+state: done
 priority:
 created: 2026-12-26
-completed:
+completed: 2026-12-27
 related: [T-160, T-176, T-249, T-250, T-251, T-252]
 ---
 
@@ -48,3 +48,26 @@ with a trial.
 
 Proved by T-251's outside-site check. The browser's types without the server's are T-249; what each
 package carries besides its code (scripts, migrations, docs pages, a base tsconfig) is T-250.
+
+## Decided (owner, 2026-12-27)
+
+Tried first (`~/cfp-stack-parked/t247-trial.md`, the plan beside it):
+
+- **The client is built with tsdown**, as Vue's own libraries are (Pinia, vue-router, VueUse,
+  vue-query, Reka UI): TypeScript's compiler can't read `.vue` files, their styles or the icon font.
+  **shared and design-system with TypeScript's compiler**, as the api: plain TypeScript, which is
+  all it needs to read.
+- **The repo keeps using the source**: each package's `exports` name the source and its
+  `publishConfig` the built files, which `pnpm pack` writes into the package. Live reloading in
+  this repo is unchanged.
+- **Builds don't type-check; a pack checks first**, the repo's rule since the api's build failed its
+  check unnoticed (b425ad61). Each package's `prepack` runs its check and its build, so nothing is
+  packed from code that fails it.
+- **The site's build values need nothing of ours**: the built code keeps `import.meta.env` as
+  written and the site's Vite fills in its own, in a build and in its dev server (measured with a
+  site under `/sub/`). The bullet above, which expected the build setup to pass them in, measured
+  Vite's library mode, which fixes them.
+- **The icon font's file** is the one the client's package names (`@sitefreq/client/iconFont`): the
+  source's in this repo, the built one in a package, so the page's preload and the stylesheet name the
+  same file in both.
+- The client's type settings already read the api's built types (T-249).

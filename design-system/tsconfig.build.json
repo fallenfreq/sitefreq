@@ -1,0 +1,14 @@
+{
+	// What a pack ships (T-247): JavaScript and type files in dist/, and leaves out the tests. Not type-checked here:
+	// the pack runs the package's own check (tsconfig.json) first, as builds never check.
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"noEmit": false,
+		"noCheck": true,
+		"declaration": true,
+		"outDir": "dist",
+		// Its imports name `.ts`; the JavaScript names `.js`.
+		"rewriteRelativeImportExtensions": true
+	},
+	"exclude": ["dist", "test", "validator/test"]
+}

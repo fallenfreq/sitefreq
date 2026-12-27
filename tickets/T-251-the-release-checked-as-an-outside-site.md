@@ -32,7 +32,7 @@ projects do (`~/cfp-stack-parked/t160-cut/stage3-review.md`).
 
 **On every push:**
 
-1. Build and pack every published package.
+1. Build and pack every published package (`pnpm sitefreq:pack`, T-247).
 2. Install them into test-site's outside copy. That copy keeps a lockfile of its own; the install
    isn't frozen, so it rewrites only our archives' entries (a rebuilt archive changes its hash) and
    keeps every other version as locked.
@@ -43,6 +43,9 @@ projects do (`~/cfp-stack-parked/t160-cut/stage3-review.md`).
    `sitefreq-check-themes`.
 6. Open its home page in Chrome with one browser check of the existing ones, pointed at the outside
    copy (Playwright's `webServer` runs `pnpm --filter test-site start` from the repo today).
+7. Start the outside copy's Vite dev server and open its home page in Chrome: the site's development
+   build is seen as one by the platform's code (T-247's check: the built code keeps `import.meta.env`
+   for the site's Vite to fill in).
 
 **Daily and before a release:** the same, with test-site's lockfile deleted first, so newer versions of
 the shared libraries are found without holding up unrelated pushes (as Cargo's CI guide advises), and
