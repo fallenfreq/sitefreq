@@ -15,9 +15,11 @@ const addedByClipboard: ((lost: Lost) => boolean)[] = [
 	// ProseMirror's, on every copy from this page: how many blocks the copy cut into.
 	({ attribute }) => attribute === 'data-pm-slice',
 	// In a copy of a page the browser made itself (all of it selected): ProseMirror's, on a picture or
-	// an icon and beside an icon at a line's start, and what a page draws on an icon.
+	// an icon and beside an icon at a line's start, and what a page draws: whether it's translated (on
+	// the page, an icon and code), and an icon's name for a screen reader.
 	({ about }) => about instanceof Element && about.matches('img.ProseMirror-separator'),
-	({ attribute }) => attribute === 'contenteditable' || attribute === 'draggable',
+	({ attribute }) =>
+		attribute === 'contenteditable' || attribute === 'draggable' || attribute === 'translate',
 	({ about, attribute }) =>
 		(attribute === 'aria-hidden' || attribute === 'role')
 		&& about instanceof Element

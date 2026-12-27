@@ -253,18 +253,38 @@ test('blocks selected together move once each, a block inside another with it', 
 
 	await chooseCardAndMid()
 	// The blocks in the picture that follows the pointer: the last one handed to the browser (the
-	// handle hands it the block's own first).
+	// handle hands it the block's own first). They're drawn as wide as the page, as far as the card
+	// goes, not as narrow as the count above them.
 	await page.evaluate(() => {
 		const { setDragImage } = DataTransfer.prototype
 		DataTransfer.prototype.setDragImage = function (image, x, y) {
-			document.body.dataset['dragImage'] = [...image.querySelectorAll('.tiptap > *')]
-				.map((block) => block.id)
-				.join(' ')
+			const copies = [...image.querySelectorAll('[id^="mo-"]')].filter(
+				(block) => !block.parentElement?.closest('[id^="mo-"]'),
+			)
+			const box = copies[0]?.parentElement
+			const editorPage = document.querySelector('.ProseMirror')
+			const card = getComputedStyle(image)
+			const sides = [
+				'paddingLeft',
+				'paddingRight',
+				'borderLeftWidth',
+				'borderRightWidth',
+			] as const
+			const cardRoom = sides.reduce(
+				(room, side) => room - parseFloat(card[side]),
+				parseFloat(card.maxWidth),
+			)
+			const expected = editorPage ? Math.min(editorPage.clientWidth, cardRoom) : NaN
+			document.body.dataset['dragImage'] = copies.map((block) => block.id).join(' ')
+			document.body.dataset['dragImageFills'] = String(
+				!!box && Math.abs(box.getBoundingClientRect().width - expected) < 1,
+			)
 			setDragImage.call(this, image, x, y)
 		}
 	})
 	await drag('mo-card', 'mo-end', 'bottom')
 	await expect(page.locator('body')).toHaveAttribute('data-drag-image', 'mo-card mo-mid')
+	await expect(page.locator('body')).toHaveAttribute('data-drag-image-fills', 'true')
 	expect(await blocks()).toEqual([
 		'mo-top',
 		'mo-target',

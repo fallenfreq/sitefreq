@@ -258,7 +258,7 @@ test("a page in a collection's sheet sits on the sheet's line, and bleeds to its
 			{ type: 'paragraph', content: [{ type: 'text', text: 'On the line' }] },
 			{
 				type: 'div',
-				attrs: { class: 'sl-bleed sf-depth-1' },
+				attrs: { class: 'sl-bleed sf-depth-1', id: 'bleed' },
 				content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Edge to edge' }] }],
 			},
 		]),
@@ -266,14 +266,14 @@ test("a page in a collection's sheet sits on the sheet's line, and bleeds to its
 	await page.goto('/c/test?open=in-sheet')
 	await useTheme(page, themeClass)
 	const sheet = page.locator('.sheet')
-	const paragraph = sheet.locator('.tiptap p', { hasText: 'On the line' })
+	const paragraph = sheet.getByText('On the line')
 	await expect(paragraph).toBeVisible()
 	await expect(sheet).toHaveCSS('transform', 'none')
 
 	const body = await box(sheet.locator('.sheet-body'))
 	const line = (await box(sheet.locator('.sheet-bar'))).left
 	const text = await box(paragraph)
-	const bleed = await box(sheet.locator('.tiptap > .sl-bleed'))
+	const bleed = await box(sheet.locator('#bleed'))
 	expect(text.left - body.left, 'the sheet has a margin').toBeGreaterThan(1)
 	expect(
 		Math.abs(text.left - line),
@@ -368,7 +368,7 @@ test("a page closed in a collection's sheet still shows as the sheet slides away
 	await fakeReplies(page, sheetCollection())
 	await page.goto('/c/test?open=in-sheet')
 	const sheet = page.locator('.sheet')
-	await expect(sheet.locator('.tiptap p')).toHaveText('Shown to the end')
+	await expect(sheet.getByText('Shown to the end')).toBeVisible()
 	await expect(sheet).toHaveCSS('transform', 'none')
 
 	// The page's text as the sheet starts to slide away.
@@ -385,7 +385,7 @@ test("a page closed in a collection's sheet still shows as the sheet slides away
 	await page.getByRole('button', { name: 'Close' }).click()
 	expect(await shownAsItLeaves).toBe('Shown to the end')
 	await expect(sheet).toHaveCount(0)
-	await expect(page.locator('.tiptap'), 'nothing of it left').toHaveCount(0)
+	await expect(page.getByText('Shown to the end'), 'nothing of it left').toHaveCount(0)
 })
 
 test("another page opened in a collection's sheet leaves nothing of the one before", async ({
@@ -395,13 +395,13 @@ test("another page opened in a collection's sheet leaves nothing of the one befo
 	await fakeReplies(page, sheetCollection([{ slug: 'gone', name: 'Not there' }]))
 	await page.goto('/c/test?open=in-sheet')
 	const sheet = page.locator('.sheet')
-	await expect(sheet.locator('.tiptap p')).toHaveText('Shown to the end')
+	await expect(sheet.getByText('Shown to the end')).toBeVisible()
 
 	// The next page isn't found: the sheet stays, and the page before it goes.
 	await fakeReplies(page, { 'Pages.getBySlug': null })
 	await page.getByRole('link', { name: 'Not there' }).click()
 	await expect(sheet.getByText('Page not found.')).toBeVisible()
-	await expect(sheet.locator('.tiptap'), 'nothing of the page before').toHaveCount(0)
+	await expect(sheet.getByText('Shown to the end'), 'nothing of the page before').toHaveCount(0)
 })
 
 // Sign-in can land after a page's public copy is asked for, with it (the home page's are asked
@@ -464,7 +464,7 @@ test('sign-in landing keeps the page on screen, and never another page', async (
 	await useTheme(page, themeClass)
 	await adminRead
 	await settle(page)
-	const text = page.locator('main .tiptap p')
+	const text = page.getByRole('main').getByText(/^The \w+ home\.$/)
 	await expect(text, 'while the admin copy loads').toHaveText('The public home.')
 	letThrough()
 	await expect(text).toHaveText('The admin home.')
@@ -553,7 +553,7 @@ test('a collection opened once the theme has loaded logs no errors', async ({ pa
 				.value.themeTokens?.hydrated,
 	)
 	await moveTo(page, '/c/test?open=in-sheet')
-	await expect(page.locator('.sheet .tiptap p')).toHaveText('Shown to the end')
+	await expect(page.locator('.sheet').getByText('Shown to the end')).toBeVisible()
 	expect(errors).toEqual([])
 })
 
@@ -1584,7 +1584,7 @@ test('opening a page in a sheet, and Save naming a new page, keep the place', as
 	await expect(page.getByText('Listed 39')).toBeVisible()
 	await scrollPageTo(page, 800)
 	await moveTo(page, '/c/test?open=in-sheet')
-	await expect(page.locator('.sheet .tiptap p')).toHaveText('Shown to the end')
+	await expect(page.locator('.sheet').getByText('Shown to the end')).toBeVisible()
 	await settle(page)
 	expect(await scrolled(page), 'a page opened in the sheet').toBe(800)
 	await page.getByRole('button', { name: 'Close' }).click()
@@ -2016,12 +2016,12 @@ test("a read that fails says what couldn't be loaded, never that it isn't there"
 	}
 	failing = false
 	await moveTo(page, '/preview/stored')
-	await expect(page.locator('.tiptap p').first()).toHaveText('A paragraph.')
+	await expect(page.getByText('A paragraph.')).toBeVisible()
 	await moveTo(page, '/admin/pages')
 	await expect(page.getByText("This list couldn't be loaded.")).toBeVisible()
 	failing = true
 	await failsAgain(() => moveTo(page, '/preview/stored'))
-	await expect(page.locator('.tiptap p').first()).toHaveText('A paragraph.')
+	await expect(page.getByText('A paragraph.')).toBeVisible()
 	await expect(pageFailed).toHaveCount(0)
 	await expect(page.getByText('Page not found.')).toHaveCount(0)
 
@@ -2037,7 +2037,7 @@ test("a read that fails says what couldn't be loaded, never that it isn't there"
 		await page.goto('/')
 		await useTheme(page, themeClass)
 	})
-	await expect(page.locator('main .tiptap p')).toHaveText('The public home.')
+	await expect(page.getByRole('main').getByText('The public home.')).toBeVisible()
 	await expect(pageFailed).toHaveCount(0)
 })
 

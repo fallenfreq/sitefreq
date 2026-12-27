@@ -8,6 +8,7 @@
 @import './base.css';
 @import './material-symbols.css';
 @import './prosemirror-helpers.css' layer(ui);
+@import './tiptap-editing.css';
 /* sf-system stylesheet (reset, tokens, classes, editor pairings) is served at
    runtime from /styles/sf-system; <link> in index.html loads it before this
    file. It declares the same layer order first, so whichever loads first sets

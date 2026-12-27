@@ -121,12 +121,13 @@ export const ALIGNED_SIDEWAYS = '.sl-align-x-start, .sl-align-x-center, .sl-alig
 // never becomes a container (it would be 0 wide): the collapse layer, slCombined.ts.
 export const PLACED_SIDEWAYS = `.sl-over:is(${ALIGNED_SIDEWAYS})`
 
-// A document: TipTap's box for the page's blocks, in the editor and on published pages.
-export const DOCUMENT = '.tiptap.ProseMirror'
+// A document: the box for a page's blocks, which whatever draws a page marks page-document (the
+// client's PAGE_DOCUMENT), in the editor and on published pages.
+export const DOCUMENT = '.page-document'
 
-// A document that's an inset's item: TipTap's mount box, which whatever shows a page marks
-// page-content (PageContent.vue, TiptapEditor.vue), as the inset's own item, and the document in
-// it. Its top-level blocks are the inset's items (slCombined.ts, the collapse layer).
+// A document that's an inset's item: the box it's mounted in, which whatever shows a page marks
+// page-content, as the inset's own item, and the document in it. Its top-level blocks are the
+// inset's items (slCombined.ts, the collapse layer).
 export const INSET_DOCUMENT_MOUNT = '.sl-inset > .page-content'
 export const INSET_DOCUMENT = `${INSET_DOCUMENT_MOUNT} > ${DOCUMENT}`
 

@@ -1,5 +1,6 @@
 import { type ComponentData } from '#/config/editor/editorComponents'
 import { answerForBox } from '#/editor/componentBoxes'
+import { decorationAttributes } from '#/editor/pageRenderer/index'
 import {
 	Node,
 	NodeViewContent,
@@ -86,8 +87,7 @@ export function createVueNode({
 						const setLocked = (locked: boolean) => {
 							const boxEl = boxRef.value?.$el as HTMLElement | undefined
 							if (!boxEl) return
-							if (locked && editor.isEditable)
-								boxEl.setAttribute('contenteditable', 'false')
+							if (locked) boxEl.setAttribute('contenteditable', 'false')
 							else boxEl.removeAttribute('contenteditable')
 						}
 						const isLocked = () =>
@@ -133,7 +133,7 @@ export function createVueNode({
 						// ProseMirror and TipTap add by hand and a redraw removes.
 						const given = () => [
 							props.node.attrs['class'],
-							...props.decorations.map((d) => d.type.attrs.class),
+							...props.decorations.map((d) => decorationAttributes(d)?.['class']),
 							{ 'ProseMirror-selectednode': props.selected },
 						]
 						// The classes its component drew on the box: what the box wears, less what it's given.
@@ -257,9 +257,7 @@ export function createVueNode({
 									default: () =>
 										h(NodeViewContent, {
 											...(contentAs ? { as: contentAs } : {}),
-											contenteditable: props.editor.isEditable
-												? contenteditable
-												: false,
+											contenteditable,
 										}),
 								},
 							)

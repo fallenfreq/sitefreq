@@ -19,7 +19,7 @@ test('selectors with nothing to cross stay as written', () => {
 		'a.sf-link::after',
 		'a:where(p *, li *, td *, blockquote *)', // a link inside running text (seed)
 		'.sl-pin-top::after',
-		':where(.tiptap.ProseMirror) .sl-hide-below-md',
+		':where(.page-document) .sl-hide-below-md',
 		':not(.x)',
 		'.a:not(.b:first-child)',
 		'.a:where(.b :first-child)',

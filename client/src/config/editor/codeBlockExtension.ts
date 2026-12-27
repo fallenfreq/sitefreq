@@ -28,9 +28,9 @@ const recolourOnLanguage = (plugin: Plugin) => {
 }
 
 // Every code block's <pre> wears `sf` (the theme's code-block look) and `hljs` (highlight.js
-// colours), in the editor and on published pages alike.
+// colours), in the editor and on published pages alike, and is left as written by a translation.
 export const CodeBlockExtension = CodeBlockLowlight.extend({
-	ownLook: () => ({ class: 'sf hljs' }),
+	ownLook: () => ({ class: 'sf hljs', translate: 'no' }),
 	// TipTap's typing shortcuts (``` and ~~~, with a language), each made again with our rule: the
 	// block keeps its own settings.
 	addInputRules() {

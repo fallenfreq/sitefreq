@@ -138,8 +138,8 @@ ratio">aspect_ratio</span>`. Only an icon keeps one. Without it the sentence has
 its author can tell. The validator can tell where there's nothing else to read, as in a link holding
 only an icon, and says so (`require-icon-name`).
 
-Its `sf-icon`, and what hides it or reads out its name (`aria-hidden`, `role="img"`), are drawn, as a
-block's own look is ("Blocks", below), so they needn't be written.
+Its `sf-icon`, what hides it or reads out its name (`aria-hidden`, `role="img"`), and
+`translate="no"` are drawn, as a block's own look is ("Blocks", below), so they needn't be written.
 
 ## Blocks
 
@@ -152,8 +152,9 @@ on every element it makes that `sf` gives a look to (element-markers.md, "Elemen
 block's own element, such as `p.sf`, `ol.sf` or `th.sf`, and each mark's, such as `strong.sf` or
 `a.sf`. Of the elements a block writes inside itself, a table's `tbody`
 wears `sf`, and a code block's `code` doesn't, as it's part of the code block's look
-(`pre.sf code`); a to-do item's tick box and its label wear `sf`. A quote wears `sf-depth-1` beside
-its `sf`, one level above the page, as a card is. A heading is `<h1>`, `<h2>` or `<h3>`, and wears
+(`pre.sf code`); a to-do item's tick box and its label wear `sf`. Code, inline and a code block,
+is drawn with `translate="no"`. A quote wears `sf-depth-1` beside its `sf`, one level above the
+page, as a card is. A heading is `<h1>`, `<h2>` or `<h3>`, and wears
 its level's `sf-heading-*` beside its `sf` unless it has one of its own. The editor has no `<h4>`
 to `<h6>`: the [code view](../../glossary.md#code-view) refuses one, and a paste keeps only its
 text.

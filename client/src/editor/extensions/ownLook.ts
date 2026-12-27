@@ -1,3 +1,4 @@
+import { applyLook } from '#/editor/pageRenderer/index'
 import { DOMSerializer, type Mark as PMMark, type Node as PMNode } from '@tiptap/pm/model'
 import { Plugin } from '@tiptap/pm/state'
 import {
@@ -39,7 +40,7 @@ declare module '@tiptap/core' {
 	}
 
 	interface MarkConfig<Options, Storage> {
-		/** The classes the mark wears on the page, drawn only, as a block's `ownLook`. */
+		/** What the mark has on the page beside its settings, drawn only, as a block's `ownLook`. */
 		ownLook?: (
 			this: {
 				name: string
@@ -52,8 +53,8 @@ declare module '@tiptap/core' {
 	}
 }
 
-// Each kind of block's `ownLook`, by its name.
-const looksOf = (extensions: Extensions) => {
+/** Each kind of block's `ownLook`, by its name. */
+export const looksOf = (extensions: Extensions) => {
 	const looks = new Map<string, (node: PMNode) => DecorationAttrs | null>()
 	for (const extension of extensions) {
 		if (!(extension instanceof Node)) continue
@@ -94,8 +95,8 @@ export interface Worn {
 	attributes: DecorationAttrs
 }
 
-// Each kind of mark's `ownLook`, by its name.
-const markLooksOf = (extensions: Extensions) => {
+/** Each kind of mark's `ownLook`, by its name. */
+export const markLooksOf = (extensions: Extensions) => {
 	const looks = new Map<string, (mark: PMMark) => DecorationAttrs | null>()
 	for (const extension of extensions) {
 		if (!(extension instanceof Mark)) continue
@@ -111,7 +112,7 @@ const markLooksOf = (extensions: Extensions) => {
 }
 
 // A mark drawn as the page writes it (its `toDOM`) wearing its own look, as a block's decoration
-// adds it: classes added, a style appended, anything else set.
+// adds it.
 const drawnWith =
 	(look: (mark: PMMark) => DecorationAttrs | null): MarkViewConstructor =>
 	(mark, _view, inline) => {
@@ -120,12 +121,7 @@ const drawnWith =
 		const { dom, contentDOM } = DOMSerializer.renderSpec(document, toDOM(mark, inline))
 		if (!(dom instanceof HTMLElement))
 			throw new Error(`The ${mark.type.name} mark isn't an element`)
-		for (const [name, value] of Object.entries(look(mark) ?? {})) {
-			if (value === undefined) continue
-			if (name === 'class') dom.classList.add(...value.split(/\s+/).filter(Boolean))
-			else if (name === 'style') dom.style.cssText += `;${value}`
-			else dom.setAttribute(name, value)
-		}
+		applyLook(dom, look(mark))
 		return { dom, contentDOM: contentDOM ?? null }
 	}
 

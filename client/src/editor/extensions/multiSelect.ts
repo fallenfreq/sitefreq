@@ -1,3 +1,4 @@
+import { PAGE_DOCUMENT } from '#/editor/pageDocument'
 import { findBlockAtCoords, nodeAt, type NodePosition } from '#/utils/editor/editorUtils'
 import { Fragment, type Node as PMNode } from '@tiptap/pm/model'
 import { NodeSelection, Plugin, PluginKey, type Transaction } from '@tiptap/pm/state'
@@ -294,9 +295,12 @@ const createMultiDragPreview = (view: EditorView, sorted: NodePosition[]): HTMLE
 	count.style.alignSelf = 'start'
 	wrap.appendChild(count)
 
-	// Copies render as they do in the editor; the stack's gap spaces them, not their margins.
+	// Copies render as they do in the editor, in a document as wide as the page's, as far as the card
+	// goes: a document is a container, so it takes no width from what's in it. The stack's gap spaces
+	// them, not their margins.
 	const content = document.createElement('div')
-	content.className = 'tiptap sl-stack sf-gap-xs'
+	content.className = `${PAGE_DOCUMENT} sl-stack sf-gap-xs`
+	content.style.cssText = `width: ${view.dom.clientWidth}px; max-width: 100%;`
 	for (const pos of sorted.slice(0, 3)) {
 		const dom = view.nodeDOM(pos) as HTMLElement | null
 		if (!dom) continue

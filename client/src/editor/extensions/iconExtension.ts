@@ -39,9 +39,10 @@ export const Icon = Node.create({
 		}
 	},
 	// The icon's name in its font isn't words ("aspect_ratio"), so a screen reader is given its own
-	// name in place of it, or nothing.
+	// name in place of it, or nothing, and a translation leaves it (translated, it draws as words).
 	ownLook: ({ attrs }) => ({
 		class: 'sf-icon',
+		translate: 'no',
 		...(named(attrs['aria-label']) ? { role: 'img' } : { 'aria-hidden': 'true' }),
 	}),
 	// Before a span's rule.

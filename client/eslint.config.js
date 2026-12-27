@@ -60,21 +60,14 @@ export default defineConfig([
 		rules: { '@typescript-eslint/triple-slash-reference': ['error', { path: 'always' }] },
 	},
 	{
-		// TipTap's useEditor empties the editor's box as it closes: a sheet sliding away showed
-		// nothing. Ours leaves the page there until the box goes. highlight.js with its languages
-		// tells TipTap's code block it knows them all, and it then asks ours to colour one it
-		// can't, which refuses the code.
+		// highlight.js with its languages tells TipTap's code block it knows them all, and it then
+		// asks ours to colour one it can't, which refuses the code.
 		files: ['**/*.{ts,vue}'],
 		rules: {
 			'no-restricted-imports': [
 				'error',
 				{
 					paths: [
-						{
-							name: '@tiptap/vue-3',
-							importNames: ['useEditor'],
-							message: "Use useEditor from '#/composables/editor/useEditor'.",
-						},
 						...['highlight.js', 'highlight.js/lib/common'].map((name) => ({
 							name,
 							message:

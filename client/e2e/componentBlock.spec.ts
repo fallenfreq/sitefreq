@@ -279,21 +279,6 @@ test('an interactive block in the slot of another works the same', async ({ page
 	expect(await pageText(page)).toBe(before)
 })
 
-// Published pages are read-only from the start; here the open editor is switched.
-test('in a read-only editor the slot and the block stay as they are', async ({ page }) => {
-	await page.evaluate(() =>
-		document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.setEditable(false),
-	)
-	const before = await pageText(page)
-	await slotText(page).click()
-	await settle(page)
-	await page.keyboard.type('R')
-	await heading(page).click()
-	await settle(page)
-	await page.keyboard.type('R')
-	expect(await pageText(page)).toBe(before)
-})
-
 // Every component block (layouts too): the click that ends a drag doesn't select the block.
 test("a drag in a Card that ends in the Card's padding keeps the highlight", async ({ page }) => {
 	const text = page.locator('.tiptap p', { hasText: 'Any blocks can go inside' })

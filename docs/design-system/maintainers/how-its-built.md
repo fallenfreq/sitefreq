@@ -49,12 +49,13 @@ list, so they agree. The bands sort the widths by number, which is why
 they share one unit (`collapseThresholds.ts` refuses another). Each block looks back past
 hide/show blocks for a shown one, which is why a long run of them is slow to restyle.
 
-TipTap puts two boxes between the inset and the blocks (side-margins.md, "A document in an
+A page puts two boxes between the inset and the blocks (side-margins.md, "A document in an
 inset"), so it works differently underneath
-(`slLayout.ts`, `slCombined.ts`). The box TipTap mounts the document in wears `page-content`
-and must be the inset's own child. `PageContent` adds the class; a component that uses
-TipTap's `EditorContent` directly adds it itself. The document pads itself to the line. A bleeding block
-pulls out of that padding to the width of TipTap's box around the document, which is
+(`slLayout.ts`, `slCombined.ts`). The box the document is mounted in wears `page-content`
+and must be the inset's own child; the document wears `page-document`. `PageContent` draws both;
+a component that uses TipTap's `EditorContent` adds `page-content` itself, and the editor's
+`page-document` (its `editorProps`). The document pads itself to the line. A bleeding block
+pulls out of that padding to the width of the box around the document, which is
 measured. A block that is both `sl-center` and `sl-bleed`, a Centre block set to bleed
 included, goes edge to edge where it reaches the edges instead of staying centred, and sits at
 the start where something stops it. That combination isn't supported (validator-rules.md,
@@ -104,7 +105,12 @@ rule sets.
   block. A pick takes the property it sets out of the style (`setTextLooks`).
 - A block's own look is never one of its settings (`ownLook`). Nor is what a block draws from its
   settings, such as a to-do item's tick box or a table's column list: their node views draw them.
-- Content renders through TipTap in the editor and on published pages (a read-only editor).
+- Content renders through TipTap in the editor. A published page is drawn without an editor, from
+  the same extensions (`client/src/editor/pageRenderer/`, set up for the app in
+  `publishedPage.ts`): ProseMirror's serializer with each block's own look, then Vue's elements,
+  so a component block is its Vue component. The editors don't inject TipTap's stylesheet: its
+  text rules are fixed CSS (`documentText.ts`), the only ones both draw with, and its editing
+  rules are the app's (`tiptap-editing.css`).
 - How a document's blocks sit is fixed CSS in `api/src/domain/css/` (the space between blocks in
   `blockSpacing.ts`, a video's default in `embeds.ts`; the video's one box is
   `youtubeExtension.ts`), so it can read the one list of layouts that space their items with a gap

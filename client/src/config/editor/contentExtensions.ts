@@ -11,6 +11,7 @@ import { Icon } from '#/editor/extensions/iconExtension'
 import { OwnLook } from '#/editor/extensions/ownLook'
 import Span from '#/editor/extensions/spanExtension'
 import { TextStyleMark } from '#/editor/extensions/textStyleMark'
+import { applyLook } from '#/editor/pageRenderer/index'
 import { HEADING_CLASS } from '@sitefreq/design-system/headings'
 import { Blockquote } from '@tiptap/extension-blockquote'
 import { Bold } from '@tiptap/extension-bold'
@@ -73,28 +74,54 @@ export const SfHeading = Heading.extend({
 	},
 }).configure({ levels: [1, 2, 3] })
 
-// A table as the page writes it, drawn with a column list from its cells' widths as TipTap draws
-// one (`createColGroup`), again with each change: the widths are the cells', so the list isn't
-// written. TipTap's own view (`TableView`) draws it inside a box of the editor's own (the table
-// wasn't the block, and didn't fill its column), and sets the table's width over its own style.
+// A table's column list, from its cells' widths as TipTap draws one (`createColGroup`): the widths
+// are the cells', so the list isn't written.
+const drawnColumns = (document: Document, node: PMNode, cellMinWidth: number) => {
+	const { colgroup } = createColGroup(node, cellMinWidth)
+	return colgroup ? DOMSerializer.renderSpec(document, colgroup).dom : null
+}
+
+// A table as the page writes it, drawn with its column list, and its rows' box wearing the theme's
+// look (tbody.sf), as the table's is: in the editor (`DrawnTable`) and on a published page.
+const drawnTable = (document: Document, node: PMNode, cellMinWidth: number) => {
+	const { dom, contentDOM } = DOMSerializer.renderSpec(document, node.type.spec.toDOM!(node))
+	if (!contentDOM) throw new Error('The table is no longer written holding its rows')
+	applyLook(contentDOM, { class: 'sf' })
+	const columns = drawnColumns(document, node, cellMinWidth)
+	if (columns) dom.insertBefore(columns, contentDOM)
+	return { dom, contentDOM, columns }
+}
+
+// The narrowest a table's column is drawn: TipTap's, given to the table here and to its drawing on
+// a published page.
+const CELL_MIN_WIDTH = Table.options.cellMinWidth
+
+/** A table on a published page, drawn as the editor draws it. */
+export const publishedTable = (node: PMNode, document: Document) =>
+	drawnTable(document, node, CELL_MIN_WIDTH)
+
+/** The to-do item, its options read by a published page's drawing too. */
+export const SfTaskItem = CustomTaskItem.configure({ nested: true })
+
+// A table drawn again with each change of its columns. TipTap's own view (`TableView`) draws it
+// inside a box of the editor's own (the table wasn't the block, and didn't fill its column), and
+// sets the table's width over its own style.
 class DrawnTable implements NodeView {
 	dom: HTMLElement
 	contentDOM: HTMLElement
 	private node: PMNode
 	private readonly cellMinWidth: number
-	private columns: HTMLElement | null = null
-	private drawn = ''
+	private columns: HTMLElement | null
+	private drawn: string
 
 	constructor(node: PMNode, cellMinWidth: number) {
-		const { dom, contentDOM } = DOMSerializer.renderSpec(document, node.type.spec.toDOM!(node))
-		if (!contentDOM) throw new Error('The table is no longer written holding its rows')
+		const { dom, contentDOM, columns } = drawnTable(document, node, cellMinWidth)
 		this.dom = dom
 		this.contentDOM = contentDOM
-		// The rows' box wears the theme's look too (tbody.sf), drawn as the table's is.
-		contentDOM.classList.add('sf')
+		this.columns = columns
 		this.node = node
 		this.cellMinWidth = cellMinWidth
-		this.drawColumns()
+		this.drawn = this.columnsWritten()
 	}
 
 	// Its own settings changed: drawn again, as written.
@@ -105,13 +132,16 @@ class DrawnTable implements NodeView {
 		return true
 	}
 
+	private columnsWritten() {
+		return JSON.stringify(createColGroup(this.node, this.cellMinWidth).colgroup ?? null)
+	}
+
 	private drawColumns() {
-		const { colgroup } = createColGroup(this.node, this.cellMinWidth)
-		const drawn = JSON.stringify(colgroup ?? null)
+		const drawn = this.columnsWritten()
 		if (drawn === this.drawn) return
 		this.drawn = drawn
 		this.columns?.remove()
-		this.columns = colgroup ? DOMSerializer.renderSpec(document, colgroup).dom : null
+		this.columns = drawnColumns(document, this.node, this.cellMinWidth)
 		if (this.columns) this.dom.insertBefore(this.columns, this.contentDOM)
 	}
 }
@@ -151,7 +181,8 @@ export function getContentExtensions({
 		Italic.extend(themeLook),
 		Strike.extend(themeLook),
 		Underline.extend(themeLook),
-		Code.extend(themeLook),
+		// Code is left as written by a translation.
+		Code.extend({ ownLook: () => ({ class: 'sf', translate: 'no' }) }),
 		Link.extend(themeLook).configure({ openOnClick: 'whenNotEditable' }),
 		// A pasted table's tbody and colgroup (TipTap writes both) are claimed: TipTap's content check
 		// refuses unclaimed elements. Column widths come from the cells. A head or foot written in the
@@ -188,6 +219,7 @@ export function getContentExtensions({
 			},
 		}).configure({
 			allowTableNodeSelection: tableNodeSelection,
+			cellMinWidth: CELL_MIN_WIDTH,
 			View: DrawnTable,
 		}),
 		TableCell.extend(themeLook),
@@ -200,7 +232,7 @@ export function getContentExtensions({
 		ComponentBlocks.configure({ components }),
 		AllowAttributesExtension.configure({ componentTypes: components.map(({ uuid }) => uuid) }),
 		OwnLook,
-		CustomTaskItem.configure({ nested: true }),
+		SfTaskItem,
 		CodeBlockExtension,
 		YoutubeExtension,
 		CopyAndPaste,

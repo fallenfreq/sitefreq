@@ -108,7 +108,7 @@ test('a line reads as the page writes it: its text, and what is in one mark toge
 	assert.deepEqual(
 		read(doc).elements.children,
 		elementsOf(
-			`<p class="sf"><strong>Bold</strong><span class="mine">Piece</span><span class="sf-icon material-symbols-rounded" aria-hidden="true">home</span><br>Plain ${a('/')}A <strong>bold</strong><span class="sf-icon material-symbols-rounded" aria-label="Home" role="img">home</span></a>${a('/b')}Another</a></p>`,
+			`<p class="sf"><strong>Bold</strong><span class="mine">Piece</span><span class="sf-icon material-symbols-rounded" translate="no" aria-hidden="true">home</span><br>Plain ${a('/')}A <strong>bold</strong><span class="sf-icon material-symbols-rounded" aria-label="Home" translate="no" role="img">home</span></a>${a('/b')}Another</a></p>`,
 		).children,
 	)
 })

@@ -16,6 +16,7 @@ import {
 import { byCodeUnit } from './codeUnits.js'
 import type { CollapseThreshold } from './collapseThresholds.js'
 import { blockSpacing } from './css/blockSpacing.js'
+import { DOCUMENT_TEXT } from './css/documentText.js'
 import { elementDefaults } from './css/elementDefaults.js'
 import { EMBEDS } from './css/embeds.js'
 import { HIGH_CONTRAST } from './css/highContrast.js'
@@ -123,7 +124,8 @@ export function emitStylesheet(design: KeptDesign): string {
 		SL_OBJECT,
 		SL_COMBINED,
 		emitCollapseLayer(collapseThresholds, bands),
-		// How a TipTap document's blocks sit, in the editor and on published pages.
+		// How a document's text runs and its blocks sit, in the editor and on published pages.
+		DOCUMENT_TEXT,
 		NODE_VIEWS,
 		blockSpacing(bands),
 		EMBEDS,

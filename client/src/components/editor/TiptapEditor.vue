@@ -19,7 +19,6 @@
 
 <script setup lang="ts">
 import SfPageShell from '#/components/ui/SfPageShell.vue'
-import { useEditor } from '#/composables/editor/useEditor'
 import { useNodeViewInteractions } from '#/composables/editor/useNodeViewInteractions'
 import { getContentExtensions } from '#/config/editor/contentExtensions'
 import { usePageComponents } from '#/config/editor/pageComponents'
@@ -43,11 +42,12 @@ import { PressKeepsPage } from '#/editor/extensions/pressKeepsPage'
 import { RememberCursor } from '#/editor/extensions/rememberCursor'
 import { ScrollClearOfEditorTopBar } from '#/editor/extensions/scrollClearOfEditorTopBar'
 import { UpdateAttributesAt } from '#/editor/extensions/updateAttributesAt'
+import { PAGE_DOCUMENT } from '#/editor/pageDocument'
 import { useDragHandleStore } from '#/stores/dragHandleStore'
 import { useEditorStore } from '#/stores/editorStore'
 import { useMultiSelectStore } from '#/stores/multiSelectStore'
 import Placeholder from '@tiptap/extension-placeholder'
-import { EditorContent, type Content, type Editor } from '@tiptap/vue-3'
+import { EditorContent, useEditor, type Content, type Editor } from '@tiptap/vue-3'
 import { onBeforeUnmount, watch } from 'vue'
 import CodeView from './CodeView.vue'
 import EditorTopBar from './EditorTopBar.vue'
@@ -104,9 +104,20 @@ const editor = useEditor({
 		PasteNotice,
 	],
 	content: '',
-	// ARIA counts a text field as one line unless it says so. Chrome and Safari see that this one
-	// takes many; Firefox doesn't.
-	editorProps: { attributes: { 'aria-label': 'Page content', 'aria-multiline': 'true' } },
+	// TipTap's stylesheet: what's for editing is the app's (tiptap-editing.css), how the text
+	// runs is served (documentText.ts), as on a published page.
+	injectCSS: false,
+	editorProps: {
+		attributes: {
+			// The page's box for its blocks, as on a published page (slLayout.ts). It keeps
+			// ProseMirror's translate="no": a translation of the page being edited would be saved.
+			class: PAGE_DOCUMENT,
+			// ARIA counts a text field as one line unless it says so. Chrome and Safari see that this
+			// one takes many; Firefox doesn't.
+			'aria-label': 'Page content',
+			'aria-multiline': 'true',
+		},
+	},
 	parseOptions: {},
 })
 
@@ -144,12 +155,8 @@ onBeforeUnmount(() => {
 <style>
 /* Editor-UI only — styles that apply to the editing experience, not rendered content.
    Content looks come from the theme (elements wearing sf); how the document's blocks sit
-   (spacing, node views, a video's default box) is fixed CSS served with the theme
-   (api/src/domain/css/blockSpacing.ts, nodeViews.ts, embeds.ts). */
-
-.tiptap {
-	position: relative;
-}
+   (how its text runs, spacing, node views, a video's default box) is fixed CSS served with the
+   theme (api/src/domain/css/documentText.ts, blockSpacing.ts, nodeViews.ts, embeds.ts). */
 
 .tiptap div[data-container],
 .tiptap img[draggable='true'] {
