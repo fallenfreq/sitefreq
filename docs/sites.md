@@ -51,12 +51,50 @@ export default defineConfig({ plugins: sitefreq() })
 The setup builds the platform's code with the site's and adds what every page needs to the site's
 `index.html`: its light or dark theme from the first paint (the one last chosen, else as the device
 asks), the fonts, the icon font's preload and the theme's stylesheet. The site's `index.html` holds
-only what's its own: its title, its favicon, the `#app` box and its start. The platform's public files
+only what's its own: its title, its favicon, the `#app` box with what it shows until the app starts
+("Its page"), and its start. The platform's public files
 (the editor demo's pictures) are served beside the site's, at the same addresses, so a site doesn't
 use those names for its own.
 
 The build goes to the site's `dist/`. The site's `build` passes `--emptyOutDir`; its watch build
 doesn't, as tabs still open load the old files.
+
+## Its page
+
+Until the app's code has arrived, which on a slow phone takes seconds, only the site's
+`index.html` can show anything. What's in its `#app` box shows until the app starts, and mounting
+the app replaces it, as Vue does with any app. A site says "Loading…" there as the app does, and
+the app then says it in the page's place until the first page is drawn. Shown only once the page
+has been loading 200 ms, so a fast load never flashes it:
+
+```html
+<!-- index.html -->
+<head>
+	…
+	<style>
+		/* The page's "Loading…" (in #app) is hidden for its first 200 ms. */
+		@keyframes hidden-at-first {
+			from {
+				visibility: hidden;
+			}
+		}
+	</style>
+</head>
+<body>
+	<div id="app">
+		<div
+			class="sl-cover"
+			style="--sl-cover-min: 20rem; animation: 0s 200ms both hidden-at-first"
+		>
+			<div class="sl-stack sf-gap-sm"><p class="sf-loudness-1">Loading…</p></div>
+		</div>
+	</div>
+	<script type="module" src="/src/main.ts"></script>
+</body>
+```
+
+Its classes come from the theme's stylesheet, which the build puts in the page's head, ahead of
+the box, so it looks as the app's own does. A site may show something else there, or nothing.
 
 ## Its server
 

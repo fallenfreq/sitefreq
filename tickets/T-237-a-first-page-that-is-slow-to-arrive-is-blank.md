@@ -3,11 +3,11 @@ id: T-237
 name: 'A first page that is slow to arrive is blank'
 epic: Small clean-ups
 type: bug
-state: unstarted
+state: started
 priority: low
 created: 2026-12-25
 completed:
-related: [T-234]
+related: [T-234, T-280]
 ---
 
 ## What happens
@@ -27,3 +27,12 @@ Slow the network in the browser's tools and open `/editor`. In WebKit, 1 load of
 1,000 took between 5 and 13 seconds with no slowing (2026-12-25), four browsers at a time. The same
 fails about 1 in 300 of the editor's browser checks, "element(s) not found". One check run 40 times in
 each browser and theme, four at a time, failed so twice, both in WebKit (2026-12-26).
+
+## Found (2026-12-27)
+
+On a slow phone (Chrome: 150 ms round trip, 1.6 Mbps, CPU 4x slower), every page was blank until
+the app's code arrived (3.1 s), the editor until its own code had too (7.0 s); the icon font
+shares the connection (T-280). The rare slow load didn't come back in 2,500 loads (slowest 2.0 s).
+Now a first page says "Loading…" from 200 ms until it's drawn: the site's page until the app
+starts (docs/sites.md, "Its page"), then the app (client/README.md, "The first page"). With the
+code held, Playwright's WebKit drew nothing until it arrived; real Safari not yet tried.

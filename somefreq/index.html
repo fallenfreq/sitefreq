@@ -8,9 +8,26 @@
 			content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content"
 		/>
 		<title>somefreq</title>
+		<style>
+			/* The page's "Loading…" (in #app) is hidden for its first 200 ms. */
+			@keyframes hidden-at-first {
+				from {
+					visibility: hidden;
+				}
+			}
+		</style>
 	</head>
 	<body>
-		<div id="app"></div>
+		<div id="app">
+			<!-- Until the app starts, which replaces it: "Loading…" as the app says it, shown once
+			     it has been on the page 200 ms, so a fast load never flashes it. -->
+			<div
+				class="sl-cover"
+				style="--sl-cover-min: 20rem; animation: 0s 200ms both hidden-at-first"
+			>
+				<div class="sl-stack sf-gap-sm"><p class="sf-loudness-1">Loading…</p></div>
+			</div>
+		</div>
 		<script type="module" src="/src/main.ts"></script>
 	</body>
 </html>

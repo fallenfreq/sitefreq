@@ -1,0 +1,113 @@
+import type { Page } from '@playwright/test'
+import { expect, test } from './fixtures'
+import { steadyRequests } from './helpers'
+
+// A first page that takes a while says "Loading…" in its place (T-237): the site's page says it
+// until the app starts (the test site's index.html, as docs/sites.md, "Its page", has it), then
+// the app until the page's own code has arrived. Measured 2026-12-27: with the app's or a page's
+// code held, Playwright's WebKit has the message in the page but drew nothing until the code
+// arrived, and with a page's code held its page stayed unloaded meanwhile; Chrome drew the
+// message, and with a page's code held its page had loaded.
+
+/** Hold back the files whose address matches until the returned function lets them go. */
+async function holdBack(page: Page, address: RegExp): Promise<() => void> {
+	let letGo!: () => void
+	const held = new Promise<void>((resolve) => (letGo = resolve))
+	await page.route(address, async (route) => {
+		await held
+		await route.fallback()
+	})
+	return letGo
+}
+
+const loading = (page: Page) => page.getByText('Loading…', { exact: true })
+
+test("the site's page says it is loading until the app starts, which replaces it", async ({
+	page,
+	browserName,
+}) => {
+	// Checked in Chrome. WebKit draws nothing and plays no animation then, so the message's delay
+	// never runs out there.
+	test.skip(browserName !== 'chromium', 'WebKit draws nothing before the code arrives')
+	await steadyRequests(page)
+	const letGo = await holdBack(page, /\/assets\/index-[\w-]+\.js$/)
+	await page.goto('/about', { waitUntil: 'commit' })
+	await expect(loading(page)).toBeAttached()
+	// Hidden for its first 200 ms: its time set by hand, held still.
+	const at = (ms: number) =>
+		page.evaluate((ms) => {
+			for (const animation of document.getAnimations()) {
+				animation.pause()
+				animation.currentTime = ms
+			}
+		}, ms)
+	await at(199)
+	await expect(loading(page)).toBeHidden()
+	await at(200)
+	await expect(loading(page)).toBeVisible()
+	letGo()
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+	await expect(loading(page)).toHaveCount(0)
+})
+
+test("the editor says it is loading until its code has arrived, the page's header hidden", async ({
+	page,
+}) => {
+	await steadyRequests(page)
+	const letEditor = await holdBack(page, /\/assets\/TiptapEditorDemo-[\w-]+\.js$/)
+	// Only once the page has been loading 200 ms: the page's time held still from its start (as
+	// near as the clock can pause before it), then moved on by hand.
+	await page.clock.install()
+	await page.clock.pauseAt(Date.now() + 100)
+	await page.goto('/editor', { waitUntil: 'commit' })
+	const inPlace = page.getByRole('main').getByText('Loading…', { exact: true })
+	await expect(page.getByRole('main')).toBeAttached()
+	const loadingFor = await page.evaluate(() => performance.now())
+	expect(loadingFor).toBeLessThan(199)
+	await page.clock.runFor(Math.floor(199 - loadingFor))
+	await expect(inPlace).toHaveCount(0)
+	await page.clock.runFor(2)
+	await expect(inPlace).toBeVisible()
+	await page.clock.resume()
+	// The site's page's own is gone: mounting the app replaced it.
+	await expect(loading(page)).toHaveCount(1)
+	await expect(page.getByRole('banner')).toHaveCount(0)
+	letEditor()
+	await expect(page.locator('.tiptap').first()).toBeVisible()
+	await expect(loading(page)).toHaveCount(0)
+})
+
+test('a first page sent to sign in still says it is loading as the browser leaves', async ({
+	page,
+}) => {
+	await steadyRequests(page)
+	// What the page's place says, each time it changes, told by the page itself: a page being left
+	// can't be read from here (Chrome holds every question until the next has arrived).
+	const said: string[] = []
+	page.on('console', (message) => {
+		const [, text] = /^page says: (.*)$/s.exec(message.text()) ?? []
+		if (text !== undefined) said.push(text)
+	})
+	await page.addInitScript(() => {
+		let last: string | undefined
+		new MutationObserver(() => {
+			const text = document.querySelector('main')?.textContent?.trim() ?? ''
+			if (text !== last) console.log(`page says: ${(last = text)}`)
+		}).observe(document, { subtree: true, childList: true, characterData: true })
+	})
+	// Signing in's page, held, as on a slow connection; answered blank in the end.
+	let letGo!: () => void
+	const held = new Promise<void>((resolve) => (letGo = resolve))
+	await page.route('**/auth/login?**', async (route) => {
+		await held
+		await route.fulfill({ contentType: 'text/html', body: '' })
+	})
+	const leaving = page.waitForRequest('**/auth/login?**')
+	await page.goto('/account', { waitUntil: 'commit' })
+	await leaving
+	await expect.poll(() => said.at(-1)).toBe('Loading…')
+	// And still, a while after the browser started to leave.
+	await new Promise((resolve) => setTimeout(resolve, 500))
+	expect(said.at(-1)).toBe('Loading…')
+	letGo()
+})

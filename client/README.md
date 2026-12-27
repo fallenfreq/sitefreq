@@ -48,6 +48,17 @@ and the pages make a block of each:
 - `props`: its settings, each `enumAttr(default, choices)`, matching the component's own props.
 - `content`: what it holds, `'block*'` (blocks) or `'inline*'` (text).
 
+## The first page
+
+A first page that takes more than a moment (200 ms) says "Loading…" where the page goes until it's
+drawn. Until the app's code arrives, the site's page says it (docs/sites.md, "Its page"), and
+mounting the app replaces it. Then the app says it while the page's own code arrives, and while
+the browser leaves for sign-in (`src/App.vue`), by Vue Router's first navigation: Suspense and
+async components can't see that wait, as the router loads a page's code before it draws anything.
+After that a page shows its own (the editor's "Loading editor…"); later pages keep the one before
+until the next is ready, as Vue Router does. With the app's or a page's code held, Playwright's
+WebKit drew none of it until the code arrived, where Chrome drew it (measured 2026-12-27).
+
 ## New versions
 
 A tab runs the version it opened. Each page's code is a file of its own, loaded when the page is
