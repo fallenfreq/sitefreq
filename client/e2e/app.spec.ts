@@ -332,6 +332,35 @@ test("a browser's translation leaves the app's icons as they are", async ({ page
 		expect(translatable).not.toContain(name)
 })
 
+test('an icon draws nothing, not its name, when the icon font has not arrived', async ({
+	page,
+}) => {
+	await steadyRequests(page)
+	const icon = page.getByRole('navigation').locator('.material-symbols-rounded').first()
+	const fontIs = () =>
+		page.evaluate(
+			() =>
+				[...document.fonts].find((font) => font.family.includes('Material Symbols'))
+					?.status,
+		)
+	/** Whether the icon's name draws anything: its picture with and without it. */
+	const draws = async () => {
+		const before = await icon.screenshot()
+		await icon.evaluate((el) => (el.textContent = ''))
+		return !before.equals(await icon.screenshot())
+	}
+	await page.goto('/about')
+	await expect(icon).toBeVisible()
+	await expect.poll(fontIs).toBe('loaded')
+	expect(await draws(), 'with the font').toBe(true)
+	// Refused, the browser goes to the next font at once, as it does after about 3 s of waiting.
+	await page.route(/\/MaterialSymbols[^/]*\.woff2$/, (route) => route.abort())
+	await page.goto('/about')
+	await expect(icon).toBeVisible()
+	await expect.poll(fontIs).toBe('error')
+	expect(await draws(), 'without the font').toBe(false)
+})
+
 test("a page closed in a collection's sheet still shows as the sheet slides away", async ({
 	page,
 }) => {

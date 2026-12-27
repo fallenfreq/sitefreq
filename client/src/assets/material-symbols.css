@@ -4,12 +4,22 @@
 	font-family: 'Material Symbols Rounded';
 	font-style: normal;
 	font-weight: 100 700; /* the font's weight range, so font-weight picks a real weight */
-	/* While the font is on its way an icon is blank, for up to about 3 s; then the browser shows
-	   its name, cut off (T-281). */
+	/* While the font is on its way the browser draws nothing for about 3 s, then the next font in
+	   the list, which is blank (below). */
 	font-display: block;
 	/* Asked for when the first icon is drawn, never sooner (no preload): it's 4.5 MB, and on a first
 	   visit the app's code would wait behind it. */
 	src: url(./MaterialSymbolsRounded.woff2) format('woff2');
+}
+
+/* Drawn until the icon font arrives, or if it never does: nothing, where an ordinary font would show
+   the start of the icon's name ("ex"). The letters, 0-9 and _, all an icon's name can hold (the icon
+   font reads capitals as small letters), are empty and have no width. Made with fontTools (its
+   FontBuilder); its unused .notdef has an outline, as Chrome refuses a font with none. */
+@font-face {
+	font-family: 'Blank Icon Names';
+	src: url(data:font/woff2;base64,d09GMgABAAAAAAEcAAoAAAAAAvAAAADVAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAgUgKFDQBNgIkAwYLBgAEIAVaByAbVQIwLgbsJnkY67AMo8XDcsUzq7aP0nj++aN27nuz7LTQqmNDM0WB5BBBGHqBxF/dtrPnoiEaLeNBHhSDYHnzXBVPqweNEv13g+OIApBBN0p1tIAnnGDAhXFwyFFbmB1ijZuoyZepCTPARxR4KP/qDVBo7FGw536wslDKu0lqxEMjMcKAWDmBTxBZUGCCoFEAq4RODgwQhPt3Jvwv2H/w63GsCFqB0LfxBjCKAAACCEoLKCBdE08GYoqAMjfVMlmKlQ1Vdo4rMC8rQ3eEaxuW9Kv+UAA=)
+		format('woff2');
 }
 
 /* The icon font's own setup, as the weakest rule (:where, lowest layer) so [hidden],
@@ -18,7 +28,7 @@
    count), and its weight from font-weight. */
 @layer reset {
 	:where(.material-symbols-rounded) {
-		font-family: 'Material Symbols Rounded';
+		font-family: 'Material Symbols Rounded', 'Blank Icon Names';
 		font-weight: normal;
 		font-style: normal;
 		display: inline-block;
