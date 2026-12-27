@@ -61,8 +61,17 @@ export function whenSignInKnown(): Promise<boolean> {
  * (before a sensitive change).
  */
 export function signIn(returnTo: string, { recent = false } = {}): void {
-	const query = new URLSearchParams({ returnTo, ...(recent ? { recent: '1' } : {}) })
-	location.assign(`/auth/login?${query}`)
+	location.assign(signInAddress(returnTo, recent))
+}
+
+// For the router, not sites: sign-in takes the tab's first page's place in its history, as a
+// server's redirect would, so Back from sign-in goes to the page before, not to one never drawn.
+export function signInInPlaceOfPage(returnTo: string): void {
+	location.replace(signInAddress(returnTo, false))
+}
+
+function signInAddress(returnTo: string, recent: boolean): string {
+	return `/auth/login?${new URLSearchParams({ returnTo, ...(recent ? { recent: '1' } : {}) })}`
 }
 
 /**

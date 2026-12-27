@@ -1,5 +1,11 @@
-import { createRouter, type Router, type RouteRecordRaw } from 'vue-router'
-import { hasRole, signedIn, signIn, whenSignInKnown } from '../services/session'
+import { createRouter, START_LOCATION, type Router, type RouteRecordRaw } from 'vue-router'
+import {
+	hasRole,
+	signedIn,
+	signIn,
+	signInInPlaceOfPage,
+	whenSignInKnown,
+} from '../services/session'
 import { notify } from '../services/toast'
 import { createNumberedWebHistory } from './numberedWebHistory'
 
@@ -24,8 +30,10 @@ export function createSiteRouter(routes: readonly RouteRecordRaw[]): Router {
 	// A page that needs sign-in waits until it's known whether you're signed in. Not signed in: off
 	// to sign in, coming back here. Signed in without the page's role: No access. Not known (the
 	// server didn't answer): home, saying so. Decided on every visit, not when a page's code first
-	// loads (the router keeps that until a reload).
-	router.beforeEach(async (to) => {
+	// loads (the router keeps that until a reload). The tab's first page, never drawn, gives its place
+	// in the tab's history to sign-in: Back from there goes to the page before, not to a page left
+	// saying "Loading…" (docs/auth.md, "Client").
+	router.beforeEach(async (to, from) => {
 		if (!to.meta.signIn) return true
 		if (!(await whenSignInKnown())) {
 			notify({
@@ -35,7 +43,8 @@ export function createSiteRouter(routes: readonly RouteRecordRaw[]): Router {
 			return { name: 'home' }
 		}
 		if (!signedIn.value) {
-			signIn(to.fullPath)
+			if (from === START_LOCATION) signInInPlaceOfPage(to.fullPath)
+			else signIn(to.fullPath)
 			return false
 		}
 		if (to.meta.role && !hasRole(to.meta.role)) return { name: 'no-access' }

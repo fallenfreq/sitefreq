@@ -179,3 +179,40 @@ test('a first page sent to sign in still says it is loading as the browser leave
 	expect(said.at(-1)).toBe('Loading…')
 	letGo()
 })
+
+test('back from sign-in goes to the page before a first page sent there, and to the page a link was on', async ({
+	page,
+}) => {
+	await steadyRequests(page)
+	await page.route('**/auth/login?**', (route) =>
+		route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Sign in</title>' }),
+	)
+	const about = page.getByRole('heading', { level: 1 })
+	// Opened from another page: sign-in takes its place, never drawn. Whether you're signed in is
+	// answered once the page has loaded: a page that a script sends away while it's loading has its
+	// place taken by the browser anyway.
+	await page.goto('/about')
+	await expect(about).toBeVisible()
+	let loaded!: () => void
+	const pageLoaded = new Promise<void>((resolve) => (loaded = resolve))
+	await page.route(
+		(url) => url.href.includes('session.get'),
+		async (route) => {
+			await pageLoaded
+			await route.fallback()
+		},
+	)
+	page.once('load', () => loaded())
+	await page.goto('/account', { waitUntil: 'commit' })
+	await expect(page).toHaveURL(/\/auth\/login\?/)
+	await page.goBack()
+	await expect(page).toHaveURL(/\/about$/)
+	await expect(about).toBeVisible()
+	// From a link: the page it was on keeps its place.
+	await page.getByRole('button', { name: 'Log in' }).click()
+	await page.getByRole('link', { name: 'Log in' }).click()
+	await expect(page).toHaveURL(/\/auth\/login\?/)
+	await page.goBack()
+	await expect(page).toHaveURL(/\/about$/)
+	await expect(about).toBeVisible()
+})
