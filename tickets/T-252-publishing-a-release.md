@@ -34,7 +34,8 @@ theirs (`~/cfp-stack-parked/t160-cut/research-t160.md`, "Where a release is publ
 - **The first time.** A trusted publisher can be set only for a package that already exists, so each
   package's first publish is by hand (or by npm's staged publishing for new packages), and a new
   trusted publisher must publish within 2 days. The owner claims the `@sitefreq` organisation on npm
-  first (decided 2026-12-24).
+  first (decided 2026-12-24). A first publish by hand is from a clean checkout of a commit on main,
+  whose checks passed: a pack only builds, and checking is GitHub's (T-247).
 - **The theme schema's address.** The schema has no `$id`, and Root and Dark name it relatively
   (`"$schema": "./theme.schema.json"`). From a release, both name it at the release's exact-version
   jsDelivr address, for example

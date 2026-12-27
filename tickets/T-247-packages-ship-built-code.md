@@ -30,7 +30,8 @@ with a trial.
 
 - Type files are made with full checking, not `noCheck`: the old plan's trial made them without it,
   and they referred to things the installed library didn't have
-  (`~/cfp-stack-parked/platform-split-handover/x/experiment/REVIEW.md`).
+  (`~/cfp-stack-parked/platform-split-handover/x/experiment/REVIEW.md`). Replaced by the decision
+  below, "Builds don't type-check".
 - The internal `#/` imports (`client/package.json`, `imports`) are resolved in the built code and in
   the type files: nothing a site receives names a path only this repo has.
 - The site's own build values still reach the platform's code. A library build fixes
@@ -64,7 +65,8 @@ Tried first (`~/cfp-stack-parked/t247-trial.md`, the plan beside it):
   (b425ad61): each package's `prepack` builds it, and GitHub's checks type-check every package on
   every push, before a pack and before main takes the commit. A check in the pack too only ran it
   twice (owner, 2026-12-27). The ticket's "full checking" was about type files naming what the
-  installed package doesn't have, which T-251's checks of the packed packages catch.
+  installed package doesn't have, which T-251's checks of the packed packages check, within the
+  limits that ticket accepts.
 - **The site's build values need nothing of ours**: the built code keeps `import.meta.env` as
   written and the site's Vite fills in its own, in a build and in its dev server (measured with a
   site under `/sub/`). The bullet above, which expected the build setup to pass them in, measured
