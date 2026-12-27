@@ -15,6 +15,20 @@ The platform never imports a site. A site's ESLint settings build on `@sitefreq/
 which refuses a relative path into another package and an import of a package the site doesn't
 list.
 
+The libraries a site shares with the platform, the site declares itself: `vue`, `vue-router`,
+`pinia` and `@tanstack/vue-query` for its pages, `drizzle-orm` and `zod` for its server, and
+`vite`, `typescript` and `eslint` among its development dependencies. Each is one copy for
+both, or the site and the platform would have two routers, two stores or two database layers.
+The platform's tools that need TypeScript or ESLint use the site's own, which its checks run;
+a copy of the platform's would be one they never use. The platform's packages name each as a
+peer, with the versions they work with.
+
+Cloudflare's tools are the site's own too: `wrangler`, which runs its Worker and its database
+(the platform's `sitefreq-seed` and `sitefreq-check-themes` call it), and
+`@cloudflare/workers-types` in its server's tsconfig `types`, which give the database and
+binding names the platform's server types use. Everything else comes with the platform's
+packages, at the versions it was checked with, and they need no install settings.
+
 ## Its build
 
 A site's Vite config takes the platform's build setup as its plugins:

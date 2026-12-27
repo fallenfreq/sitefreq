@@ -1,7 +1,9 @@
 import { parse as babelParse } from '@babel/parser'
-import { builders as b, namedTypes as n, visit } from 'ast-types'
-import { parse, print } from 'recast'
+import { parse, print, types, visit } from 'recast'
 import type { Plugin } from 'vite'
+
+// recast's own tree helpers, from the ast-types its trees are made with.
+const { builders: b, namedTypes: n } = types
 
 // recast's own TypeScript parser loads @babel/parser without declaring it, so outside this
 // workspace it can't find it; recast takes any parser, so it gets ours, with the options it needs
@@ -30,7 +32,7 @@ export function piniaHMRPlugin(): Plugin {
 
 				let hasHMR = false
 				let hasAcceptHMRImport = false
-				let piniaImportNode: n.ImportDeclaration | null = null
+				let piniaImportNode: types.namedTypes.ImportDeclaration | null = null
 
 				// A store that already calls acceptHMRUpdate is left as it is.
 				visit(ast, {
@@ -62,7 +64,7 @@ export function piniaHMRPlugin(): Plugin {
 
 				if (!hasHMR) {
 					if (!hasAcceptHMRImport && piniaImportNode) {
-						piniaImportNode = piniaImportNode as n.ImportDeclaration
+						piniaImportNode = piniaImportNode as types.namedTypes.ImportDeclaration
 						piniaImportNode.specifiers?.push(
 							b.importSpecifier(b.identifier('acceptHMRUpdate')),
 						)

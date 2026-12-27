@@ -4,6 +4,7 @@ import js from '@eslint/js'
 import json from '@eslint/json'
 import markdown from '@eslint/markdown'
 import stylistic from '@stylistic/eslint-plugin'
+import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript'
 import { createNodeResolver, importX } from 'eslint-plugin-import-x'
 import pluginVue from 'eslint-plugin-vue'
 import { defineConfig, globalIgnores } from 'eslint/config'
@@ -19,6 +20,20 @@ export const strictTypes = {
 	'@typescript-eslint/no-non-null-assertion': 'error',
 	'@typescript-eslint/consistent-type-assertions': ['error', { assertionStyle: 'never' }],
 	'@typescript-eslint/method-signature-style': ['error', 'property'],
+}
+
+// For a package the platform publishes: a site installs only its dependencies and peers, so its
+// shipped files import nothing else, types included; development dependencies serve only the
+// files that aren't shipped. A `scripts/` folder counts as shipped: the api's commands live in
+// one. A types-only package (`@types/semver`) passes when the package it describes is declared.
+export const publishedDependencies = {
+	'import-x/no-extraneous-dependencies': [
+		'error',
+		{
+			devDependencies: ['**/test/**', '**/e2e/**', '**/preview/**', '**/*.config.*'],
+			includeTypes: true,
+		},
+	],
 }
 
 export default defineConfig([
@@ -92,7 +107,11 @@ export default defineConfig([
 		files: ['**/*.{js,mjs,cjs,ts,mts,cts,vue}'],
 		plugins: { 'import-x': importX },
 		settings: {
+			// TypeScript's resolver first, so a package that has only types (`hast`, from `@types/hast`)
+			// is found, and checked, as TypeScript finds it. It reads the tsconfig.json of the folder
+			// lint starts in, and the ones it references, so they must load.
 			'import-x/resolver-next': [
+				createTypeScriptImportResolver({ alwaysTryTypes: true }),
 				createNodeResolver({ extensions: ['.ts', '.mts', '.js', '.mjs', '.vue', '.json'] }),
 			],
 		},

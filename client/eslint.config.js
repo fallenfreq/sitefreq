@@ -1,4 +1,4 @@
-import sitefreq, { strictTypes } from '@sitefreq/eslint-config'
+import sitefreq, { publishedDependencies, strictTypes } from '@sitefreq/eslint-config'
 import { defineConfig, globalIgnores } from 'eslint/config'
 import globals from 'globals'
 
@@ -33,6 +33,8 @@ export default defineConfig([
 	...sitefreq,
 	// Generated locally, ignored by git: the built component preview.
 	globalIgnores(['preview/out'], 'Client ignores'),
+	// The client is a package the platform publishes.
+	{ files: ['**/*.{js,mjs,cjs,ts,mts,cts,vue}'], rules: publishedDependencies },
 	{ files: ['**/*.{js,mjs,cjs,ts,mts,cts,vue}'], languageOptions: { globals: globals.browser } },
 	{
 		// The client's code doesn't hold to the strict type rules yet (T-169): these are the ones it

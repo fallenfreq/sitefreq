@@ -1,4 +1,4 @@
-import sitefreq from '@sitefreq/eslint-config'
+import sitefreq, { publishedDependencies } from '@sitefreq/eslint-config'
 import { isPublicDoc } from '@sitefreq/shared/docs'
 import { defineConfig, globalIgnores } from 'eslint/config'
 import { readFileSync } from 'node:fs'
@@ -29,6 +29,11 @@ export default defineConfig([
 		],
 		'Repo ignores',
 	),
+	// The packages the platform publishes (the client sets the same in its own settings).
+	{
+		files: ['{api,shared,design-system,eslint-config}/**/*.{js,mjs,cjs,ts,mts,cts,vue}'],
+		rules: publishedDependencies,
+	},
 	...(GLOSSARY_LINKED.length
 		? [
 				{

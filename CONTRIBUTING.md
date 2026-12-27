@@ -11,6 +11,19 @@
 - A commit that does a ticket names it in a footer line: `Refs: T-005`.
 - Stage your own files by name. Others may be working on the same branch.
 
+## Dependencies
+
+A site installs the platform's packages (`client`, `api`, `shared`, `design-system`,
+`eslint-config`) and gets only what each declares, so the versions it runs are the ones the repo
+is checked with:
+
+- A package's dependency is an exact version (`pnpm add` writes one, `.npmrc`).
+- A library a site shares with the platform is a peer dependency, with a range from the version
+  the repo is checked with, written by hand, and a development dependency at that version. The
+  list, and why, is in [docs/sites.md](docs/sites.md), "A site's package".
+- A development dependency serves only files that aren't shipped (tests, checks, config files):
+  lint refuses one in shipped code, type imports included.
+
 ## Pushing
 
 A push to `main` goes live: Cloudflare deploys it. So GitHub takes a commit on `main` only once
