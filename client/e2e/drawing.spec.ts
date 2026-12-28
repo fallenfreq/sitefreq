@@ -166,7 +166,7 @@ test("an admin's page draws what isn't current as a signed-out visitor sees it, 
 		const view = await drawn(slug)
 		// The frame, signed out though the tab is an admin's.
 		const nav = view.getByRole('navigation', { name: 'Main' })
-		await expect(nav.getByRole('link', { name: 'About' })).toBeAttached()
+		await expect(nav.getByRole('link', { name: 'A page in code' })).toBeAttached()
 		await expect(nav.getByRole('button', { name: 'Log in' })).toBeAttached()
 		await expect(view.getByRole('link', { name: 'Edit' })).toHaveCount(0)
 		await view.close()

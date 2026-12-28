@@ -290,9 +290,8 @@ export const useEditorStore = defineStore('editor', () => {
 				{ okText: 'Save over it' },
 			)
 			if (!over) {
-				// Its Preview, read-only, so the page isn't edited in a third place.
-				const other =
-					slug && router.resolve({ name: 'page-preview', params: { slug } }).href
+				// The page at its own address, read-only, so the page isn't edited in a third place.
+				const other = slug && router.resolve({ name: 'page', params: { slug } }).href
 				open.closeNotSaved = notify({
 					variant: 'warning',
 					message: 'Not saved. Your edits are still here.',

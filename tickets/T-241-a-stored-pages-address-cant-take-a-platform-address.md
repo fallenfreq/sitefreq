@@ -3,11 +3,11 @@ id: T-241
 name: "A stored page's address can't take a platform address"
 epic: 'Split: site from platform'
 type: feature
-state: unstarted
+state: started
 priority:
 created: 2026-12-26
 completed:
-related: [T-230]
+related: [T-230, T-303]
 ---
 
 **Who it's for and the problem.** Site authors, once pages made in the editor have addresses of
@@ -19,3 +19,7 @@ T-230 (2026-12-26).
 **What it should do.** When stored pages get their own addresses, a slug that would cover a
 platform page (any address under the platform's first parts, as `joinRoutes` reads them) is refused
 in the editor with a message naming the platform's page, and the server refuses it too.
+
+**Built in T-303 (2026-12-28),** done with it: a page's slug changed to an address the platform or
+a site's code page has is refused, naming it; one made from a name skips it. The server's own
+addresses are among the platform's.

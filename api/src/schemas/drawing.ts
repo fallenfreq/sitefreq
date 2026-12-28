@@ -43,7 +43,7 @@ const pageInputs = () => ({
 	imageUrl: text('image_url'),
 })
 
-// A page's drawing: the home page's at `/`, any other at its preview address.
+// A page's drawing: the home page's at `/`, any other at its own, `/<slug>`.
 export const pageDrawings = sqliteTable(
 	'page_drawings',
 	{

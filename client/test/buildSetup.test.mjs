@@ -47,7 +47,7 @@ test("a site's dev server passes its server's addresses to the site's own Worker
 
 test("a site that sets no port is on Wrangler's own", async () => {
 	const { server } = await resolved(siteWith('name = "a-site"'), 'serve')
-	assert.equal(server.proxy['/styles'], 'http://localhost:8787')
+	assert.equal(server.proxy['/styles/'].target, 'http://localhost:8787')
 })
 
 test("a fault in a site's Wrangler config stops its dev server, not its build", async () => {

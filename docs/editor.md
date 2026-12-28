@@ -16,7 +16,7 @@ block (`node.attrs.class`), and text's on a span around it. Component and
 **A page is saved as TipTap's JSON** (`getJSON()`), made from its written form, the HTML
 (docs/design-system/essentials/page-format.md, "A page's HTML").
 
-**Where a page is shown.** The editor, the home page and the preview show a page in the page shell
+**Where a page is shown.** The editor, the home page and a page at its own address show a page in the page shell
 (`SfPageShell`), so a page is edited as it sits there. A collection's sheet (`StackableSheet`) is
 an [inset](glossary.md#inset) whose margin is its padding, so a page there sits on the sheet's
 [inset line](glossary.md#inset-line), and its blocks can [bleed](glossary.md#bleed) to the sheet's

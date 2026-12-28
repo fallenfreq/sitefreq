@@ -13,7 +13,9 @@ export interface SiteSettings {
 	components?: readonly ComponentData[]
 	/**
 	 * The site's own pages and redirects. Their addresses can't start with a first part the
-	 * platform's pages use. Without it, the platform's only.
+	 * platform's pages use, nor one the server answers itself (`/trpc`, `/auth`…). One wins over a
+	 * made page at the same address. The site's build reads them in Node (docs/sites.md, "Its
+	 * settings"). Without it, the platform's only.
 	 */
 	routes?: readonly SiteRoute[]
 	/**

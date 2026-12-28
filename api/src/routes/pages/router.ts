@@ -5,9 +5,10 @@ import { createSelectSchema } from 'drizzle-orm/zod'
 import { z } from 'zod'
 import { adminProcedure, publicProcedure, router } from '../../config/trpc.js'
 import { type Db, writeTogether } from '../../db.js'
-import { ConflictError, NotFoundError } from '../../domain/errors.js'
+import { ConflictError, NotFoundError, ValidationError } from '../../domain/errors.js'
 import { recordPicturesUsed } from '../../domain/pictures.js'
 import {
+	addressOf,
 	conflictIfSlugTaken,
 	definedFields,
 	insertWithUniqueSlug,
@@ -18,6 +19,7 @@ import {
 import { sitePages } from '../../schemas/page.js'
 import { sitePageTags } from '../../schemas/pageTag.js'
 import { siteTags } from '../../schemas/tag.js'
+import { addressTakenMessage } from '../../server/appAddresses.js'
 import { siteTagInput } from '../tags/router.js'
 
 const isJson = (text: string) => {
@@ -55,6 +57,10 @@ const saveInput = {
 	newVersion: pageInput.shape.version,
 }
 
+// A page, and a collection's pages, by their address (addressOf).
+const pageAddress = z.object({ slug: addressOf(pageInput.shape.slug) })
+const collectionAddress = z.object({ collectionSlug: addressOf(siteTagInput.shape.slug) })
+
 const movedOn = 'This page was saved somewhere else after you opened it'
 
 // A page's collections: at most 50. They're bound to one query, and D1 takes at most 100 values.
@@ -85,8 +91,9 @@ export const publicPagesRouter = router({
 	// A lookup that finds nothing returns null: TanStack Query treats undefined data as an error.
 	// Without the editor's key, which only the editor uses; with the version, which isn't secret and
 	// says when its content changed.
-	getBySlug: publicProcedure.input(pageInput.pick({ slug: true })).query(
-		async ({ input, ctx }) =>
+	getBySlug: publicProcedure.input(pageAddress).query(async ({ input: { slug }, ctx }) => {
+		if (slug === null) return null
+		return (
 			(await ctx.db
 				.select({
 					...listColumns,
@@ -94,9 +101,10 @@ export const publicPagesRouter = router({
 					version: sitePages.version,
 				})
 				.from(sitePages)
-				.where(and(eq(sitePages.slug, input.slug), eq(sitePages.published, true)))
-				.get()) ?? null,
-	),
+				.where(and(eq(sitePages.slug, slug), eq(sitePages.published, true)))
+				.get()) ?? null
+		)
+	}),
 
 	list: publicProcedure.query(({ ctx }) =>
 		ctx.db
@@ -107,48 +115,56 @@ export const publicPagesRouter = router({
 	),
 
 	listByCollection: publicProcedure
-		.input(z.object({ collectionSlug: siteTagInput.shape.slug }))
-		.query(({ input, ctx }) =>
-			ctx.db
+		.input(collectionAddress)
+		.query(({ input: { collectionSlug }, ctx }) => {
+			if (collectionSlug === null) return []
+			return ctx.db
 				.select(listColumns)
 				.from(sitePages)
 				.innerJoin(sitePageTags, eq(sitePageTags.pageId, sitePages.pageId))
 				.innerJoin(siteTags, eq(siteTags.tagId, sitePageTags.tagId))
 				.where(
 					and(
-						eq(siteTags.slug, input.collectionSlug),
+						eq(siteTags.slug, collectionSlug),
 						eq(siteTags.published, true),
 						eq(sitePages.published, true),
 					),
 				)
-				.orderBy(desc(sitePages.updatedAt)),
-		),
+				.orderBy(desc(sitePages.updatedAt))
+		}),
 })
 
 export const adminPagesRouter = router({
-	getBySlug: adminProcedure
-		.input(pageInput.pick({ slug: true }))
-		.query(
-			async ({ input, ctx }) =>
-				(await ctx.db.select().from(sitePages).where(eq(sitePages.slug, input.slug)).get())
-				?? null,
-		),
+	getBySlug: adminProcedure.input(pageAddress).query(async ({ input: { slug }, ctx }) => {
+		if (slug === null) return null
+		return (await ctx.db.select().from(sitePages).where(eq(sitePages.slug, slug)).get()) ?? null
+	}),
 
-	list: adminProcedure.query(({ ctx }) =>
-		ctx.db.select(listColumns).from(sitePages).orderBy(desc(sitePages.updatedAt)),
-	),
+	// Each with what's said if its address is taken (server/appAddresses.ts): by a code page the
+	// site added since, or a platform page an update added.
+	list: adminProcedure.query(async ({ ctx }) => {
+		const [pages, addresses] = await Promise.all([
+			ctx.db.select(listColumns).from(sitePages).orderBy(desc(sitePages.updatedAt)),
+			ctx.appAddresses(),
+		])
+		return pages.map((page) => {
+			const taken = addresses.takenBy(page.slug)
+			return { ...page, addressTaken: taken ? addressTakenMessage(taken) : null }
+		})
+	}),
 
 	listByCollection: adminProcedure
-		.input(z.object({ collectionSlug: siteTagInput.shape.slug }))
-		.query(({ input, ctx }) =>
-			ctx.db
+		.input(collectionAddress)
+		.query(({ input: { collectionSlug }, ctx }) => {
+			if (collectionSlug === null) return []
+			return ctx.db
 				.select(listColumns)
 				.from(sitePages)
 				.innerJoin(sitePageTags, eq(sitePageTags.pageId, sitePages.pageId))
 				.innerJoin(siteTags, eq(siteTags.tagId, sitePageTags.tagId))
-				.where(eq(siteTags.slug, input.collectionSlug))
-				.orderBy(desc(sitePages.updatedAt)),
-		),
+				.where(eq(siteTags.slug, collectionSlug))
+				.orderBy(desc(sitePages.updatedAt))
+		}),
 
 	listTagAssignments: adminProcedure.query(({ ctx }) =>
 		ctx.db
@@ -189,6 +205,8 @@ export const adminPagesRouter = router({
 		.mutation(async ({ input, ctx }) => {
 			const { name, contentJson, savedFrom, newVersion } = input
 			const tagIds = input.tagIds ?? []
+			// A slug whose address is taken (server/appAddresses.ts) is skipped, as one in use is.
+			const addresses = await ctx.appAddresses()
 			// A page with this editor's key is an earlier try's, which landed and lost its answer: this
 			// is a save of that page, with the name, taken if the page is below the version this makes
 			// (a try older than one taken is refused). The key's own page is paired with the
@@ -248,6 +266,7 @@ export const adminPagesRouter = router({
 				},
 				name,
 				sitePages.slug,
+				(slug) => addresses.takenBy(slug) !== undefined,
 			)
 			if (!saved) throw new ConflictError(movedOn)
 			return saved
@@ -322,6 +341,13 @@ export const adminPagesRouter = router({
 		)
 		.mutation(async ({ input, ctx }) => {
 			const { pageId, ...values } = input
+			// A slug whose address is taken (server/appAddresses.ts) is refused where it's written.
+			// Reads take any slug, so a page whose address was taken since can still be given another.
+			const taken =
+				values.slug === undefined
+					? undefined
+					: (await ctx.appAddresses()).takenBy(values.slug)
+			if (taken) throw new ValidationError(addressTakenMessage(taken))
 			await mustExist(ctx.db, sitePages.pageId, pageId, 'Page not found')
 			const setValues = definedFields(values)
 			const writes: BatchItem<'sqlite'>[] = []

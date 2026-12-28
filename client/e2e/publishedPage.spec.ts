@@ -95,7 +95,7 @@ async function publish(page: Page, themeClass: string | null) {
 			?? [],
 	)
 	await fakeReplies(page, { 'Pages.getBySlug': storedPage('published', 'Published', content) })
-	await page.goto('/preview/published')
+	await page.goto('/published')
 	await page.locator('.page-document > *').first().waitFor()
 	await useTheme(page, themeClass)
 	await page.evaluate(async () => {
@@ -168,7 +168,7 @@ test("a browser's translation changes a published page's words, not its icons or
 }) => {
 	await steadyRequests(page)
 	await fakeReplies(page, { 'Pages.getBySlug': storedPage('words', 'Words', translated) })
-	await page.goto('/preview/words')
+	await page.goto('/words')
 	await expect(page.getByText('A second paragraph')).toBeVisible()
 	const words = await translatable(page)
 	expect(words).toContain('Words to read')
@@ -192,7 +192,7 @@ test("a selection on a published page stays as made after a browser's translatio
 			paragraph(text('A second paragraph')),
 		]),
 	})
-	await page.goto('/preview/words')
+	await page.goto('/words')
 	await expect(page.getByText('A second paragraph')).toBeVisible()
 	const made = await page.evaluate(() => {
 		const translated = [...document.querySelectorAll('main p')].map((line) => {
@@ -229,7 +229,7 @@ test("a click on a published to-do item's tick box doesn't tick it", async ({ pa
 			},
 		]),
 	})
-	await page.goto('/preview/to-do')
+	await page.goto('/to-do')
 	const tick = page.getByRole('checkbox', { name: 'Task item checkbox for Not yet' })
 	await tick.click()
 	await expect(tick).not.toBeChecked()

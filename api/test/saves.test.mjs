@@ -5,11 +5,13 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { createMemoryD1 } from '../dist/node/d1Memory.js'
 import { appRouter } from '../dist/routes/appRouter.js'
+import { readTestAddresses } from './appRoutes.mjs'
 
 const d1 = createMemoryD1()
 const admin = appRouter.createCaller({
 	db: drizzle(d1),
 	session: { checkedUser: async () => ({ roles: ['admin'] }) },
+	appAddresses: readTestAddresses,
 })
 const content = (text) =>
 	JSON.stringify({

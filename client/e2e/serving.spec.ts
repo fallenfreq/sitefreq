@@ -156,7 +156,7 @@ async function drawAndStore(page: Page, slugs: { pages: string[]; collections: s
 			return { kind: 'drawing' }
 		},
 	})
-	await page.goto('/about')
+	await page.goto('/examples/code-page')
 	const count = slugs.pages.length + slugs.collections.length
 	await expect.poll(() => drawn.length, { timeout: 30_000 }).toBe(count)
 	await page.unrouteAll({ behavior: 'ignoreErrors' })
@@ -232,7 +232,7 @@ test.afterAll(() => dropRows(stored))
 test('a page drawn ahead of time is answered with its drawing, title and tags, with no script run', async ({
 	page,
 }) => {
-	const { status, headers, view } = await fetched(page, `/preview/${stored.page}`)
+	const { status, headers, view } = await fetched(page, `/${stored.page}`)
 	expect(status).toBe(200)
 	expect(headers['cache-control']).toBe('private, no-cache')
 	expect(headers['etag']).toBeUndefined()
@@ -241,9 +241,11 @@ test('a page drawn ahead of time is answered with its drawing, title and tags, w
 	await expect(view.getByText('Loading…')).toHaveCount(0)
 	// The frame as a signed-out visitor sees it.
 	await expect(
-		view.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'About' }),
+		view
+			.getByRole('navigation', { name: 'Main' })
+			.getByRole('link', { name: 'A page in code' }),
 	).toBeVisible()
-	const address = `http://localhost:8789/preview/${stored.page}`
+	const address = `http://localhost:8789/${stored.page}`
 	await expect(view.locator('link[rel="canonical"]')).toHaveAttribute('href', address)
 	await expect(view.locator('meta[property="og:title"]')).toHaveAttribute(
 		'content',
@@ -267,7 +269,7 @@ test("a collection drawn ahead of time is answered with its cards, by its rows' 
 	const opened = await fetched(page, `/c/${stored.collection}?open=${stored.cards[1]}`)
 	await expect(opened.view.locator('link[rel="canonical"]')).toHaveAttribute(
 		'href',
-		`http://localhost:8789/preview/${stored.cards[1]}`,
+		`http://localhost:8789/${stored.cards[1]}`,
 	)
 	await expect(opened.view).toHaveTitle(`Card number 2 · ${TITLE}`)
 	const elsewhere = await fetched(page, `/c/${stored.collection}?open=${stored.page}`)
@@ -280,11 +282,11 @@ test("a collection drawn ahead of time is answered with its cards, by its rows' 
 test('a page is found and answered with its drawing by its address, in any alphabet and in capitals', async ({
 	page,
 }) => {
-	const accented = await fetched(page, `/preview/${encodeURIComponent(stored.accented)}`)
+	const accented = await fetched(page, `/${encodeURIComponent(stored.accented)}`)
 	expect(accented.status).toBe(200)
 	await expect(accented.view).toHaveTitle(`Café page · ${TITLE}`)
 	await expect(accented.view.getByText('Coffee drawn ahead of time')).toBeVisible()
-	const capitals = await fetched(page, `/preview/${stored.page.toUpperCase()}`)
+	const capitals = await fetched(page, `/${stored.page.toUpperCase()}`)
 	expect(capitals.status).toBe(200)
 	await expect(capitals.view.getByText('Words drawn ahead of time')).toBeVisible()
 })
@@ -295,22 +297,42 @@ test('an address naming nothing published answers 404; any other address, the ap
 	// Nothing by that name, not a slug, too long to be one, or not decodable: none fails the reads,
 	// which would answer it as any other address (200).
 	for (const address of [
-		'/preview/no-such-page',
+		'/no-such-page',
 		'/c/no-such-collection',
-		'/preview/two%20words',
-		`/preview/${'a'.repeat(300)}`,
-		'/preview/caf%E0',
+		'/two%20words',
+		`/${'a'.repeat(300)}`,
+		'/caf%E0',
 		'/c/%E0%A4%A',
 	])
 		expect((await page.request.get(address, { maxRedirects: 0 })).status(), address).toBe(404)
-	expect((await page.request.get('/about', { maxRedirects: 0 })).status()).toBe(200)
+	expect((await page.request.get('/examples/code-page', { maxRedirects: 0 })).status()).toBe(200)
 	const index = await page.request.get('/index.html', { maxRedirects: 0 })
 	expect(index.status()).toBe(307)
 	expect(index.headers()['location']).toMatch(/^(http:\/\/localhost:8789)?\/$/)
 })
 
+// An old site's address (`/about.html`) can't be a slug: the app says the page isn't there, as the
+// server does, rather than that it failed to load it.
+test("an address that can't be a page's says the page isn't there", async ({ page }) => {
+	await page.goto('/about.html')
+	await expect(page.getByText('Page not found.')).toBeVisible()
+	await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test("the app's own addresses, the platform's and the site's, are never read as pages", async ({
+	page,
+}) => {
+	// The site's /about, of one segment, as a page's would be: the server reads the site's routes.
+	for (const address of ['/glossary', '/admin', '/editor', '/account', '/no-access', '/about'])
+		expect((await page.request.get(address, { maxRedirects: 0 })).status(), address).toBe(200)
+	// The site's files send /index to the site's page, before the server is asked: a platform word.
+	const index = await page.request.get('/index', { maxRedirects: 0 })
+	expect(index.status()).toBe(307)
+	expect(index.headers()['location']).toMatch(/^(http:\/\/localhost:8789)?\/$/)
+})
+
 test('a signed-in request is answered with the app as before', async ({ page }) => {
-	const { status, view } = await fetched(page, `/preview/${stored.page}`, {
+	const { status, view } = await fetched(page, `/${stored.page}`, {
 		Cookie: 'sitefreq-session=someone',
 	})
 	expect(status).toBe(200)
@@ -324,19 +346,19 @@ test('a renamed page is answered as before until it is drawn again, then with it
 	sql(
 		`UPDATE site_pages SET name = 'After the rename', updated_at = unixepoch() WHERE slug = ${quoted(stored.renamed)};`,
 	)
-	const before = await fetched(page, `/preview/${stored.renamed}`)
+	const before = await fetched(page, `/${stored.renamed}`)
 	await expect(before.view).toHaveTitle(`After the rename · ${TITLE}`)
 	await expect(before.view.getByText('A page to rename')).toHaveCount(0)
 	await expect(before.view.getByText('Loading…')).toBeAttached()
 
 	await drawAndStore(page, { pages: [stored.renamed], collections: [] })
-	const after = await fetched(page, `/preview/${stored.renamed}`)
+	const after = await fetched(page, `/${stored.renamed}`)
 	await expect(after.view.getByText('A page to rename')).toBeVisible()
 })
 
 test('the sitemap lists what is published, at the site’s own address', async ({ page }) => {
 	const sitemap = await (await page.request.get('/sitemap.xml')).text()
-	expect(sitemap).toContain(`<loc>http://localhost:8789/preview/${stored.page}</loc>`)
+	expect(sitemap).toContain(`<loc>http://localhost:8789/${stored.page}</loc>`)
 	expect(sitemap).toContain(`<loc>http://localhost:8789/c/${stored.collection}</loc>`)
 	expect(await (await page.request.get('/robots.txt')).text()).toContain(
 		'Sitemap: http://localhost:8789/sitemap.xml',
@@ -357,7 +379,7 @@ test('the app takes over a drawn page: nothing drawn again, a video kept, the he
 				Object.assign(window, { drawnVideo: document.querySelector('iframe') })
 		}),
 	)
-	await page.goto(`/preview/${stored.page}`)
+	await page.goto(`/${stored.page}`)
 	await expect.poll(() => appStarted(page)).toBe(true)
 	await page.waitForLoadState('networkidle')
 	await expect(page.getByText('Words drawn ahead of time')).toBeVisible()
@@ -377,7 +399,7 @@ test('the app takes over a drawn page: nothing drawn again, a video kept, the he
 	// Moving on, the head follows.
 	await page
 		.getByRole('navigation', { name: 'Main' })
-		.getByRole('link', { name: 'About' })
+		.getByRole('link', { name: 'A page in code' })
 		.click()
 	await expect(page).toHaveTitle(TITLE)
 	await expect(page.locator('link[rel="canonical"]')).toHaveCount(0)
@@ -412,7 +434,7 @@ test('a drawn page the reader scrolled before the app took it over stays where t
 		await held
 		await route.continue()
 	})
-	await page.goto(`/preview/${stored.page}`)
+	await page.goto(`/${stored.page}`)
 	await expect(page.getByText('Words drawn ahead of time')).toBeVisible()
 	await expect(page.getByText('Loading…')).toHaveCount(0)
 	// Where the reader is: a line's place in the window.
@@ -449,7 +471,7 @@ test('the data of a drawn page the browser kept is read again as the app takes i
 	test.skip(browserName === 'webkit', "Playwright's WebKit fetches the page again on Back")
 	await page.goto(`/c/${stored.collection}`)
 	await expect.poll(() => appStarted(page)).toBe(true)
-	await page.goto('/about')
+	await page.goto('/examples/code-page')
 	const reads: string[] = []
 	page.on('request', (request) => {
 		if (request.url().includes('/trpc/')) reads.push(new URL(request.url()).pathname)
@@ -466,7 +488,7 @@ test('a stray closing tag in a drawing leaves nothing outside the app', async ({
 	sql(
 		`UPDATE page_drawings SET part = part || '</div></div><p>Outside the app</p>' WHERE slug = ${quoted(stored.cards[0] ?? '')};`,
 	)
-	await page.goto(`/preview/${stored.cards[0]}`)
+	await page.goto(`/${stored.cards[0]}`)
 	await expect.poll(() => appStarted(page)).toBe(true)
 	await expect(page.getByText('Outside the app')).toHaveCount(0)
 	await expect(page.getByText('Card 1', { exact: true })).toBeVisible()

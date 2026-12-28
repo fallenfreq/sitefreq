@@ -1,4 +1,5 @@
 import { publicPagePaths } from '@sitefreq/api/publicPageReads'
+import { SERVER_WORDS } from '@sitefreq/shared/appRoutes'
 import {
 	createRouterMatcher,
 	type RouteRecordRaw,
@@ -100,8 +101,10 @@ export const platformRoutes: readonly RouteRecordRaw[] = [
 		component: () => import('../views/TiptapEditorDemo.vue'),
 	},
 	{
+		// A made page. Vue Router ranks a fixed address above it, so a platform page or a site's
+		// code page at the same address wins over it, here and on the server (server/appAddresses.ts).
 		path: publicPagePaths.page,
-		name: 'page-preview',
+		name: 'page',
 		component: () => import('../views/PagePreview.vue'),
 	},
 	{
@@ -129,25 +132,41 @@ function isFixed(part: string): boolean {
 	return matcherOf({ path: `/${part}`, component: {} }).keys.length === 0
 }
 
+// The server's own first segments (/trpc, /auth…), which it answers before the app is asked.
+const serverParts: ReadonlySet<string> = new Set(Object.values(SERVER_WORDS))
+
+/**
+ * The first part of each of the platform's addresses, and the route it names, as Vue Router reads
+ * them (`''` for `/`): the platform owns every address under one (T-154). A made page's route has
+ * none of its own. The site's build writes them for the server too (appRoutesFile.ts).
+ */
+export function platformParts(): ReadonlyMap<string, string> {
+	// Every platform route, nested ones included, with its full address. They come ranked, not in
+	// the order written, so a first part names its top-level route.
+	const byPart = new Map<string, string>()
+	for (const { record, parent } of createRouterMatcher(platformRoutes, {}).getRoutes()) {
+		const { path } = record
+		if (path === publicPagePaths.page) continue
+		const part = firstPart(path)
+		if (!isFixed(part))
+			throw new Error(`The platform's route ${path} must start with a fixed word`)
+		if (!parent || !byPart.has(part)) byPart.set(part, path)
+	}
+	return byPart
+}
+
 /**
  * The platform's routes, then the site's. The platform owns every address under its routes' first
  * parts (and `/` itself), so a site route can't cover a platform page, now or when the platform
  * adds pages under them: Vue Router would let it, silently. Refused, not warned: a warning is
- * easily missed, and the platform links to its own pages.
+ * easily missed, and the platform links to its own pages. A site route may have a made page's
+ * address: it wins over the page, here and on the server (server/appAddresses.ts).
  */
 export function joinRoutes(siteRoutes: readonly SiteRoute[] = []): RouteRecordRaw[] {
-	// Every platform route, nested ones included, with its full address, as Vue Router reads them.
-	// They come ranked, not in the order written, so a first part names its top-level route.
-	const platformByPart = new Map<string, string>()
+	const platformByPart = platformParts()
 	const named = new Map<RouteRecordRaw['name'], string>()
-	for (const { record, parent } of createRouterMatcher(platformRoutes, {}).getRoutes()) {
-		const { path, name } = record
-		const part = firstPart(path)
-		if (!isFixed(part))
-			throw new Error(`The platform's route ${path} must start with a fixed word`)
-		if (!parent || !platformByPart.has(part)) platformByPart.set(part, path)
-		if (name) named.set(name, `the platform's ${path}`)
-	}
+	for (const { record } of createRouterMatcher(platformRoutes, {}).getRoutes())
+		if (record.name) named.set(record.name, `the platform's ${record.path}`)
 
 	// Routes Vue Router matches with the same pattern: only one would ever be reached. The pattern
 	// keeps the address's capitals, so the same address in other capitals isn't caught.
@@ -170,6 +189,10 @@ export function joinRoutes(siteRoutes: readonly SiteRoute[] = []): RouteRecordRa
 				part === ''
 					? `The site's route ${path} is the platform's home page`
 					: `The site's route ${path} starts with /${part}, which the platform's ${platformPath} uses`,
+			)
+		if (serverParts.has(part))
+			throw new Error(
+				`The site's route ${path} starts with /${part}, which the platform's server answers`,
 			)
 		const { re } = matcherOf(route)
 		const pattern = `${re.source}/${re.flags}`

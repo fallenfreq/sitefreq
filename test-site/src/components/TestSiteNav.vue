@@ -11,7 +11,7 @@ import { DarkModeSwitch, SiteNav, type NavItem } from '@sitefreq/client'
 
 // A link, and a group of two: the checks open the group in the phone menu.
 const navItems: NavItem[] = [
-	{ title: 'About', icon: 'info', to: '/about' },
+	{ title: 'A page in code', icon: 'info', to: '/examples/code-page' },
 	{
 		title: 'Collections',
 		icon: 'dashboard',

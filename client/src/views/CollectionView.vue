@@ -104,7 +104,7 @@ const gridItems = computed<GridItem[]>(() =>
 		imageUrl: p.imageUrl ?? '',
 		title: p.name || p.slug,
 		slug: p.slug,
-		to: { name: 'page-preview', params: { slug: p.slug } },
+		to: { name: 'page', params: { slug: p.slug } },
 	})),
 )
 

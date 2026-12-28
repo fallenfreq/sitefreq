@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { joinRoutes, platformRoutes } from '../src/router/routes.ts'
 
 // A site's own routes, as a site would write them.
-const contact = { path: '/contact', name: 'contact', component: {} }
+const basket = { path: '/shop/basket', name: 'basket', component: {} }
 const post = { path: '/blog/:slug', name: 'post', component: {} }
 const oldAddress = { path: '/portfolio/branding', redirect: '/c/branding' }
 
@@ -13,9 +13,9 @@ test("with no site routes, the list is the platform's", () => {
 })
 
 test("a site's routes come after the platform's, in the site's order", () => {
-	assert.deepEqual(joinRoutes([contact, post, oldAddress]), [
+	assert.deepEqual(joinRoutes([basket, post, oldAddress]), [
 		...platformRoutes,
-		contact,
+		basket,
 		post,
 		oldAddress,
 	])
@@ -46,8 +46,8 @@ test("a route under a platform page's address names the platform's top-level rou
 test('capitals in a first part and a closing slash make no difference', () => {
 	assert.throws(() => joinRoutes([{ path: '/Docs/faq', component: {} }]), /starts with \/docs/)
 	assert.throws(
-		() => joinRoutes([contact, { path: '/contact/', component: {} }]),
-		/The site's routes \/contact and \/contact\/ are the same address/,
+		() => joinRoutes([basket, { path: '/shop/basket/', component: {} }]),
+		/The site's routes \/shop\/basket and \/shop\/basket\/ are the same address/,
 	)
 })
 
@@ -76,28 +76,46 @@ test('a route starting with a placeholder is refused', () => {
 
 test('a name used twice is refused, naming both', () => {
 	assert.throws(
-		() => joinRoutes([{ path: '/old', name: 'admin', component: {} }]),
-		/The site's route \/old is named "admin", as the platform's \/admin is/,
+		() => joinRoutes([{ path: '/old/page', name: 'admin', component: {} }]),
+		/The site's route \/old\/page is named "admin", as the platform's \/admin is/,
 	)
 	// A platform route inside another counts, named by its full address.
 	assert.throws(
-		() => joinRoutes([{ path: '/old', name: 'admin-pages', component: {} }]),
-		/The site's route \/old is named "admin-pages", as the platform's \/admin\/pages is/,
+		() => joinRoutes([{ path: '/old/page', name: 'admin-pages', component: {} }]),
+		/The site's route \/old\/page is named "admin-pages", as the platform's \/admin\/pages is/,
 	)
 	assert.throws(
-		() => joinRoutes([contact, { path: '/reach-us', name: 'contact', component: {} }]),
-		/\/reach-us is named "contact", as the site's \/contact is/,
+		() => joinRoutes([basket, { path: '/shop/cart', name: 'basket', component: {} }]),
+		/\/shop\/cart is named "basket", as the site's \/shop\/basket is/,
 	)
 })
 
 test('an address used twice by the site is refused, as Vue Router reads it', () => {
-	assert.throws(() => joinRoutes([contact, { ...contact, name: 'other' }]), /the same address/)
+	assert.throws(() => joinRoutes([basket, { ...basket, name: 'other' }]), /the same address/)
 	// Placeholders named differently match the same addresses.
 	assert.throws(
 		() => joinRoutes([post, { path: '/blog/:id', component: {} }]),
 		/\/blog\/:slug and \/blog\/:id are the same address/,
 	)
 	// Where Vue Router tells them apart, so does the check.
-	const sensitive = { path: '/Notes', sensitive: true, component: {} }
-	assert.doesNotThrow(() => joinRoutes([{ ...sensitive, path: '/notes' }, sensitive]))
+	const sensitive = { path: '/notes/Today', sensitive: true, component: {} }
+	assert.doesNotThrow(() => joinRoutes([{ ...sensitive, path: '/notes/today' }, sensitive]))
+})
+
+test("a route may have an address of one segment, which a made page's route ranks below", () => {
+	assert.doesNotThrow(() => joinRoutes([{ path: '/contact', component: {} }]))
+	assert.doesNotThrow(() => joinRoutes([{ path: '/blog/:page?', component: {} }]))
+})
+
+test("a route under one of the server's own first segments is refused", () => {
+	assert.throws(
+		() => joinRoutes([{ path: '/auth/help', component: {} }]),
+		/The site's route \/auth\/help starts with \/auth, which the platform's server answers/,
+	)
+	assert.throws(() => joinRoutes([{ path: '/Trpc/x', component: {} }]), /starts with \/trpc/)
+})
+
+test("a made page's address is the platform's one route with no first word of its own", () => {
+	const page = joinRoutes().find(({ name }) => name === 'page')
+	assert.equal(page?.path, '/:slug')
 })

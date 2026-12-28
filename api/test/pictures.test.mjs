@@ -10,6 +10,7 @@ import { createMemoryD1 } from '../dist/node/d1Memory.js'
 import { appRouter } from '../dist/routes/appRouter.js'
 import { sitePagePictures, sitePictures } from '../dist/schemas/picture.js'
 import { refusal } from '../dist/server/calls.js'
+import { readTestAddresses } from './appRoutes.mjs'
 
 const WEBP = [...Buffer.from('RIFF'), 0, 0, 0, 0, ...Buffer.from('WEBPVP8 '), 1, 2, 3]
 
@@ -25,6 +26,7 @@ function site({ roles = ['admin'], put, storage = true } = {}) {
 		db,
 		env: storage ? { PICTURES } : {},
 		session: { checkedUser: async () => ({ roles }) },
+		appAddresses: readTestAddresses,
 	})
 	return { db, kept, calls }
 }

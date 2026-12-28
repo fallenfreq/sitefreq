@@ -14,6 +14,15 @@ export const nameRule = (column: z.ZodString) => z.string().trim().pipe(column.m
 export const slugRule = (column: z.ZodString) =>
 	z.string().overwrite(slugCase).pipe(column.min(1).refine(isSlug, notASlug))
 
+/** What a read by address takes: any text, as a visitor can type any address (`/about.html`), read
+ * by the rule a slug is saved by (`slugRule`) as the slug it names, or null when it can't be one.
+ * The read then answers that nothing is there, as for a slug no row has, rather than refusing it. */
+export const addressOf = (rule: z.ZodType<string>) =>
+	z.string().transform((text) => {
+		const read = rule.safeParse(text)
+		return read.success ? read.data : null
+	})
+
 // The row a write is for is there, or the answer is 404: the check that reads before the write
 // (docs/database.md, "How we use it").
 export async function mustExist(db: Db, key: SQLiteColumn, id: number, notFound: string) {
@@ -54,12 +63,14 @@ const withinLength = (slug: string, ending: string, length = Infinity) =>
 // the slug column's length so the row's address accepts it. One read finds which of the next 50
 // are taken (D1 binds at most 100 values a query), then the first free one is inserted. The
 // unique index still decides: one another request takes meanwhile moves this on to the next. It
-// always ends, as each round moves 50 on and there are only so many rows.
+// always ends, as each round moves 50 on and there are only so many rows. A slug `isTaken` names
+// (a platform word, for a page) is skipped as one in use is.
 export async function insertWithUniqueSlug<T>(
 	db: Db,
 	insert: (slug: string) => Promise<T>,
 	name: string,
 	column: SQLiteColumn,
+	isTaken: (slug: string) => boolean = () => false,
 ): Promise<T> {
 	const slug = slugify(name)
 	if (!slug) throw new ValidationError('A name needs a letter or a number for its address')
@@ -72,7 +83,7 @@ export async function insertWithUniqueSlug<T>(
 			.from(getColumnTable<SQLiteTable>(column))
 			.where(inArray(column, candidates))
 		const takenSlugs = new Set(taken.map((row) => row.slug))
-		for (const candidate of candidates.filter((c) => !takenSlugs.has(c))) {
+		for (const candidate of candidates.filter((c) => !takenSlugs.has(c) && !isTaken(c))) {
 			try {
 				return await insert(candidate)
 			} catch (error) {

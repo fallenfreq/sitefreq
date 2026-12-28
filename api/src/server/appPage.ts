@@ -5,7 +5,6 @@
 // as it always was.
 import { slugCase } from '@sitefreq/shared/slug'
 import { dehydrate, QueryClient } from '@tanstack/query-core'
-import { TRPCError } from '@trpc/server'
 import { drizzle } from 'drizzle-orm/d1'
 import superjson from 'superjson'
 import { authFromEnv, type RequestSession } from '../auth/index.js'
@@ -16,12 +15,13 @@ import type { PublishedThemes } from '../domain/publishedThemes.js'
 import { createPublicPageCaller } from '../routes/publicPageCalls.js'
 import { publicPageHead, type PublicPageHeadReads } from '../routes/publicPageHead.js'
 import { HOME_SLUG, type PublicPageData, publicPageReads } from '../routes/publicPageReads.js'
+import { readAppAddresses } from './appAddresses.js'
 import { bodyContentFault } from './bodyContent.js'
 import type { ServerEnv, SiteServerSettings } from './index.js'
 import { type DrawnPage, newNonce, pageDocument } from './pageDocument/document.js'
 import { securityPolicy } from './pageDocument/policy.js'
 import { readShell } from './pageDocument/shell.js'
-import { publicPageAddresses, publicPageRouter, siteOrigin } from './siteAddresses.js'
+import { publicPageAddresses, siteOrigin } from './siteAddresses.js'
 import { serverStamp } from './stamp.js'
 import { dropCachedStylesheet } from './stylesheet.js'
 
@@ -40,9 +40,6 @@ interface PublicPageAnswer {
 	/** Its drawing and the data it was drawn from, while it's current. */
 	drawn?: DrawnPage
 }
-
-const paramOf = (param: string | readonly string[] | undefined) =>
-	typeof param === 'string' ? param : ''
 
 /** The app's page for this request. */
 export async function appPage(
@@ -81,12 +78,9 @@ export async function appPage(
 	})
 }
 
-// An address whose slug the reads refuse (not a slug, too long for one, or not decodable) names
-// nothing. A public page whose reads failed otherwise is answered as any other address: the app
-// reads again, and says so if it fails too.
+// A public page whose reads failed is answered as any other address: the app reads again, and says
+// so if it fails too. (An address that can't be a slug isn't a failure: the reads find nothing.)
 function answerOnFailedReads(error: unknown): PublicPageAnswer | null {
-	if (error instanceof TRPCError && error.code === 'BAD_REQUEST')
-		return { status: 404, head: { route: 'other' } }
 	console.error("A public page's reads failed:", error)
 	return null
 }
@@ -106,7 +100,8 @@ function signOutSources(env: ServerEnv) {
 
 // A public page's status, head and drawing, from its route's reads; none for any other address.
 async function publicPageAnswer(url: URL, env: ServerEnv): Promise<PublicPageAnswer | null> {
-	const route = publicPageRouter.resolve(url.pathname)
+	// What the address is, as the app would show it (appAddresses.ts).
+	const address = (await readAppAddresses(env.ASSETS)).resolve(url.pathname)
 	const db = drizzle(env.DB)
 	const buildStamp = () => serverStamp(env.ASSETS)
 	const context: Context = {
@@ -114,16 +109,17 @@ async function publicPageAnswer(url: URL, env: ServerEnv): Promise<PublicPageAns
 		session: signedOut,
 		env,
 		buildStamp,
+		appAddresses: () => readAppAddresses(env.ASSETS),
 		dropCachedStylesheet: () => dropCachedStylesheet(url.href),
 		bodyContentFault,
 	}
 	const calls = createPublicPageCaller(context)
-	switch (route.name) {
+	switch (address.kind) {
 		case 'home':
 		case 'page': {
-			const slug = route.name === 'home' ? HOME_SLUG : paramOf(route.params['slug'])
+			const slug = address.kind === 'home' ? HOME_SLUG : address.slug
 			// The home page is drawn at `/` only.
-			const drawable = route.name === 'home' || slugCase(slug) !== HOME_SLUG
+			const drawable = address.kind === 'home' || slugCase(slug) !== HOME_SLUG
 			const [page, serving] = await Promise.all([
 				calls.publicPages.getBySlug({ slug }),
 				// By the slug the read finds the page by: in a slug's case.
@@ -140,7 +136,7 @@ async function publicPageAnswer(url: URL, env: ServerEnv): Promise<PublicPageAns
 				&& drawing.page.name === page.name
 				&& drawing.page.imageUrl === page.imageUrl
 			return {
-				status: page === null && route.name === 'page' ? 404 : 200,
+				status: page === null && address.kind === 'page' ? 404 : 200,
 				head: { route: 'page', page },
 				...(current && serving.publishedThemes
 					? {
@@ -156,7 +152,7 @@ async function publicPageAnswer(url: URL, env: ServerEnv): Promise<PublicPageAns
 			}
 		}
 		case 'collection': {
-			const slug = paramOf(route.params['collectionSlug'])
+			const { slug } = address
 			const [collection, collectionPages, serving] = await Promise.all([
 				calls.publicTags.getBySlug({ slug }),
 				calls.publicPages.listByCollection({ collectionSlug: slug }),

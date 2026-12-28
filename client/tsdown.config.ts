@@ -78,6 +78,8 @@ export default defineConfig([
 			realm: WORKERS.realm.entry,
 			shrinker: WORKERS.shrinker.entry,
 			realmCalls: './src/drawing/realmCalls.ts',
+			// What the site's build writes the app's routes with, in Node (build/sitefreq.ts).
+			appRoutesFile: './src/router/appRoutesFile.ts',
 		},
 		outputOptions: {
 			codeSplitting: {

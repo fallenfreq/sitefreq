@@ -4541,8 +4541,8 @@ test('leaving the editor and coming back shows its content again, without a relo
 }) => {
 	const lastCase = page.locator('#align-cluster-x-end-last')
 	await expect(lastCase).toBeAttached()
-	await moveTo(page, '/about')
-	await expect(page.locator('main h1')).toHaveText('About')
+	await moveTo(page, '/examples/code-page')
+	await expect(page.locator('main h1')).toHaveText('A page in code')
 	await moveTo(page, '/editor?seed=tests')
 	await expect(lastCase).toBeAttached()
 })
@@ -4555,8 +4555,8 @@ test('leaving the editor logs no errors', async ({ page }) => {
 		return parseFloat(style.paddingTop) - parseFloat(style.getPropertyValue('--toolbar-height'))
 	})
 	expect(room, 'the page has room at its top for the toolbar').toBeGreaterThan(0)
-	await moveTo(page, '/about')
-	await expect(page.locator('main h1')).toHaveText('About')
+	await moveTo(page, '/examples/code-page')
+	await expect(page.locator('main h1')).toHaveText('A page in code')
 	expect(errors).toEqual([])
 })
 

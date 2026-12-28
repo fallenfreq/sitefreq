@@ -31,6 +31,7 @@
 				:name="page.name"
 				:slug="page.slug"
 				:published="page.published"
+				:address-problem="page.addressTaken"
 				@update:published="(v) => crud.onPublish(page.pageId, v)"
 			>
 				<template #meta>
@@ -111,8 +112,8 @@
 						>
 					</li>
 					<li>
-						<SfMenuItem :to="{ name: 'page-preview', params: { slug: page.slug } }"
-							>Preview</SfMenuItem
+						<SfMenuItem :to="{ name: 'page', params: { slug: page.slug } }"
+							>View</SfMenuItem
 						>
 					</li>
 					<li>

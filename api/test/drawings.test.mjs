@@ -21,6 +21,7 @@ import {
 	siteFrames,
 } from '../dist/schemas/drawing.js'
 import { siteDesign } from '../dist/schemas/siteDesign.js'
+import { readTestAddresses } from './appRoutes.mjs'
 
 // Pages and collections drawn ahead of time in an admin's browser (T-279): the cut, what's listed
 // as not current, and storing an outcome. Body content is checked with Workers' HTML reader, which
@@ -59,6 +60,7 @@ async function site({ stamp = BUILD, fault = null } = {}) {
 		db,
 		session: { checkedUser: async () => ({ roles: ['admin'] }) },
 		buildStamp: async () => stamp,
+		appAddresses: readTestAddresses,
 		bodyContentFault: async (html) => {
 			checked.push(html)
 			return fault
@@ -219,6 +221,7 @@ test('a new release lists everything again', async () => {
 		db,
 		session: { checkedUser: async () => ({ roles: ['admin'] }) },
 		buildStamp: async () => 'the next release',
+		appAddresses: readTestAddresses,
 	})
 	assert.deepEqual((await listed()).pages, [])
 	assert.deepEqual(

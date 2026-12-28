@@ -1,8 +1,10 @@
 import { count, eq } from 'drizzle-orm'
 import { createSelectSchema } from 'drizzle-orm/zod'
+import { z } from 'zod'
 import { adminProcedure, publicProcedure, router } from '../../config/trpc.js'
 import { NotFoundError } from '../../domain/errors.js'
 import {
+	addressOf,
 	conflictIfSlugTaken,
 	definedFields,
 	insertWithUniqueSlug,
@@ -24,14 +26,15 @@ export const publicTagsRouter = router({
 		ctx.db.select().from(siteTags).where(eq(siteTags.published, true)).orderBy(siteTags.name),
 	),
 
+	// A lookup that finds nothing returns null: TanStack Query treats undefined data as an error.
 	getBySlug: publicProcedure
-		.input(siteTagInput.pick({ slug: true }))
-		// A lookup that finds nothing returns null: TanStack Query treats undefined data as an error.
-		.query(
-			async ({ input, ctx }) =>
-				(await ctx.db.select().from(siteTags).where(eq(siteTags.slug, input.slug)).get())
-				?? null,
-		),
+		.input(z.object({ slug: addressOf(siteTagInput.shape.slug) }))
+		.query(async ({ input: { slug }, ctx }) => {
+			if (slug === null) return null
+			return (
+				(await ctx.db.select().from(siteTags).where(eq(siteTags.slug, slug)).get()) ?? null
+			)
+		}),
 })
 
 export const adminTagsRouter = router({

@@ -6,6 +6,7 @@ import { SessionUnavailable } from '../auth/sessions.js'
 import type { Db } from '../db.js'
 import type { FindBodyContentFault } from '../domain/drawings.js'
 import { ConflictError, NotFoundError, ValidationError } from '../domain/errors.js'
+import type { AppAddresses } from '../server/appAddresses.js'
 
 interface Context {
 	db: Db
@@ -14,6 +15,8 @@ interface Context {
 	env: Readonly<Record<string, unknown>>
 	/** The stamp of the build this server was deployed with (T-201's "The stamp"). */
 	buildStamp: () => Promise<string>
+	/** The app's addresses, from its routes as the build wrote them (server/appAddresses.ts). */
+	appAddresses: () => Promise<AppAddresses>
 	/** Forgets the cached copy of the stylesheet here, after a new one is stored. */
 	dropCachedStylesheet: () => Promise<void>
 	/** Why a drawing, as served, isn't body content only, or none (server/bodyContent.ts): only a

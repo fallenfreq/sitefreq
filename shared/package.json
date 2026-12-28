@@ -1,6 +1,6 @@
 {
 	"name": "@sitefreq/shared",
-	"version": "0.3.2",
+	"version": "0.4.0-rc.1",
 	"license": "FSL-1.1-MIT",
 	"repository": {
 		"type": "git",
@@ -19,6 +19,7 @@
 		"./glossary": "./glossary.ts",
 		"./pageDocument": "./pageDocument.ts",
 		"./slug": "./slug.ts",
+		"./appRoutes": "./appRoutes.ts",
 		"./stamp": "./stamp.ts",
 		"./stylesheet": "./stylesheet.ts",
 		"./textLookWords": "./textLookWords.ts",
@@ -75,6 +76,10 @@
 			"./pageDocument": {
 				"types": "./dist/pageDocument.d.ts",
 				"default": "./dist/pageDocument.js"
+			},
+			"./appRoutes": {
+				"types": "./dist/appRoutes.d.ts",
+				"default": "./dist/appRoutes.js"
 			},
 			"./stamp": {
 				"types": "./dist/stamp.d.ts",

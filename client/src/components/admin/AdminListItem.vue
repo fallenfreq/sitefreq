@@ -5,6 +5,7 @@
 		</td>
 		<td class="sf">
 			<code class="sf sf-loudness-1 sf-text-xs" style="white-space: nowrap">/{{ slug }}</code>
+			<p v-if="addressProblem" class="sf-text-xs sf-variant-warning">{{ addressProblem }}</p>
 		</td>
 		<td class="sf">
 			<slot name="meta" />
@@ -29,6 +30,12 @@
 <script setup lang="ts">
 import SfOverflowMenu from '#/components/ui/SfOverflowMenu.vue'
 import SfSwitch from '#/components/ui/SfSwitch.vue'
-defineProps<{ name: string; slug: string; published: boolean }>()
+defineProps<{
+	name: string
+	slug: string
+	published: boolean
+	/** What's said when the address its slug makes is taken; none when it isn't. */
+	addressProblem?: string | null
+}>()
 defineEmits<{ 'update:published': [value: boolean] }>()
 </script>

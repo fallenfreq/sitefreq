@@ -7,11 +7,13 @@ import { test } from 'node:test'
 import superjson from 'superjson'
 import { createMemoryD1 } from '../dist/node/d1Memory.js'
 import { appRouter } from '../dist/routes/appRouter.js'
+import { readTestAddresses } from './appRoutes.mjs'
 
 const d1 = createMemoryD1()
 const context = {
 	db: drizzle(d1),
 	session: { checkedUser: async () => ({ roles: ['admin'] }) },
+	appAddresses: readTestAddresses,
 }
 const admin = appRouter.createCaller(context)
 const contentJson = JSON.stringify({ type: 'doc', content: [] })
@@ -77,6 +79,59 @@ test('a slug holds letters and numbers in any alphabet, lowercased and composed'
 			code: 'BAD_REQUEST',
 		})
 	}
+})
+
+// A visitor can type any address: one that can't be a slug names nothing, so a read by address
+// answers as for a slug no row has, by the rule a slug is saved by, rather than refusing it.
+test("a read by an address that can't be a slug finds nothing, rather than refusing it", async () => {
+	for (const slug of ['about.html', 'a b', '', 'a'.repeat(300), '%E0']) {
+		assert.equal(await admin.publicPages.getBySlug({ slug }), null, slug)
+		assert.equal(await admin.adminPages.getBySlug({ slug }), null, slug)
+		assert.equal(await admin.publicTags.getBySlug({ slug }), null, slug)
+		assert.deepEqual(
+			await admin.publicPages.listByCollection({ collectionSlug: slug }),
+			[],
+			slug,
+		)
+		assert.deepEqual(
+			await admin.adminPages.listByCollection({ collectionSlug: slug }),
+			[],
+			slug,
+		)
+	}
+})
+
+test("a page's address can't be taken: refused where it's chosen, skipped where it's made", async () => {
+	const page = await addPage('Words')
+	for (const [slug, said] of [
+		['admin', "The address /admin is the platform's: choose another"],
+		['Glossary', "The address /glossary is the platform's: choose another"],
+		['trpc', "The address /trpc is the platform's: choose another"],
+		['contact', "The address /contact is one of the site's own pages: choose another"],
+	])
+		await assert.rejects(admin.adminPages.update({ pageId: page.pageId, slug }), {
+			code: 'BAD_REQUEST',
+			message: said,
+		})
+	assert.equal((await addPage('Glossary')).slug, 'glossary-2')
+	assert.equal((await addPage('Contact us')).slug, 'contact-us')
+	assert.equal((await addPage('Administer')).slug, 'administer')
+	// A collection's address is under /c/, so its slug can be one.
+	assert.equal((await admin.adminTags.create({ name: 'Admin' })).slug, 'admin')
+})
+
+test('a stored page whose address was taken since can still be read, and the list says so', async () => {
+	const page = await addPage('Soon taken')
+	await d1
+		.prepare('UPDATE site_pages SET slug = ? WHERE page_id = ?')
+		.bind('blog', page.pageId)
+		.run()
+	assert.equal((await admin.adminPages.getBySlug({ slug: 'blog' }))?.pageId, page.pageId)
+	const listed = async () =>
+		(await admin.adminPages.list()).find(({ pageId }) => pageId === page.pageId)?.addressTaken
+	assert.equal(await listed(), "The address /blog is one of the site's own pages: choose another")
+	await admin.adminPages.update({ pageId: page.pageId, slug: 'soon-taken' })
+	assert.equal(await listed(), null)
 })
 
 test('a name with no letter or number, which makes no slug, is refused', async () => {

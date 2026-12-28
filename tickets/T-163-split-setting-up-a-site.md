@@ -7,7 +7,23 @@ state: unstarted
 priority:
 created: 2026-12-12
 completed:
-related: [T-151, T-158, T-159, T-160, T-161, T-162, T-164, T-165, T-166, T-181, T-232, T-237, T-302]
+related:
+    [
+        T-151,
+        T-158,
+        T-159,
+        T-160,
+        T-161,
+        T-162,
+        T-164,
+        T-165,
+        T-166,
+        T-181,
+        T-232,
+        T-237,
+        T-302,
+        T-303,
+    ]
 ---
 
 A placeholder for one stage of the platform split. The stages, in order: the site apart from the platform (T-165, then T-151 to T-158), safe setup and themes (T-159), a release others can install (T-160), Somefreq as an outside site (T-161), updating a site (T-162), setting up a site (T-163); the design system on its own comes later (T-164). When a stage starts, its part of the plan is checked against the code of the day and cut into session-sized tickets, and this one is closed.
@@ -56,6 +72,10 @@ for starting a new site from the template.
 It has the setting for keeping uploaded pictures in its `wrangler.toml` (T-302; docs/hosting.md,
 "Pictures"), so a new site has it without its owner knowing. What the template gains later has to reach
 the sites already made from it (T-162).
+
+From T-303: test-site's About was a code page, for the checks (a page of the site's own that needs
+no database); it's now `/examples/code-page`, with `/about` sent on to it. Whether the template
+starts with an About page made in the editor, among its starting pages, is this stage's.
 
 ## The plan's part
 

@@ -8,6 +8,7 @@ import type { WaitUntil } from '../auth/sessions.js'
 import { platformEnv } from '../config/envs.js'
 import type { Context } from '../config/trpc.js'
 import { databaseError } from '../db.js'
+import { readAppAddresses } from './appAddresses.js'
 import { bodyContentFault } from './bodyContent.js'
 import type { ServerEnv } from './index.js'
 import { serverStamp } from './stamp.js'
@@ -37,6 +38,7 @@ export async function calls(
 					session,
 					env,
 					buildStamp: () => serverStamp(env.ASSETS),
+					appAddresses: () => readAppAddresses(env.ASSETS),
 					dropCachedStylesheet: () => dropCachedStylesheet(request.url),
 					bodyContentFault,
 				}

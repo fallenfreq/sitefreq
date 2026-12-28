@@ -1,5 +1,5 @@
 // A slug names a page or a collection in its addresses (a collection's /c/<slug>, a page's
-// /preview/<slug>): letters and numbers in any alphabet, each with its accents and other marks,
+// /<slug>): letters and numbers in any alphabet, each with its accents and other marks,
 // and hyphens. The api makes one from a name and checks each one it's sent; the client checks
 // one typed in before sending it.
 

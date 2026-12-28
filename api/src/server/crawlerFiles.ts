@@ -4,6 +4,7 @@ import { drizzle } from 'drizzle-orm/d1'
 import { authFromEnv } from '../auth/index.js'
 import { publishedAddresses } from '../domain/publishedAddresses.js'
 import { pageAddress } from '../routes/publicPageHead.js'
+import { readAppAddresses } from './appAddresses.js'
 import type { ServerEnv } from './index.js'
 import { publicPageAddresses, siteOrigin } from './siteAddresses.js'
 
@@ -40,9 +41,12 @@ const robots = (origin: string) =>
 	`User-agent: *\nAllow: /\n\nSitemap: ${new URL('/sitemap.xml', origin).href}\n`
 
 // The home page at `/`, every other published page at its own address, and each published
-// collection.
+// collection. A page whose address a code page has taken isn't at its address (appAddresses.ts).
 async function sitemap(origin: string, env: ServerEnv): Promise<string> {
-	const { pages, collections } = await publishedAddresses(drizzle(env.DB))
+	const [{ pages, collections }, addresses] = await Promise.all([
+		publishedAddresses(drizzle(env.DB)),
+		readAppAddresses(env.ASSETS),
+	])
 	const entry = (path: string, changed?: Date | null) =>
 		`<url><loc>${escaped(new URL(path, origin).href)}</loc>${
 			changed ? `<lastmod>${changed.toISOString()}</lastmod>` : ''
@@ -50,9 +54,9 @@ async function sitemap(origin: string, env: ServerEnv): Promise<string> {
 	return [
 		'<?xml version="1.0" encoding="UTF-8"?>',
 		'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-		...pages.map(({ slug, updatedAt }) =>
-			entry(pageAddress(slug, publicPageAddresses), updatedAt),
-		),
+		...pages
+			.filter(({ slug }) => !addresses.takenBy(slug))
+			.map(({ slug, updatedAt }) => entry(pageAddress(slug, publicPageAddresses), updatedAt)),
 		...collections.map(({ slug }) => entry(publicPageAddresses.collection(slug))),
 		'</urlset>',
 		'',

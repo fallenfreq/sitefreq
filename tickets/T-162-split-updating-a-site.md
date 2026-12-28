@@ -26,6 +26,7 @@ related:
         T-232,
         T-299,
         T-302,
+        T-303,
     ]
 ---
 
@@ -69,6 +70,13 @@ when this starts:
 - How it writes them, as they're in the site's repo and a change there deploys.
 - What's told an owner until this exists: at least, an admin screen that says what's missing and what
   it's for, as adding a picture does.
+
+## From T-303 (2026-12-28)
+
+A page's slug can't have an address the app's routes or the server have (`server/appAddresses.ts`).
+A release that adds one could take a page's address: the update check lists the made pages whose
+address the new release's routes take, with the address, before the admin goes ahead (owner: the
+check when a page gets an address and this one cover the platform's side).
 
 ## The plan's part
 

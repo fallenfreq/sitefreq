@@ -173,6 +173,15 @@ Open Graph tags) and the data it was drawn from, and the app takes it over as it
 naming nothing published answers 404. Signed in, the app as before. `/sitemap.xml` and
 `/robots.txt` are made from what's published, unless the site has its own file of either name.
 
+A published page is at `/<its slug>`. The server matches an address with the app's own routes, the platform's and the site's,
+which the site's build writes among its files, so it ranks it as the app does: a site's route wins
+over a page at the same address, and a page can't be given an address a route has (the pages list
+says so of one whose address a route added since takes). A site's own files are served before the
+server is asked, so a file or folder at the top of the site's public files with no dot in its name
+(a page's slug can't hold one) takes that address from a page of the same slug. Any other address of one segment that no
+published page has answers 404, `/favicon.ico` among them: a site names its icon in its page's head
+(`<link rel="icon">`), or a browser asks for that one.
+
 The site's dev server is `wrangler dev`, which reloads when the site or the platform's server is
 rebuilt. test-site's is its `dev` script (`README.md`, "Developing").
 
@@ -291,7 +300,11 @@ Each setting, and what the site gets without it, is under
 
 An admin's browser draws the site's published pages ahead of time with the same settings: the
 platform's build reads `site` from `src/site.ts` itself, so the file and its export keep those
-names.
+names. The build also runs it in Node, to write the app's routes for the server ("Its server"): it
+builds it for Node with the site's own Vite config, then imports it. So it and what it imports run
+with no browser: no `window`, `document`, `self` or `location` until a component is used. A
+library it imports that imports a stylesheet fails there, as Node can't import one: the site lists
+it in its Vite config's `ssr.noExternal`, so it's built in, as the platform's own client is.
 
 Any component reads them with [`useSiteSettings()`](site-reference.md#usesitesettings): a site's
 footer names the site by `title` rather than writing it again.
@@ -340,6 +353,8 @@ it, rather than a page that silently does the wrong thing.
   platform page, now or when the platform adds pages under them; Vue Router would let it,
   silently. First parts are compared without capitals. A site's route starts with a fixed word,
   not a placeholder (`/:slug` would take every address), and has no empty parts (`//`).
+- **A route under a first part the server answers itself,** before the app is asked (`/trpc`,
+  `/auth` and others): the message names it.
 - **Two routes at the same address,** as Vue Router reads them (`/blog/:slug` and `/blog/:id`), or
   with the same name as each other or as a platform route.
 - **A component ID that isn't a strict UUID:** lowercase, its version and variant in their places,

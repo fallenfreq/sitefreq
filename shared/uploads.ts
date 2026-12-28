@@ -1,8 +1,9 @@
 // Pictures added from a person's own device, kept by the site and answered at /uploads/<id>
 // (T-302): what the client, the server and the pages that use them agree on.
+import { SERVER_WORDS } from './appRoutes.ts'
 
 /** The first part of every uploaded picture's address, which the platform's server answers. */
-export const UPLOADS_PATH = '/uploads'
+export const UPLOADS_PATH = `/${SERVER_WORDS.uploads}`
 
 /** An uploaded picture's address, which the pages using it hold: it never changes. */
 export const uploadAddress = (pictureId: string) => `${UPLOADS_PATH}/${pictureId}`

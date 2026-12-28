@@ -2,6 +2,7 @@
 // `export default createSiteServer({ … })`. One Worker answers every address no static file
 // matched (Workers' static assets serve the files first): the platform's own, then the app's page
 // for any other, so a platform update adding an address needs no change to a site.
+import { SERVER_WORDS } from '@sitefreq/shared/appRoutes'
 import { STYLESHEET_PATH } from '@sitefreq/shared/stylesheet'
 import type { AnyRouter } from '@trpc/server'
 import type { WaitUntil } from '../auth/sessions.js'
@@ -50,18 +51,18 @@ export function createSiteServer(settings: SiteServerSettings): ExportedHandler<
 			const waitUntil: WaitUntil = (promise) => context.waitUntil(promise)
 			const [, first, ...rest] = pathname.split('/')
 			switch (first) {
-				case 'trpc':
+				case SERVER_WORDS.calls:
 					return calls(request, env, waitUntil, joinedCalls)
-				case 'auth':
+				case SERVER_WORDS.signIn:
 					if (rest.length === 1) return signIn(request, env, waitUntil, rest[0] ?? '')
 					break
-				case 'styles':
+				case SERVER_WORDS.stylesheet:
 					if (pathname === STYLESHEET_PATH) return stylesheet(request, env.DB, waitUntil)
 					break
-				case 'uploads':
+				case SERVER_WORDS.uploads:
 					if (rest.length === 1) return upload(request, env, waitUntil, rest[0] ?? '')
 					break
-				case 'maintainer-docs':
+				case SERVER_WORDS.maintainerDocs:
 					return maintainerDocs(request, env, waitUntil, rest.join('/'))
 				case 'sitemap.xml':
 				case 'robots.txt':

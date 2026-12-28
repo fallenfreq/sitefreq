@@ -41,17 +41,25 @@ const settingsByName = new Map<string, SiteSettings>([
 	// Keybindings of the site's own (addKeybindingsFromAddress).
 	['keybindings', {}],
 	['repeated-keys', {}],
-	// Routes the platform refuses, which stop startup: a page under the platform's collections, and
-	// a page named as the platform's admin route is.
+	// Routes the platform refuses, which stop startup: a page under the platform's collections, one
+	// under an address the server answers itself, and a page named as the platform's admin route is.
 	[
 		'clashing-path',
-		{ routes: [{ path: '/c/news', component: () => import('./views/AboutView.vue') }] },
+		{ routes: [{ path: '/c/news', component: () => import('./views/CodePageView.vue') }] },
+	],
+	[
+		'server-word',
+		{ routes: [{ path: '/auth/help', component: () => import('./views/CodePageView.vue') }] },
 	],
 	[
 		'clashing-name',
 		{
 			routes: [
-				{ path: '/old', name: 'admin', component: () => import('./views/AboutView.vue') },
+				{
+					path: '/old/page',
+					name: 'admin',
+					component: () => import('./views/CodePageView.vue'),
+				},
 			],
 		},
 	],

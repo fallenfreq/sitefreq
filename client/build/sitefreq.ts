@@ -3,6 +3,7 @@
 // index.html, and brings the platform's own public files. In this repo Node loads it as it is, so
 // its imports name their files' endings; a package ships it built (dist/build.js, at the same depth,
 // so `../public` holds in both).
+import { APP_ROUTES_FILE, SERVER_WORDS } from '@sitefreq/shared/appRoutes'
 import { DARK_MODE_KEPT_AS, DARK_THEME_CLASS } from '@sitefreq/shared/darkMode'
 import { NONCE_PLACEHOLDER } from '@sitefreq/shared/pageDocument'
 import { STAMP_FILE, STAMP_META } from '@sitefreq/shared/stamp'
@@ -12,16 +13,18 @@ import {
 	STYLESHEET_PATH,
 	THEMES_ON_PROPERTY,
 } from '@sitefreq/shared/stylesheet'
-import { UPLOADS_PATH } from '@sitefreq/shared/uploads'
 import vue from '@vitejs/plugin-vue'
 import { existsSync } from 'node:fs'
+import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
+	build,
 	normalizePath,
 	type HtmlTagDescriptor,
 	type Plugin,
 	type PluginOption,
+	type ResolvedConfig,
 	type ServerOptions,
 } from 'vite'
 import { viteStaticCopy } from 'vite-plugin-static-copy'
@@ -71,17 +74,14 @@ async function workerAddress(siteRoot: string): Promise<string> {
 	return `http://localhost:${dev.port ?? 8787}`
 }
 
-// In dev, the stylesheet, the API and signing in live on the site's Worker: Vite's server passes
-// them on, so the page calls its own origin in both modes. Live, the Worker serves them all on one
-// origin. The API and signing in keep the Host the browser used: the server builds addresses and
-// checks origins from it.
-const toWorker = (target: string): NonNullable<ServerOptions['proxy']> => ({
-	'/styles': target,
-	'/trpc': { target, changeOrigin: false },
-	'/auth/': { target, changeOrigin: false },
-	[`${UPLOADS_PATH}/`]: target,
-	'/maintainer-docs/': { target, changeOrigin: false },
-})
+// In dev, what the server answers itself (the stylesheet, the API, signing in, uploaded pictures) lives on the site's
+// Worker: Vite's server passes it on, so the page calls its own origin in both modes. Live, the
+// Worker serves them all on one origin. They keep the Host the browser used: the server builds
+// addresses and checks origins from it.
+const toWorker = (target: string): NonNullable<ServerOptions['proxy']> =>
+	Object.fromEntries(
+		Object.values(SERVER_WORDS).map((word) => [`/${word}/`, { target, changeOrigin: false }]),
+	)
 
 // Where the build goes, how the dev server reaches the API, and what every page's head holds.
 function platformPage(): Plugin {
@@ -245,10 +245,111 @@ function drawingRealm(): Plugin {
 	}
 }
 
+// ─── The app's routes (T-303) ─────────────────────────────────────────
+// The server answers before the app starts, so it reads the app's routes, the platform's and the
+// site's, from a file among the built files (APP_ROUTES_FILE), to match an address as the app does.
+// Made by running the site's settings (its src/site.ts) in Node: built for Node with the site's own
+// config, as tools that draw a Vue site ahead of time (VitePress, vite-ssg) run its code, then
+// imported. The platform's client is built in rather than handed to Node, which can't import the
+// stylesheets its code imports.
+const APP_ROUTES_WRITER = builtOrSource('./appRoutesFile.js', '../src/router/appRoutesFile.ts')
+const APP_ROUTES_ENTRY = 'virtual:sitefreq/app-routes'
+const RESOLVED_APP_ROUTES_ENTRY = `\0${APP_ROUTES_ENTRY}`
+const APP_ROUTES_BUILT = 'app-routes.mjs'
+
+// The one module the build for Node starts from: the site's settings, and what writes the file from
+// them, kept apart so a route the platform refuses is told from settings Node can't run. Its only
+// one: a site's own entries, which Vite would add to it, are left out.
+function appRoutesEntry(sitePath: string): Plugin {
+	return {
+		name: 'sitefreq:app-routes-entry',
+		options: (options) => ({ ...options, input: APP_ROUTES_ENTRY }),
+		resolveId: {
+			filter: { id: new RegExp(`^${APP_ROUTES_ENTRY}$`) },
+			handler: () => RESOLVED_APP_ROUTES_ENTRY,
+		},
+		load: {
+			filter: { id: new RegExp(`^\\0${APP_ROUTES_ENTRY}$`) },
+			handler: () =>
+				[
+					`import { site } from ${JSON.stringify(sitePath)}`,
+					`import { appRoutesFile } from ${JSON.stringify(APP_ROUTES_WRITER)}`,
+					'export const write = () => appRoutesFile(site)',
+				].join('\n'),
+		},
+	}
+}
+
+const failure = (error: unknown) => (error instanceof Error ? error.message : String(error))
+
+function appRoutes(): Plugin {
+	let config: ResolvedConfig | undefined
+	let file = ''
+	return {
+		name: 'sitefreq:app-routes',
+		// The site's build of its pages, once: not the build for Node it starts, which reads the same
+		// config, nor a site's own builds for a server (Vite's environments).
+		apply: 'build',
+		applyToEnvironment: (environment) => environment.config.consumer === 'client',
+		configResolved: (resolved) => void (config = resolved),
+		async buildStart() {
+			if (!config) this.error("The site's build gave no settings")
+			// A folder of its own, so two builds of one site at once (a watch build and the checks')
+			// keep apart, under the site's own node_modules, so what the built module imports is found
+			// from there. Removed once imported.
+			const folders = join(config.root, 'node_modules/.sitefreq-routes')
+			await mkdir(folders, { recursive: true })
+			const outDir = await mkdtemp(join(folders, 'build-'))
+			const loading = `The site's settings couldn't be run: the build runs src/site.ts in Node (docs/sites.md, "Its settings").`
+			let built: unknown
+			try {
+				await build({
+					root: config.root,
+					configFile: config.configFile ?? false,
+					mode: config.mode,
+					logLevel: 'error',
+					plugins: [appRoutesEntry(join(config.root, 'src/site.ts'))],
+					ssr: { noExternal: ['@sitefreq/client'] },
+					build: {
+						ssr: true,
+						outDir,
+						copyPublicDir: false,
+						watch: null,
+						rolldownOptions: {
+							input: APP_ROUTES_ENTRY,
+							output: { entryFileNames: APP_ROUTES_BUILT },
+						},
+					},
+				})
+				built = await import(pathToFileURL(join(outDir, APP_ROUTES_BUILT)).href)
+			} catch (error) {
+				this.error(`${loading} ${failure(error)}`)
+			} finally {
+				await rm(outDir, { recursive: true, force: true })
+			}
+			if (!(
+				typeof built === 'object'
+				&& built
+				&& 'write' in built
+				&& typeof built.write === 'function'
+			))
+				this.error(`${loading} It made no file of routes.`)
+			// A route the platform refuses stops the build as it stops the app, saying why.
+			const text: unknown = built.write()
+			if (typeof text !== 'string') this.error(`${loading} It made no file of routes.`)
+			file = text
+		},
+		generateBundle() {
+			this.emitFile({ type: 'asset', fileName: APP_ROUTES_FILE, source: file })
+		},
+	}
+}
+
 export function sitefreq(): PluginOption[] {
 	return [
 		platformPage(),
 		buildStamp(),
+		appRoutes(),
 		drawingRealm(),
 		piniaHMRPlugin(),
 		// The public docs, for the platform's source, which only this repo's sites build. A package's

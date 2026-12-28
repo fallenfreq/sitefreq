@@ -35,7 +35,7 @@ test("the site's page says it is loading until the app starts, which replaces it
 		if (/\/MaterialSymbols[^/]*\.woff2$/.test(request.url())) iconFont.push(request.url())
 	})
 	const letGo = await holdBack(page, /\/assets\/index-[\w-]+\.js$/)
-	await page.goto('/about', { waitUntil: 'commit' })
+	await page.goto('/examples/code-page', { waitUntil: 'commit' })
 	await expect(loading(page)).toBeAttached()
 	// Hidden for its first 200 ms: its time set by hand, held still.
 	const at = (ms: number) =>
@@ -68,7 +68,7 @@ test("the site's page says it couldn't load when the app's code doesn't arrive o
 	const appCode = /\/assets\/index-[\w-]+\.js$/
 	// The network failed.
 	await page.route(appCode, (route) => route.abort())
-	await page.goto('/about')
+	await page.goto('/examples/code-page')
 	// The site's page says it: the app never started.
 	await expect(couldNotLoad(page)).toHaveCount(1)
 	await expect(page.getByRole('main')).toHaveCount(0)
@@ -78,7 +78,7 @@ test("the site's page says it couldn't load when the app's code doesn't arrive o
 	await page.route(appCode, (route) =>
 		route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>x</title>' }),
 	)
-	await page.goto('/about')
+	await page.goto('/examples/code-page')
 	await expect(couldNotLoad(page)).toHaveCount(1)
 	await expect(page.getByRole('main')).toHaveCount(0)
 	await expect(loading(page)).toHaveCount(0)
@@ -95,7 +95,7 @@ test("a script that isn't the site's code failing doesn't make the site's page s
 	await page.route('https://elsewhere.test/**', (route) => route.abort())
 	await page.route('**/cdn-cgi/**', (route) => route.abort())
 	await page.route(
-		(url) => url.pathname === '/about',
+		(url) => url.pathname === '/examples/code-page',
 		async (route) => {
 			const answer = await route.fetch()
 			// With the answer's nonce, so the page's security policy lets them run (T-279).
@@ -117,7 +117,7 @@ test("a script that isn't the site's code failing doesn't make the site's page s
 		request.url().includes('/cdn-cgi/'),
 	)
 	const letGo = await holdBack(page, /\/assets\/index-[\w-]+\.js$/)
-	await page.goto('/about', { waitUntil: 'commit' })
+	await page.goto('/examples/code-page', { waitUntil: 'commit' })
 	await refused
 	// The page is read past the plain script only once its failure is handled, and the module's
 	// own handler runs after the page's: in Chrome only, as WebKit reports it once the app's code
@@ -195,7 +195,7 @@ test('back from sign-in goes to the page before a first page sent there, and to 
 	// Opened from another page: sign-in takes its place, never drawn. Whether you're signed in is
 	// answered once the page has loaded: a page that a script sends away while it's loading has its
 	// place taken by the browser anyway.
-	await page.goto('/about')
+	await page.goto('/examples/code-page')
 	await expect(about).toBeVisible()
 	let loaded!: () => void
 	const pageLoaded = new Promise<void>((resolve) => (loaded = resolve))
@@ -210,13 +210,13 @@ test('back from sign-in goes to the page before a first page sent there, and to 
 	await page.goto('/account', { waitUntil: 'commit' })
 	await expect(page).toHaveURL(/\/auth\/login\?/)
 	await page.goBack()
-	await expect(page).toHaveURL(/\/about$/)
+	await expect(page).toHaveURL(/\/examples\/code-page$/)
 	await expect(about).toBeVisible()
 	// From a link: the page it was on keeps its place.
 	await page.getByRole('button', { name: 'Log in' }).click()
 	await page.getByRole('link', { name: 'Log in' }).click()
 	await expect(page).toHaveURL(/\/auth\/login\?/)
 	await page.goBack()
-	await expect(page).toHaveURL(/\/about$/)
+	await expect(page).toHaveURL(/\/examples\/code-page$/)
 	await expect(about).toBeVisible()
 })

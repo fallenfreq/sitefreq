@@ -126,7 +126,7 @@ async function draw(job: DrawingJob, themes: DrawnThemes): Promise<DrawingAnswer
 			})
 			if (page?.pageId !== job.pageId) return nothing(`The page ${slug} isn't published now`)
 			const outcome = await drawAt(
-				slug === HOME_SLUG ? { name: 'home' } : { name: 'page-preview', params: { slug } },
+				slug === HOME_SLUG ? { name: 'home' } : { name: 'page', params: { slug } },
 				queryClient,
 				themes,
 			)

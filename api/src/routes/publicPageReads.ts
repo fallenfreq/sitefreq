@@ -19,8 +19,9 @@ export const HOME_SLUG = 'home'
 export const publicPagePaths = {
 	/** The home page. */
 	home: '/',
-	/** A published page by its slug. The home page is drawn at `/` only. */
-	page: '/preview/:slug',
+	/** A published page by its slug, below any fixed address (server/appAddresses.ts). The home
+	 * page is drawn at `/` only. */
+	page: '/:slug',
 	/** A collection by its slug. */
 	collection: '/c/:collectionSlug',
 } as const

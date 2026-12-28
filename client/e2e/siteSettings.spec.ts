@@ -32,7 +32,14 @@ test('a setting the platform refuses stops startup, saying why', async ({ page }
 			'clashing-path',
 			"The site's route /c/news starts with /c, which the platform's /c/:collectionSlug uses",
 		],
-		['clashing-name', `The site's route /old is named "admin", as the platform's /admin is`],
+		[
+			'server-word',
+			"The site's route /auth/help starts with /auth, which the platform's server answers",
+		],
+		[
+			'clashing-name',
+			`The site's route /old/page is named "admin", as the platform's /admin is`,
+		],
 		[
 			'repeated-id',
 			'The page components <layout-stack> and <site-stack> have the same ID, 535f350e-b2d6-4675-a371-cb582fee557c',
@@ -246,7 +253,7 @@ test("a site's page component is offered, named and kept like the platform's", a
 	await expect(page.locator('.tiptap:visible'), 'written back as HTML').toContainText(
 		'<test-note class="sf-gap-sm" id="intro" tone="loud" style="color: red;"><p>Inside.</p></test-note>',
 	)
-	await open(saved, '/preview/stored')
+	await open(saved, '/stored')
 	await kept('on the page')
 })
 

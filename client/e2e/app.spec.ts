@@ -89,7 +89,7 @@ test("the site nav's names are its words alone, without its icons' names", async
 	await page.setViewportSize({ width: 390, height: 844 })
 	await settle(page)
 	await nav.getByRole('button', { name: 'Menu', exact: true }).click()
-	await expect(link('About')).toBeVisible()
+	await expect(link('A page in code')).toBeVisible()
 	const group = nav.getByRole('group')
 	await expect(group).toMatchAriaSnapshot('- group: Collections')
 	await group.locator('summary').click()
@@ -102,7 +102,7 @@ test('a page starts as far below the site nav as the nav sits below the top', as
 }) => {
 	// A page with a title adds no room of its own.
 	await steadyRequests(page)
-	await page.goto('/about')
+	await page.goto('/examples/code-page')
 	await useTheme(page, themeClass)
 	await page.evaluate(() => window.scrollTo(0, 0))
 	const nav = await box(page.locator('.site-nav'))
@@ -132,7 +132,7 @@ test("the editor shows its own bars, never the site's header or footer", async (
 	})
 	expect((await box(page.locator('.editor-top-bar'))).top, 'the bars at the top').toBe(0)
 	// Leaving brings them back.
-	await moveTo(page, '/about')
+	await moveTo(page, '/examples/code-page')
 	await expect(page.locator('.app-header')).toBeVisible()
 	await expect(page.locator('.app-footer')).toBeVisible()
 })
@@ -349,13 +349,13 @@ test('an icon draws nothing, not its name, when the icon font has not arrived', 
 		await icon.evaluate((el) => (el.textContent = ''))
 		return !before.equals(await icon.screenshot())
 	}
-	await page.goto('/about')
+	await page.goto('/examples/code-page')
 	await expect(icon).toBeVisible()
 	await expect.poll(fontIs).toBe('loaded')
 	expect(await draws(), 'with the font').toBe(true)
 	// Refused, the browser goes to the next font at once, as it does after about 3 s of waiting.
 	await page.route(/\/MaterialSymbols[^/]*\.woff2$/, (route) => route.abort())
-	await page.goto('/about')
+	await page.goto('/examples/code-page')
 	await expect(icon).toBeVisible()
 	await expect.poll(fontIs).toBe('error')
 	expect(await draws(), 'without the font').toBe(false)
@@ -504,8 +504,8 @@ test('sign-in landing keeps the page on screen, and never another page', async (
 test('opening a page logs nothing', async ({ page }) => {
 	const logged = appMessages(page, ['log', 'info', 'warning', 'error'])
 	await steadyRequests(page)
-	await page.goto('/about')
-	await expect(page.locator('main h1')).toHaveText('About')
+	await page.goto('/examples/code-page')
+	await expect(page.locator('main h1')).toHaveText('A page in code')
 	await settle(page)
 	expect(logged).toEqual([])
 })
@@ -532,8 +532,8 @@ test('on a first load with a slow theme, the page shows first in its theme', asy
 		await new Promise((resolve) => setTimeout(resolve, 500))
 		await route.fallback()
 	})
-	await page.goto('/about')
-	await expect(page.locator('main h1')).toHaveText('About')
+	await page.goto('/examples/code-page')
+	await expect(page.locator('main h1')).toHaveText('A page in code')
 	await settle(page)
 	expect(
 		await page.evaluate(() => (window as unknown as { firstColours: string }).firstColours),
@@ -546,7 +546,7 @@ test('a collection opened once the theme has loaded logs no errors', async ({ pa
 	const errors = appMessages(page, ['error'])
 	await steadyRequests(page)
 	await fakeReplies(page, sheetCollection())
-	await page.goto('/about')
+	await page.goto('/examples/code-page')
 	await page.waitForFunction(
 		() =>
 			// The app is there once its first page is ready.
@@ -725,7 +725,7 @@ test('leaving a page with unsaved edits asks first, and Cancel keeps them', asyn
 }) => {
 	await openStored(page, themeClass, oneParagraph)
 	// A page of the app before it, for Back.
-	await moveTo(page, '/about')
+	await moveTo(page, '/examples/code-page')
 	await moveTo(page, '/editor/stored')
 	const text = page.locator('.tiptap p').first()
 	await expect(text).toHaveText('A paragraph.')
@@ -792,11 +792,11 @@ test('leaving a new page with only its name typed asks first', async ({ page, th
 	const name = bars(page).getByRole('textbox')
 	const question = leaveQuestion(page)
 	// Opened from a page outside the editor, for Exit to go back to.
-	await moveTo(page, '/about')
+	await moveTo(page, '/examples/code-page')
 	await moveTo(page, '/editor')
 	await expect(name).toHaveValue('')
 	await pressExit(page)
-	await expect(page, 'nothing typed').toHaveURL(/\/about$/)
+	await expect(page, 'nothing typed').toHaveURL(/\/examples\/code-page$/)
 	await expect(question, 'nothing typed').toHaveCount(0)
 
 	await moveTo(page, '/editor')
@@ -877,10 +877,10 @@ test('leaving asks only about edits Save would keep', async ({ page, themeClass 
 	await expect(text).toHaveText('A new page. More.')
 	await expect(saysUnsaved(page), 'typed while it saved').toBeVisible()
 	// A link out: Exit would go back to the place on the page moved to above.
-	await moveTo(page, '/about')
+	await moveTo(page, '/examples/code-page')
 	await expect(leaveQuestion(page), 'typed while it saved').toBeVisible()
 	await leaveQuestion(page).getByRole('button', { name: 'Leave' }).click()
-	await expect(page).toHaveURL(/\/about$/)
+	await expect(page).toHaveURL(/\/examples\/code-page$/)
 
 	// A visitor, signed out, on the demo.
 	await page.unrouteAll()
@@ -945,18 +945,18 @@ test('Exit goes back to the page the editor was opened from, or home', async ({
 	await pressExit(page)
 	await expect(page, 'opened directly: home').toHaveURL((url) => url.pathname === '/')
 
-	await moveTo(page, '/about')
+	await moveTo(page, '/examples/code-page')
 	await moveTo(page, '/editor/stored')
 	await expect(text).toHaveText('A paragraph.')
 	await pressExit(page)
-	await expect(page, 'the page it was opened from').toHaveURL(/\/about$/)
+	await expect(page, 'the page it was opened from').toHaveURL(/\/examples\/code-page$/)
 
 	await moveTo(page, '/editor/stored')
 	await expect(text).toHaveText('A paragraph.')
 	await page
 		.getByRole('button', { name: 'Exit' })
 		.evaluate((exit: HTMLElement) => [exit.click(), exit.click()])
-	await expect(page, 'pressed twice').toHaveURL(/\/about$/)
+	await expect(page, 'pressed twice').toHaveURL(/\/examples\/code-page$/)
 	await page.goBack()
 	await expect(page, 'one move: Back returns to the editor').toHaveURL(/\/editor\/stored$/)
 })
@@ -1259,11 +1259,11 @@ test('Back and Forward while leaving asks keep the address on the page shown', a
 	themeClass,
 }) => {
 	await openStored(page, themeClass, oneParagraph)
-	await moveTo(page, '/about')
+	await moveTo(page, '/examples/code-page')
 	await moveTo(page, '/')
 	await moveTo(page, '/editor/stored')
 	// A page after it, for Forward.
-	await moveTo(page, '/about')
+	await moveTo(page, '/examples/code-page')
 	await page.goBack()
 	const question = leaveQuestion(page)
 	const text = page.locator('.tiptap p').first()
@@ -1308,8 +1308,8 @@ test('Back and Forward while leaving asks keep the address on the page shown', a
 	await page.goForward()
 	await onThePage('then Forward', more)
 	await question.getByRole('button', { name: 'Leave' }).click()
-	await expect(page.locator('main h1'), 'Back, Forward, then Leave').toHaveText('About')
-	await expect(page).toHaveURL(/\/about$/)
+	await expect(page.locator('main h1'), 'Back, Forward, then Leave').toHaveText('A page in code')
+	await expect(page).toHaveURL(/\/examples\/code-page$/)
 
 	await page.goBack()
 	await expect(text).toHaveText('A paragraph.')
@@ -1326,7 +1326,7 @@ test('Back and Forward while leaving asks keep the address on the page shown', a
 	await expect(text, 'the history as it was').toHaveText('A paragraph.')
 	await expect(page).toHaveURL(/\/editor\/stored$/)
 	await page.goForward()
-	await expect(page.locator('main h1')).toHaveText('About')
+	await expect(page.locator('main h1')).toHaveText('A page in code')
 })
 
 // A `#` typed in the address bar, or a link to one on a page (a bare `#` too), adds an entry to
@@ -1339,7 +1339,7 @@ test('a jump back over a # typed in the address bar keeps the address on the pag
 	themeClass,
 }) => {
 	await openStored(page, themeClass, oneParagraph)
-	await moveTo(page, '/about')
+	await moveTo(page, '/examples/code-page')
 	// Links on the page: to the top, a bare `#`, and to the `#` shown once typed.
 	await page.evaluate(() => {
 		for (const [href, name] of [
@@ -1353,7 +1353,7 @@ test('a jump back over a # typed in the address bar keeps the address on the pag
 		}
 	})
 	await page.getByRole('link', { name: 'Top' }).click()
-	await page.goto('/about#further')
+	await page.goto('/examples/code-page#further')
 	await page.getByRole('link', { name: 'Further' }).click()
 	await moveTo(page, '/editor/stored')
 	const question = leaveQuestion(page)
@@ -1368,11 +1368,11 @@ test('a jump back over a # typed in the address bar keeps the address on the pag
 	await expect(page, 'a jump of three back, asked').toHaveURL(/\/editor\/stored$/)
 	await expect(text).toHaveText('A paragraph. Typed.')
 	await question.getByRole('button', { name: 'Leave' }).click()
-	await expect(page.locator('main h1')).toHaveText('About')
-	await expect(page, 'then Leave: the page picked').toHaveURL(/\/about$/)
+	await expect(page.locator('main h1')).toHaveText('A page in code')
+	await expect(page, 'then Leave: the page picked').toHaveURL(/\/examples\/code-page$/)
 	await page.goForward()
 	await page.goForward()
-	await expect(page, 'the history as it was').toHaveURL(/\/about#further$/)
+	await expect(page, 'the history as it was').toHaveURL(/\/examples\/code-page#further$/)
 	await page.goForward()
 	await expect(text).toHaveText('A paragraph.')
 	await expect(page).toHaveURL(/\/editor\/stored$/)
@@ -1424,7 +1424,7 @@ test('a page selected whole after a word or an icon in it is copied whole', asyn
 			},
 		]),
 	})
-	await page.goto('/preview/stored')
+	await page.goto('/stored')
 	await useTheme(page, themeClass)
 	for (const [first, select] of [
 		['a word', () => page.getByText('Press').dblclick({ position: { x: 10, y: 10 } })],
@@ -1473,7 +1473,7 @@ test("a right-aligned row that ends with an icon or a tag reaches its line's edg
 			row('new-line', [text('One'), { type: 'hardBreak' }]),
 		]),
 	})
-	await page.goto('/preview/stored')
+	await page.goto('/stored')
 	await useTheme(page, themeClass)
 	const line = (id: string) => box(page.locator(`#${id}`))
 	for (const end of ['icon', 'tag'])
@@ -1500,7 +1500,7 @@ test("a page goes back where it was scrolled, or stays at its top when it can't"
 	await expect(page.getByText('Paragraph 60.')).toBeVisible()
 	await scrollPageTo(page, 1000)
 
-	await moveTo(page, '/preview/other')
+	await moveTo(page, '/other')
 	await expect(page.getByText('Paragraph 60.')).toBeVisible()
 	await settle(page)
 	expect(await scrolled(page), 'a page not seen opens at its top').toBe(0)
@@ -1508,13 +1508,13 @@ test("a page goes back where it was scrolled, or stays at its top when it can't"
 	await page.goBack()
 	await expect.poll(() => scrolled(page), 'Back: home where it was left').toBe(1000)
 	await page.goForward()
-	await expect.poll(() => scrolled(page), 'Forward: the preview where it was left').toBe(1500)
+	await expect.poll(() => scrolled(page), 'Forward: the page where it was left').toBe(1500)
 
 	// Three more pages left lower down, then a reload (which puts its page back too) so the next
 	// visit to each fetches it again. Holding its requests across a reload instead makes Chrome
 	// take the page down before it's left (measured), which no slow connection does.
 	for (const slug of ['moment', 'late', 'scrolled']) {
-		await moveTo(page, `/preview/${slug}`)
+		await moveTo(page, `/${slug}`)
 		await expect(page.getByText('Paragraph 60.')).toBeVisible()
 		await scrollPageTo(page, 1500)
 	}
@@ -1525,15 +1525,15 @@ test("a page goes back where it was scrolled, or stays at its top when it can't"
 
 	const late = { ms: 200 }
 	await holdRequests(page, '**/trpc/**', late)
-	await moveTo(page, '/preview/moment')
+	await moveTo(page, '/moment')
 	await expect.poll(() => scrolled(page), 'its content a moment late').toBe(1500)
 	late.ms = 1500
-	await moveTo(page, '/preview/late')
+	await moveTo(page, '/late')
 	await expect(page.getByText('Paragraph 60.')).toBeVisible()
 	await settle(page)
 	expect(await scrolled(page), 'its content too late: its top').toBe(0)
 	late.ms = 500
-	await moveTo(page, '/preview/scrolled')
+	await moveTo(page, '/scrolled')
 	await page.mouse.wheel(0, 100)
 	await expect(page.getByText('Paragraph 60.')).toBeVisible()
 	await page.waitForTimeout(1000)
@@ -1561,8 +1561,8 @@ test('a page whose pictures are still loading stays at its top', async ({ page, 
 	await settle(page)
 	expect(await scrolled(page), 'a reload, the picture still loading').toBe(0)
 	await scrollPageTo(page, 1000)
-	await moveTo(page, '/about')
-	await expect(page.locator('main h1')).toHaveText('About')
+	await moveTo(page, '/examples/code-page')
+	await expect(page.locator('main h1')).toHaveText('A page in code')
 	await page.goBack()
 	await expect.poll(() => scrolled(page), 'Back: the picture in').toBe(1000)
 })
@@ -1622,8 +1622,8 @@ test('opening a page in a sheet, and Save naming a new page, keep the place', as
 	expect(await scrolled(page), 'Save gave the page its address').toBe(named)
 
 	// A new page opens at its top, with the cursor in.
-	await moveTo(page, '/about')
-	await expect(page.locator('main h1')).toHaveText('About')
+	await moveTo(page, '/examples/code-page')
+	await expect(page.locator('main h1')).toHaveText('A page in code')
 	await moveTo(page, '/editor')
 	await expect(page.locator('.tiptap').first(), 'the next new page').toBeFocused()
 	expect(await scrolled(page), 'at its top').toBe(0)
@@ -1671,8 +1671,8 @@ test('the editor opens a stored page where its cursor was left', async ({ page, 
 	// The editor takes a click's cursor a moment after it.
 	await expect.poll(cursorIn).toBe('Paragraph 50.')
 
-	await moveTo(page, '/about')
-	await expect(page.locator('main h1')).toHaveText('About')
+	await moveTo(page, '/examples/code-page')
+	await expect(page.locator('main h1')).toHaveText('A page in code')
 	await page.goBack()
 	await expect(editor, 'Back').toBeFocused()
 	expect(await cursorIn(), 'the cursor where it was left').toBe('Paragraph 50.')
@@ -1713,8 +1713,8 @@ test('the editor opens a stored page where its cursor was left', async ({ page, 
 			),
 		)
 		.toBe('image')
-	await moveTo(page, '/about')
-	await expect(page.locator('main h1')).toHaveText('About')
+	await moveTo(page, '/examples/code-page')
+	await expect(page.locator('main h1')).toHaveText('A page in code')
 	await page.goBack()
 	await expect(editor, 'Back').toBeFocused()
 	expect(await cursorIn(), 'a picture kept selected: a cursor next to it').toBe('Paragraph 47.')
@@ -1722,8 +1722,8 @@ test('the editor opens a stored page where its cursor was left', async ({ page, 
 	await moveTo(page, '/editor?seed=tests')
 	await page.locator('#align-cluster-x-end-last').waitFor({ state: 'attached' })
 	await page.locator('.tiptap p').nth(40).click()
-	await moveTo(page, '/about')
-	await expect(page.locator('main h1')).toHaveText('About')
+	await moveTo(page, '/examples/code-page')
+	await expect(page.locator('main h1')).toHaveText('A page in code')
 	await page.goBack()
 	await page.locator('#align-cluster-x-end-last').waitFor({ state: 'attached' })
 	await expect(editor, 'the layout test cases: the cursor in').toBeFocused()
@@ -1740,7 +1740,7 @@ test('the editor opens a stored page where its cursor was left', async ({ page, 
 // waiting is held, refused, so the address can't take its place.
 test('leaving while a save is under way waits for it', async ({ page, themeClass }) => {
 	// A link out, as the site nav's are.
-	const about = { click: () => moveTo(page, '/about') }
+	const about = { click: () => moveTo(page, '/examples/code-page') }
 	const question = leaveQuestion(page)
 	const text = page.locator('.tiptap p').first()
 	const name = page.getByRole('textbox', { name: 'Page name' })
@@ -1786,7 +1786,7 @@ test('leaving while a save is under way waits for it', async ({ page, themeClass
 	await expect(question, 'while it saves').toHaveCount(0)
 	await expect(page).toHaveURL(/\/editor\/stored$/)
 	finishSave()
-	await expect(page).toHaveURL(/\/about$/)
+	await expect(page).toHaveURL(/\/examples\/code-page$/)
 	await expect(question, 'once saved').toHaveCount(0)
 
 	// A new page with nothing typed, Back while its name is asked for: the save alone holds the
@@ -1805,7 +1805,7 @@ test('leaving while a save is under way waits for it', async ({ page, themeClass
 	await settle(page)
 	await expect(question, 'while it saves').toHaveCount(0)
 	finishSave()
-	await expect(page).toHaveURL(/\/about$/)
+	await expect(page).toHaveURL(/\/examples\/code-page$/)
 	await expect(question, 'once saved').toHaveCount(0)
 	expect(creates, 'saved').toBe(1)
 
@@ -1832,7 +1832,7 @@ test('leaving while a save is under way waits for it', async ({ page, themeClass
 	await expect(text).toHaveText('Another page. More.')
 	await pressSave(page)
 	await about.click()
-	await expect(page).toHaveURL(/\/about$/)
+	await expect(page).toHaveURL(/\/examples\/code-page$/)
 	await expect(question).toHaveCount(0)
 
 	// A link while a new page's first save is under way, nothing more to ask about: it leaves once
@@ -1844,7 +1844,7 @@ test('leaving while a save is under way waits for it', async ({ page, themeClass
 	await page.getByRole('button', { name: 'Submit' }).click()
 	await about.click()
 	finishSave()
-	await expect(page).toHaveURL(/\/about$/)
+	await expect(page).toHaveURL(/\/examples\/code-page$/)
 	await page.goBack()
 	await expect(page, 'its address').toHaveURL(/\/editor\/linked-page$/)
 })
@@ -1868,7 +1868,7 @@ test('a call the server never answers fails after 30 seconds', async ({ page, th
 	await typeAtEnd(page, ' Typed.')
 	await pressSave(page)
 	await saving
-	await moveTo(page, '/about')
+	await moveTo(page, '/examples/code-page')
 	await page.clock.fastForward(29_000)
 	await settle(page)
 	await expect(noAnswer, 'within 30 seconds').toHaveCount(0)
@@ -1878,7 +1878,7 @@ test('a call the server never answers fails after 30 seconds', async ({ page, th
 	await expect(text).toHaveText('A paragraph. Typed.')
 	await expect(question).toBeVisible()
 	await question.getByRole('button', { name: 'Leave' }).click()
-	await expect(page).toHaveURL(/\/about$/)
+	await expect(page).toHaveURL(/\/examples\/code-page$/)
 
 	// A page that never arrives can't be loaded, and says why.
 	await never(page, 'adminPages.getBySlug')
@@ -1977,7 +1977,7 @@ test("a read that fails says what couldn't be loaded, never that it isn't there"
 	await expect(page.getByText('Nothing here yet.')).toHaveCount(0)
 	await expect(page.getByText('Create a page named')).toHaveCount(0)
 
-	await moveTo(page, '/preview/stored')
+	await moveTo(page, '/stored')
 	await expect(pageFailed).toBeVisible()
 	await expect(page.getByText('Page not found.')).toHaveCount(0)
 
@@ -2016,12 +2016,12 @@ test("a read that fails says what couldn't be loaded, never that it isn't there"
 		await settle(page)
 	}
 	failing = false
-	await moveTo(page, '/preview/stored')
+	await moveTo(page, '/stored')
 	await expect(page.getByText('A paragraph.')).toBeVisible()
 	await moveTo(page, '/admin/pages')
 	await expect(page.getByText("This list couldn't be loaded.")).toBeVisible()
 	failing = true
-	await failsAgain(() => moveTo(page, '/preview/stored'))
+	await failsAgain(() => moveTo(page, '/stored'))
 	await expect(page.getByText('A paragraph.')).toBeVisible()
 	await expect(pageFailed).toHaveCount(0)
 	await expect(page.getByText('Page not found.')).toHaveCount(0)
@@ -2214,8 +2214,8 @@ test('a change the server refuses on the admin pages says why, and the list relo
 // and the rest of the name went into the page. Frames are held back so it happens every time.
 test('a name typed as the editor opens stays in the name box', async ({ page, themeClass }) => {
 	await openStored(page, themeClass, oneParagraph)
-	await moveTo(page, '/about')
-	await expect(page.locator('main h1')).toHaveText('About')
+	await moveTo(page, '/examples/code-page')
+	await expect(page.locator('main h1')).toHaveText('A page in code')
 	await page.evaluate(() => {
 		const frame = window.requestAnimationFrame.bind(window)
 		const held: FrameRequestCallback[] = []
@@ -2434,7 +2434,7 @@ test('a save refused as the page was saved elsewhere asks whether to save over i
 	const opened = page.waitForEvent('popup')
 	await page.getByRole('button', { name: 'Open the other version' }).click()
 	const other = await opened
-	await expect(other).toHaveURL(/\/preview\/stored$/)
+	await expect(other).toHaveURL(/\/stored$/)
 	await other.close()
 	// Save again asks again.
 	await pressSave(page)
@@ -2545,6 +2545,34 @@ test('the admin list says which way it scrolls when it loads after the page', as
 	await expect(scrollArea).not.toHaveClass(/\bsf-is-overflow-left\b/)
 	await scrollArea.evaluate((area) => area.scrollBy({ left: 150 }))
 	await expect(scrollArea, 'scrolled, more to the left').toHaveClass(/\bsf-is-overflow-left\b/)
+})
+
+// A page whose address was taken since (a code page the site added, or a platform page an update
+// added) says so in the pages list, in the server's words, beside its address (T-303).
+test("the pages list says when a page's address is taken", async ({ page, themeClass }) => {
+	await steadyRequests(page)
+	const row = (pageId: number, slug: string, addressTaken: string | null) => ({
+		pageId,
+		slug,
+		name: `Page ${pageId}`,
+		imageUrl: null,
+		published: true,
+		createdAt: null,
+		updatedAt: null,
+		addressTaken,
+	})
+	const said = "The address /contact is one of the site's own pages: choose another"
+	await fakeReplies(page, {
+		'session.get': { name: 'Admin', email: 'admin@example.test', roles: ['admin'] },
+		'adminPages.list': [row(1, 'contact', said), row(2, 'about', null)],
+		'adminTags.list': [],
+		'adminPages.listTagAssignments': [],
+	})
+	await page.goto('/admin/pages')
+	await useTheme(page, themeClass)
+	const rowOf = (name: string) => page.getByRole('row').filter({ hasText: name })
+	await expect(rowOf('Page 1').getByText(said)).toBeVisible()
+	await expect(rowOf('Page 2').getByText('choose another')).toHaveCount(0)
 })
 
 /** An admin's page, signed in, with pages whose names and addresses are wider than a phone. */
