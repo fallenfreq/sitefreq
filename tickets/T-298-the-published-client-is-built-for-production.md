@@ -3,10 +3,10 @@ id: T-298
 name: 'The published client is built for production'
 epic: 'Split: Somefreq as an outside site'
 type: bug
-state: started
+state: done
 priority:
 created: 2026-12-28
-completed:
+completed: 2026-12-28
 related: [T-161, T-247, T-251]
 ---
 
@@ -35,3 +35,9 @@ production.
   template with a comment, as SfSwitch does; any check a person could make needs some such
   component.
 - Released as 0.1.1. After it, 0.1.0 deprecated on npm (owner's go-ahead).
+
+## Done, 2026-12-28
+
+Live in 0.1.1 (3a4b0a07, published with provenance; the design system stays 0.1.0). Somefreq
+copied outside the repo and installed from npm with pnpm 12: its type check and all 11 browser
+checks pass, against 3 failing on 0.1.0. 0.1.0 not yet deprecated (owner's go-ahead).
