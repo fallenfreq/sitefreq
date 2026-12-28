@@ -24,6 +24,28 @@ const rawText: Rolldown.Plugin = {
 	},
 }
 
+// The drawing realm's Worker is an entry of its own (realm.js), as the site's Vite builds it as a
+// worker from the code that starts it: there, its address names the built file.
+const REALM_ADDRESS = "new URL('./realm.ts', import.meta.url)"
+const realmAddress: Rolldown.Plugin = {
+	name: 'sitefreq:realm-address',
+	transform: {
+		filter: { id: /[\\/]drawing[\\/]redraw\.ts$/ },
+		handler(code) {
+			if (!code.includes(REALM_ADDRESS))
+				throw new Error(
+					`drawing/redraw.ts no longer starts its realm with ${REALM_ADDRESS}`,
+				)
+			return code.replace(REALM_ADDRESS, "new URL('./realm.js', import.meta.url)")
+		},
+	},
+}
+
+// The browser's calls, which the realm's build swaps for its own (build/sitefreq.ts): a file of
+// their own, by name, so the site's Vite can tell them apart, as an entry's own module may be put
+// in a chunk shared with others. The realm's own calls are an entry, so they keep every export.
+const APP_CALLS_FILE = 'trpc'
+
 // Our own files: relative, `#/`, absolute once resolved, a plugin's own (`\0`, Vue's helper), and
 // the public docs.
 const OWN_FILE = /^(\.|#\/|\/|\0|virtual:public-docs$)/
@@ -43,14 +65,29 @@ export default defineConfig([
 		// `import.meta.env` with the site's values, builds the stylesheets the code imports, and
 		// resolves a library's file `?url`. The public docs are built in here, from this repo's
 		// docs/, by the plugin a site's Vite runs on the source: the package holds no docs folder.
-		entry: { index: './src/index.ts' },
+		// Every entry in one build, so the modules they share are one copy (a chunk of their own).
+		entry: {
+			index: './src/index.ts',
+			start: './src/start.ts',
+			realm: './src/drawing/realm.ts',
+			realmCalls: './src/drawing/realmCalls.ts',
+		},
+		outputOptions: {
+			codeSplitting: {
+				// The module alone, not with what it imports.
+				includeDependenciesRecursively: false,
+				groups: [{ name: APP_CALLS_FILE, test: /[\\/]src[\\/]trpc\.ts$/ }],
+			},
+			chunkFileNames: ({ name }) =>
+				name === APP_CALLS_FILE ? '[name].js' : '[name]-[hash].js',
+		},
 		platform: 'browser',
 		tsconfig: './tsconfig.app.json',
 		// A production build only under `NODE_ENV=production`, which the build script sets, as Vite
 		// does for a build (tsdown doesn't): it chooses Vue's template compiler as well as the Vue
 		// plugin's mode. The development compiler keeps template comments, and a component with one
 		// beside its template's top element drops what's passed to it in a site's build (T-298).
-		plugins: [Vue(), rawText, docs('../docs')],
+		plugins: [Vue(), rawText, docs('../docs'), realmAddress],
 		// One stylesheet per lazily loaded part, as Vite makes them, each imported by its code.
 		css: { inject: true, splitting: true },
 		copy: [

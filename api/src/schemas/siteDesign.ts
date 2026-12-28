@@ -22,6 +22,10 @@ export const siteDesign = sqliteTable(
 		// The enabled themes' tokens the stylesheet makes classes from, as JSON, stored with it
 		// (T-201's "What's stored with the stylesheet"); none while no stylesheet is stored.
 		enabledTokens: text('enabled_tokens'),
+		// What the stylesheet says about themes (publishedThemes.ts), as JSON, stored with it; none
+		// while it isn't known: no stylesheet is stored, or a release from before it stored one, until
+		// this release's rebuild.
+		publishedThemes: text('published_themes'),
 		// What its build warned about, as JSON, stored with it and shown on every admin visit (T-206);
 		// none while no stylesheet is stored.
 		stylesheetWarnings: text('stylesheet_warnings'),

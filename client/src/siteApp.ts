@@ -1,0 +1,57 @@
+// The site's app, as Vue's server-rendering guide makes one: a fresh app with its own router, store
+// and query client each time, and nothing that needs a browser, so a page can be drawn with it
+// ahead of time as well as in the browser. The browser's start-up is start.ts's.
+import { joinPageComponents, pageComponentsKey } from '#/config/editor/pageComponents'
+import type { InvalidContent } from '#/editor/pageRenderer/index'
+import { contentDocumentKey, contentRefusedKey } from '#/editor/publishedPage'
+import { createSiteRouter } from '#/router/index'
+import { pagePlace } from '#/router/pagePlace'
+import { joinRoutes } from '#/router/routes'
+import { siteSettingsKey, type SiteSettings } from '#/siteSettings'
+import { VueQueryPlugin, type QueryClient } from '@tanstack/vue-query'
+import { createPinia, type Pinia } from 'pinia'
+import type { App, CreateAppFunction } from 'vue'
+import type { Router, RouterHistory } from 'vue-router'
+import { ScrollRestoration } from 'vue-router/experimental'
+import AppFrame from './App.vue'
+
+/** The site's app, made with the site's settings; the settings are checked first, so a mistake
+ * stops it before anything is made. */
+export function createSiteApp(
+	settings: SiteSettings,
+	environment: {
+		/** Vue's `createApp`, or `createSSRApp` for an app drawn on a server or hydrated in a browser. */
+		createApp: CreateAppFunction<Element>
+		/** The router's history: the browser's, or memory's. */
+		history: RouterHistory
+		/** The document a page's content is built in (contentDocumentKey). */
+		contentDocument: Document
+		/** The app's query client: the browser's says when a read fails and asks again
+		 * (config/queryClient.ts); a page drawn ahead of time does neither. */
+		queryClient: QueryClient
+		/** Told when a page's content can't be drawn, which the page then says; where a page is drawn
+		 * ahead of time, so the admin is told. */
+		onContentRefused?: (refusal: InvalidContent) => void
+	},
+): { app: App; router: Router; pinia: Pinia; queryClient: QueryClient } {
+	const pageComponents = joinPageComponents(settings.components)
+	const routes = joinRoutes(settings.routes)
+
+	const app = environment.createApp(AppFrame)
+	// The one list the editor and the pages build their blocks from.
+	app.provide(pageComponentsKey, pageComponents)
+	// Frozen: what the site gave is what every component reads (siteSettings.ts).
+	app.provide(siteSettingsKey, Object.freeze({ ...settings, title: settings.title ?? 'My site' }))
+	app.provide(contentDocumentKey, environment.contentDocument)
+	if (environment.onContentRefused) app.provide(contentRefusedKey, environment.onContentRefused)
+	const pinia = createPinia()
+	app.use(pinia)
+	const { queryClient } = environment
+	app.use(VueQueryPlugin, { queryClient })
+	// Each page keeps where it was scrolled (router/pagePlace.ts); it does nothing outside a browser.
+	// Before the router, as the plugin needs.
+	const router = createSiteRouter(routes, environment.history)
+	app.use(ScrollRestoration, { router, ...pagePlace })
+	app.use(router)
+	return { app, router, pinia, queryClient }
+}

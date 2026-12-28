@@ -10,7 +10,7 @@
 // - The DOM is then turned into Vue's elements, and a block drawn by Vue (a component) is drawn
 //   by its hook (`vnodes`, by the block's name), given what's in it.
 //
-//     const renderer = createPageRenderer({ extensions, nodeLook, html, vnodes })
+//     const renderer = createPageRenderer({ extensions, document, nodeLook, html, vnodes })
 //     renderer.render(json) // Vue's elements; throws InvalidContent for content the schema refuses
 //     renderer.destroy()
 import { Editor, type Extensions } from '@tiptap/core'
@@ -46,8 +46,13 @@ export interface PageRendererOptions {
 	html?: Readonly<Record<string, BlockHTML>>
 	/** A block drawn as Vue, by its name. */
 	vnodes?: Readonly<Record<string, (block: DrawnBlock) => VNode>>
-	/** The document the DOM is built in. Without it, the page's. */
-	document?: Document
+	/**
+	 * The document the DOM is built in: always given, as where a page is drawn ahead of time there's
+	 * no page's own. A plain XML one (`document.implementation.createDocument(null, null)`) draws
+	 * the same everywhere: ProseMirror writes `style` through the style engine, which a browser's
+	 * HTML elements write back each in its own way, and an XML element has none.
+	 */
+	document: Document
 }
 
 /** Content the schema refuses, as the editor would refuse it: there's no page to draw. */
@@ -62,12 +67,17 @@ export interface PageRenderer {
 }
 
 export function createPageRenderer(options: PageRendererOptions): PageRenderer {
-	const { extensions, nodeLook, markLook, html, vnodes = {} } = options
-	const document =
-		options.document ?? ('document' in globalThis ? globalThis.document : undefined)
-	if (!document) throw new Error('There is no document to draw a page in: give one (`document`)')
+	const { extensions, document, nodeLook, markLook, html, vnodes = {} } = options
 	// An editor with no view (TipTap's `element: null`): the schema, and the plugins that colour code.
-	const editor = new Editor({ element: null, extensions, editable: false, injectCSS: false })
+	// Started from JSON, as content written as HTML would be parsed in the page's own document, which
+	// isn't there where a page is drawn ahead of time.
+	const editor = new Editor({
+		element: null,
+		extensions,
+		editable: false,
+		injectCSS: false,
+		content: { type: 'doc', content: [{ type: 'paragraph' }] },
+	})
 	const { schema } = editor
 	const { plugins } = editor.extensionManager
 	const noted = new Set(Object.keys(vnodes))

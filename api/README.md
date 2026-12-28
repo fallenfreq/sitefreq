@@ -14,12 +14,21 @@ built pages beside it.
         - `signIn.ts`: `/auth/…`, signing in and out (`docs/auth.md`).
         - `stylesheet.ts`: `/styles/sf-system`, the themes' stylesheet.
         - `stamp.ts`: the stamp of the build the server was deployed with.
+        - `bodyContent.ts`: finds what a drawing ahead of time may not hold, with Workers' HTML
+          reader.
         - `maintainerDocs.ts`: `/maintainer-docs/…`, the docs only maintainers read
           (`shared/docs.ts` says which; `scripts/maintainerDocs.ts` builds them in), for admins.
     - `routes/`: the tRPC routers. `appRouter.ts` is the API the client's types come from.
+      `publicPageReads.ts` (`@sitefreq/api/publicPageReads`) defines the reads each public page
+      makes once, by their cache keys, with what each returns; each side makes the calls its own
+      way. `drawings/` lists the published pages and collections not drawn ahead of time for what
+      they are now, and stores what an admin's browser drew (T-279).
     - `domain/`: the design system: themes, tokens, rules, the stylesheet and the seed.
       `domain/stylesheetBuilder.ts` (`@sitefreq/api/stylesheetBuilder`) builds the stylesheet with
-      no database, so an admin's browser runs it to rebuild it after an update (T-201).
+      no database, so an admin's browser runs it to rebuild it after an update (T-201). So do
+      `drawingCut.ts` (`@sitefreq/api/drawingCut`), which cuts a drawing into its frame and part and
+      joins them, and `collectionFingerprint.ts` (`@sitefreq/api/collectionFingerprint`), what a
+      collection's drawing was drawn from, which the drawing realm and the server run alike.
     - `auth/`, `providers/`: signing in, and the provider (Zitadel).
     - `schemas/`: the tables; `db.ts`: the database (`docs/database.md`).
     - `config/`: tRPC and the settings; `lib/`: helpers the routes share.

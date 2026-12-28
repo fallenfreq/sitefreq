@@ -1,16 +1,17 @@
-// The platform's public client entry: what a site imports, and all it imports (docs/sites.md).
-// A site's type check reads the platform's code through here, so it brings the platform's own
-// types: its built-in modules (the docs).
+// The platform's public client entry: what a site imports, but for its start (start.ts), and
+// starts nothing (docs/sites.md). A site's type check reads the platform's code through here, so it
+// brings the platform's own types: its built-in modules (the docs).
 //
 // docs/site-reference.md is made from it (`pnpm docs:lists`, test/siteReference.mjs): TypeDoc
 // writes each export from its `/** */` comment, grouped by kind.
 /// <reference path="../env.d.ts" />
+// The app's own stylesheet, before any component's, whichever entry a site imports first.
+import './assets/main.css'
 
 export { accountLinks } from './components/account/accountLinks'
 export type { NavItem, NavLink } from './components/navItems'
 export type { ComponentData, PropSpec } from './config/editor/editorComponents'
 export type { PlatformKeybinding } from './config/platformKeybindings'
-export { createSiteApp } from './createSiteApp'
 export { enumAttr } from './editor/enumAttr'
 export { addKeybinding } from './plugins/globalKeyPlugin'
 export type { SiteRoute } from './router/routes'

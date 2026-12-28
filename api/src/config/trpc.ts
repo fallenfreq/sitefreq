@@ -4,6 +4,7 @@ import { z } from 'zod'
 import type { RequestSession } from '../auth/index.js'
 import { SessionUnavailable } from '../auth/sessions.js'
 import type { Db } from '../db.js'
+import type { FindBodyContentFault } from '../domain/drawings.js'
 import { ConflictError, NotFoundError, ValidationError } from '../domain/errors.js'
 
 interface Context {
@@ -15,6 +16,9 @@ interface Context {
 	buildStamp: () => Promise<string>
 	/** Forgets the cached copy of the stylesheet here, after a new one is stored. */
 	dropCachedStylesheet: () => Promise<void>
+	/** Why a drawing, as served, isn't body content only, or none (server/bodyContent.ts): only a
+	 * Worker has the reader it takes. */
+	bodyContentFault: FindBodyContentFault
 }
 
 const t = initTRPC.context<Context>().create({
@@ -94,17 +98,32 @@ const domainErrors = t.middleware(async ({ next }) => {
 
 const router = t.router
 const mergeRouters = t.mergeRouters
+const createCallerFactory = t.createCallerFactory
 const publicProcedure = t.procedure.use(domainErrors)
 const secureProcedure = publicProcedure.use(signedIn)
 const adminProcedure = publicProcedure.use(admin)
 const accountProcedure = publicProcedure.use(account)
 
+// An admin's write from a page of the release running here only: one from an older release would
+// store what its own code made. Refused before the rest of what it sent is read, which may be in that
+// release's form. Design saves (the siteDesign router) and stored drawings (the drawings router)
+// build on it.
+const sameReleaseProcedure = adminProcedure
+	.input(z.object({ stamp: z.string().min(1) }))
+	.use(async ({ ctx, input, next }) => {
+		if (input.stamp !== (await ctx.buildStamp()))
+			throw new ConflictError('This page is from an older release of the site: reload it')
+		return next()
+	})
+
 export {
 	accountProcedure,
 	adminProcedure,
+	createCallerFactory,
 	mergeRouters,
 	publicProcedure,
 	router,
+	sameReleaseProcedure,
 	secureProcedure,
 	type Context,
 }

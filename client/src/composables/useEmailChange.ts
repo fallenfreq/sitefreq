@@ -1,14 +1,14 @@
 import { accountProfileKey, type AccountProfile } from '#/composables/useAccountProfile'
-import { queryClient } from '#/config/queryClient'
 import { errorMessage } from '#/services/errors'
 import { signIn } from '#/services/session'
 import { trpc } from '#/trpc'
-import { useMutation } from '@tanstack/vue-query'
+import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import { TRPCClientError } from '@trpc/client'
 import { ref } from 'vue'
 
 export function useEmailChange(profile: AccountProfile) {
 	const PENDING_EMAIL_KEY = `cfp_pending_email_${profile.userId}`
+	const queryClient = useQueryClient()
 
 	const stored = sessionStorage.getItem(PENDING_EMAIL_KEY)
 	const newEmail = ref('')

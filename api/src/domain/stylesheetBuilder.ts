@@ -29,7 +29,12 @@ import { type PartsTheme, ThemePartsCss, type WrittenValue } from './css/themePa
 import { type ShapeCss, placeOfRule } from './css/themeShapesCss.js'
 import { byTokenName, whyNotOneShadow, writeToken } from './css/themeTokensCss.js'
 import type { ModeThemes } from './enabledList.js'
-import { CLASS_FACTS, componentBlocksSelector, emitStylesheet } from './generateCss.js'
+import {
+	CLASS_FACTS,
+	type KeptTheme,
+	componentBlocksSelector,
+	emitStylesheet,
+} from './generateCss.js'
 import { type MadeAndPlainClashes, madeAndPlainClashes, propertiesMeet } from './madeOrPlain.js'
 import {
 	SAME_ELEMENTS,
@@ -43,6 +48,7 @@ import {
 	tokenWords,
 } from './pieceWords.js'
 import { outOfPlace } from './propertyPlaces.js'
+import type { PublishedThemes } from './publishedThemes.js'
 import { type NameKind, OUTCOME_OF_A_NAME_THE_RELEASE_HASNT, nameIssue } from './releaseNames.js'
 import { ruleLabel } from './shapeKey.js'
 import type { StoredValueRead } from './storedValue.js'
@@ -74,6 +80,7 @@ import { type FitTarget, ValueFit, specPartType } from './valueFit.js'
 
 // What a caller catches: the build's stops.
 export { BuildStop } from './buildErrors.js'
+export type { PublishedThemes } from './publishedThemes.js'
 
 /** What the stylesheet is built from: the releases that are on in order, their rows, the widths. */
 export interface StylesheetBuildInput {
@@ -84,10 +91,11 @@ export interface StylesheetBuildInput {
 	collapseThresholds: readonly Pick<CollapseThreshold, 'name' | 'value'>[]
 }
 
-/** The stylesheet, and the token list and warnings stored with it. */
+/** The stylesheet, and the token list, what it says about themes and the warnings stored with it. */
 export interface BuiltStylesheet {
 	css: string
 	enabledTokens: EnabledToken[]
+	publishedThemes: PublishedThemes
 	warnings: StoredWarnings
 }
 
@@ -201,15 +209,15 @@ export function buildStylesheet(
 	input: StylesheetBuildInput,
 	options: BuildOptions = {},
 ): BuiltStylesheet {
-	const { css, enabledTokens, findings } = stylesheetPass(input, options)
-	return { css, enabledTokens, warnings: warningsOf(findings) }
+	const { css, enabledTokens, publishedThemes, findings } = stylesheetPass(input, options)
+	return { css, enabledTokens, publishedThemes, warnings: warningsOf(findings) }
 }
 
 /** The pass a stylesheet is built by: what it wrote, and everything it found. */
 export function stylesheetPass(
 	input: StylesheetBuildInput,
 	{ tokenDefaults = TOKEN_DEFAULTS }: BuildOptions = {},
-): { css: string; enabledTokens: EnabledToken[]; findings: Finding[] } {
+): Omit<BuiltStylesheet, 'warnings'> & { findings: Finding[] } {
 	const findings: Finding[] = []
 	// The parts and made properties each rule reads directly, what each part's default or formula
 	// and each made property's formula reads, by key, and the findings that count them.
@@ -536,9 +544,11 @@ export function stylesheetPass(
 		return kept
 	})
 
+	const themes = on.map(({ theme }) => ({ id: theme.id, class: theme.class }))
+	const publishedThemes = publishedThemesOf(themes, input.modes)
 	const css = emitStylesheet({
-		themes: on.map(({ theme }) => ({ id: theme.id, class: theme.class })),
-		modes: input.modes,
+		themes,
+		publishedThemes,
 		tokens,
 		themeWide,
 		shapes,
@@ -553,7 +563,7 @@ export function stylesheetPass(
 		throw new BuildStop('tooLarge', `${tooLarge}: turn some themes off, then build it again`)
 	const readers = rulesReading(readsOf, ruleReads)
 	for (const { finding, key } of counted) finding.readBy = readers.get(key) ?? 0
-	return { css, enabledTokens, findings }
+	return { css, enabledTokens, publishedThemes, findings }
 }
 
 // What an issue makes of a piece whose fate is known; none for one the piece's fate leaves out.
@@ -600,6 +610,20 @@ function rulesReading(
 		for (const key of reached) count.set(key, (count.get(key) ?? 0) + 1)
 	}
 	return count
+}
+
+// What the stylesheet says about the themes kept: the light one is the main theme when the site chose
+// none, or chose one left out.
+function publishedThemesOf(themes: readonly KeptTheme[], modes: ModeThemes): PublishedThemes {
+	const [main] = themes
+	if (main === undefined) throw new Error('No theme is on')
+	const classOf = (id: string | undefined) => themes.find((theme) => theme.id === id)?.class
+	const dark = classOf(modes.dark)
+	return {
+		on: themes.map((theme) => theme.class),
+		light: classOf(modes.light) ?? main.class,
+		...(dark === undefined ? {} : { dark }),
+	}
 }
 
 // ─── The themes' records ─────────────────────────────────────────────────

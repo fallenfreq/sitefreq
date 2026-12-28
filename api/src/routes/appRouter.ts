@@ -1,6 +1,7 @@
 import type { AnyRouter } from '@trpc/server'
 import { mergeRouters, router } from '../config/trpc.js'
 import { accountRouter } from './account/router.js'
+import { drawingsRouter } from './drawings/router.js'
 import { adminPagesRouter, publicPagesRouter } from './pages/router.js'
 import { sessionRouter } from './session/router.js'
 import { siteDesignRouter } from './siteDesign/router.js'
@@ -23,6 +24,8 @@ const appRouter = router({
 	themes: themesRouter,
 
 	siteDesign: siteDesignRouter,
+
+	drawings: drawingsRouter,
 })
 
 export { appRouter }

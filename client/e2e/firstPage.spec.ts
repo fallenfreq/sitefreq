@@ -3,8 +3,8 @@ import { expect, test } from './fixtures'
 import { steadyRequests } from './helpers'
 
 // A first page that takes a while says "Loading…" in its place (T-237): the site's page says it
-// until the app starts (the test site's index.html, as docs/sites.md, "Its page", has it), then
-// the app until the page's own code has arrived. Measured 2026-12-27: with the app's or a page's
+// (the test site's index.html, as docs/sites.md, "Its page", has it) until the app starts, which is
+// once the first page's own code has arrived. Measured 2026-12-27: with the app's or a page's
 // code held, Playwright's WebKit has the message in the page but drew nothing until the code
 // arrived, and with a page's code held its page stayed unloaded meanwhile; Chrome drew the
 // message, and with a page's code held its page had loaded.
@@ -126,31 +126,22 @@ test("a script that isn't the site's code failing doesn't make the site's page s
 	await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 })
 
-test("the editor says it is loading until its code has arrived, the page's header hidden", async ({
+test("the site's page says it is loading until the editor's code has arrived, then the editor shows without the page's header", async ({
 	page,
 }) => {
 	await steadyRequests(page)
-	const letEditor = await holdBack(page, /\/assets\/TiptapEditorDemo-[\w-]+\.js$/)
-	// Only once the page has been loading 200 ms: the page's time held still from its start (as
-	// near as the clock can pause before it), then moved on by hand.
-	await page.clock.install()
-	await page.clock.pauseAt(Date.now() + 100)
+	const editorCode = /\/assets\/TiptapEditorDemo-[\w-]+\.js$/
+	const letEditor = await holdBack(page, editorCode)
+	const asked = page.waitForRequest(editorCode)
 	await page.goto('/editor', { waitUntil: 'commit' })
-	const inPlace = page.getByRole('main').getByText('Loading…', { exact: true })
-	await expect(page.getByRole('main')).toBeAttached()
-	const loadingFor = await page.evaluate(() => performance.now())
-	expect(loadingFor).toBeLessThan(199)
-	await page.clock.runFor(Math.floor(199 - loadingFor))
-	await expect(inPlace).toHaveCount(0)
-	await page.clock.runFor(2)
-	await expect(inPlace).toBeVisible()
-	await page.clock.resume()
-	// The site's page's own is gone: mounting the app replaced it.
-	await expect(loading(page)).toHaveCount(1)
-	await expect(page.getByRole('banner')).toHaveCount(0)
+	await asked
+	// The app hasn't started: only the site's page shows.
+	await expect(loading(page)).toBeAttached()
+	await expect(page.getByRole('main')).toHaveCount(0)
 	letEditor()
 	await expect(page.locator('.tiptap').first()).toBeVisible()
 	await expect(loading(page)).toHaveCount(0)
+	await expect(page.getByRole('banner')).toHaveCount(0)
 })
 
 test('a first page sent to sign in still says it is loading as the browser leaves', async ({
@@ -167,7 +158,7 @@ test('a first page sent to sign in still says it is loading as the browser leave
 	await page.addInitScript(() => {
 		let last: string | undefined
 		new MutationObserver(() => {
-			const text = document.querySelector('main')?.textContent?.trim() ?? ''
+			const text = document.getElementById('app')?.textContent?.trim() ?? ''
 			if (text !== last) console.log(`page says: ${(last = text)}`)
 		}).observe(document, { subtree: true, childList: true, characterData: true })
 	})

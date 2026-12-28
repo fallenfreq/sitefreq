@@ -1,4 +1,4 @@
-import { computed, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 // Which item is open, kept in the address (?open=<slug>): back closes it, a copied link
@@ -7,7 +7,12 @@ export const useOpenItem = () => {
 	const route = useRoute()
 	const router = useRouter()
 
+	// None until mounted: a page drawn ahead of time is drawn closed, and the browser's first render
+	// matches it before the item opens.
+	const isMounted = ref(false)
+	onMounted(() => (isMounted.value = true))
 	const openSlug = computed(() => {
+		if (!isMounted.value) return null
 		const value = route.query['open']
 		return typeof value === 'string' && value ? value : null
 	})

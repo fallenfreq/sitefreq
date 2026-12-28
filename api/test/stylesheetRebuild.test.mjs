@@ -17,10 +17,11 @@ import { siteDesign } from '../dist/schemas/siteDesign.js'
 
 const BUILD = '1797689406521'
 const TAB = '00000000-0000-4000-8000-00000000000a'
-// A stylesheet and its token list, as a page sends them.
+// A stylesheet, its token list and what it says about themes, as a page sends them.
 const BUILT = {
 	css: '.a {}',
 	enabledTokens: [{ name: '--sf-spacing-xl', value: '3rem', kind: 'length' }],
+	publishedThemes: { on: ['theme-root', 'theme-dark'], light: 'theme-root', dark: 'theme-dark' },
 	warnings: {
 		list: [
 			{
@@ -63,7 +64,7 @@ test('a design with no stylesheet from this build is sent to be built, and build
 	assert.deepEqual(buildStylesheet(answer.input), buildStylesheet(await readSiteDesign(db)))
 })
 
-test('a stylesheet sent back is stored with its token list, stamped, and the cached copy forgotten', async () => {
+test('a stylesheet sent back is stored with its token list and what it says about themes, stamped, and the cached copy forgotten', async () => {
 	const { db, caller, themes, dropped } = await site()
 	const { version } = await caller.rebuildInput()
 	await caller.storeStylesheet({
@@ -76,6 +77,7 @@ test('a stylesheet sent back is stored with its token list, stamped, and the cac
 	const after = await record(db)
 	assert.equal(after.version, version + 1)
 	assert.equal(after.stylesheetStamp, BUILD)
+	assert.deepEqual(JSON.parse(after.publishedThemes), BUILT.publishedThemes)
 	assert.deepEqual(dropped, ['dropped'])
 	// The next admin page is told what the build warned about, with no design sent.
 	assert.deepEqual(await caller.rebuildInput(), { state: 'built', warnings: BUILT.warnings })
@@ -101,6 +103,27 @@ test('a token list stored by the release before reads, without a token this rele
 		await themes.listEnabledTokens(),
 		BUILT.enabledTokens.map((token) => ({ ...token, deprecated: false })),
 	)
+})
+
+test('a stylesheet saying its light or dark theme is one that is off is refused, and nothing is stored', async () => {
+	const { db, caller } = await site()
+	const { version } = await caller.rebuildInput()
+	const before = await readStoredStylesheet(db)
+	for (const publishedThemes of [
+		{ on: ['theme-root'], light: 'theme-dark' },
+		{ on: ['theme-root'], light: 'theme-root', dark: 'theme-dark' },
+	])
+		await assert.rejects(
+			caller.storeStylesheet({
+				...BUILT,
+				publishedThemes,
+				madeFromVersion: version,
+				savedFrom: TAB,
+				stamp: BUILD,
+			}),
+			{ code: 'BAD_REQUEST' },
+		)
+	assert.deepEqual(await readStoredStylesheet(db), before)
 })
 
 test('a page from an older release is refused, and nothing is stored', async () => {

@@ -6,3 +6,9 @@ declare module 'virtual:public-docs' {
 	export const publicDocs: readonly { file: string; readers: readonly string[]; source: string }[]
 	export const rootDocs: readonly string[]
 }
+
+// The site's settings (its src/site.ts), which the platform's Vite plugin gives the drawing realm
+// (build/sitefreq.ts).
+declare module 'virtual:sitefreq/site' {
+	export const site: import('./src/siteSettings').SiteSettings
+}

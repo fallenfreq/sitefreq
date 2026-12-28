@@ -24,7 +24,10 @@ page's base look (text colour, background, type: `elementDefaults`) goes on `bod
 element but `<html>`, where it would change what `rem` is. The classes and the editor's
 options come from every enabled theme's tokens, one a name (`enabledTokensOf` in
 `api/src/domain/themeTokens.ts`, built and stored with the stylesheet), so a token only a later
-theme sets has them too. The list is replaced whole, in one batch (`setEnabledThemes` in
+theme sets has them too. What the stylesheet says about themes (which are on, and the light and
+the dark one: docs/themes.md, "What relies on a theme") is worked out once by its build
+(`publishedThemesOf` in `api/src/domain/stylesheetBuilder.ts`), which writes it into the stylesheet and returns it to be
+stored beside it, so the two can't disagree. The list is replaced whole, in one batch (`setEnabledThemes` in
 `api/src/domain/themes.ts`), with the site's light and dark themes (docs/themes.md, "Light and dark"). Its rules (`api/src/domain/enabledList.ts`) refuse two releases of
 one theme, a theme with no class and two enabled themes with one class: the class names the theme,
 not the release, so installed themes may share one. They also refuse a child theme before its

@@ -1,23 +1,16 @@
 <script setup lang="ts">
 import BasicFooter from '#/components/BasicFooter.vue'
+import PageMarks from '#/components/PageMarks'
 import PromptModal from '#/components/input/PromptModal.vue'
 import SiteNav from '#/components/SiteNav.vue'
 import SfAnnouncer from '#/components/ui/SfAnnouncer.vue'
-import SfStatusDisplay from '#/components/ui/SfStatusDisplay.vue'
 import SfToasts from '#/components/ui/SfToasts.vue'
 import { useSyntaxHighlighting } from '#/composables/editor/syntaxHighlighting'
 import { useIsAdmin } from '#/composables/useIsAdmin'
 import { useSiteSettings } from '#/siteSettings'
 import { useThemeDraftStore } from '#/stores/themeDraftStore'
-import { computed, defineAsyncComponent, ref } from 'vue'
-import {
-	isNavigationFailure,
-	NavigationFailureType,
-	RouterLink,
-	RouterView,
-	START_LOCATION,
-	useRouter,
-} from 'vue-router'
+import { computed, defineAsyncComponent } from 'vue'
+import { RouterLink, RouterView, START_LOCATION, useRouter } from 'vue-router'
 import { useScrollRestoration } from 'vue-router/experimental'
 
 // The frame around every page, for now the only one, and the site's settings it draws: its nav
@@ -39,31 +32,14 @@ useSyntaxHighlighting()
 useScrollRestoration()
 
 const router = useRouter()
-// The editor brings its own bars (router/index.ts). Until the first page is known, the address
-// being opened is asked about, so the header doesn't show on the editor and then go.
+// The editor brings its own bars (router/index.ts). Until a first page is drawn (the app shows
+// after one that failed too), the address being opened is asked about, so the header doesn't show
+// on the editor and then go.
 const opening = router.resolve(router.options.history.location)
 const isEditor = computed(() => {
 	const at = router.currentRoute.value
 	return (at === START_LOCATION ? opening : at).meta.editor === true
 })
-
-// The first page says "Loading…" while its code arrives, once the page has been loading 200 ms
-// (Vue's default delay for an async component), so a fast load never flashes it. Before the app
-// started, the site's page said it (docs/sites.md, "Its page"); mounting the app replaced that.
-// Until the first page is drawn (one given up for a link clicked meanwhile is drawn when that is)
-// or has failed; one refused as aborted is on its way to sign in, still loading. Later pages are
-// unchanged: the one before stays.
-const firstPageLoading = ref(true)
-router.isReady().then(
-	() => (firstPageLoading.value = false),
-	(error: unknown) => {
-		if (!isNavigationFailure(error, NavigationFailureType.aborted))
-			firstPageLoading.value = false
-	},
-)
-const waitLeft = 200 - performance.now()
-const waited = ref(waitLeft <= 0)
-if (waitLeft > 0) setTimeout(() => (waited.value = true), waitLeft)
 </script>
 
 <template>
@@ -79,8 +55,7 @@ if (waitLeft > 0) setTimeout(() => (waited.value = true), waitLeft)
 		</header>
 
 		<main>
-			<SfStatusDisplay v-if="firstPageLoading && waited" state="loading" />
-			<RouterView />
+			<PageMarks><RouterView /></PageMarks>
 		</main>
 
 		<div class="app-end">

@@ -155,8 +155,8 @@ export interface DesignSave {
 	stamp: string
 }
 
-/** A stylesheet, its token list and its warnings, built from the design at `madeFromVersion` by
- * the build with `stamp`, to store. */
+/** A stylesheet, its token list, what it says about themes and its warnings, built from the design
+ * at `madeFromVersion` by the build with `stamp`, to store. */
 export interface StylesheetSave extends BuiltStylesheet, DesignSave {}
 
 // A design save's batch: the record moves to the next version first, so the trigger refuses it if
@@ -172,7 +172,8 @@ export async function saveDesign(run: () => Promise<unknown>): Promise<void> {
 	}
 }
 
-// Stores a stylesheet, with its token list and warnings, as a design save.
+// Stores a stylesheet, with its token list, what it says about themes and its warnings, as a design
+// save.
 export async function storeStylesheet(db: Db, built: StylesheetSave): Promise<void> {
 	const writes = await stylesheetWrites(db, built)
 	await saveDesign(() => writeTogether(db, writes))
@@ -191,6 +192,7 @@ async function stylesheetWrites(db: Db, built: StylesheetSave) {
 			stylesheetStamp: built.stamp,
 			stylesheetHash: hash,
 			enabledTokens: JSON.stringify(built.enabledTokens),
+			publishedThemes: JSON.stringify(built.publishedThemes),
 			stylesheetWarnings: JSON.stringify(built.warnings),
 			buildStop: null,
 		}),

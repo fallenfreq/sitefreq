@@ -1,4 +1,10 @@
-import { createRouter, START_LOCATION, type Router, type RouteRecordRaw } from 'vue-router'
+import {
+	createRouter,
+	START_LOCATION,
+	type Router,
+	type RouteRecordRaw,
+	type RouterHistory,
+} from 'vue-router'
 import {
 	hasRole,
 	signedIn,
@@ -7,7 +13,6 @@ import {
 	whenSignInKnown,
 } from '../services/session'
 import { notify } from '../services/toast'
-import { createNumberedWebHistory } from './numberedWebHistory'
 
 declare module 'vue-router' {
 	interface RouteMeta {
@@ -20,12 +25,13 @@ declare module 'vue-router' {
 	}
 }
 
-/** The app's one router, made at startup from the platform's and the site's routes (routes.ts). */
-export function createSiteRouter(routes: readonly RouteRecordRaw[]): Router {
-	const router = createRouter({
-		history: createNumberedWebHistory(import.meta.env.BASE_URL),
-		routes,
-	})
+/** The app's one router, made with the app from the platform's and the site's routes (routes.ts),
+ * on the history it's given: the browser's, or memory's where there's no browser. */
+export function createSiteRouter(
+	routes: readonly RouteRecordRaw[],
+	history: RouterHistory,
+): Router {
+	const router = createRouter({ history, routes })
 
 	// A page that needs sign-in waits until it's known whether you're signed in. Not signed in: off
 	// to sign in, coming back here. Signed in without the page's role: No access. Not known (the

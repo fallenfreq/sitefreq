@@ -1,29 +1,34 @@
 import { useIsAdmin } from '#/composables/useIsAdmin'
-import { useQuery } from '@tanstack/vue-query'
+import { useQuery, type QueryKey } from '@tanstack/vue-query'
 import { computed, ref, type Ref } from 'vue'
 
+/** One copy's read: its key, as it is now, and the read. */
+interface PageCopyRead<T> {
+	queryKey: () => QueryKey
+	read: () => Promise<T>
+}
+
 /**
- * A read of a page, or pages, `key` naming which: an admin's copy (admins also get unpublished
- * pages) or the public's. Sign-in lands with the public copy (they're asked together), so the
- * public copy shows until the admin's arrives; another page's never does, nor an admin's once
+ * A read of a page, or pages, in two copies: the public's (`publicPageReads`) and an admin's own,
+ * which also has unpublished pages. Sign-in lands with the public copy (they're asked together), so
+ * the public copy shows until the admin's arrives; another page's never does, nor an admin's once
  * signed out.
  */
-export const usePageQuery = <T>(
-	key: () => (string | null)[],
-	read: (admin: boolean) => Promise<T>,
+export const usePageQuery = <PublicCopy, AdminCopy>(
+	reads: { public: PageCopyRead<PublicCopy>; admin: PageCopyRead<AdminCopy> },
 	{ enabled = ref(true) }: { enabled?: Ref<boolean> } = {},
 ) => {
 	const isAdmin = useIsAdmin()
 	// Each copy is read only while it's the one wanted, but keeps up with what's stored: the public
 	// copy can be stored just after sign-in lands.
-	const copy = (admin: boolean) =>
+	const copy = <T>({ queryKey, read }: PageCopyRead<T>, admin: boolean) =>
 		useQuery({
-			queryKey: computed(() => [...key(), admin]),
-			queryFn: () => read(admin),
+			queryKey: computed(queryKey),
+			queryFn: read,
 			enabled: computed(() => enabled.value && isAdmin.value === admin),
 		})
-	const publicCopy = copy(false)
-	const adminCopy = copy(true)
+	const publicCopy = copy(reads.public, false)
+	const adminCopy = copy(reads.admin, true)
 	const wanted = computed(() => (isAdmin.value ? adminCopy : publicCopy))
 
 	// A public copy that found nothing doesn't stand in: not published isn't not there. One that

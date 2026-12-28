@@ -7,7 +7,8 @@ components, built together with the platform's. Somefreq (`somefreq/`) is one.
 
 It depends on the platform's client, `@sitefreq/client`, and imports only what that package's
 public entry exports (`client/src/index.ts`), each listed in [site-reference.md](site-reference.md)
-with its props and fields. The platform's own files reach each other by `#/` paths (`imports` in
+with its props and fields, and `startSite` from its start-up entry, `@sitefreq/client/start`
+("Its settings"). Importing the public entry starts nothing. The platform's own files reach each other by `#/` paths (`imports` in
 its `package.json`), which only its own files can use: a site's `#/` path is its own, and never
 reaches into the platform.
 
@@ -63,9 +64,9 @@ doesn't, as tabs still open load the old files.
 
 Until the app's code has arrived, which on a slow phone takes seconds, only the site's
 `index.html` can show anything. What's in its `#app` box shows until the app starts, and mounting
-the app replaces it, as Vue does with any app. A site says "Loading…" there as the app does, and
-the app then says it in the page's place until the first page is drawn. Shown only once the page
-has been loading 200 ms, so a fast load never flashes it. If the app's code doesn't load (offline,
+the app replaces it, as Vue does with any app. The app is mounted once its first page is ready, that
+page's own code included, so a site says "Loading…" there, as the app does. Shown only once the
+page has been loading 200 ms, so a fast load never flashes it. If the app's code doesn't load (offline,
 or a file gone after a deploy) or the app stops before it starts, the page says it couldn't load,
 in the app's words:
 
@@ -225,17 +226,34 @@ not Workers'.
 
 ## Its settings
 
-A site starts the platform with its settings and mounts the app it returns:
+A site's settings are a plain object in `src/site.ts`, with nothing started, and its title in
+`src/siteTitle.ts`, a file with no imports, so it can be read without the site's pages. Its start
+hands them to the platform with `startSite`, from the start-up entry, `@sitefreq/client/start`,
+which shows the app in the page's `#app` once its first page is ready:
 
 ```ts
-// src/main.ts
-import { createSiteApp } from '@sitefreq/client'
+// src/siteTitle.ts
+export const siteTitle = 'My site'
 
-createSiteApp({ title: 'My site', routes: [], components: [] }).mount('#app')
+// src/site.ts
+import type { SiteSettings } from '@sitefreq/client'
+import { siteTitle } from './siteTitle'
+
+export const site: SiteSettings = { title: siteTitle, routes: [], components: [] }
+
+// src/main.ts
+import { startSite } from '@sitefreq/client/start'
+import { site } from './site'
+
+startSite(site)
 ```
 
 Each setting, and what the site gets without it, is under
 [`SiteSettings`](site-reference.md#sitesettings) in the reference.
+
+An admin's browser draws the site's published pages ahead of time with the same settings: the
+platform's build reads `site` from `src/site.ts` itself, so the file and its export keep those
+names.
 
 Any component reads them with [`useSiteSettings()`](site-reference.md#usesitesettings): a site's
 footer names the site by `title` rather than writing it again.
@@ -247,15 +265,13 @@ the account button with it. A nav the site writes itself gets none from the plat
 ## Its keybindings
 
 A site adds a keybinding for the whole app with [`addKeybinding`](site-reference.md#addkeybinding),
-between making the app and mounting it:
+before it starts, so a mistake stops the start:
 
 ```ts
 // src/main.ts
-const app = createSiteApp({ title: 'My site' })
-
 addKeybinding('Ctrl+Shift+K', openSearch)
 
-app.mount('#app')
+startSite(site)
 ```
 
 - **It needs Ctrl or Cmd,** as it acts everywhere, text boxes and dialogs included: on a key alone, that

@@ -23,9 +23,9 @@ import PageContent from '#/components/PageContent.vue'
 import SfPageShell from '#/components/ui/SfPageShell.vue'
 import SfStatusDisplay from '#/components/ui/SfStatusDisplay.vue'
 import { useIsAdmin } from '#/composables/useIsAdmin'
-import { usePage } from '#/composables/usePage'
+import { HOME_SLUG, usePage } from '#/composables/usePage'
 
-// The home page is the page with the slug "home" — edit it in the editor like any other.
-const { page, notFound, loadFailed } = usePage('home')
+// The home page is a page with its own slug — edit it in the editor like any other.
+const { page, notFound, loadFailed } = usePage(HOME_SLUG)
 const isAdmin = useIsAdmin()
 </script>

@@ -4,13 +4,13 @@
 // with library type files skipped, a site's standard. The accepted limits are T-251's.
 import {
 	addKeybinding,
-	createSiteApp,
 	enumAttr,
 	trpc,
 	useSiteSettings,
 	type ComponentData,
 	type SiteSettings,
 } from '@sitefreq/client'
+import { startSite } from '@sitefreq/client/start'
 import { expectTypeOf } from 'expect-type'
 
 // What a site hands the platform.
@@ -32,13 +32,13 @@ export const component: ComponentData = {
 // @ts-expect-error The default is of the choices' type.
 enumAttr(1, ['plain', 'loud'] as const)
 // @ts-expect-error A site's settings.
-createSiteApp('Test site')
+startSite('Test site')
 // @ts-expect-error The keys are written out.
 addKeybinding(['Ctrl', 'S'], () => undefined)
 
 // What the platform hands back.
 
-expectTypeOf(createSiteApp).returns.not.toBeAny()
+expectTypeOf(startSite).returns.not.toBeAny()
 expectTypeOf(enumAttr).returns.not.toBeAny()
 expectTypeOf(useSiteSettings).returns.not.toBeAny()
 expectTypeOf(trpc).not.toBeAny()

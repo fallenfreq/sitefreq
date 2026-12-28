@@ -8,9 +8,13 @@ floor rises: T-189.
 
 ## Layout
 
-- `src/createSiteApp.ts`: the platform's startup, taking a site's settings; `src/siteSettings.ts`
-  holds them, for any component to read.
-- `src/index.ts`: the platform's public entry, all a site imports.
+- `src/siteApp.ts`: the site's app, made from a site's settings with its own router, store and
+  query client, and nothing that needs a browser (Vue's server-rendering guide's shape);
+  `src/siteSettings.ts` holds the settings, for any component to read.
+- `src/index.ts`: the platform's public entry, all a site imports but its start, with no start-up
+  of its own (the package's `sideEffects` says only its stylesheets have any).
+- `src/start.ts`: the start-up entry (`@sitefreq/client/start`), `startSite`: the app made for
+  the browser, the browser's own start-up, and the app shown once its first page is ready.
 - `build/sitefreq.ts`: the build setup a site's Vite config uses (`@sitefreq/client/build`).
 - Its own files import each other by `#/` paths (`imports` in `package.json`), which only the
   platform's files can use.
@@ -50,22 +54,22 @@ and the pages make a block of each:
 
 ## The first page
 
-A first page that takes more than a moment (200 ms) says "Loading…" where the page goes until it's
-drawn. Until the app's code arrives, the site's page says it (docs/sites.md, "Its page"), and
-mounting the app replaces it; if the app's code doesn't load, or the app stops before it starts,
-the site's page says it couldn't load. Then the app says it while the page's own code arrives, and while
-the browser leaves for sign-in (`src/App.vue`), by Vue Router's first navigation: Suspense and
-async components can't see that wait, as the router loads a page's code before it draws anything.
-After that a page shows its own (the editor's "Loading editor…"); later pages keep the one before
-until the next is ready, as Vue Router does. With the app's or a page's code held, Playwright's
-WebKit drew none of it until the code arrived, where Chrome drew it (measured 2026-12-27).
+A first page that takes more than a moment (200 ms) says "Loading…" until it's drawn: the site's
+page says it (docs/sites.md, "Its page"), and mounting the app replaces it. The app is mounted once
+Vue Router's first navigation is done (`src/start.ts`), so the page's own code has arrived by
+then. One that failed is mounted too, saying why, but not one sent to sign in: the site's page
+still says "Loading…" as the browser leaves. If the app's code doesn't load, or the app stops
+before it starts, the site's page says it couldn't load. After that a page shows its own (the
+editor's "Loading editor…"); later pages keep the one before until the next is ready, as Vue
+Router does. With the app's or a page's code held, Playwright's WebKit drew none of it until the
+code arrived, where Chrome drew it (measured 2026-12-27).
 
 ## New versions
 
 A tab runs the version it opened. Each page's code is a file of its own, loaded when the page is
 first opened, and its name changes with each version; a deploy replaces every file. So in a tab
 open from before a deploy, a page it hasn't opened yet can't load: live answers the missing file
-with the site's page itself. Vite's documented fix (`vite:preloadError`, in `src/createSiteApp.ts`) shows
+with the site's page itself. Vite's documented fix (`vite:preloadError`, in `src/start.ts`) shows
 "This page couldn't load. Refresh to try again." with a Refresh button, which loads the new
 version (`src/services/errors.ts`). It never reloads by itself, so the editor asks before unsaved
 edits go.

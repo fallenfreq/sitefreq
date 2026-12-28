@@ -165,6 +165,8 @@ export const finishFades = async (page: Page) => {
 
 /** Go to `path` as the site nav does: moving between pages without loading the app again. */
 export async function moveTo(page: Page, path: string): Promise<void> {
+	// Once the app is there: it's mounted when its first page is ready, after the page has loaded.
+	await page.waitForFunction(() => document.querySelector('#app')?.hasAttribute('data-v-app'))
 	await page.evaluate(
 		(path) =>
 			(
@@ -472,6 +474,8 @@ export type Reply = Json | Refusal | ((address: string, input: Json) => Json | R
  */
 export const adminStartReplies: Record<string, Json> = {
 	'siteDesign.rebuildInput': { state: 'built', warnings: { list: [], more: 0 } },
+	// Nothing to draw ahead of time: no release is the page's (drawing/redraw.ts).
+	'drawings.notCurrent': { releaseStamp: '', publishedThemes: null, pages: [], collections: [] },
 }
 
 /**

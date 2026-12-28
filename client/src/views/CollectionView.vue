@@ -73,6 +73,7 @@ import { usePagesByCollection } from '#/services/pages'
 import { trpc } from '#/trpc'
 import type { GridItem } from '#/utils/collectionPlaceholders'
 import { paramString } from '#/utils/router'
+import { publicPageReads, type PublicPageReadOutputs } from '@sitefreq/api/publicPageReads'
 import { useQuery } from '@tanstack/vue-query'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -86,8 +87,9 @@ const {
 	isPending: tagPending,
 	isLoadingError: tagLoadFailed,
 } = useQuery({
-	queryKey: computed(() => ['tags', 'slug', collectionSlug.value]),
-	queryFn: () => trpc.publicTags.getBySlug.query({ slug: collectionSlug.value }),
+	queryKey: computed(() => publicPageReads.collection.queryKey({ slug: collectionSlug.value })),
+	queryFn: (): Promise<PublicPageReadOutputs['collection']> =>
+		trpc.publicTags.getBySlug.query({ slug: collectionSlug.value }),
 })
 
 const {

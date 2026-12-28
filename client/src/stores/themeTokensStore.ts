@@ -30,7 +30,7 @@ export const choiceLabel = (name: string, deprecated: boolean) =>
 	deprecated ? `${name} (deprecated)` : name
 
 // Source of truth for sf-* token enumeration + resolved values in the editor: the list stored
-// with the stylesheet. Hydrated at app startup (fire-and-forget from createSiteApp.ts), and again
+// with the stylesheet. Hydrated at app startup (fire-and-forget from start.ts), and again
 // after an admin's page stores a rebuilt stylesheet. Components read via computed refs so any
 // refetch propagates reactively. Every picker's choices come from `choices`, so what a picker
 // offers, in what order, how it says it and how it knows what a block wears are decided here alone.

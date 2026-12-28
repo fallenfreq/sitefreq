@@ -1,0 +1,378 @@
+// Published pages and collections drawn ahead of time in an admin's browser (T-279): which have no
+// known outcome for what they'd be drawn from now, and storing one. An outcome records what it was
+// drawn from, so one stored from inputs that changed meanwhile is simply not current: nothing stale
+// is ever taken for current.
+import canonicalize from 'canonicalize'
+import { and, eq, isNull, notInArray, or } from 'drizzle-orm'
+import type { BatchItem } from 'drizzle-orm/batch'
+import type { SQLiteColumn } from 'drizzle-orm/sqlite-core'
+import { type Db, writeTogether } from '../db.js'
+import {
+	collectionDrawingRefusals,
+	collectionDrawings,
+	DRAWING_REFUSALS,
+	pageDrawingRefusals,
+	pageDrawings,
+	siteFrames,
+} from '../schemas/drawing.js'
+import { sitePages } from '../schemas/page.js'
+import { siteDesign } from '../schemas/siteDesign.js'
+import { siteTags } from '../schemas/tag.js'
+import { type CollectionReads, collectionFingerprint } from './collectionFingerprint.js'
+import { hexDigest } from './digest.js'
+import { cutDrawing, DRAWING_END_MARK, joinDrawing } from './drawingCut.js'
+import { ConflictError, ValidationError } from './errors.js'
+import { type PublishedThemes, publishedThemes } from './publishedThemes.js'
+
+/** Why there's no drawing (schemas/drawing.ts). */
+export type DrawingRefusal = (typeof DRAWING_REFUSALS)[number]
+
+/** A drawing cut into its frame and part, or why there's none, with the words an admin is told. */
+export type DrawingOutcome =
+	| { kind: 'drawing'; frame: string; part: string }
+	| { kind: 'refusal'; reason: DrawingRefusal; why: string }
+
+/** What an admin's page draws: the published pages and collections with no outcome for what they'd
+ * be drawn from now, the release they're drawn by and the themes they're drawn with. None while the
+ * stylesheet doesn't say which themes are on: until it does, nothing is drawn. */
+export interface NotCurrent {
+	releaseStamp: string
+	publishedThemes: PublishedThemes | null
+	pages: { pageId: number; slug: string }[]
+	collections: { tagId: number; slug: string }[]
+}
+
+/** A collection's route's reads, as the server makes them. */
+export type ReadCollection = (slug: string) => Promise<CollectionReads>
+
+const themesIn = (stored: string | null | undefined): PublishedThemes | null =>
+	stored ? (publishedThemes.safeParse(JSON.parse(stored)).data ?? null) : null
+
+// An outcome's columns that say it was drawn by this release with the themes on now.
+const drawnNow = (
+	outcome: { releaseStamp: SQLiteColumn; publishedThemes: SQLiteColumn },
+	releaseStamp: string,
+) =>
+	and(
+		eq(outcome.releaseStamp, releaseStamp),
+		eq(outcome.publishedThemes, siteDesign.publishedThemes),
+	)
+
+// An outcome of the page in the row, drawn from the page as it is now.
+const ofThePageNow = (
+	outcome: typeof pageDrawings | typeof pageDrawingRefusals,
+	releaseStamp: string,
+) =>
+	and(
+		eq(outcome.pageId, sitePages.pageId),
+		eq(outcome.version, sitePages.version),
+		eq(outcome.slug, sitePages.slug),
+		eq(outcome.name, sitePages.name),
+		or(
+			eq(outcome.imageUrl, sitePages.imageUrl),
+			and(isNull(outcome.imageUrl), isNull(sitePages.imageUrl)),
+		),
+		drawnNow(outcome, releaseStamp),
+	)
+
+/** What has no outcome for what it'd be drawn from now. Pages are compared by their columns; each
+ * published collection's reads are made and fingerprinted. */
+export async function listNotCurrent(
+	db: Db,
+	releaseStamp: string,
+	readCollection: ReadCollection,
+): Promise<NotCurrent> {
+	const [designs, pages, collections, collectionOutcomes, collectionRefusals] = await db.batch([
+		db.select({ publishedThemes: siteDesign.publishedThemes }).from(siteDesign),
+		db
+			.select({ pageId: sitePages.pageId, slug: sitePages.slug })
+			.from(sitePages)
+			.crossJoin(siteDesign)
+			.leftJoin(pageDrawings, ofThePageNow(pageDrawings, releaseStamp))
+			.leftJoin(pageDrawingRefusals, ofThePageNow(pageDrawingRefusals, releaseStamp))
+			.where(
+				and(
+					eq(sitePages.published, true),
+					isNull(pageDrawings.pageId),
+					isNull(pageDrawingRefusals.pageId),
+				),
+			),
+		db
+			.select({ tagId: siteTags.tagId, slug: siteTags.slug })
+			.from(siteTags)
+			.where(eq(siteTags.published, true)),
+		db
+			.select({
+				tagId: collectionDrawings.tagId,
+				fingerprint: collectionDrawings.fingerprint,
+			})
+			.from(collectionDrawings)
+			.innerJoin(siteDesign, drawnNow(collectionDrawings, releaseStamp)),
+		db
+			.select({
+				tagId: collectionDrawingRefusals.tagId,
+				fingerprint: collectionDrawingRefusals.fingerprint,
+			})
+			.from(collectionDrawingRefusals)
+			.innerJoin(siteDesign, drawnNow(collectionDrawingRefusals, releaseStamp)),
+	])
+	const themes = themesIn(designs[0]?.publishedThemes)
+	if (!themes) return { releaseStamp, publishedThemes: null, pages: [], collections: [] }
+	const drawnFrom = new Map(
+		[...collectionOutcomes, ...collectionRefusals].map((row) => [row.tagId, row.fingerprint]),
+	)
+	const notCurrent = []
+	for (const collection of collections) {
+		const drawn = drawnFrom.get(collection.tagId)
+		if (
+			!drawn
+			|| drawn !== (await collectionFingerprint(await readCollection(collection.slug)))
+		)
+			notCurrent.push(collection)
+	}
+	return { releaseStamp, publishedThemes: themes, pages, collections: notCurrent }
+}
+
+/** What every outcome says it was drawn from besides its own inputs. */
+interface DrawnWith {
+	/** The release that drew it, which the call is from. */
+	releaseStamp: string
+	publishedThemes: PublishedThemes
+	outcome: DrawingOutcome
+}
+
+/** A page's outcome to store, with what the page was when it was read. */
+export interface PageOutcomeSave extends DrawnWith {
+	pageId: number
+	page: { version: number; slug: string; name: string; imageUrl: string | null }
+}
+
+/** A collection's outcome to store, with its reads' fingerprint. */
+export interface CollectionOutcomeSave extends DrawnWith {
+	tagId: number
+	fingerprint: string
+}
+
+/** What was stored: a drawing, or why there's none (rule 8's refusals, found here, among them). */
+export type StoredOutcome =
+	{ kind: 'drawing' } | { kind: 'refusal'; reason: DrawingRefusal; why: string }
+
+/** Why a drawing, as served, isn't body content only (T-279, rule 8). */
+export type BodyContentFault =
+	| { kind: 'metadata-content'; element: string }
+	/** Its end mark (drawingCut.ts) isn't a comment of its own at its end: something the drawing
+	 * leaves open swallowed it. */
+	| { kind: 'open-at-end' }
+	/** It holds its end mark already, so its end can't be checked. */
+	| { kind: 'holds-end-mark' }
+
+/** Finds why a drawing isn't body content only, or none (the context's: only a Worker has the
+ * reader it takes). */
+export type FindBodyContentFault = (drawing: string) => Promise<BodyContentFault | null>
+
+const CHANGED = 'It changed while it was drawn: it will be drawn again'
+
+// The themes on now, as the stylesheet stores them, when they're the ones the drawing was made with.
+async function storedThemesIfSame(db: Db, sent: PublishedThemes): Promise<string> {
+	const design = await db
+		.select({ publishedThemes: siteDesign.publishedThemes })
+		.from(siteDesign)
+		.get()
+	const stored = design?.publishedThemes
+	const now = themesIn(stored)
+	if (!stored || !now || canonicalize(now) !== canonicalize(sent))
+		throw new ConflictError(CHANGED)
+	return stored
+}
+
+// A drawing that isn't body content only is stored as why there's none. Checked as it's served,
+// joined: a part checked alone could end in a tag left open, which takes its frame's end as
+// attributes.
+async function checkedOutcome(
+	outcome: DrawingOutcome,
+	bodyContentFault: FindBodyContentFault,
+): Promise<DrawingOutcome> {
+	if (outcome.kind === 'refusal') return outcome
+	// A frame and a part as the cut makes them, or the join would put the part elsewhere: a frame
+	// with its two marks side by side, and a part holding neither.
+	const drawing = joinDrawing(outcome)
+	const again = cutDrawing(drawing)
+	if (again?.frame !== outcome.frame || again.part !== outcome.part)
+		throw new ValidationError("A drawing's frame and part aren't as its cut makes them")
+	const fault = await bodyContentFault(drawing)
+	if (fault === null) return outcome
+	if (fault.kind === 'metadata-content')
+		return {
+			kind: 'refusal',
+			reason: 'metadata-content',
+			why: `It holds a <${fault.element}> element, which belongs in a page's head`,
+		}
+	return {
+		kind: 'refusal',
+		reason: 'open-at-end',
+		why:
+			fault.kind === 'open-at-end'
+				? 'It ends inside something left open (a tag, a comment, a quote or a text area), which would swallow the rest of the page'
+				: `It holds the comment that marks where a drawing ends (<!--${DRAWING_END_MARK}-->), so its end can't be checked`,
+	}
+}
+
+// A frame's key: the release, the themes and its HTML, hashed.
+const frameKeyOf = (releaseStamp: string, publishedThemes: string, html: string) => {
+	const text = canonicalize({ releaseStamp, publishedThemes, html })
+	if (text === undefined) throw new Error('A frame is always JSON')
+	return hexDigest('SHA-256', text)
+}
+
+// Frames no drawing has any more, after the batch's other writes.
+const unusedFramesDeleted = (db: Db) =>
+	db
+		.delete(siteFrames)
+		.where(
+			and(
+				notInArray(
+					siteFrames.frameKey,
+					db.select({ frameKey: pageDrawings.frameKey }).from(pageDrawings),
+				),
+				notInArray(
+					siteFrames.frameKey,
+					db.select({ frameKey: collectionDrawings.frameKey }).from(collectionDrawings),
+				),
+			),
+		)
+
+// The writes that store an outcome: its row, in place of either kind before it, then the frames no
+// drawing has any more deleted.
+async function outcomeWrites(
+	db: Db,
+	outcome: DrawingOutcome,
+	drawnWith: { releaseStamp: string; publishedThemes: string },
+	writes: {
+		drawing: (frameKey: string, part: string) => BatchItem<'sqlite'>
+		refusal: (reason: DrawingRefusal, why: string) => BatchItem<'sqlite'>
+		dropDrawing: BatchItem<'sqlite'>
+		dropRefusal: BatchItem<'sqlite'>
+	},
+): Promise<BatchItem<'sqlite'>[]> {
+	if (outcome.kind === 'refusal')
+		return [
+			writes.refusal(outcome.reason, outcome.why),
+			writes.dropDrawing,
+			unusedFramesDeleted(db),
+		]
+	const frameKey = await frameKeyOf(
+		drawnWith.releaseStamp,
+		drawnWith.publishedThemes,
+		outcome.frame,
+	)
+	return [
+		db.insert(siteFrames).values({ frameKey, html: outcome.frame }).onConflictDoNothing(),
+		writes.drawing(frameKey, outcome.part),
+		writes.dropRefusal,
+		unusedFramesDeleted(db),
+	]
+}
+
+const storedAs = (outcome: DrawingOutcome): StoredOutcome =>
+	outcome.kind === 'drawing'
+		? { kind: 'drawing' }
+		: { kind: 'refusal', reason: outcome.reason, why: outcome.why }
+
+/** Stores a page's outcome, if the page and the themes on are still what it was drawn from. */
+export async function storePageOutcome(
+	db: Db,
+	save: PageOutcomeSave,
+	bodyContentFault: FindBodyContentFault,
+): Promise<StoredOutcome> {
+	const { pageId, page } = save
+	const now = await db
+		.select({
+			version: sitePages.version,
+			slug: sitePages.slug,
+			name: sitePages.name,
+			imageUrl: sitePages.imageUrl,
+		})
+		.from(sitePages)
+		.where(and(eq(sitePages.pageId, pageId), eq(sitePages.published, true)))
+		.get()
+	if (!now || canonicalize(now) !== canonicalize(page)) throw new ConflictError(CHANGED)
+	const drawnWith = {
+		releaseStamp: save.releaseStamp,
+		publishedThemes: await storedThemesIfSame(db, save.publishedThemes),
+	}
+	const outcome = await checkedOutcome(save.outcome, bodyContentFault)
+	const row = { pageId, ...page, ...drawnWith }
+	const writes = await outcomeWrites(db, outcome, drawnWith, {
+		drawing: (frameKey, part) =>
+			db
+				.insert(pageDrawings)
+				.values({ ...row, frameKey, part })
+				.onConflictDoUpdate({
+					target: pageDrawings.pageId,
+					set: { ...row, frameKey, part },
+				}),
+		refusal: (reason, why) =>
+			db
+				.insert(pageDrawingRefusals)
+				.values({ ...row, reason, why })
+				.onConflictDoUpdate({
+					target: pageDrawingRefusals.pageId,
+					set: { ...row, reason, why },
+				}),
+		dropDrawing: db.delete(pageDrawings).where(eq(pageDrawings.pageId, pageId)),
+		dropRefusal: db.delete(pageDrawingRefusals).where(eq(pageDrawingRefusals.pageId, pageId)),
+	})
+	await writeTogether(db, writes)
+	return storedAs(outcome)
+}
+
+/** Stores a collection's outcome, if its reads and the themes on are still what it was drawn
+ * from. */
+export async function storeCollectionOutcome(
+	db: Db,
+	save: CollectionOutcomeSave,
+	readCollection: ReadCollection,
+	bodyContentFault: FindBodyContentFault,
+): Promise<StoredOutcome> {
+	const { tagId, fingerprint } = save
+	const collection = await db
+		.select({ slug: siteTags.slug })
+		.from(siteTags)
+		.where(and(eq(siteTags.tagId, tagId), eq(siteTags.published, true)))
+		.get()
+	if (
+		!collection
+		|| fingerprint !== (await collectionFingerprint(await readCollection(collection.slug)))
+	)
+		throw new ConflictError(CHANGED)
+	const drawnWith = {
+		releaseStamp: save.releaseStamp,
+		publishedThemes: await storedThemesIfSame(db, save.publishedThemes),
+	}
+	const outcome = await checkedOutcome(save.outcome, bodyContentFault)
+	const row = { tagId, fingerprint, ...drawnWith }
+	const writes = await outcomeWrites(db, outcome, drawnWith, {
+		drawing: (frameKey, part) =>
+			db
+				.insert(collectionDrawings)
+				.values({ ...row, frameKey, part })
+				.onConflictDoUpdate({
+					target: collectionDrawings.tagId,
+					set: { ...row, frameKey, part },
+				}),
+		refusal: (reason, why) =>
+			db
+				.insert(collectionDrawingRefusals)
+				.values({ ...row, reason, why })
+				.onConflictDoUpdate({
+					target: collectionDrawingRefusals.tagId,
+					set: { ...row, reason, why },
+				}),
+		dropDrawing: db.delete(collectionDrawings).where(eq(collectionDrawings.tagId, tagId)),
+		dropRefusal: db
+			.delete(collectionDrawingRefusals)
+			.where(eq(collectionDrawingRefusals.tagId, tagId)),
+	})
+	await writeTogether(db, writes)
+	return storedAs(outcome)
+}

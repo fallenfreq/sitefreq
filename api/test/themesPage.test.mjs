@@ -78,6 +78,7 @@ async function site({ roles = ['admin'], d1 = createMemoryD1() } = {}) {
 			modes: {},
 			css,
 			enabledTokens: [],
+			publishedThemes: { on: ['theme-root'], light: 'theme-root' },
 			warnings: WARNINGS,
 			madeFromVersion: (await read()).version,
 			...more,
@@ -329,6 +330,7 @@ test("only an admin's page of this release reads, publishes or deletes", async (
 				releaseIds: [id],
 				css: '',
 				enabledTokens: [],
+				publishedThemes: { on: ['theme-root'], light: 'theme-root' },
 				warnings: WARNINGS,
 			}),
 			{ code },
@@ -441,28 +443,36 @@ test('a stylesheet built from the files is the one built from them installed', a
 	assert.deepEqual(fromFiles, buildStylesheet(stored))
 })
 
-test('the stylesheet says which themes it was built from, in order, and the light and the dark one', async () => {
+test('the stylesheet says which themes it was built from, in order, and the light and the dark one, as its build does', async () => {
 	const at = await site()
 	const lilac = await storeFile(at.db, lilacOnRoot)
-	const said = async () =>
-		/^:root \{ (--sitefreq-.*;) \}$/m.exec(
-			buildStylesheet(await readSiteDesign(at.db)).css,
-		)?.[1]
-	assert.equal(
-		await said(),
-		'--sitefreq-themes-on: theme-root theme-dark; --sitefreq-light-theme: theme-root; --sitefreq-dark-theme: theme-dark;',
-	)
+	const said = async () => {
+		const { css, publishedThemes } = buildStylesheet(await readSiteDesign(at.db))
+		return { css: /^:root \{ (--sitefreq-.*;) \}$/m.exec(css)?.[1], publishedThemes }
+	}
+	assert.deepEqual(await said(), {
+		css: '--sitefreq-themes-on: theme-root theme-dark; --sitefreq-light-theme: theme-root; --sitefreq-dark-theme: theme-dark;',
+		publishedThemes: {
+			on: ['theme-root', 'theme-dark'],
+			light: 'theme-root',
+			dark: 'theme-dark',
+		},
+	})
 	const rootId = await at.idOf(root.id, root.version)
 	await at.publish([rootId], '.a {}')
-	assert.equal(
-		await said(),
-		'--sitefreq-themes-on: theme-root; --sitefreq-light-theme: theme-root;',
-	)
+	assert.deepEqual(await said(), {
+		css: '--sitefreq-themes-on: theme-root; --sitefreq-light-theme: theme-root;',
+		publishedThemes: { on: ['theme-root'], light: 'theme-root' },
+	})
 	await at.publish([rootId, lilac], '.b {}', { modes: { light: lilacOnRoot.id, dark: root.id } })
-	assert.equal(
-		await said(),
-		'--sitefreq-themes-on: theme-root theme-lilac; --sitefreq-light-theme: theme-lilac; --sitefreq-dark-theme: theme-root;',
-	)
+	assert.deepEqual(await said(), {
+		css: '--sitefreq-themes-on: theme-root theme-lilac; --sitefreq-light-theme: theme-lilac; --sitefreq-dark-theme: theme-root;',
+		publishedThemes: {
+			on: ['theme-root', 'theme-lilac'],
+			light: 'theme-lilac',
+			dark: 'theme-root',
+		},
+	})
 })
 
 test('anyone can read the themes to pick from: those the site could be drawn in', async () => {

@@ -97,8 +97,10 @@ if (built.warnings.list.length > 0) {
 	process.exit(1)
 }
 const { css } = built
-// Stored with the stylesheet: the editor's token list (T-201's "What's stored with the stylesheet").
+// Stored with the stylesheet: the editor's token list (T-201's "What's stored with the stylesheet"),
+// and what it says about themes.
 const enabledTokens = JSON.stringify(built.enabledTokens)
+const publishedThemes = JSON.stringify(built.publishedThemes)
 
 // A database's themes by name and version, as the seed's are listed and live's are asked for.
 const THEMES_BY_VERSION = 'SELECT name, version FROM theme_releases ORDER BY name, version'
@@ -188,7 +190,7 @@ const statements = [
 	'-- on every run; edit the seed, not this file.',
 	// A design save, so it updates the record first: a new version, made from the one the design
 	// is at, by no tab. Tabs open on the old version are refused their next save.
-	`UPDATE site_design SET made_from_version = version, version = version + 1, saved_from = NULL, stylesheet_stamp = NULL, stylesheet_hash = ${quote(await stylesheetHash(css))}, enabled_tokens = ${quote(enabledTokens)}, stylesheet_warnings = '[]', build_stop = NULL;`,
+	`UPDATE site_design SET made_from_version = version, version = version + 1, saved_from = NULL, stylesheet_stamp = NULL, stylesheet_hash = ${quote(await stylesheetHash(css))}, enabled_tokens = ${quote(enabledTokens)}, published_themes = ${quote(publishedThemes)}, stylesheet_warnings = '[]', build_stop = NULL;`,
 	'DELETE FROM stylesheet_pieces;',
 	...inserts(
 		'stylesheet_pieces',

@@ -1,0 +1,38 @@
+diff --git a/dist/index.cjs b/dist/index.cjs
+index 247ad8228a9660ea906e03f3bc10324b3abbe456..d17845e08cfffb0b46657dc0f6e4211040de9990 100644
+--- a/dist/index.cjs
++++ b/dist/index.cjs
+@@ -485,7 +485,7 @@ function isiOS() {
+ 		"iPad",
+ 		"iPhone",
+ 		"iPod"
+-	].includes(navigator.platform) || navigator.userAgent.includes("Mac") && "ontouchend" in document;
++	].includes(navigator.platform) || navigator.userAgent.includes("Mac") && typeof document !== "undefined" && "ontouchend" in document;
+ }
+ // src/utilities/isSafari.ts
+ /**
+diff --git a/dist/index.js b/dist/index.js
+index d08e982d51f01c99c50437369abae28e584bc49d..53308cd9dc73808de23db3a55d18a08e339e623c 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -474,7 +474,7 @@ function isiOS() {
+ 		"iPad",
+ 		"iPhone",
+ 		"iPod"
+-	].includes(navigator.platform) || navigator.userAgent.includes("Mac") && "ontouchend" in document;
++	].includes(navigator.platform) || navigator.userAgent.includes("Mac") && typeof document !== "undefined" && "ontouchend" in document;
+ }
+ // src/utilities/isSafari.ts
+ /**
+diff --git a/src/utilities/isiOS.ts b/src/utilities/isiOS.ts
+index 29aed0de29c92814ba660b06f23691a024fb5157..13488c7e8d458150ace13156d237b48c0481b6bd 100644
+--- a/src/utilities/isiOS.ts
++++ b/src/utilities/isiOS.ts
+@@ -4,6 +4,6 @@ export function isiOS(): boolean {
+       navigator.platform,
+     ) ||
+     // iPad on iOS 13 detection
+-    (navigator.userAgent.includes('Mac') && 'ontouchend' in document)
++    (navigator.userAgent.includes('Mac') && typeof document !== 'undefined' && 'ontouchend' in document)
+   )
+ }

@@ -1,0 +1,104 @@
+// Pages and collections drawn ahead of time in an admin's browser (T-279): what has no outcome for
+// what it'd be drawn from now, and storing one, from the admin's tab. A drawing is a frame and a part
+// (drawingCut.ts), each sent as a string, as a stylesheet is.
+import { createSelectSchema } from 'drizzle-orm/zod'
+import { z } from 'zod'
+import {
+	adminProcedure,
+	type Context,
+	createCallerFactory,
+	router,
+	sameReleaseProcedure,
+} from '../../config/trpc.js'
+import { MAX_DRAWING_BYTES } from '../../domain/drawingCut.js'
+import {
+	listNotCurrent,
+	type ReadCollection,
+	storeCollectionOutcome,
+	storePageOutcome,
+} from '../../domain/drawings.js'
+import { publishedThemes } from '../../domain/publishedThemes.js'
+import { collectionDrawings, pageDrawingRefusals, pageDrawings } from '../../schemas/drawing.js'
+import { publicPagesRouter } from '../pages/router.js'
+import { publicTagsRouter } from '../tags/router.js'
+
+// A collection's route's reads, made through the server's own caller, as a visitor's page makes them
+// (publicPageReads.ts).
+const createReadsCaller = createCallerFactory(
+	router({ publicPages: publicPagesRouter, publicTags: publicTagsRouter }),
+)
+const collectionReads =
+	(ctx: Context): ReadCollection =>
+	async (slug) => {
+		const calls = createReadsCaller(ctx)
+		const [collection, collectionPages] = await Promise.all([
+			calls.publicTags.getBySlug({ slug }),
+			calls.publicPages.listByCollection({ collectionSlug: slug }),
+		])
+		return { collection, collectionPages }
+	}
+
+// Its size in bytes, which is what's limited.
+const drawn = z
+	.string()
+	.refine((html) => new TextEncoder().encode(html).length <= MAX_DRAWING_BYTES, {
+		error: `At most ${MAX_DRAWING_BYTES.toLocaleString('en-GB')} bytes`,
+	})
+const refusalRow = createSelectSchema(pageDrawingRefusals)
+const outcome = z.discriminatedUnion('kind', [
+	z.object({ kind: z.literal('drawing'), frame: drawn, part: drawn }),
+	z.object({
+		kind: z.literal('refusal'),
+		reason: refusalRow.shape.reason,
+		why: refusalRow.shape.why.min(1).max(2000),
+	}),
+])
+const drawnWith = { publishedThemes, outcome }
+
+export const drawingsRouter = router({
+	// What an admin's page draws: what has no outcome for what it'd be drawn from now, the release
+	// running here, and the themes on.
+	notCurrent: adminProcedure.query(async ({ ctx }) =>
+		listNotCurrent(ctx.db, await ctx.buildStamp(), collectionReads(ctx)),
+	),
+
+	// A page's outcome, with what the page was when it was read. Refused if it, or the themes on,
+	// changed since.
+	storePage: sameReleaseProcedure
+		.input(
+			z.object({
+				pageId: createSelectSchema(pageDrawings).shape.pageId,
+				page: createSelectSchema(pageDrawings).pick({
+					version: true,
+					slug: true,
+					name: true,
+					imageUrl: true,
+				}),
+				...drawnWith,
+			}),
+		)
+		.mutation(({ ctx, input }) =>
+			storePageOutcome(
+				ctx.db,
+				{ ...input, releaseStamp: input.stamp },
+				ctx.bodyContentFault,
+			),
+		),
+
+	// A collection's outcome, with its reads' fingerprint. Refused if they, or the themes on, changed
+	// since.
+	storeCollection: sameReleaseProcedure
+		.input(
+			createSelectSchema(collectionDrawings)
+				.pick({ tagId: true, fingerprint: true })
+				.extend(drawnWith),
+		)
+		.mutation(({ ctx, input }) =>
+			storeCollectionOutcome(
+				ctx.db,
+				{ ...input, releaseStamp: input.stamp },
+				collectionReads(ctx),
+				ctx.bodyContentFault,
+			),
+		),
+})

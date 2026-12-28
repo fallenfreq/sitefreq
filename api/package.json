@@ -9,6 +9,10 @@
 		"./appRouter": {
 			"types": "./dist/routes/appRouter.d.ts"
 		},
+		"./publicPageReads": {
+			"types": "./dist/routes/publicPageReads.d.ts",
+			"default": "./dist/routes/publicPageReads.js"
+		},
 		"./server": {
 			"types": "./dist/server/index.d.ts",
 			"default": "./dist/server/index.js"
@@ -26,6 +30,14 @@
 			"default": "./dist/node/migrations.js"
 		},
 		"./themeTokensCss": "./dist/domain/css/themeTokensCss.js",
+		"./drawingCut": {
+			"types": "./dist/domain/drawingCut.d.ts",
+			"default": "./dist/domain/drawingCut.js"
+		},
+		"./collectionFingerprint": {
+			"types": "./dist/domain/collectionFingerprint.d.ts",
+			"default": "./dist/domain/collectionFingerprint.js"
+		},
 		"./stylesheetBuilder": {
 			"types": "./dist/domain/stylesheetBuilder.d.ts",
 			"default": "./dist/domain/stylesheetBuilder.js"

@@ -12,7 +12,14 @@ import {
 } from '#/editor/pageRenderer/index'
 import { resolveExtensions } from '@tiptap/core'
 import { Table } from '@tiptap/extension-table'
-import { h, onBeforeUnmount, type VNode, type VNodeArrayChildren } from 'vue'
+import {
+	h,
+	inject,
+	onBeforeUnmount,
+	type InjectionKey,
+	type VNode,
+	type VNodeArrayChildren,
+} from 'vue'
 
 // A to-do item as TipTap's item draws it in the editor (@tiptap/extension-list, TaskItem's node
 // view): its tick box, named for a screen reader by the item's `a11y.checkboxLabel` or else
@@ -62,11 +69,25 @@ const componentBlock =
 			},
 		)
 
+/** The document a page's content is built in, which the app is given where it's made (siteApp.ts):
+ * a plain XML one, so it's drawn the same in a browser and where it's drawn ahead of time
+ * (pageRenderer's `document`). */
+export const contentDocumentKey: InjectionKey<Document> = Symbol('contentDocument')
+
+/** Told when a page's content can't be drawn, where the app is made to be told (siteApp.ts): the
+ * page itself says it can't be shown. */
+export const contentRefusedKey: InjectionKey<(refusal: InvalidContent) => void> =
+	Symbol('contentRefused')
+
 /**
  * Draws a published page's saved content as the editor draws it, with the site's components, or
  * nothing for content the editor wouldn't open. Made and closed with the component using it.
  */
 export function usePublishedPage(): (contentJson: string) => VNodeArrayChildren | null {
+	const document = inject(contentDocumentKey)
+	if (!document)
+		throw new Error("The app was made without the document a page's content is built in")
+	const refused = inject(contentRefusedKey, null)
 	const components = usePageComponents()
 	const extensions = getContentExtensions({ components })
 	const resolved = resolveExtensions(extensions)
@@ -74,6 +95,7 @@ export function usePublishedPage(): (contentJson: string) => VNodeArrayChildren 
 	const markLooks = markLooksOf(resolved)
 	const renderer = createPageRenderer({
 		extensions,
+		document,
 		nodeLook: (node) => looks.get(node.type.name)?.(node) ?? null,
 		markLook: (mark) => markLooks.get(mark.type.name)?.(mark) ?? null,
 		html: { [Table.name]: publishedTable },
@@ -87,14 +109,16 @@ export function usePublishedPage(): (contentJson: string) => VNodeArrayChildren 
 		let content: unknown
 		try {
 			content = JSON.parse(contentJson)
-		} catch {
+		} catch (cause) {
+			refused?.(new InvalidContent("The page's content isn't JSON", { cause }))
 			return null
 		}
 		try {
 			return renderer.render(content)
 		} catch (error) {
-			if (error instanceof InvalidContent) return null
-			throw error
+			if (!(error instanceof InvalidContent)) throw error
+			refused?.(error)
+			return null
 		}
 	}
 }

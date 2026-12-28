@@ -1,4 +1,3 @@
-import { queryClient } from '#/config/queryClient'
 import {
 	codeWithCursor,
 	cursorFromCode,
@@ -219,7 +218,7 @@ export const useEditorStore = defineStore('editor', () => {
 			return
 		}
 		// Writing the page's own HTML fails only by a bug, which the app's error handling shows
-		// (createSiteApp.ts).
+		// (start.ts).
 		const top = lineOnScreen(from.view, from.state.selection.from)
 		const { code: written, cursor } = await codeWithCursor(from.state)
 		// Another page opened meanwhile.
@@ -235,17 +234,13 @@ export const useEditorStore = defineStore('editor', () => {
 
 	// The page's writes. One the server refuses says why (config/queryClient.ts), except a content
 	// save, whose refusal for a page saved elsewhere is a question instead (saveStored).
-	const createPage = useMutation(
-		{ mutationFn: (input: NewPage) => trpc.adminPages.create.mutate(input) },
-		queryClient,
-	)
-	const saveContent = useMutation(
-		{
-			mutationFn: (input: ContentSave) => trpc.adminPages.save.mutate(input),
-			meta: { showsOwnError: true },
-		},
-		queryClient,
-	)
+	const createPage = useMutation({
+		mutationFn: (input: NewPage) => trpc.adminPages.create.mutate(input),
+	})
+	const saveContent = useMutation({
+		mutationFn: (input: ContentSave) => trpc.adminPages.save.mutate(input),
+		meta: { showsOwnError: true },
+	})
 
 	// The version a save makes: above the one it's made from and every one sent for the page, so a
 	// save sent again after one with no answer is taken, and that one arriving late isn't.
@@ -401,13 +396,10 @@ export const useEditorStore = defineStore('editor', () => {
 		}
 	}
 
-	const rename = useMutation(
-		{
-			mutationFn: (input: { pageId: number; name: string }) =>
-				trpc.adminPages.update.mutate(input),
-		},
-		queryClient,
-	)
+	const rename = useMutation({
+		mutationFn: (input: { pageId: number; name: string }) =>
+			trpc.adminPages.update.mutate(input),
+	})
 
 	// A new name shows at once; a page not saved yet keeps it for its first save. If the server
 	// refuses it while it still shows, the name the server has comes back.

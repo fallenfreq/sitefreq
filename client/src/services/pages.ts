@@ -1,5 +1,6 @@
 import { usePageQuery } from '#/composables/usePageQuery'
 import { trpc } from '#/trpc'
+import { publicPageReads, type PublicPageReadOutputs } from '@sitefreq/api/publicPageReads'
 import { useQuery } from '@tanstack/vue-query'
 import { toValue, type MaybeRefOrGetter } from 'vue'
 
@@ -17,15 +18,19 @@ const useAllPages = () =>
 
 // The pages in a collection; admins also get unpublished ones. Both follow as they change: the
 // address (one collection to the next) and sign-in, which can land after the page is up.
-const usePagesByCollection = (collectionSlug: MaybeRefOrGetter<string>) =>
-	usePageQuery(
-		() => ['pages', 'collection', toValue(collectionSlug)],
-		(admin) => {
-			const input = { collectionSlug: toValue(collectionSlug) }
-			return admin
-				? trpc.adminPages.listByCollection.query(input)
-				: trpc.publicPages.listByCollection.query(input)
+const usePagesByCollection = (collectionSlug: MaybeRefOrGetter<string>) => {
+	const input = () => ({ collectionSlug: toValue(collectionSlug) })
+	return usePageQuery({
+		public: {
+			queryKey: () => publicPageReads.collectionPages.queryKey(input()),
+			read: (): Promise<PublicPageReadOutputs['collectionPages']> =>
+				trpc.publicPages.listByCollection.query(input()),
 		},
-	)
+		admin: {
+			queryKey: () => ['pages', 'collection', input().collectionSlug, true],
+			read: () => trpc.adminPages.listByCollection.query(input()),
+		},
+	})
+}
 
 export { useAllPages, usePagesByCollection, usePublicPages }

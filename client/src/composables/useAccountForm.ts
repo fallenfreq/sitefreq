@@ -1,9 +1,8 @@
 import { accountProfileKey, type AccountProfile } from '#/composables/useAccountProfile'
-import { queryClient } from '#/config/queryClient'
 import { errorMessage } from '#/services/errors'
 import { trpc } from '#/trpc'
 import { genderOptions, knownLanguage } from '#/utils/accountOptions'
-import { useMutation } from '@tanstack/vue-query'
+import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import { reactive, ref, watch, type Ref } from 'vue'
 
 type GenderChoice = (typeof genderOptions)[number]['value']
@@ -53,6 +52,7 @@ export function useAccountForm(profile: Ref<AccountProfile>) {
 	}
 
 	// The form says itself why a save failed.
+	const queryClient = useQueryClient()
 	const update = useMutation({
 		mutationFn: (changed: ProfileChanges) => trpc.account.updateProfile.mutate(changed),
 		meta: { showsOwnError: true },

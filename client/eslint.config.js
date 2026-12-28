@@ -54,9 +54,9 @@ export default defineConfig([
 		},
 	},
 	{
-		// The public entry brings the platform's global types to a site's type check (index.ts): a
+		// The public entries bring the platform's global types to a site's type check (index.ts): a
 		// file of declarations, not a module, so referenced by path.
-		files: ['src/index.ts'],
+		files: ['src/index.ts', 'src/start.ts'],
 		rules: { '@typescript-eslint/triple-slash-reference': ['error', { path: 'always' }] },
 	},
 	{

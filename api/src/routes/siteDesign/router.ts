@@ -1,7 +1,7 @@
 import { z } from 'zod'
-import { adminProcedure, router } from '../../config/trpc.js'
+import { adminProcedure, router, sameReleaseProcedure } from '../../config/trpc.js'
 import { STOP_KINDS, storedStop, storedWarnings } from '../../domain/buildWarnings.js'
-import { ConflictError } from '../../domain/errors.js'
+import { publishedThemes } from '../../domain/publishedThemes.js'
 import {
 	publishThemes,
 	readDesignForRebuild,
@@ -18,30 +18,26 @@ import { releaseId, themeId, themeReleaseRows } from './themeReleaseRows.js'
 // The rebuild after an update (T-201): an admin's browser asks whether the stored stylesheet was
 // built by this release, builds it and its token list from the design when it wasn't, and sends
 // them to be stored, with what the build warned about; or why it stopped (T-206).
-// What every design save says: the version it was made from, the tab, and the build that made it.
+// What every design save says besides the build that made it: the version it was made from, and the
+// tab.
 const designSave = z.object({
 	madeFromVersion: z.int().nonnegative(),
 	savedFrom: z.uuid(),
-	stamp: z.string().min(1),
 })
 
 // A stylesheet a page built, as it's sent to be stored.
 const builtStylesheet = z.object({
 	css: z.string(),
 	enabledTokens: z.array(enabledToken),
+	publishedThemes,
 	warnings: storedWarnings,
 })
 
 // The light and the dark theme, by ID, each none when left out (enabledList.ts).
 const modes = z.object({ light: themeId.optional(), dark: themeId.optional() })
 
-// Every design save, from a page of this release only: one from an older release would store what its
-// own code built. Refused before the rest of what it sent is read, which may be in that release's form.
-const designSaveProcedure = adminProcedure.input(designSave).use(async ({ ctx, input, next }) => {
-	if (input.stamp !== (await ctx.buildStamp()))
-		throw new ConflictError('This page is from an older release of the site: reload it')
-	return next()
-})
+// Every design save, from a page of this release only.
+const designSaveProcedure = sameReleaseProcedure.input(designSave)
 
 export const siteDesignRouter = router({
 	// Built by this release, with its warnings; stopped, and why; due, with the design to build from;

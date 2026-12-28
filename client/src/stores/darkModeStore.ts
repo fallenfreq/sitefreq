@@ -2,7 +2,7 @@ import { hasRole } from '#/services/session'
 import { usePageThemesStore } from '#/stores/pageThemesStore'
 import { DARK_MODE_KEPT_AS, type KeptDarkMode } from '@sitefreq/shared/darkMode'
 import { defineStore } from 'pinia'
-import { computed, ref, watch } from 'vue'
+import { computed, effectScope, onScopeDispose, ref, watch } from 'vue'
 
 /**
  * Whether the page is light or dark, as a Pinia store: `isDarkMode` reads it and, set, changes it,
@@ -13,10 +13,15 @@ import { computed, ref, watch } from 'vue'
  */
 export const useDarkModeStore = defineStore('darkMode', () => {
 	const pageThemes = usePageThemesStore()
-	const kept = keptDarkMode()
-	const chosen = ref(kept.isDark)
+	// Light, with nothing kept, until `start`: drawn the same anywhere, as a page drawn ahead of time
+	// can't know the visitor's choice, and the first render in the browser must match it.
+	const chosen = ref<boolean>()
 	// As picked, whether or not the site still has them on.
-	const ownPicks = ref({ light: kept.ownLight, dark: kept.ownDark })
+	const ownPicks = ref<{ light: string | undefined; dark: string | undefined }>({
+		light: undefined,
+		dark: undefined,
+	})
+	const asked = ref(false)
 
 	const siteThemes = computed(() => ({ light: pageThemes.drawn?.light, dark: pageThemes.dark }))
 	const isOneForBoth = ({
@@ -45,39 +50,56 @@ export const useDarkModeStore = defineStore('darkMode', () => {
 
 	const isAvailable = computed(() => themes.value.dark !== undefined)
 	// What was asked for is kept while there's no dark mode.
-	const asked = matchMedia('(prefers-color-scheme: dark)').matches
 	const isDarkMode = computed({
-		get: () => (chosen.value ?? asked) && isAvailable.value,
+		get: () => (chosen.value ?? asked.value) && isAvailable.value,
 		set: (dark: boolean) => {
 			chosen.value = dark
 		},
 	})
 
-	// The page wears one of the two, never both: on one element, the stylesheet's order would say
-	// which wins. The main theme needs no class. The page's first script has done the same already.
-	watch(
-		() => {
-			const theme = isDarkMode.value ? themes.value.dark : themes.value.light
-			return theme === pageThemes.drawn?.on[0] ? undefined : theme
-		},
-		(worn, before) => {
-			const { classList } = document.documentElement
-			if (before !== undefined) classList.remove(before)
-			if (worn !== undefined) classList.add(worn)
-		},
-		{ immediate: true, flush: 'sync' },
-	)
-	watch([ownPicks, chosen], () => {
-		const { light, dark } = ownPicks.value
-		keep({ ownLight: light, ownDark: dark, isDark: chosen.value })
-	})
-	// What another tab remembers, this one takes, or it would write the old back.
-	window.addEventListener('storage', ({ key }) => {
-		if (key !== DARK_MODE_KEPT_AS) return
-		const now = keptDarkMode()
-		ownPicks.value = { light: now.ownLight, dark: now.ownDark }
-		chosen.value = now.isDark
-	})
+	// The browser's part, started by the platform as the app starts in the browser: until then the
+	// page wears the theme the page's first script gave it, which comes to the same. Its watchers and
+	// listener live in a scope of the store's own, so they stop with it; started once.
+	const browser = effectScope()
+	let started = false
+	function start(): void {
+		if (started) return
+		started = true
+		browser.run(follow)
+	}
+	function follow(): void {
+		const kept = keptDarkMode()
+		chosen.value = kept.isDark
+		ownPicks.value = { light: kept.ownLight, dark: kept.ownDark }
+		asked.value = matchMedia('(prefers-color-scheme: dark)').matches
+		// The page wears one of the two, never both: on one element, the stylesheet's order would say
+		// which wins. The main theme needs no class.
+		watch(
+			() => {
+				const theme = isDarkMode.value ? themes.value.dark : themes.value.light
+				return theme === pageThemes.drawn?.on[0] ? undefined : theme
+			},
+			(worn, before) => {
+				const { classList } = document.documentElement
+				if (before !== undefined) classList.remove(before)
+				if (worn !== undefined) classList.add(worn)
+			},
+			{ immediate: true, flush: 'sync' },
+		)
+		watch([ownPicks, chosen], () => {
+			const { light, dark } = ownPicks.value
+			keep({ ownLight: light, ownDark: dark, isDark: chosen.value })
+		})
+		// What another tab remembers, this one takes, or it would write the old back.
+		const takeKept = ({ key }: StorageEvent) => {
+			if (key !== DARK_MODE_KEPT_AS) return
+			const now = keptDarkMode()
+			ownPicks.value = { light: now.ownLight, dark: now.ownDark }
+			chosen.value = now.isDark
+		}
+		window.addEventListener('storage', takeKept)
+		onScopeDispose(() => window.removeEventListener('storage', takeKept))
+	}
 
 	return {
 		/** Whether it's dark; set, it changes to dark or light. */
@@ -102,6 +124,9 @@ export const useDarkModeStore = defineStore('darkMode', () => {
 		isAvailable,
 		/** Whether a switch for it shows: with none to change to, only to an admin. */
 		isSwitchShown: computed(() => isAvailable.value || hasRole('admin')),
+		/** Follows the browser from now on: the choice it keeps, what the device asks for, other tabs,
+		 * and the theme on the page. The platform calls it once, as the app starts in the browser. */
+		start,
 	}
 })
 

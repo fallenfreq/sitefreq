@@ -81,11 +81,16 @@ const listColumns = {
 
 export const publicPagesRouter = router({
 	// A lookup that finds nothing returns null: TanStack Query treats undefined data as an error.
-	// Without the version and the editor's key, which only the editor uses.
+	// Without the editor's key, which only the editor uses; with the version, which isn't secret and
+	// says when its content changed.
 	getBySlug: publicProcedure.input(pageInput.pick({ slug: true })).query(
 		async ({ input, ctx }) =>
 			(await ctx.db
-				.select({ ...listColumns, contentJson: sitePages.contentJson })
+				.select({
+					...listColumns,
+					contentJson: sitePages.contentJson,
+					version: sitePages.version,
+				})
 				.from(sitePages)
 				.where(and(eq(sitePages.slug, input.slug), eq(sitePages.published, true)))
 				.get()) ?? null,

@@ -12,6 +12,7 @@ import {
 	THEMES_ON_PROPERTY,
 } from '@sitefreq/shared/stylesheet'
 import vue from '@vitejs/plugin-vue'
+import { existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -132,10 +133,121 @@ function buildStamp(): Plugin {
 	}
 }
 
+// ─── The drawing realm (T-279) ─────────────────────────────────────────
+// A Web Worker an admin's page starts (src/drawing/realm.ts), built with the site by Vite's own
+// worker import. A build doesn't give a worker the site's plugins, so it gets its own: Vue's, the
+// public docs, and these four.
+
+// The realm's calls, in place of the browser's: wherever the app imports trpc.ts, the realm gets
+// realmCalls.ts, which reads signed out and refuses calls while it draws. By the file it resolves to,
+// so a relative import and `#/trpc` are both caught.
+// A package ships them built, beside this file (tsdown.config.ts); in this repo they're the source.
+const builtOrSource = (built: string, source: string) =>
+	existsSync(fromHere(built)) ? fromHere(built) : fromHere(source)
+const APP_CALLS = builtOrSource('./trpc.js', '../src/trpc.ts')
+const REALM_CALLS = builtOrSource('./realmCalls.js', '../src/drawing/realmCalls.ts')
+function realmCalls(): Plugin {
+	return {
+		name: 'sitefreq:realm-calls',
+		enforce: 'pre',
+		resolveId: {
+			filter: { id: /trpc(\.[jt]s)?$/ },
+			async handler(source, importer, options) {
+				const resolved = await this.resolve(source, importer, {
+					...options,
+					skipSelf: true,
+				})
+				return resolved && normalizePath(resolved.id) === normalizePath(APP_CALLS)
+					? REALM_CALLS
+					: null
+			},
+		},
+	}
+}
+
+// The site's settings, which the realm draws with: its src/site.ts (docs/sites.md, "Its settings").
+const SITE_SETTINGS = 'virtual:sitefreq/site'
+function siteSettings(): Plugin {
+	let root = '.'
+	return {
+		name: 'sitefreq:site-settings',
+		configResolved: (config) => void (root = config.root),
+		resolveId: {
+			filter: { id: new RegExp(`^${SITE_SETTINGS}$`) },
+			handler: () => join(root, 'src/site.ts'),
+		},
+	}
+}
+
+// TipTap's isiOS() reads `document` unguarded on a Mac, and the realm has none: guarded as its
+// isMacOS() guards `navigator`, until TipTap fixes it (ueberdosis/tiptap#9146). This repo's pnpm
+// patch does the same, which a site installed from npm doesn't get. An isiOS() with neither check
+// fails the build: TipTap's code changed, and the guard may be needed no more.
+const TOUCH_CHECK = '"ontouchend" in document'
+const GUARDED_TOUCH_CHECK = `typeof document !== "undefined" && ${TOUCH_CHECK}`
+function guardIsiOS(): Plugin {
+	return {
+		name: 'sitefreq:tiptap-isios',
+		transform: {
+			filter: { id: /[\\/]@tiptap[\\/]core[\\/]/, code: 'function isiOS(' },
+			handler(code, id) {
+				if (code.includes(GUARDED_TOUCH_CHECK)) return
+				if (!code.includes(TOUCH_CHECK))
+					this.error(
+						`TipTap's isiOS() in ${id} changed, so the drawing realm's guard can't be added to it: check whether ueberdosis/tiptap#9146 is fixed, and if so remove this plugin and the pnpm patch of @tiptap/core`,
+					)
+				return code.replaceAll(TOUCH_CHECK, GUARDED_TOUCH_CHECK)
+			},
+		},
+	}
+}
+
+// The realm only draws HTML, and fetches no stylesheet: those it imports are the page's, which the
+// site's own build writes already.
+function realmWithoutStyles(): Plugin {
+	return {
+		name: 'sitefreq:realm-without-styles',
+		// After Vite's own, which writes the realm's stylesheet late.
+		generateBundle: {
+			order: 'post',
+			handler(_options, bundle) {
+				for (const [fileName, file] of Object.entries(bundle))
+					if (file.type === 'asset' && fileName.endsWith('.css')) delete bundle[fileName]
+			},
+		},
+	}
+}
+
+function drawingRealm(): Plugin {
+	return {
+		name: 'sitefreq:drawing-realm',
+		config: () => ({
+			worker: {
+				format: 'es',
+				// One file: WebKit loads a module worker's own script again when a chunk it loads later
+				// imports it, which made a second copy of its calls, and of its listener.
+				rolldownOptions: { output: { codeSplitting: false } },
+				plugins: () => [
+					realmCalls(),
+					siteSettings(),
+					guardIsiOS(),
+					realmWithoutStyles(),
+					docs(fromHere('../../docs')),
+					vue(),
+				],
+			},
+		}),
+	}
+}
+
 export function sitefreq(): PluginOption[] {
 	return [
 		platformPage(),
 		buildStamp(),
+		drawingRealm(),
+		// Vite's dev server serves a worker with the page's plugins: the realm loads there too, and
+		// says it draws only in a build (src/drawing/realm.ts).
+		siteSettings(),
 		piniaHMRPlugin(),
 		// The public docs, for the platform's source, which only this repo's sites build. A package's
 		// built code holds them already (tsdown.config.ts) and never asks for them, so for an

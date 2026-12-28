@@ -53,7 +53,7 @@ reason beside a control that can't be used, and the server refuses by them.
 - **One way shows it: a toast, once,** with the error in full in the console. A read through
   `useQuery` or a write through `useMutation` shows one when it fails
   (`client/src/config/queryClient.ts`), as does an error a component's code didn't catch, or a
-  promise of ours that failed with nothing waiting on it (`client/src/createSiteApp.ts`). An
+  promise of ours that failed with nothing waiting on it (`client/src/start.ts`). An
   error already shown isn't shown again.
 - **A write whose caller shows its own error is marked `showsOwnError`,** and gets no toast. A
   form shows the same words in place; the editor's Save asks about a save made elsewhere and

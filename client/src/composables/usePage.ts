@@ -1,17 +1,26 @@
 import { usePageQuery } from '#/composables/usePageQuery'
 import { trpc } from '#/trpc'
+import { publicPageReads, type PublicPageReadOutputs } from '@sitefreq/api/publicPageReads'
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
+
+/** The slug of the home page, which is drawn at `/` (HomeView). */
+export const HOME_SLUG = 'home'
 
 // A page's data and info. Loads it, shows nothing — the caller decides what to do with it.
 // Admins also get unpublished pages. No slug, no request.
 export const usePage = (slug: MaybeRefOrGetter<string | null>) => {
+	const input = () => ({ slug: toValue(slug) ?? '' })
 	const query = usePageQuery(
-		() => ['page', toValue(slug)],
-		(admin) => {
-			const input = { slug: toValue(slug) ?? '' }
-			return admin
-				? trpc.adminPages.getBySlug.query(input)
-				: trpc.publicPages.getBySlug.query(input)
+		{
+			public: {
+				queryKey: () => publicPageReads.page.queryKey(input()),
+				read: (): Promise<PublicPageReadOutputs['page']> =>
+					trpc.publicPages.getBySlug.query(input()),
+			},
+			admin: {
+				queryKey: () => ['page', input().slug, true],
+				read: () => trpc.adminPages.getBySlug.query(input()),
+			},
 		},
 		{ enabled: computed(() => !!toValue(slug)) },
 	)

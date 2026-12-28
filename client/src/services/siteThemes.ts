@@ -1,8 +1,7 @@
-import { queryClient } from '#/config/queryClient'
 import { trpc } from '#/trpc'
 import type { AppRouter } from '@sitefreq/api/appRouter'
 import type { ThemeChoices } from '@sitefreq/api/enabledList'
-import { useQuery } from '@tanstack/vue-query'
+import { useQuery, type QueryClient } from '@tanstack/vue-query'
 import type { inferRouterOutputs } from '@trpc/server'
 
 /** The site's themes as the server has them: those on, in order, the light and the dark one, and every
@@ -32,10 +31,11 @@ export const usePickableThemes = () =>
 	})
 
 /** Shows these as the site's themes, known without reading them again, as after a publish. */
-export function showSiteThemes(themes: SiteThemes): void {
+export function showSiteThemes(queryClient: QueryClient, themes: SiteThemes): void {
 	queryClient.setQueryData(siteThemesKey, themes)
 	void queryClient.invalidateQueries({ queryKey: pickableThemesKey })
 }
 
 /** Reads the themes again where they're shown, after a design save made elsewhere on the page. */
-export const reloadSiteThemes = () => queryClient.invalidateQueries({ queryKey: siteThemesKey })
+export const reloadSiteThemes = (queryClient: QueryClient) =>
+	queryClient.invalidateQueries({ queryKey: siteThemesKey })

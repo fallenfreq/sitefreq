@@ -77,15 +77,18 @@ export default async function globalSetup(): Promise<void> {
 				`The checks' themes don't build cleanly: ${JSON.stringify(built.warnings)}`,
 			)
 		writeFileSync(stylesheet, built.css)
-		// The token list stored with it, and the same design as the server sends an admin's page to
-		// rebuild both from.
+		// The token list and what it says about themes, stored with it, and the same design as the
+		// server sends an admin's page to rebuild them from.
 		const tokens = join(outDir, 'enabled-tokens.json')
 		writeFileSync(tokens, JSON.stringify(built.enabledTokens))
+		const themes = join(outDir, 'published-themes.json')
+		writeFileSync(themes, JSON.stringify(built.publishedThemes))
 		const design = join(outDir, 'design.json')
 		writeFileSync(design, JSON.stringify(await readDesignForRebuild(db, 'none')))
 		// Workers start after this and inherit the environment.
 		process.env['SF_TEST_STYLESHEET'] = stylesheet
 		process.env['SF_TEST_ENABLED_TOKENS'] = tokens
+		process.env['SF_TEST_PUBLISHED_THEMES'] = themes
 		process.env['SF_TEST_DESIGN'] = design
 	} finally {
 		await vite.close()

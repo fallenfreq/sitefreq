@@ -463,6 +463,7 @@ const useDarkModeStore: StoreDefinition<
 			light: ComputedRef<string | undefined>
 			ownDark: ComputedRef<string | undefined>
 			ownLight: ComputedRef<string | undefined>
+			start: () => void
 			pickOwn(mode, themeClass): void
 		},
 		never
@@ -476,6 +477,7 @@ const useDarkModeStore: StoreDefinition<
 			light: ComputedRef<string | undefined>
 			ownDark: ComputedRef<string | undefined>
 			ownLight: ComputedRef<string | undefined>
+			start: () => void
 			pickOwn(mode, themeClass): void
 		},
 		'dark' | 'light' | 'isDarkMode' | 'ownLight' | 'ownDark' | 'isAvailable' | 'isSwitchShown'
@@ -489,9 +491,10 @@ const useDarkModeStore: StoreDefinition<
 			light: ComputedRef<string | undefined>
 			ownDark: ComputedRef<string | undefined>
 			ownLight: ComputedRef<string | undefined>
+			start: () => void
 			pickOwn(mode, themeClass): void
 		},
-		'pickOwn'
+		'pickOwn' | 'start'
 	>
 >
 ```
@@ -631,26 +634,6 @@ as `Save`, so the message isn't shown.
 #### Returns
 
 `void`
-
----
-
-### createSiteApp()
-
-```ts
-function createSiteApp(settings?): App
-```
-
-Starts the platform with the site's settings and returns the Vue app for the site to mount.
-
-#### Parameters
-
-##### settings?
-
-[`SiteSettings`](#sitesettings) = `{}`
-
-#### Returns
-
-`App`
 
 ---
 

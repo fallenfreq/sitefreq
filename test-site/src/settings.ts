@@ -1,6 +1,6 @@
 // The test site's settings, by name. A check picks one with the address when a page first loads
 // (`/?settings=empty`), as some cases need settings that can't all hold at once (T-158); without a
-// name, the normal ones.
+// name, the normal ones (site.ts).
 import {
 	addKeybinding,
 	enumAttr,
@@ -10,7 +10,7 @@ import {
 } from '@sitefreq/client'
 import OwnNav from './components/OwnNav.vue'
 import TestNote from './components/TestNote.vue'
-import TestSiteNav from './components/TestSiteNav.vue'
+import { site } from './site'
 
 /** A page component the platform refuses, which startup stops at before drawing anything. */
 const refused = (uuid: ComponentData['uuid'], alias: string): SiteSettings => ({
@@ -18,17 +18,7 @@ const refused = (uuid: ComponentData['uuid'], alias: string): SiteSettings => ({
 })
 
 const settingsByName = new Map<string, SiteSettings>([
-	// A site as one is commonly made: a nav of its own and a page.
-	[
-		'normal',
-		{
-			title: 'Test site',
-			navigation: TestSiteNav,
-			routes: [
-				{ path: '/about', name: 'about', component: () => import('./views/AboutView.vue') },
-			],
-		},
-	],
+	['normal', site],
 	// A site that gives nothing: every default.
 	['empty', {}],
 	// A nav of the site's own, drawing the account links its own way.

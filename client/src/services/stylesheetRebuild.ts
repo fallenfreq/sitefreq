@@ -6,6 +6,7 @@ import { reloadSiteThemes } from '#/services/siteThemes'
 import { buildInPage } from '#/services/stylesheetBuild'
 import { notify } from '#/services/toast'
 import { trpc } from '#/trpc'
+import type { QueryClient } from '@tanstack/vue-query'
 import { TRPCClientError } from '@trpc/client'
 
 // The rebuild after an update (T-201): an admin's page asks whether the stored stylesheet was built
@@ -13,12 +14,12 @@ import { TRPCClientError } from '@trpc/client'
 // sends them to be stored, with what the build warned about. A build that stops is stored as
 // stopped, so pages don't build again until the design or the release changes; the stored
 // stylesheet stays. Every admin page says why this release's build stopped, or that the stored
-// stylesheet's build warned about something (T-206, createSiteApp.ts).
+// stylesheet's build warned about something (T-206, start.ts).
 
 /** Rebuilds the stylesheet if the release running now didn't build it, once the design is set up if
- * the site is new, and says whether the build of the one stored warned about anything. Never
- * rejects. */
-export async function rebuildStylesheetIfDue(): Promise<boolean> {
+ * the site is new, and says whether the build of the one stored warned about anything. The app's
+ * query client reads the themes again after. Never rejects. */
+export async function rebuildStylesheetIfDue(queryClient: QueryClient): Promise<boolean> {
 	// While a new site is set up, until its styles show: closes the notice saying so.
 	let settingUp: (() => void) | undefined
 	try {
@@ -46,13 +47,13 @@ export async function rebuildStylesheetIfDue(): Promise<boolean> {
 		const build = await buildInPage(answer.input)
 		if ('stop' in build) {
 			await trpc.siteDesign.storeBuildStop.mutate({ ...save, ...build.stop })
-			void reloadSiteThemes()
+			void reloadSiteThemes(queryClient)
 			showStop(build.stop.why)
 			return false
 		}
 		await trpc.siteDesign.storeStylesheet.mutate({ ...build.built, ...save })
 		// The design's version rose, and a new site's first themes are on.
-		void reloadSiteThemes()
+		void reloadSiteThemes(queryClient)
 		await showStoredStylesheet()
 		return build.built.warnings.list.length > 0
 	} catch (error) {
