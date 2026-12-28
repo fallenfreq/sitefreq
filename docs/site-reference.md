@@ -345,6 +345,7 @@ type PlatformKeybinding =
 	| 'Heading 1'
 	| 'Heading 2'
 	| 'Heading 3'
+	| 'Quote'
 	| 'Code block'
 	| 'Numbered list'
 	| 'Bullet list'

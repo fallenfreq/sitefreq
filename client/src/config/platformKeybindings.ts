@@ -24,6 +24,7 @@ export type PlatformKeybinding =
 	| 'Heading 1'
 	| 'Heading 2'
 	| 'Heading 3'
+	| 'Quote'
 	| 'Code block'
 	| 'Numbered list'
 	| 'Bullet list'
@@ -36,8 +37,7 @@ export const platformKeybindings: Record<PlatformKeybinding, readonly `Mod+${str
 	Undo: ['Mod+Z'],
 	Redo: ['Mod+Shift+Z', 'Mod+Y'],
 	'Select all': ['Mod+A'],
-	// Quote's keys too, by TipTap's defaults, but Bold gets them.
-	Bold: ['Mod+B', 'Mod+Shift+B'],
+	Bold: ['Mod+B'],
 	Italic: ['Mod+I', 'Mod+Shift+I'],
 	Underline: ['Mod+U', 'Mod+Shift+U'],
 	Strikethrough: ['Mod+Shift+S'],
@@ -46,6 +46,7 @@ export const platformKeybindings: Record<PlatformKeybinding, readonly `Mod+${str
 	'Heading 1': ['Mod+Alt+1'],
 	'Heading 2': ['Mod+Alt+2'],
 	'Heading 3': ['Mod+Alt+3'],
+	Quote: ['Mod+Shift+B'],
 	'Code block': ['Mod+Alt+C'],
 	'Numbered list': ['Mod+Shift+7'],
 	'Bullet list': ['Mod+Shift+8'],

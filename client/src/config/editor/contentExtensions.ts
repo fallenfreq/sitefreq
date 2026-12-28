@@ -169,15 +169,29 @@ export function getContentExtensions({
 		}),
 		Paragraph.extend(themeLook),
 		HorizontalRule.extend(themeLook),
+		// Before Blockquote, as in StarterKit: Bold's `Mod-B` is Ctrl+Shift+B too, and the later of the
+		// two gets the keys first.
+		Bold.extend(themeLook),
 		// A quote sits on a card surface; the theme draws the quote stripe (blockquote.sf).
-		Blockquote.extend({ ownLook: () => ({ class: 'sf sf-depth-1' }) }),
+		Blockquote.extend({
+			ownLook: () => ({ class: 'sf sf-depth-1' }),
+			// Its keys are its own even where no quote can be made (a list item), or Bold would get them.
+			addKeyboardShortcuts() {
+				return {
+					...this.parent?.(),
+					'Mod-Shift-b': () => {
+						this.editor.commands.toggleBlockquote()
+						return true
+					},
+				}
+			},
+		}),
 		BulletList.extend(themeLook),
 		OrderedList.extend(themeLook),
 		ListItem.extend(themeLook),
 		TaskList.extend(themeLook),
 		SfHeading,
 		Image.extend(themeLook),
-		Bold.extend(themeLook),
 		Italic.extend(themeLook),
 		Strike.extend(themeLook),
 		Underline.extend(themeLook),

@@ -1513,6 +1513,30 @@ test('a nested list selected whole becomes headings at every level', async ({ pa
 	await expect(page.locator('.tiptap ul')).toHaveCount(0)
 })
 
+// Quote's keys made text bold: TipTap's Bold has them too. In a list item, which can't start with a
+// quote, they do nothing, as the toolbar's button does.
+test("Quote's keys make a quote and never bold, and Bold's make text bold", async ({ page }) => {
+	await page.evaluate(() => {
+		const { editor } = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+		editor!.commands.setContent(
+			'<p id="words">Words</p><ul><li><p id="item">Item</p></li></ul>',
+		)
+	})
+	const quote = page.locator('.tiptap blockquote')
+	const bold = page.locator('.tiptap strong')
+	await cursorAt(page, 'words', 0, ['words', 5])
+	await page.keyboard.press('ControlOrMeta+Shift+B')
+	await expect(quote).toHaveText('Words')
+	await cursorAt(page, 'item', 0, ['item', 4])
+	await page.keyboard.press('ControlOrMeta+Shift+B')
+	await settle(page)
+	await expect(quote).toHaveText('Words')
+	await expect(bold).toHaveCount(0)
+
+	await page.keyboard.press('ControlOrMeta+B')
+	await expect(bold).toHaveText('Item')
+})
+
 // A paragraph that Enter leaves as it is adds no change of its own, so typing after Enter at its
 // start undoes with it, as with TipTap's own Enter (blockCommands/splitBlock.ts).
 test('Enter at the start of a paragraph and typing after it undo together', async ({ page }) => {
