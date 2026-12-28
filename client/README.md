@@ -72,7 +72,7 @@ edits go.
 
 ## Checks
 
-- Types: `vue-tsc --build`.
+- Types: `vue-tsc --build --force` (`README.md`, "Checks").
 - Quick tests: `test/`, in Node's runner (`pnpm test`), on the editor's own blocks with nothing
   drawn. `test/editorModules.mjs` lets Node load the editor's code: its files named without
   their ending, and its components as empty ones.

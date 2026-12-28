@@ -100,7 +100,9 @@ The layout checks build their own from the code as it is.
 ## Checks
 
 Each package with types has a `type-check` script, whose settings extend `@sitefreq/tsconfig`
-(`tsconfig/`), the strict settings they and every site share.
+(`tsconfig/`), the strict settings they and every site share. The client's and the sites' check
+everything each time (`--force`): `vue-tsc --build`'s cache looks only at the dates of a package's
+own files, so it passes a change in another package they read as source.
 Checks run at two points. On commit, the hook lints and formats the staged files and
 type-checks the packages they touch and every package that depends on them (pnpm's graph), and a
 second checks the message (`CONTRIBUTING.md`,

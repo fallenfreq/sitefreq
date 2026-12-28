@@ -45,11 +45,13 @@ built pages beside it.
 ## Building and checking it
 
 - `compile` makes the api's output: it writes `generated/`, then compiles `src/` without
-  type-checking it (`tsc --build --noCheck`), `src/node/` with Node's types. The build clears the
-  old output and runs it; the tests run it first, and so do the root's `seed:*`,
-  `themes:check:*` and `preview:components` and the client's checks before the site's commands,
-  so they never read an old build. The commands themselves run
-  `dist/` as the package ships it. A site's Worker bundles the server from `dist/`.
+  type-checking it (`tsc -p … --noCheck`), `src/node/` with Node's types, rewriting only the files
+  that change. `tsc --build` would miss a change in `shared/` or `design-system/` and keep the old
+  types.
+- `build` clears the old output, then runs `compile`. The tests run `compile` first, and so do the
+  root's `seed:*`, `themes:check:*` and `preview:components` and the client's checks before the
+  site's commands, so they never read an old build. The commands themselves run `dist/` as the
+  package ships it. A site's Worker bundles the server from `dist/`.
 - Types: `tsconfig.check.json`, and `tsconfig.node.json` for `src/node/`. They read `generated/`
   and the built types, so they need a build first.
 - Tests: `test/`. The routes' tests call them from `dist/` on the in-memory D1
@@ -59,5 +61,9 @@ Running it and its checks, from the root: `README.md`, "Developing" and "Command
 
 ## Known issues
 
+- A source file renamed or deleted leaves its old output in `dist/` until the next
+  `pnpm build:api`, so a package that still imports it passes its type check until GitHub's.
+- `pnpm dev` keeps the api's old built types after a change in `shared/` or `design-system/`, until
+  an api file is edited or `compile` runs, as each type check and `pnpm test` does.
 - A tRPC address with a broken escape (`/trpc/%E0%A4%A`) answers 500 and logs an error, though
   the mistake is the caller's: tRPC's `decodeURIComponent` throws.

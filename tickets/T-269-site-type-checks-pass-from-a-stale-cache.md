@@ -3,24 +3,33 @@ id: T-269
 name: "A site's type check passes from a stale cache"
 epic: 'Split: a release to install'
 type: bug
-state: unstarted
+state: done
 priority:
 created: 2026-12-27
-completed:
-related: [T-249]
+completed: 2026-12-28
+related: [T-249, T-285, T-286]
 ---
 
-## What happens
+## What happened
 
-Somefreq's and test-site's checks (`vue-tsc --build`) read the api's built types and the editor's
-source, which their configs don't list, and a check's cache watches only listed files. After a change
-there, the commit check can answer from the cache: Somefreq printed "Done" while a forced run failed
-(T-249's review, 2026-12-27). CI starts from a fresh clone, so it isn't affected.
+Somefreq's and test-site's checks (`vue-tsc --build`) read the editor's source and the api's built
+types, which their configs don't list, and `--build` looks only at the dates of listed files. After a
+change there, the commit check answered from the cache: on 2026-12-27 it hid a failure on main. GitHub
+starts from a fresh clone, so it wasn't affected.
 
-## What should happen
+The same was true of the client's check after a change in `shared/` or `design-system/`, and of the
+api's `compile` (`tsc --build`): its built types kept the old ones, so a fresh check of a site would
+have compared against those.
 
-An api or editor change that a site doesn't fit fails the site's check in the commit check too. The
-client's own check has this for the api since T-249 (it lists the api's built types); the sites read the
-editor as source, which listing would check under the site's settings, so the way is still to find.
-The client's cache doesn't watch `shared/` or `design-system/` either, which it and the api's built
-types read as source (not tried).
+## What changed
+
+- The client's and the sites' `type-check` is `vue-tsc --build --force`: everything, each time.
+- The api's `compile` runs `tsc -p` on its two configs, which compares what the files hold and rewrites
+  only what changes.
+- The client's config no longer lists the api's built types (T-249), which was for the cache.
+
+A full `pnpm typecheck --all` takes about 25 to 30 seconds, where a cached one took 3 to 7. T-285 is
+to win that back.
+
+Still open: a commit that only deletes files runs no type check (T-286), and a renamed api source file
+leaves its old output (`api/README.md`, "Known issues").

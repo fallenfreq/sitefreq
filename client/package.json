@@ -20,7 +20,7 @@
 		"public"
 	],
 	"scripts": {
-		"type-check": "vue-tsc --build --pretty",
+		"type-check": "vue-tsc --build --force --pretty",
 		"test": "node --import ./test/editorModules.mjs --test 'test/*.test.mjs'",
 		"test:ui": "playwright test",
 		"elements:blocks": "node --import ./test/editorModules.mjs scripts/elementsHoldingBlocks.mjs",

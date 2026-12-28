@@ -6,13 +6,9 @@
 		"./src/**/*.js",
 		"./src/**/*.vue",
 		"./src/**/*.ts",
-		"./src/**/*.d.ts",
-		// The api's built types, which the client reads through its package: listed, so a change to
-		// them reaches this check's cache, which watches only listed files.
-		"../api/dist/**/*.d.ts"
+		"./src/**/*.d.ts"
 	],
-	// The api's Node code's types (src/node/), which no browser code reads.
-	"exclude": ["src/**/__tests__/*", "../api/dist/node/**"],
+	"exclude": ["src/**/__tests__/*"],
 	"compilerOptions": {
 		// The browser floor, Safari 17.4 (README.md), has every ES2024 built-in (`Map.groupBy`).
 		"lib": ["ES2024", "DOM", "DOM.Iterable"],

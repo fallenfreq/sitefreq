@@ -81,7 +81,7 @@
 		"build:watch": "tsc --build -w --noCheck",
 		"build": "rm -rf dist generated .tsbuildinfo node_modules/.tmp/node.tsbuildinfo && pnpm run compile",
 		"prepack": "pnpm run build",
-		"compile": "node scripts/maintainerDocs.ts && tsc --build --noCheck",
+		"compile": "node scripts/maintainerDocs.ts && tsc -p tsconfig.src.json --noCheck && tsc -p tsconfig.node.json --noCheck",
 		"maintainer-docs": "node scripts/maintainerDocs.ts",
 		"maintainer-docs:watch": "node --watch-path=../docs --watch-path=../shared/docs.ts scripts/maintainerDocs.ts",
 		"type-check": "tsc --pretty -p tsconfig.check.json && tsc --pretty -p tsconfig.node.json --noEmit && tsc --pretty -p scripts/tsconfig.json",

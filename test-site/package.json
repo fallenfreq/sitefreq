@@ -6,7 +6,7 @@
 	"scripts": {
 		"build": "vite build --emptyOutDir",
 		"start": "vite build --emptyOutDir && sitefreq-migrations && wrangler d1 migrations apply DB --local && sitefreq-seed local && wrangler dev",
-		"type-check": "vue-tsc --build --pretty",
+		"type-check": "vue-tsc --build --force --pretty",
 		"lint": "eslint --fix"
 	},
 	"dependencies": {
