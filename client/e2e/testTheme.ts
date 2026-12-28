@@ -2,8 +2,8 @@ import type { TokenName } from '@sitefreq/design-system/tokens'
 
 // A theme that looks deliberately unlike the root theme: twice the spacing, a wide page margin,
 // a narrower page, another font and taller lines, thicker dashed lines between children, and fill
-// colours of its own. globalSetup.ts adds it to the tests' throwaway database
-// only; it is never seeded.
+// colours of its own. The font is one the page loads, so text is as wide on every computer.
+// globalSetup.ts adds it to the tests' throwaway database only; it is never seeded.
 // Every layout check runs under it as well as the root theme, because a theme changes the
 // numbers layouts read, never how they behave (docs/design-system/essentials/layout.md, "Theme
 // contract").
@@ -22,7 +22,7 @@ export const TEST_THEME_TOKENS = {
 	'--sf-spacing-xl': rem(5),
 	'--sf-spacing_page': rem(4),
 	'--sf-width_page': rem(50),
-	'--sf-font-1': { value: [{ text: 'Georgia' }, ',', 'serif'] },
+	'--sf-font-1': { value: [{ text: 'Lora' }, ',', 'serif'] },
 	'--sf-leading-relaxed': { value: 2 },
 } satisfies Partial<Record<TokenName, { value: unknown }>>
 

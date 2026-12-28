@@ -9,6 +9,8 @@ test("a site's first page draws, with the platform's stylesheet and icons", asyn
 	const errors: string[] = []
 	page.on('pageerror', (error) => errors.push(error.message))
 	page.on('console', (message) => {
+		// WebKit on Linux says it doesn't know this part of the page's viewport tag, and goes on.
+		if (message.text().includes('"interactive-widget" not recognized')) return
 		if (message.type() === 'error') errors.push(message.text())
 	})
 	const stylesheet = page.waitForResponse((response) =>
