@@ -62,21 +62,24 @@ whatever it can't judge itself: docs/themes.md, "For maintainers"); commit them,
 (`gh run rerun <id> --failed`): it publishes from the release's own commit, whatever has reached
 `main` since. Not once a newer release is out, though: npm would make the older one its latest.
 
-**The first time**, once, in one sequence on one day: a trusted publisher can be set only for a
-package npm already has, and a new one lapses unless it publishes within 2 days. The workflow can be
-on `main` before then: only a release runs it.
+**The first time** for a package, done for the six on 28 December 2026 with 4.2.0: a trusted
+publisher can be set only for a package npm already has, and a new one lapses unless it publishes
+within 2 days, so the first version is published by hand and the next by the workflow, the same
+day.
 
-1. Claim the `@sitefreq` organisation on npm.
-2. Sign in to npm from outside the repo (`cd ~ && npm login`): inside it, the repo's settings
-   refuse npm. Then, in a checkout of `main` whose checks passed:
-   `pnpm install --frozen-lockfile` and `pnpm sitefreq:publish`, which refuses a checkout that
-   isn't clean, isn't on `main` or differs from GitHub's. These versions have no provenance.
-3. For each of the six packages, on npm: add GitHub Actions as a trusted publisher (repository
-   `fallenfreq/sitefreq`, workflow `publish.yml`) and tick that it may run `npm publish` itself.
-   One made after 3 September 2026 allows only staged publishing otherwise, which needs an
-   approval for each package each release.
-4. The same day, make a patch release (`pnpm sitefreq:release patch`) and push it: its publish is
-   the workflow's first real test.
+1. The npm account has two-factor sign-in (npm requires it to publish), and the `@sitefreq`
+   organisation.
+2. Sign in from outside the repo (`cd ~ && npm login`): inside it, the repo's settings refuse npm.
+3. Make the release, push it to a branch and wait for its checks. In a clean checkout of that
+   commit: `pnpm install --frozen-lockfile`, then `pnpm sitefreq:publish --no-git-checks` in a
+   terminal, as npm waits there for the two-factor approval in the browser (tick its five-minute
+   box, or each package asks again). These versions have no provenance.
+4. In those five minutes, for each package:
+   `npm trust github @sitefreq/<name> --file publish.yml --repo fallenfreq/sitefreq --allow-publish --yes`
+   from outside the repo.
+5. Push the release to `main`, once npm shows every version (`npm view @sitefreq/<name>@<version>`):
+   the workflow finds them all there. Then make a patch release and push it: the workflow publishes
+   it, its first real test.
 
 ## The outside-site check
 
