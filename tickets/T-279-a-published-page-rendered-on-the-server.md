@@ -3,10 +3,10 @@ id: T-279
 name: 'A published page rendered on the server'
 epic: Editor
 type: feature
-state: unstarted
+state: done
 priority:
 created: 2026-12-27
-completed:
+completed: 2026-12-28
 related: [T-278]
 ---
 
