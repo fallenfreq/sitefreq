@@ -1,10 +1,10 @@
 // From the package: node --test 'test/*.test.mjs'
 import { definitionSyntax, lexer } from '@eslint/css-tree'
+import webref from '@webref/css/css.json' with { type: 'json' }
 import cssProperties from 'mdn-data/css/properties.json' with { type: 'json' }
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-	outByRule,
 	PROPERTY_FAMILIES,
 	SPEC_PART_TYPES,
 	SPEC_PARTS,
@@ -13,6 +13,32 @@ import {
 import { COMPOSITE_PART_TYPES, COMPOSITE_PARTS, TOKEN_KIND_TYPES } from '../tokens.ts'
 
 const families = Object.entries(PROPERTY_FAMILIES)
+
+// Out by rule, read from the data: a browser-prefixed or non-standard property, as a theme is
+// written in standard CSS; and a shorthand browsers have the longhands of, as it resets longhands
+// other rules on the element set.
+const outByRule = (name) =>
+	name.startsWith('-')
+	|| ['nonstandard', 'obsolete'].includes(cssProperties[name].status)
+	|| isShorthand(name)
+
+// No one source marks every shorthand: MDN's data gives some an initial value for each longhand,
+// W3C's lists the longhands of most, and `text-box` shows only in its grammar, which names them.
+// MDN's data stands for what browsers have: W3C's also splits `box-shadow`, which no browser does.
+const w3cLonghands = new Map(
+	webref.properties.map(({ name, longhands }) => [name, longhands ?? []]),
+)
+function isShorthand(name) {
+	const { initial, syntax } = cssProperties[name]
+	const longhands = w3cLonghands.get(name) ?? []
+	const named = new Set([...syntax.matchAll(/<'([a-z-]+)'/g)].map(([, property]) => property))
+	return (
+		Array.isArray(initial)
+		|| (longhands.length > 0
+			&& longhands.every((longhand) => cssProperties[longhand]?.status === 'standard'))
+		|| named.size > 1
+	)
+}
 
 test("every property in the browsers' data is out by rule or in exactly one family", () => {
 	const unsorted = []
@@ -43,6 +69,7 @@ test('a theme may set looks, never layout behaviour, and places only its own dec
 	assert.equal(place('margin-top'), 'decorations')
 	assert.equal(place('float'), undefined)
 	assert.equal(place('padding'), undefined, 'a shorthand is out: a theme sets longhands')
+	assert.equal(place('box-shadow'), 'anyRule', 'no browser has its longhands')
 	assert.equal(place('-webkit-mask-image'), undefined, 'one written form: no browser prefix')
 })
 

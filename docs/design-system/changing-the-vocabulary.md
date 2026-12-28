@@ -143,8 +143,9 @@ else it adds raises its minor version. Any other change, such as a wording made 
 patch version. While its major version is 0, each raises one number less: what takes away raises
 the minor version, and anything else the patch.
 
-- **A name is deprecated for at least one release before it's removed.** It keeps working
-  meanwhile, and a theme using it is warned, so its author has that long to change it.
+- **From version 1.0.0, a name is deprecated for at least one release before it's removed.** It
+  keeps working meanwhile, and a theme using it is warned, so its author has that long to change it.
+  Before 1.0.0 a name may be removed at once.
 - **A name's meaning never changes**, as CSS never changes what an existing property or keyword
   does. A new meaning is a new name, and so is a rename; the old name is deprecated.
 - **A token added comes with a default value**, used where the

@@ -36,10 +36,6 @@ test('each group splits into equal logical and physical halves', () => {
 
 test('a shorthand or a legacy name counts as the longhands it sets; a longhand as itself', () => {
 	assert.deepEqual(THEME_PROPERTY_LONGHANDS['padding-top'], ['padding-top'])
-	assert.deepEqual(THEME_PROPERTY_LONGHANDS.overflow, ['overflow-x', 'overflow-y'])
-	assert.deepEqual(THEME_PROPERTY_LONGHANDS['white-space'], [
-		'white-space-collapse',
-		'text-wrap-mode',
-	])
+	assert.deepEqual(THEME_PROPERTY_LONGHANDS['text-align'], ['text-align-all', 'text-align-last'])
 	assert.deepEqual(THEME_PROPERTY_LONGHANDS['word-wrap'], ['overflow-wrap'])
 })

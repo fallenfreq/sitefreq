@@ -95,7 +95,7 @@ const DEPRECATED_SPEC_NAMES: Record<SpecNameKind, readonly string[]> = {
 }
 
 // The platform's own deprecated names: of a kind css-tree or mdn-data name, which can't carry a
-// mark, deprecated before an update that removes them, as the spec's are.
+// mark, deprecated from 1.0.0 before an update that removes them, as the spec's are.
 const DEPRECATED_PLATFORM_NAMES: Record<PlatformNameKind, readonly string[]> = {
 	unit: [],
 	colourSpace: [],

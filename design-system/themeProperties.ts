@@ -1,8 +1,8 @@
 // The CSS properties a theme may set, and on what (docs/design-system/themes/README.md, "What a
 // theme may write"), and the parts every theme shares. Every property in the browsers' data (MDN's,
-// which the validator's CSS reader carries too) is either out by rule or in exactly one family
-// below; the design system's tests hold both ways, so a property new to CSS waits to be sorted
-// rather than slipping in or out.
+// which the validator's CSS reader carries too) is either out by rule (a browser's own, or a
+// shorthand) or in exactly one family below; the design system's tests hold the rule and check both
+// ways, so a property new to CSS waits to be sorted rather than slipping in or out.
 import cssProperties from 'mdn-data/css/properties.json' with { type: 'json' }
 import type { PSEUDO_ELEMENTS_WITH_A_THEME_LOOK } from './elements.ts'
 import { CHANNELS } from './layouts.ts'
@@ -67,7 +67,6 @@ export const PROPERTY_FAMILIES = {
 			'background-color',
 			'background-image',
 			'background-origin',
-			'background-position',
 			'background-position-x',
 			'background-position-y',
 			'background-repeat',
@@ -167,12 +166,10 @@ export const PROPERTY_FAMILIES = {
 			'font-size',
 			'font-size-adjust',
 			'font-style',
-			'font-synthesis',
 			'font-synthesis-position',
 			'font-synthesis-small-caps',
 			'font-synthesis-style',
 			'font-synthesis-weight',
-			'font-variant',
 			'font-variant-alternates',
 			'font-variant-caps',
 			'font-variant-east-asian',
@@ -201,7 +198,6 @@ export const PROPERTY_FAMILIES = {
 			'text-align',
 			'text-align-last',
 			'text-autospace',
-			'text-box',
 			'text-box-edge',
 			'text-box-trim',
 			'text-combine-upright',
@@ -225,10 +221,8 @@ export const PROPERTY_FAMILIES = {
 			'text-transform',
 			'text-underline-offset',
 			'text-underline-position',
-			'text-wrap',
 			'text-wrap-mode',
 			'text-wrap-style',
-			'white-space',
 			'white-space-collapse',
 			'word-break',
 			'word-spacing',
@@ -370,7 +364,6 @@ export const PROPERTY_FAMILIES = {
 			'object-fit',
 			'object-position',
 			'object-view-box',
-			'overflow',
 			'overflow-block',
 			'overflow-clip-margin',
 			'overflow-inline',
@@ -465,7 +458,6 @@ export const PROPERTY_FAMILIES = {
 			'shape-margin',
 			'shape-outside',
 			'table-layout',
-			'vertical-align',
 			'widows',
 			'zoom',
 		],
@@ -494,7 +486,6 @@ export const PROPERTY_FAMILIES = {
 			'content-visibility',
 			'interpolate-size',
 			'overflow-anchor',
-			'overscroll-behavior',
 			'overscroll-behavior-block',
 			'overscroll-behavior-inline',
 			'overscroll-behavior-x',
@@ -614,18 +605,6 @@ export type ThemePropertyName = {
 // The properties a theme may set on their way out: each still works, until a later release removes
 // it (docs/design-system/changing-the-vocabulary.md, "Removing or changing a name").
 export const DEPRECATED_PROPERTIES: readonly ThemePropertyName[] = []
-
-// Out by rule, read from the data: a browser-prefixed or non-standard property, as a theme is
-// written in standard CSS; and a shorthand, as it resets longhands other rules on the element set.
-export function outByRule(name: CssPropertyName): boolean {
-	const data = cssProperties[name]
-	return (
-		name.startsWith('-')
-		|| data.status === 'nonstandard'
-		|| data.status === 'obsolete'
-		|| Array.isArray(data.initial)
-	)
-}
 
 export interface ThemeProperty {
 	name: CssPropertyName

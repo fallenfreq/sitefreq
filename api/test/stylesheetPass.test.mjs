@@ -764,21 +764,21 @@ test('a property made from parts and set plainly on one target is kept, with a w
 			...trial,
 			madeProperties: {
 				'corner-top-left-shape': { value: 'bevel' },
-				'text-wrap': { value: 'balance' },
+				'text-align': { value: 'center' },
 				'overflow-block': { value: 'hidden' },
 				'word-spacing': { value: px(1) },
 			},
 			rules: [
 				...trial.rules,
-				{ classes: ['sf-size-sm'], makes: ['corner-top-left-shape', 'text-wrap'] },
-				{ classes: ['sf-size-xs'], makes: ['text-wrap'] },
+				{ classes: ['sf-size-sm'], makes: ['corner-top-left-shape', 'text-align'] },
+				{ classes: ['sf-size-xs'], makes: ['text-align'] },
 				// The same longhand, or one a shorthand sets; two physical sides never clash.
 				{
 					classes: ['sf-size-lg'],
 					properties: {
 						'corner-top-left-shape': { value: 'notch' },
 						'corner-top-right-shape': { value: 'notch' },
-						'white-space': { value: 'pre' },
+						'text-align-last': { value: 'justify' },
 						'border-right-color': { value: red },
 					},
 				},
@@ -807,7 +807,7 @@ test('a property made from parts and set plainly on one target is kept, with a w
 			madeProperties: { 'border-inline-end-color': { value: red } },
 			rules: [
 				...kid.rules,
-				{ classes: ['sf-size-sm'], properties: { 'text-wrap': { value: 'stable' } } },
+				{ classes: ['sf-size-sm'], properties: { 'text-align': { value: 'end' } } },
 				{ classes: ['sf-depth-2'], makes: ['border-inline-end-color'] },
 			],
 		},
@@ -826,12 +826,12 @@ test('a property made from parts and set plainly on one target is kept, with a w
 				),
 			},
 			{
-				piece: 'the rule for .sf-size-lg: its white-space',
+				piece: 'the rule for .sf-size-lg: its text-align-last',
 				outcome: 'kept',
 				cause: neverBoth(
 					'The rule for .sf-size-sm and 1 other rule',
-					'make text-wrap from parts',
-					' (white-space and text-wrap both set text-wrap-mode)',
+					'make text-align from parts',
+					' (text-align sets text-align-last)',
 				),
 			},
 			{
@@ -862,17 +862,17 @@ test('a property made from parts and set plainly on one target is kept, with a w
 			),
 		},
 		{
-			piece: 'the rule for .sf-size-sm: its text-wrap',
+			piece: 'the rule for .sf-size-sm: its text-align',
 			outcome: 'kept',
 			cause: neverBoth(
 				'The rule for .sf-size-sm in Trial and 1 other rule',
-				'make text-wrap from parts',
+				'make text-align from parts',
 			),
 		},
 	])
 	assert.deepEqual(foundFor(built, root.id), [])
-	assert.match(built.css, /white-space: pre;/)
-	assert.match(built.css, /text-wrap: balance;/)
+	assert.match(built.css, /text-align-last: justify;/)
+	assert.match(built.css, /text-align: center;/)
 })
 
 test("two children of one parent don't meet: one making a property and the other setting it plainly warns of nothing", async () => {

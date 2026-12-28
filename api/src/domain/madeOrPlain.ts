@@ -42,12 +42,9 @@ function meeting(mine: string, theirs: string) {
 function why(mine: string, theirs: string, { a, b }: { a: string; b: string }): string {
 	if (mine === theirs) return ''
 	const notes: string[] = []
-	if (a === b && mine !== a && theirs !== a) notes.push(`${mine} and ${theirs} both set ${a}`)
-	else {
-		if (mine !== a) notes.push(`${mine} sets ${a}`)
-		if (theirs !== b) notes.push(`${theirs} sets ${b}`)
-		if (a !== b) notes.push(`${a} and ${b} count as one: a logical and a physical side`)
-	}
+	if (mine !== a) notes.push(`${mine} sets ${a}`)
+	if (theirs !== b) notes.push(`${theirs} sets ${b}`)
+	if (a !== b) notes.push(`${a} and ${b} count as one: a logical and a physical side`)
 	return ` (${notes.join(', and ')})`
 }
 

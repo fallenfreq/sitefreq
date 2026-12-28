@@ -286,9 +286,9 @@ keep the stylesheet stored before, and admins are told why. Nothing is kept unsu
 without a warning naming it, and nothing that would load from elsewhere (`url()`, `src()`, an
 address as text in `image()` or `image-set()`, or a read there, which could hold one) is ever
 written. Not promised: that a theme looks as
-its author meant after an update. A name is deprecated for at least one release before a later one
-removes it (changing-the-vocabulary.md, "Removing or changing a name"), so its theme's author has
-that long to change it.
+its author meant after an update. From 1.0.0 a name is deprecated for at least one release before a
+later one removes it (changing-the-vocabulary.md, "Removing or changing a name"), so its theme's
+author has that long to change it.
 
 The detailed rules are the published schema's (`api/themes/theme.schema.json`), shown on hover in a
 code editor.
@@ -322,8 +322,9 @@ package since the last release and asks whether that takes something away, adds 
 (`--spec takes-away`, `adds` or `neither`), a major, minor or patch change of the spec's version
 alone.
 
-If one removes a name themes may use, deprecate the name in a release first (its mark in the design
-system's lists, or the platform's list in `api/src/domain/releaseNames.ts`) and update after.
+From 1.0.0, if an update removes a name themes may use, deprecate the name in a release first (its
+mark in the design system's lists, or the platform's list in `api/src/domain/releaseNames.ts`) and
+update after.
 
 Root and Dark are versioned by the platform's releases: the record holds each one's version, file
 hash and what its children and pages rely on (its class, its parts and the properties it makes),

@@ -272,10 +272,10 @@ const raiseSitefreq = (from: string, change: Bump): string =>
 	raise(from, semver.major(from) > 0 ? change : change === 'major' ? 'minor' : 'patch')
 
 /** The next release's record from the last's and what themes can use now, or why there can't be
- * one; its platform themes are nextPlatformThemes's. A name removed must have been deprecated in
- * the last release; removing one, a grammar, value type or format change that takes something
- * away, or a property's place made stricter, is a major of the platform and raises the last change
- * for themes; anything else that changes for themes is at least a minor of it. The spec's version
+ * one; its platform themes are nextPlatformThemes's. From 1.0.0 a name removed must have been
+ * deprecated in the last release; removing one, a grammar, value type or format change that takes
+ * something away, or a property's place made stricter, is a major of the platform and raises the last
+ * change for themes; anything else that changes for themes is at least a minor of it. The spec's version
  * moves only for what the spec states, its names, defaults, places and value types, by the same
  * levels (docs/design-system/changing-the-vocabulary.md, "Removing or changing a name"):
  * css-tree's rules, the platform's kinds of name and the theme file's format are the platform's. A change to the spec package (`specPackageHash`) is the maintainer's
@@ -309,6 +309,7 @@ export function nextRelease(
 	| { refused: string[] } {
 	const changes = changesForThemes(last, now)
 	const refused: string[] = []
+	const specKinds = new Set<NameKind>(SPEC_NAME_KINDS)
 	for (const kind of NAME_KINDS) {
 		const had = new Set(now.names[kind])
 		for (const name of now.deprecated[kind])
@@ -316,9 +317,11 @@ export function nextRelease(
 				refused.push(
 					`${name} is deprecated, but this release has no ${NAME_KIND_WORDS[kind]} ${name}`,
 				)
+		// On 0.x, until launch, nobody else's themes or pages need the warning.
+		const lastVersion = specKinds.has(kind) ? last.spec : last.platform
 		const wasDeprecated = new Set(last.deprecated[kind])
 		for (const name of changes.removed[kind] ?? [])
-			if (!wasDeprecated.has(name))
+			if (semver.major(lastVersion) > 0 && !wasDeprecated.has(name))
 				refused.push(
 					`The ${NAME_KIND_WORDS[kind]} ${name} was removed without being deprecated first: deprecate it in a release, and remove it in a later one`,
 				)

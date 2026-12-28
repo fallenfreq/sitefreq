@@ -132,9 +132,10 @@ it is a look. So where a theme may set a property depends on the box its rule st
 A theme never sets behaviour either, such as what a touch does or whether text can be selected.
 
 A theme is written in standard CSS, with no browser-prefixed or non-standard property, and sets
-longhands only (`border-left-color`, not `border-left`). Several rules meet on one element, from
-its classes and from themes that stack, and a shorthand resets every longhand it covers: a
-variant's `background` would wipe the `background-image` a depth's rule set.
+longhands only, wherever browsers have them (`border-left-color`, not `border-left`; no browser
+splits `box-shadow`). Several rules meet on one element, from its classes and from themes that
+stack, and a shorthand resets every longhand it covers: a variant's `background` would wipe the
+`background-image` a depth's rule set.
 
 ## What a rule styles
 

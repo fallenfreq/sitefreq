@@ -395,6 +395,9 @@ importers:
       '@sitefreq/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
+      '@webref/css':
+        specifier: ^8.8.4
+        version: 8.8.4(css-tree@3.2.1)
 
   eslint-config:
     dependencies:

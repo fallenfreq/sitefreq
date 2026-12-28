@@ -232,13 +232,24 @@ test('on 0.x each kind of change raises one number less, for the platform and th
 		}),
 		{ platform: '0.1.1', spec: '0.1.1', lastChangeForThemes: '0.1.0' },
 	)
+	// A name goes without being deprecated first.
 	assert.deepEqual(
-		released(
-			zero(record({ deprecated: { class: ['sf-old'] } })),
-			record({ names: { class: ['sf-card'] } }),
-			{ bump: 'patch' },
-		),
+		released(zero(record()), record({ names: { class: ['sf-card'] } }), { bump: 'patch' }),
 		{ platform: '0.2.0', spec: '0.2.0', lastChangeForThemes: '0.2.0' },
+	)
+	// A spec name goes by the spec's version, a platform name by the platform's.
+	const launched = { ...record(), spec: '0.1.0' }
+	assert.ok(
+		'record'
+			in nextRelease(launched, canUse(record({ names: { class: ['sf-card'] } })), {
+				bump: 'patch',
+			}),
+	)
+	assert.ok(
+		'refused'
+			in nextRelease(launched, canUse(record({ names: { unit: ['rem'] } })), {
+				bump: 'patch',
+			}),
 	)
 	// A format that takes something away begins at the lowered number.
 	assert.deepEqual(
