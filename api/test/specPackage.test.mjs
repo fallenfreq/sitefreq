@@ -1,7 +1,7 @@
 // From the package: node --test 'test/*.test.mjs'. The spec package's fingerprint: what the
 // release writes into it is left out, and what a pack ships is in it.
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
@@ -36,6 +36,32 @@ test("the fingerprint reads each file a pack ships: every export, and npm's own"
 		assert.ok(files.includes(path.normalize(source)), `${source} isn't read`)
 	for (const file of ['README.md', 'LICENSE', 'package.json']) assert.ok(files.includes(file))
 	assert.ok(!files.some((file) => file.startsWith('test/') || file.startsWith('dist/')))
+})
+
+test('the fingerprint takes in a change to the settings the build extends', () => {
+	const root = mkdtempSync(path.join(tmpdir(), 'spec-package-'))
+	const folder = path.join(root, 'spec')
+	mkdirSync(folder)
+	writeFileSync(path.join(root, 'shared.json'), '{ "compilerOptions": { "strict": true } }')
+	writeFileSync(path.join(folder, 'tsconfig.json'), '{ "extends": "../shared.json" }')
+	writeFileSync(
+		path.join(folder, 'tsconfig.build.json'),
+		'{ "extends": "./tsconfig.json", "files": ["tokens.ts"] }',
+	)
+	for (const file of ['tokens.ts', 'README.md', 'LICENSE'])
+		writeFileSync(path.join(folder, file), '')
+	writeFileSync(
+		path.join(folder, 'package.json'),
+		JSON.stringify({ name: 'spec', files: ['dist'] }),
+	)
+	const files = specPackageFiles(folder)
+	assert.ok(files.includes(path.join('..', 'shared.json')))
+	const first = specPackageHash(folder, files)
+	writeFileSync(
+		path.join(root, 'shared.json'),
+		'{ "compilerOptions": { "removeComments": true } }',
+	)
+	assert.notEqual(specPackageHash(folder, files), first)
 })
 
 test('a package that ships more than its build is refused, until the fingerprint reads it', () => {

@@ -1,7 +1,8 @@
 // A fingerprint of the spec package (T-295): what a pack of it ships, read from its sources, so a
 // release notices a change the record's lists can't see (a meaning reworded, a list's comment, a
 // new export). The package ships its build (`files`: dist/), so the files are the ones its build
-// compiles, as TypeScript reads its settings, those settings, and the ones npm always ships
+// compiles, as TypeScript reads its settings, those settings and every one they extend (a change
+// to the shared settings changes the build), and the ones npm always ships
 // (README.md, LICENSE, package.json). The release writes the spec's version into package.json and
 // version.ts, so both are read without it. Not dist/ or the tarball: pnpm writes the platform's
 // version into them.
@@ -24,20 +25,22 @@ export function specPackageFiles(folder: string): string[] {
 		throw new Error(
 			`${folder}'s package ships more than dist/: read the rest in specPackage.ts`,
 		)
-	const settings = ts.getParsedCommandLineOfConfigFile(
-		path.join(folder, 'tsconfig.build.json'),
+	const buildSettings = path.join(folder, 'tsconfig.build.json')
+	if (!fs.existsSync(buildSettings)) throw new Error(`${folder} has no tsconfig.build.json`)
+	// Read in two steps, as the first's result is what lists the files it extends.
+	const configFile = ts.readJsonConfigFile(buildSettings, ts.sys.readFile)
+	const settings = ts.parseJsonSourceFileConfigFileContent(
+		configFile,
+		ts.sys,
+		path.resolve(folder),
 		undefined,
-		{
-			...ts.sys,
-			onUnRecoverableConfigFileDiagnostic: ({ messageText }) => {
-				throw new Error(ts.flattenDiagnosticMessageText(messageText, '\n'))
-			},
-		},
+		path.resolve(buildSettings),
 	)
-	if (!settings) throw new Error(`${folder} has no tsconfig.build.json`)
-	const compiled = settings.fileNames.map((file) => path.relative(folder, file))
-	const settingsFiles = ['tsconfig.json', 'tsconfig.build.json']
-	return [...compiled, ...settingsFiles, 'README.md', 'LICENSE', 'package.json'].toSorted()
+	const [problem] = settings.errors
+	if (problem) throw new Error(ts.flattenDiagnosticMessageText(problem.messageText, '\n'))
+	const extended = configFile.extendedSourceFiles ?? []
+	const read = [...settings.fileNames, ...extended].map((file) => path.relative(folder, file))
+	return [...read, 'tsconfig.build.json', 'README.md', 'LICENSE', 'package.json'].toSorted()
 }
 
 /** A file's text as the fingerprint reads it: with the spec's version left out. */
