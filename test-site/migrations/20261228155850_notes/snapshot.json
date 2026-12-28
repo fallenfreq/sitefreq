@@ -1,0 +1,54 @@
+{
+	"version": "7",
+	"dialect": "sqlite",
+	"id": "6f925863-8cfd-46dd-89c6-b29b242f158a",
+	"prevIds": [
+		"00000000-0000-0000-0000-000000000000"
+	],
+	"ddl": [
+		{
+			"name": "test_site_notes",
+			"entityType": "tables"
+		},
+		{
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "note_id",
+			"entityType": "columns",
+			"table": "test_site_notes"
+		},
+		{
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "text",
+			"entityType": "columns",
+			"table": "test_site_notes"
+		},
+		{
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "created_at",
+			"entityType": "columns",
+			"table": "test_site_notes"
+		},
+		{
+			"columns": [
+				"note_id"
+			],
+			"nameExplicit": false,
+			"name": "test_site_notes_pk",
+			"table": "test_site_notes",
+			"entityType": "pks"
+		}
+	],
+	"renames": []
+}

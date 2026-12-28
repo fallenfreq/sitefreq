@@ -212,26 +212,19 @@ cookie, `code`, the verifier, or request bodies.
 
 ## Zitadel (the current provider)
 
-- One instance, its address `OIDC_ISSUER` (`somefreq/wrangler.toml`), with a project per environment
-  (`somefreq-prod`, `somefreq-dev`). A project's id is `ZITADEL_PROJECT_ID`, and its Web app's
-  client id and secret are `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET`: prod's ids in
-  `somefreq/wrangler.toml` and its secret in Cloudflare, dev's all in `somefreq/.dev.vars`. Dev
-  signs in with the same instance unless `somefreq/.dev.vars` sets an `OIDC_ISSUER` of its own.
+- A site has one instance, its address `OIDC_ISSUER`, with a project per environment (prod, dev).
+  A project's id is `ZITADEL_PROJECT_ID`, and its Web app's client id and secret are
+  `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET`: prod's ids in the site's `wrangler.toml` and its
+  secret in Cloudflare, dev's in its development settings (`docs/hosting.md`, "Settings").
+  Somefreq's instance and projects are in its repo's README (`fallenfreq/somefreq`).
+- test-site's dev server signs in through Somefreq's dev project: its ids in
+  `test-site/wrangler.toml`'s `[env.dev.vars]`, its secrets in `test-site/.dev.vars.dev`.
 - Per project (prod, dev): a Web app, code flow, Basic client secret, Authorization Code + Refresh
-  Token grants. Redirect: `/auth/callback` (dev: 8788 and 5173, development mode on). Post-logout:
-  `/`.
+  Token grants. Redirect: `/auth/callback` at each address the site is served from (dev:
+  development mode on, for `http://localhost`; the dev project's include test-site's 8790).
+  Post-logout: `/`.
 - The instance's token lifetimes (its OIDC settings): access and ID tokens 12 hours, refresh
   tokens 30 days in all and 30 days idle, as long as a session.
-- The old sign-in's, unused since 2026-10-04 and kept so an older version of the app can still run
-  (delete them once none will):
-    - A User Agent app per project, which the browser signed in with (`@zitadel/vue`): prod
-      `282311473735258121`, dev `282876108658061416`. Its redirects are
-      `/auth/signinwin/zitadel` and `/auth/signinsilent/zitadel`.
-    - An API app per project, which our server asked about each token (introspection): prod
-      `282314634059446901`, dev in `somefreq/.dev.vars`.
-    - Their secrets: `ZITADEL_CLIENT_SECRET` in Cloudflare (Production); `ZITADEL_CLIENT_ID`,
-      `ZITADEL_CLIENT_SECRET` and `ZITADEL_INTROSPECTION_ENDPOINT` in `somefreq/.dev.vars`. An older
-      version brings its other settings with it (`wrangler.toml`, the client's `.env` files).
 
 ## Settings
 
@@ -243,7 +236,7 @@ cookie, `code`, the verifier, or request bodies.
 - Dev only: `DEV_INSECURE_COOKIES`, as Safari won't keep a Secure cookie over
   `http://localhost`.
 - No longer read: `ZITADEL_INTROSPECTION_ENDPOINT`, and `ZITADEL_CLIENT_ID` /
-  `ZITADEL_CLIENT_SECRET` (the API app's; kept for an older version, see "Zitadel").
+  `ZITADEL_CLIENT_SECRET` (the API app's, which an older version of the app reads).
 
 The origins and the cookie setting are checked at once, on every request that reads them (each
 tRPC call), so a wrong `APP_ORIGINS` breaks the whole API. The provider's settings and the

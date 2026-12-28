@@ -12,7 +12,7 @@ that home, or is generated from it where a copy must exist.
 | Each package's `README.md`                     | What the package is                                             |
 | `docs/database.md`                             | How the API uses Drizzle and D1                                 |
 | `docs/auth.md`                                 | Signing in: sessions held by our server                         |
-| `docs/hosting.md`                              | What runs the site in Cloudflare, and the settings              |
+| `docs/hosting.md`                              | What runs a site in Cloudflare, and the settings                |
 | `docs/sites.md`                                | Building a site on the platform: its package, build, settings   |
 | `docs/errors.md`                               | Failures: how they're raised, worded and shown                  |
 | `docs/themes.md`                               | Themes on the platform: their rules, managing them, the checks  |

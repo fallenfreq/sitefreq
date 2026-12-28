@@ -37,3 +37,10 @@ test("a site's first page draws, with the platform's stylesheet, icons and named
 	await expect.poll(iconFont).toContain('loaded')
 	expect(errors).toEqual([])
 })
+
+// A site's own call, joined to the platform's by its server, reading its own table: tRPC answers 404
+// for a call the server hasn't got, and 500 when the call fails (a missing table among them).
+test("a site's own call answers, from its own table", async ({ page }) => {
+	const answer = await page.request.get('/trpc/testSite.notes.list')
+	expect(answer.status()).toBe(200)
+})

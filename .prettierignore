@@ -1,5 +1,7 @@
 node_modules/
 dist/
+# test-site's dev environment's build (test-site/wrangler.toml).
+dist-dev/
 generated/
 .wrangler/
 **/package.json

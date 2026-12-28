@@ -38,6 +38,16 @@ admin publishes it from the themes page, not by the plan's install/update step o
   the page couldn't load if the app doesn't start (docs/sites.md, "Its page"; T-237), so an owner
   who doesn't write code has both without knowing.
 
+## The template (owner, 2026-12-28)
+
+test-site is the template a new site starts from: every generic piece a site has, and the
+platform's checks of each, live there; a site such as Somefreq is the template plus its own
+content (Somefreq's map demo, Lilac, its pages and menu). Since T-161 test-site has a site's own
+call, table and migration, and an example theme, with the tests every site keeps (its server
+starts with its calls joined, its migrations in wrangler's order, its own themes build cleanly);
+a site runs the same tests on its own content each time it takes a release. Deciding what else the
+template holds for a new site is part of this stage.
+
 ## The plan's part
 
 As the owner's plan (9 November 2026) has it, written against the code of 13 October; the experiments and probes it cites are kept by the owner outside the repo, in `~/cfp-stack-parked/platform-split-handover/x/`.

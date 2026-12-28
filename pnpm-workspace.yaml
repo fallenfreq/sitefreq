@@ -3,7 +3,6 @@ packages:
     - api
     - shared
     - design-system
-    - somefreq
     - test-site
     - eslint-config
     - tsconfig

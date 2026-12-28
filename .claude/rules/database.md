@@ -10,14 +10,12 @@ paths:
     - api/src/config/trpc.ts
     - api/src/server/**
     - api/migrations/**
-    - somefreq/server/schemas/**
-    - somefreq/server/map/**
-    - somefreq/migrations/**
     - api/src/node/seed.ts
-    - somefreq/default-pages/**
-    - somefreq/sample-data/**
     - api/drizzle.config.ts
-    - somefreq/wrangler.toml
+    - test-site/server/**
+    - test-site/migrations/**
+    - test-site/drizzle.config.ts
+    - test-site/wrangler.toml
 ---
 
 Code that reads or writes D1 follows `docs/database.md`, "How we use it". A migration follows

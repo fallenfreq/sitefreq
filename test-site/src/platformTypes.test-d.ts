@@ -12,6 +12,7 @@ import {
 } from '@sitefreq/client'
 import { startSite } from '@sitefreq/client/start'
 import { expectTypeOf } from 'expect-type'
+import { trpc as siteTrpc } from './trpc'
 
 // What a site hands the platform.
 
@@ -43,3 +44,6 @@ expectTypeOf(enumAttr).returns.not.toBeAny()
 expectTypeOf(useSiteSettings).returns.not.toBeAny()
 expectTypeOf(trpc).not.toBeAny()
 expectTypeOf<Awaited<ReturnType<typeof trpc.session.get.query>>>().not.toBeAny()
+// The site's call helper names its own calls and the platform's, typed from its server's list.
+expectTypeOf<Awaited<ReturnType<typeof siteTrpc.testSite.notes.list.query>>>().not.toBeAny()
+expectTypeOf<Awaited<ReturnType<typeof siteTrpc.session.get.query>>>().not.toBeAny()

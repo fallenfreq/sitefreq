@@ -645,7 +645,7 @@ function createSiteTrpcClient<SiteCalls>(): TRPCClient<JoinedCalls<SiteCalls>>
 
 A site's way to make its own calls, and the platform's, from the browser: the site's server
 joins them (`createSiteServer`'s `calls`), and this names them the same way, from their type:
-`createSiteTrpcClient<typeof somefreqCalls>()`.
+`createSiteTrpcClient<typeof testSiteCalls>()`.
 
 #### Type Parameters
 

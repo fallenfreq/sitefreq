@@ -1,6 +1,6 @@
 # client
 
-The platform's pages and editor, in Vue 3. A site builds it with its own code (`somefreq/` is one)
+The platform's pages and editor, in Vue 3. A site builds it with its own code (`test-site/` is one)
 through the build setup here, into the site's `dist/`, which the site's Worker serves with the
 platform's server. It has no settings of its own. Its browser floor is Safari 17.4,
 as themes are emitted in `@scope`: no compat code below it. What Safari 17.4–18.1 holds back, to simplify when the
@@ -20,7 +20,7 @@ floor rises: T-189.
 - Its own files import each other by `#/` paths (`imports` in `package.json`), which only the
   platform's files can use.
 - `tsdown.config.ts`: the package a site installs, built into `dist/` when it's packed
-  (`pnpm sitefreq:pack`). In this repo, Somefreq and test-site use the
+  (`pnpm sitefreq:pack`). In this repo, test-site uses the
   source (`exports`); the package names the built files (`publishConfig`). tsdown, as Vue's own
   libraries build: TypeScript's compiler can't read `.vue` files, their styles or the icon font.
   The public docs are built into the package, from the repo's `docs/`, by the same plugin the build

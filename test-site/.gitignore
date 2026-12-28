@@ -1,3 +1,9 @@
 .wrangler
-# Made by the start command from the platform's migrations.
+# Made by sitefreq-migrations from the platform's migrations and migrations/.
 gathered
+# The dev environment's build (wrangler.toml's [env.dev]).
+dist-dev
+# Settings and secrets, as wrangler's own template ignores them: only the examples are kept.
+.dev.vars*
+!.dev.vars.example
+!.dev.vars.dev.example

@@ -1,5 +1,6 @@
-# The test site's Worker: the platform's server and the test site's built pages, run locally by
-# the platform's browser checks (client/playwright.config.ts) and never deployed. The format:
+# The test site's Worker: the platform's server and the test site's built pages, run locally and
+# never deployed: by the platform's browser checks (client/playwright.config.ts), and as the `dev`
+# environment (below) for trying the platform by hand. The format:
 # https://developers.cloudflare.com/workers/wrangler/configuration/
 
 name = "test-site"
@@ -15,9 +16,10 @@ directory = "./dist"
 binding = "ASSETS"
 run_worker_first = ["/"]
 
-# Beside Somefreq's dev server (8788), with a database of its own.
+# The dev server's port, which a Vite server beside it reads to reach it (`dev:vite`). Wrangler takes
+# `[dev]` only here, not in an environment; the checks' server names its own, 8789 (`start`).
 [dev]
-port = 8789
+port = 8790
 
 [[d1_databases]]
 binding = "DB"
@@ -31,3 +33,28 @@ migrations_pattern = "gathered/**/migration.sql"
 [vars]
 APP_ORIGINS = "http://localhost:8789"
 DEV_INSECURE_COOKIES = "true"
+
+# The test site's dev server (its `dev` script), with real sign-in through the dev project, and a
+# database and build of its own, so trying things by hand never meets the checks' server. Wrangler
+# doesn't carry an environment's bindings or variables over from the top, so each is written out.
+# Its secrets are in .dev.vars.dev (.dev.vars.dev.example names them).
+[env.dev.assets]
+directory = "./dist-dev"
+binding = "ASSETS"
+run_worker_first = ["/"]
+
+[[env.dev.d1_databases]]
+binding = "DB"
+database_name = "test-site-dev"
+# Local only: no database on Cloudflare has this id.
+database_id = "f0effd79-df04-44fb-a210-fb1d9c1d51f7"
+migrations_dir = "gathered"
+migrations_pattern = "gathered/**/migration.sql"
+
+# Signing in (docs/auth.md, "Settings"), through the dev project's Web app.
+[env.dev.vars]
+APP_ORIGINS = "http://localhost:8790,http://localhost:5173"
+DEV_INSECURE_COOKIES = "true"
+OIDC_ISSUER = "https://somefreq-instance-45dyjl.zitadel.cloud"
+OIDC_CLIENT_ID = "393640438516458992"
+ZITADEL_PROJECT_ID = "282874707106082920"

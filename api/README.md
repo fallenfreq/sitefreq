@@ -65,9 +65,8 @@ built pages beside it.
   (`scripts/removeOldOutput.ts`). `tsc --build` would miss a change in `shared/` or
   `design-system/` and keep the old types.
 - `build` clears the old output, then runs `compile`. The tests run `compile` first, and so do the
-  root's `seed:*`, `themes:check:*` and `preview:components` and the client's checks before the
-  site's commands, so they never read an old build. The commands themselves run `dist/` as the
-  package ships it. A site's Worker bundles the server from `dist/`.
+  root's `dev` and `preview:components` and the client's checks before the site's commands, so
+  they never read an old build. The commands themselves run `dist/` as the package ships it. A site's Worker bundles the server from `dist/`.
 - Types: `tsconfig.check.json`, and `tsconfig.node.json` for `src/node/`. They read `generated/`
   and the built types, so they need a build first.
 - Tests: `test/`. The routes' tests call them from `dist/` on the in-memory D1

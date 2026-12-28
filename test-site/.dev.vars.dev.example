@@ -1,0 +1,7 @@
+# The dev environment's secrets (wrangler.toml's [env.dev]): copied to test-site/.dev.vars.dev,
+# which wrangler reads for that environment only, so the checks' server never gets them.
+# What each one is: docs/auth.md, "Settings".
+
+# The dev project's Web app.
+OIDC_CLIENT_SECRET = ""
+SESSION_SECRET = ""

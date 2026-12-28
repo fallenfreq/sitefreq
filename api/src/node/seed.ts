@@ -1,4 +1,4 @@
-// pnpm seed:local / pnpm seed:live — puts the design-system seed (src/domain/seed.ts) into a
+// sitefreq-seed local|live — puts the design-system seed (src/domain/seed.ts) into a
 // site's database: the one its wrangler.toml binds as DB, run from the site's folder. The seed
 // runs here, in a throwaway database in memory, with all its checks; its rows then go out as one
 // SQL file of a few statements. Run against D1 directly, the seed's thousands

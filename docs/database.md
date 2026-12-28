@@ -59,10 +59,10 @@ How the API talks to D1. The code that follows it is the example for anything ne
   have their own, in the site's `migrations/` (`docs/sites.md`, "Its tables"); the site's one
   database gets both. `sitefreq-migrations` gathers them into the site's `gathered/`, the
   platform's at the top and the site's under its name, and wrangler applies that folder, which it
-  finds through `migrations_pattern` (`pnpm migrate:push:local`, then `pnpm migrate:push:live`
-  for live, as "Applying a migration on live" says). Wrangler applies folders with numbered names
-  before named ones, so the platform's come first; Somefreq's tests check the gathered list's
-  order against wrangler's. Wrangler records each one applied in `d1_migrations` under its path
+  finds through `migrations_pattern` (locally by the site's commands that apply them, on live as
+  "Applying a migration on live" says). Wrangler applies folders with numbered names before named
+  ones, so the platform's come first; test-site's tests check the gathered list's order against
+  wrangler's. Wrangler records each one applied in `d1_migrations` under its path
   in `gathered/`, so moving or renaming a migration's folder means renaming its row, locally and
   on live. A migration is committed with the schema change that made it. Read each one before
   applying it:
@@ -121,7 +121,12 @@ How the API talks to D1. The code that follows it is the example for anything ne
 
 ## Applying a migration on live
 
-1. **Read-only checks**, from `somefreq/`:
+A site applies one, the platform's from a release it takes or its own, from the site's folder. The
+commands are the site's scripts, named as Somefreq's are: `migrate:list:live` and
+`migrate:push:live` run `sitefreq-migrations`, then wrangler's `d1 migrations list` or `apply`
+with `--remote`; `themes:check:live` runs `sitefreq-check-themes live`.
+
+1. **Read-only checks:**
     - `pnpm migrate:list:live` shows only the migrations meant to run. It gathers them first, as
       `migrate:push:live` does, so it lists what the push would apply.
     - In `sqlite_master`, nothing else points at a table the migration rebuilds, or its rows go
@@ -132,12 +137,12 @@ How the API talks to D1. The code that follows it is the example for anything ne
       key that points at nothing stops, and changes nothing.
     - The rows of each table it touches are counted, and any the owner wants kept are exported.
       Where it changes or merges rows, a query that only reads shows what it will do.
-2. **Note the Time Travel bookmark** (`pnpm exec wrangler d1 time-travel info somefreq`), so the
-   database can be put back to it.
+2. **Note the Time Travel bookmark** (`pnpm exec wrangler d1 time-travel info <database name>`),
+   so the database can be put back to it.
 3. **Order it with the push.** Production and every older deployment share the database
    (`docs/hosting.md`, "D1"). A migration that takes away what the running code reads waits
    until the push that stops reading it is live; one that the new code relies on goes first.
-4. **Apply it:** `pnpm migrate:push:live`, from the root.
+4. **Apply it:** `pnpm migrate:push:live`.
 5. **Check:** the rows it touched, counted against before; the foreign-key check; and, when it
    touched the design's tables, the check of what the theme tables store
    (`pnpm themes:check:live`) clean, and the stylesheet (`/styles/sf-system`) saved before it,
@@ -146,24 +151,9 @@ How the API talks to D1. The code that follows it is the example for anything ne
 
 ## Decisions
 
-- **The map demo stays** (2026-10-05), so its router keeps to the same standard. It's
-  Somefreq's (`somefreq/server/map`), not the platform's.
-- **Live's map data may go** (2026-10-06). The owner doesn't need the map demo's rows
-  (`map_markers`, `tags`, `marker_tags`) kept, so a migration or clean-up of those tables needn't
-  go out of its way to keep them; it still says what it deletes before it runs. This doesn't
-  reach the design's tables, pages or sessions.
 - **Drizzle 1.0's release candidate** (2026-10-05): `drizzle-orm` and `drizzle-kit`
   `1.0.0-rc.4`, the owner's choice over 0.45.3 stable, pinned. So is wrangler (4.176.0, a
   devDependency of each site that runs it, not whatever `npx` finds).
-- **Live's drift is left as it is** (2026-10-05). Two tables on live differ from what
-  `0000` makes. `site_pages` and `collection_entries` have their columns in another order
-  (harmless: Drizzle names every column). `site_pages.content_json` defaults to `'{}'`, not
-  the empty document, and nothing relies on it (`pages.create` always writes it). From
-  2024-09 to 2026-10-01 migration files weren't in git, so each setup made its own set from
-  `0000` and live applied three of them: later columns came as `ADD COLUMN`, which appends
-  them, and the default change (2026-06-15) needed a rebuild drizzle-kit 0.20 doesn't write.
-  Live was brought in line by adding the missing tables and marking `0000` applied, so the
-  older tables kept their shapes. A future rebuild of either table puts it right.
 - **Slugs in any alphabet** (2026-10-07). A slug holds letters and numbers in any alphabet,
   each with its accents and other marks, and hyphens (`shared/slug.ts`, which the API and the
   client both check with). Making one from a name drops what shows nothing (an emoji's
@@ -179,8 +169,3 @@ How the API talks to D1. The code that follows it is the example for anything ne
 - **Themes, for when there's a theme editor.** The duplicate-rule check reads before it inserts, so two requests at once could both add
   the same rule. A vocabulary entry removed between a new rule's checks and its batch leaves the
   rule without that class.
-- **The map.** Any signed-in user can change or delete any marker or tag
-  (`somefreq/server/map/markers.ts`):
-  the map is a demo and the owner has the only account. A new marker's pin shows its title as
-  typed, the server's trimmed. Live keeps 13 tag names from before tags were normalized (`Food`
-  beside `food`), on no marker.

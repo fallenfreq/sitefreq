@@ -1,7 +1,8 @@
 # Building a site
 
 A site built on Sitefreq is its own package: its start, its settings and its own pages and
-components, built together with the platform's. Somefreq (`somefreq/`) is one.
+components, built together with the platform's. test-site (`test-site/`), the template a new site
+starts from, is one; Somefreq, in a repo of its own, is another.
 
 ## A site's package
 
@@ -139,8 +140,9 @@ and depends on the platform's API package, `@sitefreq/api`:
 // server/index.ts
 import { createSiteServer } from '@sitefreq/api/server'
 import { siteTitle } from '../src/siteTitle.ts'
+import { testSiteCalls } from './calls.ts'
 
-export default createSiteServer({ title: siteTitle, calls: somefreqCalls })
+export default createSiteServer({ title: siteTitle, calls: testSiteCalls })
 ```
 
 Its `wrangler.toml` names that file as `main`, `dist/` as its static files (`[assets]`, bound as
@@ -171,7 +173,7 @@ naming nothing published answers 404. Signed in, the app as before. `/sitemap.xm
 `/robots.txt` are made from what's published, unless the site has its own file of either name.
 
 The site's dev server is `wrangler dev`, which reloads when the site or the platform's server is
-rebuilt. Somefreq's is `somefreq/wrangler.toml` (`docs/hosting.md`, "The Worker").
+rebuilt. test-site's is its `dev` script (`README.md`, "Developing").
 
 For hot reload as well, run `vite` beside it: its own address serves the pages, and passes the
 stylesheet, the calls and signing in to the Worker, on the port the site's Wrangler config gives it:
@@ -205,10 +207,16 @@ again.
 
 ```ts
 // server/calls.ts
-export const somefreqCalls = router({ somefreq: router({ mapMarker: markersRouter }) })
+export const testSiteCalls = router({
+	testSite: router({
+		notes: router({
+			list: publicProcedure.query(({ ctx: { db } }) => db.select().from(notes)),
+		}),
+	}),
+})
 
 // server/index.ts
-export default createSiteServer({ calls: somefreqCalls })
+export default createSiteServer({ calls: testSiteCalls })
 ```
 
 A call reads the site's own settings and secrets from its context's `env`, and checks them
@@ -223,9 +231,9 @@ Its app's type check includes `server/` for that type.
 ```ts
 // src/trpc.ts
 import { createSiteTrpcClient } from '@sitefreq/client'
-import type { somefreqCalls } from '../server/calls.ts'
+import type { testSiteCalls } from '../server/calls.ts'
 
-export const trpc = createSiteTrpcClient<typeof somefreqCalls>()
+export const trpc = createSiteTrpcClient<typeof testSiteCalls>()
 ```
 
 ## Its tables
@@ -235,7 +243,7 @@ drizzle-kit from them (the site's `pnpm migrate`), are in its `migrations/`. The
 own, which a site never copies or changes.
 
 - **Names carry the site's.** Each table and index name starts with the site's
-  (`somefreq_map_markers`), so a platform update can never clash with it.
+  (`test_site_notes`), so a platform update can never clash with it.
 - **No link into a platform table.** A site's table stores a platform row's id as a plain value,
   never a foreign key, and its code copes with a row that's gone: a platform migration that
   rebuilds a table would delete every row that cascades from it (`docs/database.md`,
@@ -245,7 +253,8 @@ own, which a site never copies or changes.
 
 `sitefreq-migrations` gathers both owners' migrations into the site's `gathered/`, which its
 `wrangler.toml` applies: the platform's at the top, the site's under its package's name
-(`gathered/somefreq/…`). The site's `migrate:push:local` and `migrate:push:live` run it first. A
+(`gathered/test-site/…`). The site's commands that apply migrations run it first (test-site's
+`dev` and `start`). A
 site's tests make an in-memory database from the same list (`siteMigrations` from
 `@sitefreq/api/migrations`, `createMemoryD1` from `@sitefreq/api/d1Memory`). Its type is its own,
 not Workers' `D1Database`, so a test in TypeScript that hands it to drizzle loads Node's types,

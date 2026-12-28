@@ -9,7 +9,7 @@ import { readStoredStylesheet } from '../domain/siteDesign.js'
 // sent.
 //
 // Never seeds or builds: a database with no stylesheet stored answers 500 until one is stored, by
-// `pnpm seed:local` or `pnpm seed:live`, or by the next admin to open the site (a new site is set up,
+// the seed (`sitefreq-seed local|live`), or by the next admin to open the site (a new site is set up,
 // and none stored has no stamp, so it's rebuilt).
 
 // Forgets Cloudflare's cached copy, so the next request here reads the newly stored one. The cache

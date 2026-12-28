@@ -39,21 +39,20 @@ questioned again 2026-12-28 against a copy of Somefreq installing 0.1.0 from npm
   its settings say `composite`, which makes TypeScript check every type could be written out for
   other code, and its calls' types come from tRPC, which the platform installs for itself. A site is
   an app nobody imports, so Somefreq and test-site (the sites' template) drop `composite`, as
-  create-vue's starter has none; their checks still catch errors. test-site has no calls of its
-  own, so the outside-site check (T-251) never met it.
+  create-vue's starter has none; their checks still catch errors. test-site had no calls of its
+  own, so the outside-site check (T-251) never met it; this stage gives it one, and a table.
 - **First, a platform release (0.1.1) whose client is built for production (T-298).** 0.1.0's
   client was compiled with Vue's development template compiler, so components with a comment beside
   their template's top element drop what a parent passes them in a site's build (25 places, buttons'
   clicks among them). Three of Somefreq's browser checks failed on 0.1.0; all pass on the fix.
 - **Its dependencies** name the published version instead of `workspace:*`; it uses the current
-  pnpm, as a new site would. It lists `concurrently`, which its `dev` uses and only this repo's root
-  lists today. Its build scripts (esbuild's, vue-demi's, workerd's) are approved with
+  pnpm, as a new site would. It lists `concurrently`, which its `dev` uses. Its build scripts (esbuild's, vue-demi's, workerd's) are approved with
   `allowBuilds` in pnpm-workspace.yaml (pnpm 11 removed `onlyBuiltDependencies` and stopped reading
   package.json's `pnpm` field; an unapproved build script fails the install). Nothing about pnpm's
   one-day wait: with exact versions pnpm installs a release the day it's out and records it in
   `minimumReleaseAgeExclude` itself (tried with 0.1.0 at 7 hours old, pnpm 12.31).
 - **Its own checks:** GitHub's (lint, type check, build, tests) and a ruleset on main, as here; its
-  browser checks start its own dev server (today `pnpm dev` from this repo's root). Checks run on
+  browser checks start its own dev server. Checks run on
   GitHub, never in Cloudflare's build (T-229).
 - **Its deploy:** the Worker's Workers Builds connection moves to the new repo (root directory `/`,
   build `pnpm build`, Node version, watch paths); its name, database, domain and secrets stay.

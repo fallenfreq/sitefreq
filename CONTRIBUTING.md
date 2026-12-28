@@ -26,8 +26,8 @@ is checked with:
 
 ## Pushing
 
-A push to `main` goes live: Cloudflare deploys it, and a release's packages are published
-("Publishing", below). So GitHub takes a commit on `main` only once
+A push to `main` that raises the version publishes a release's packages to npm ("Publishing",
+below), which can't be taken back; it deploys nothing. So GitHub takes a commit on `main` only once
 its checks (`.github/workflows/checks.yml`, about five minutes) have passed on that commit on a
 branch. A ruleset on `main` holds this; it's set on GitHub, not in the repo.
 
@@ -48,8 +48,8 @@ branch. A ruleset on `main` holds this; it's set on GitHub, not in the repo.
 
 The browser checks run on the branch too (`.github/workflows/browser-checks.yml`, about ten minutes), unless only
 tickets changed. `main` doesn't wait for them yet (T-274), so look at how they ended. One that fails is
-tried once more, and is listed as flaky if it then passes. They aren't Somefreq's own, and two of
-WebKit's are made only on a Mac: `pnpm test:ui` runs them all.
+tried once more, and is listed as flaky if it then passes. Two of WebKit's are made only on a
+Mac: `pnpm test:ui` runs them all.
 
 ## Publishing
 
@@ -93,8 +93,8 @@ day.
 
 Every check above runs inside the repo, where packages reach each other's source. The last steps
 of the checks install the packed archives (`pnpm sitefreq:pack`) into a copy of test-site outside
-the repo, as a site installs a release, then build it, start it with the shipped commands and open
-its first page in Chrome. The copy has no lockfile: it gets what a new site would get that day, so
+the repo, as a site installs a release, then build it, run its tests, start it with the shipped
+commands, open its first page in Chrome and make one of its own calls. The copy has no lockfile: it gets what a new site would get that day, so
 a library release that breaks a site shows on the next push. Type checks that the shipped types
 refuse a wrong use and hand back nothing typed `any` are test-site's `*.test-d.ts` files.
 

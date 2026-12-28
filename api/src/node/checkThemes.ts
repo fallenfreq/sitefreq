@@ -1,4 +1,4 @@
-// pnpm themes:check:local / pnpm themes:check:live — the check of what the theme tables store
+// sitefreq-check-themes local|live — the check of what the theme tables store
 // (src/domain/storedCheck.ts) on a site's database: the one its wrangler.toml binds as DB, run
 // from the site's folder. Only reads. Run after a migration that touched the design's tables (docs/database.md, "Applying a migration on live").
 //
