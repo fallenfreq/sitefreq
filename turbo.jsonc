@@ -1,0 +1,24 @@
+{
+	"$schema": "./node_modules/turbo/schema.json",
+	// Turborepo runs the type checks (`pnpm typecheck`) and nothing else. It keeps each package's
+	// last pass and reuses it while no file that package reads has changed, by what the files hold
+	// (README.md, "Checks").
+	// What's installed, as pnpm records it: a pass made before `pnpm install` isn't reused after it.
+	"globalDependencies": ["node_modules/.pnpm/lock.yaml"],
+	"tasks": {
+		"type-check": {
+			// The packages read the api's built types, so the api builds them first.
+			"dependsOn": ["packages-it-reads", "compile", "^compile"]
+		},
+		// Runs nothing, as no package has it: it makes a change in a package reach the checks of every
+		// package that depends on it (Turborepo's "transit" task).
+		"packages-it-reads": { "dependsOn": ["^packages-it-reads"] },
+		// Always run: it rewrites only what changed, where a kept copy would be put back over `dist/`
+		// without the record `tsc` compares with.
+		"compile": { "cache": false }
+	},
+	// Nothing leaves this machine: no shared cache here, and no usage reports (`typecheck` in
+	// package.json, as Turborepo has no setting for them here).
+	"remoteCache": { "enabled": false },
+	"noUpdateNotifier": true
+}

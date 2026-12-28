@@ -28,8 +28,8 @@ have compared against those.
   only what changes.
 - The client's config no longer lists the api's built types (T-249), which was for the cache.
 
-A full `pnpm typecheck --all` takes about 25 to 30 seconds, where a cached one took 3 to 7. T-285 is
-to win that back.
+A full check took about 25 to 30 seconds, where a cached one took 3 to 7. T-285 won most of
+that back when little has changed.
 
-Still open: a commit that only deletes files runs no type check (T-286), and a renamed api source file
-leaves its old output (`api/README.md`, "Known issues").
+Its review found that a commit that only deletes files ran no type check (T-286), and that a renamed api
+source file left its old output, which other packages went on reading (fixed in T-285).

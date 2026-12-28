@@ -26,6 +26,7 @@ export default defineConfig([
 			'./api/generated',
 			// Generated locally, ignored by git: the built component preview.
 			'**/preview/out',
+			'**/.turbo',
 		],
 		'Repo ignores',
 	),

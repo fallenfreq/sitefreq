@@ -75,7 +75,7 @@ The layout checks build their own from the code as it is.
 | `pnpm dev`                  | Build the site and API as you edit; serve the site at 8788                                                                                                                                      |
 | `pnpm dev:vite:site`        | Vite at 5173, with hot reload, passing API calls to 8788                                                                                                                                        |
 | `pnpm build`                | Build site + API side by side, no type check. Cloudflare's build                                                                                                                                |
-| `pnpm typecheck`            | Type-check staged packages and the packages that depend on them (`--all`: every package). Pre-commit runs it                                                                                    |
+| `pnpm typecheck`            | Type-check every package whose code, or code it reads, changed since its last pass ("Checks"). Pre-commit runs it                                                                               |
 | `pnpm test`                 | Tests: `test`, `design-system/`, `client/`, `api/` (builds the API first), `somefreq/`                                                                                                          |
 | `pnpm test:ui`              | Browser checks (Playwright): the platform's, in Chrome and WebKit, against the test site (`client/e2e`); then Somefreq's, in Chrome (`somefreq/e2e`)                                            |
 | `pnpm docs:lists`           | Make the design system pages' class, token, rule and name lists from `design-system/vocabulary.ts`, `design-system/tokens.ts`, `design-system/validatorRules.ts` and `design-system/layouts.ts` |
@@ -103,12 +103,19 @@ Each package with types has a `type-check` script, whose settings extend `@sitef
 (`tsconfig/`), the strict settings they and every site share. The client's and the sites' check
 everything each time (`--force`): `vue-tsc --build`'s cache looks only at the dates of a package's
 own files, so it passes a change in another package they read as source.
-Checks run at two points. On commit, the hook lints and formats the staged files and
-type-checks the packages they touch and every package that depends on them (pnpm's graph), and a
-second checks the message (`CONTRIBUTING.md`,
-"Commits"). On every branch pushed, GitHub
-Actions (`.github/workflows/checks.yml`) lints and checks formatting across the repo, then
-builds, type-checks every package and runs the tests. `main` takes a commit only once they've
+
+`pnpm typecheck` runs them through Turborepo (`turbo.jsonc`), which keeps each package's last pass on
+your machine, shared by the repo's worktrees, and reuses it while no file that package reads has
+changed, nor what's installed. It checks the files as they are on disk, staged or not, against the
+libraries installed. It refuses to run if a `package.json` or a pnpm setting has changed since the
+last `pnpm install`, but not if only the lockfile has, so install after pulling. A file edited during a run can leave a pass kept for
+what it held before the edit. `pnpm typecheck --force` checks everything afresh, but only a pass
+replaces what's kept, so fix what it finds.
+
+Checks run at two points. On commit, the hook lints and formats the staged files and runs
+`pnpm typecheck`, and a second checks the message (`CONTRIBUTING.md`, "Commits"). On every branch
+pushed, GitHub Actions (`.github/workflows/checks.yml`) lints and checks formatting across the repo,
+then builds, type-checks every package and runs the tests. `main` takes a commit only once they've
 passed on it (`CONTRIBUTING.md`, "Pushing").
 
 ## Deploying

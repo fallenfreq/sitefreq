@@ -61,7 +61,8 @@ the spec's version, so a release that leaves the spec as it was doesn't publish 
 that isn't a release doesn't run it.
 
 **A release.** `pnpm sitefreq:release <major|minor|patch>` writes the new versions (and asks about
-whatever it can't judge itself: docs/themes.md, "For maintainers"); commit them, then push as above.
+whatever it can't judge itself: docs/themes.md, "For maintainers"). Run `pnpm install`, as the type
+check on commit refuses versions changed since the last one, then commit them and push as above.
 The word is the kind of change: until launch the versions are 0.x, where a breaking change raises
 the middle number and anything else the last. 1.0.0 is for launch, which the command can't reach.
 

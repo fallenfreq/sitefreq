@@ -9,9 +9,8 @@ settings: `docs/hosting.md`. Signing in's setup: `docs/auth.md`, "Zitadel". Sche
   with one review at the end.
 - New vocabulary goes to the owner for approval first: classes, tokens, component names, props,
   services. Names, comments and docs are in plain user terms.
-- Checks Claude runs: `pnpm typecheck --all` (the API's reads `api/dist`, which `pnpm dev` keeps
-  built), `pnpm test` (which checks doc citations too) and, after a layout change,
-  `pnpm test:ui`. Lint and build only when asked.
+- Checks Claude runs: `pnpm typecheck`, `pnpm test` (which checks doc citations too) and, after a
+  layout change, `pnpm test:ui`. Lint and build only when asked.
 - The design system (`design-system/`) will one day be its own repo, so it's one package nothing
   reaches into: others use it only through its exports, and it imports nothing of the platform's.
   Lint refuses a relative path into another package and an import a package doesn't list.

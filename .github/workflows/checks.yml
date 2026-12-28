@@ -1,13 +1,11 @@
 # Every branch pushed: lint and check formatting across the repo, then
 # build, type-check every package and run the tests, then pack the published packages, which
-# builds what a site installs, and check those as an outside site installs them. The build
-# comes before the type check because the api's check reads its dist/. Cloudflare deploys each
-# push to main, so
-# GitHub takes a commit on main only once this has passed on it elsewhere (a ruleset on main,
-# CONTRIBUTING.md, "Pushing"). Not on main itself: what's pushed there has passed already. Not
-# on pull requests either: a pull request's branch is checked as it's pushed, and a second run on
-# the same commit is the one GitHub's rule reads, so a pull request open for a branch would hold up
-# its push to main.
+# builds what a site installs, and check those as an outside site installs them. Cloudflare
+# deploys each push to main, so GitHub takes a commit on main only once this has passed on it
+# elsewhere (a ruleset on main, CONTRIBUTING.md, "Pushing"). Not on main itself: what's pushed
+# there has passed already. Not on pull requests either: a pull request's branch is checked as
+# it's pushed, and a second run on the same commit is the one GitHub's rule reads, so a pull
+# request open for a branch would hold up its push to main.
 name: Checks
 
 on:
@@ -30,7 +28,7 @@ jobs:
             - run: pnpm exec eslint --flag v10_config_lookup_from_file .
             - run: pnpm exec prettier --check .
             - run: pnpm build
-            - run: node scripts/typecheck.mjs --all
+            - run: pnpm typecheck
             - run: pnpm test
             - run: pnpm sitefreq:pack
             # The outside-site check (CONTRIBUTING.md, "The outside-site check"): the archives

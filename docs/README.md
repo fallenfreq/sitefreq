@@ -152,8 +152,8 @@ section links the first use of a word the glossary marks as checked (`lint/gloss
 - **No generated settings docs** (2026-10-06). Five schemas read the settings
   (`api/src/config/envs.ts` and the sign-in's), so none is the one source: a setting's meaning is in
   its topic's doc, which the files that set it cite.
-- **No type-check skill** (2026-10-06). Git's commit hook type-checks the packages a commit
-  touches, and `pnpm typecheck` is the one command.
+- **No type-check skill** (2026-10-06). Git's commit hook type-checks what has changed,
+  and `pnpm typecheck` is the one command.
 - **A Claude Code hook checks a design system page as Claude edits it** (2026-12-04), changing
   the 2026-10-06 decision of none: the spec drifted while it was being written, which a check at
   commit time finds too late (`.claude/hooks/checkDocPage.mjs`).

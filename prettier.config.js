@@ -15,6 +15,8 @@ const config = {
 	],
 	organizeImportsSkipDestructiveCodeActions: true,
 	experimentalOperatorPosition: 'start',
+	// ESLint refuses a trailing comma in JSON with comments.
+	overrides: [{ files: '*.jsonc', options: { trailingComma: 'none' } }],
 }
 
 export default config

@@ -3,20 +3,22 @@ id: T-286
 name: A commit that only deletes files runs no type check
 epic: 'Split: a release to install'
 type: bug
-state: unstarted
+state: done
 priority:
 created: 2026-12-28
-completed:
-related: [T-269]
+completed: 2026-12-28
+related: [T-269, T-285]
 ---
 
-## What happens
+## What happened
 
-The commit check (`scripts/typecheck.mjs`) finds the packages to check from the staged files, leaving
+The commit check (`scripts/typecheck.mjs`) found the packages to check from the staged files, leaving
 out deleted ones (`--diff-filter=ACMR`). Staging only the deletion of `client/src/services/toast.ts`,
-which the client's entry exports from, runs no check and the commit passes (T-269's review,
-2026-12-28). GitHub's checks catch it after the push.
+which the client's entry exports from, ran no check and the commit passed (T-269's review,
+2026-12-28). GitHub's checks would have caught it
+after the push.
 
-## What should happen
+## What changed
 
-A deleted file counts as a change to its package, as an edited one does.
+The commit check looks at every package's files as they are on disk (T-285), so a deleted file counts as
+an edited one does.

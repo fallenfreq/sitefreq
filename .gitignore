@@ -42,3 +42,5 @@ TODO.md
 
 # editor swap/temp files
 *.tmp.*
+# Turborepo's cache and logs
+.turbo/
