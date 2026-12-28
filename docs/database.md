@@ -121,7 +121,7 @@ How the API talks to D1. The code that follows it is the example for anything ne
 
 ## Applying a migration on live
 
-A site applies one, the platform's from a release it takes or its own, from the site's folder. The
+A site applies one, the platform's from an update of Sitefreq or its own, from the site's folder. The
 commands are the site's scripts, named as Somefreq's are: `migrate:list:live` and
 `migrate:push:live` run `sitefreq-migrations`, then wrangler's `d1 migrations list` or `apply`
 with `--remote`; `themes:check:live` runs `sitefreq-check-themes live`.

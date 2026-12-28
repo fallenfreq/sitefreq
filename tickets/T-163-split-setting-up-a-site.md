@@ -48,6 +48,11 @@ starts with its calls joined, its migrations in wrangler's order, its own themes
 a site runs the same tests on its own content each time it takes a release. Deciding what else the
 template holds for a new site is part of this stage.
 
+Found 2026-12-28: the template has no commands for a live site (applying migrations, checking the
+themes, the logs), which docs/hosting.md, "Setting a site up", and docs/database.md, "Applying a
+migration on live", expect a site to have; Somefreq's are one set. Nor do the docs give the steps
+for starting a new site from the template.
+
 ## The plan's part
 
 As the owner's plan (9 November 2026) has it, written against the code of 13 October; the experiments and probes it cites are kept by the owner outside the repo, in `~/cfp-stack-parked/platform-split-handover/x/`.

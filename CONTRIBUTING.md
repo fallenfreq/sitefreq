@@ -98,7 +98,7 @@ commands, open its first page in Chrome and make one of its own calls. The copy 
 a library release that breaks a site shows on the next push. Type checks that the shipped types
 refuse a wrong use and hand back nothing typed `any` are test-site's `*.test-d.ts` files.
 
-To run it on your machine, stop test-site's own server first (both use port 8789), pack, then:
+To run it on your machine, stop test-site's checks' server first (both use port 8789), pack, then:
 
 ```sh
 node scripts/outside-site.mjs <a folder outside the repo>

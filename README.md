@@ -120,8 +120,8 @@ passed on it (`CONTRIBUTING.md`, "Pushing").
 ## Deploying
 
 Nothing here deploys. A push to `main` that raises the version publishes a release
-(`CONTRIBUTING.md`, "Publishing"), and each site goes live from its own repo once it takes the
-release (`docs/hosting.md`, "The Worker").
+(`CONTRIBUTING.md`, "Publishing"), and each site gets it when it's updated, from its own repo
+(`docs/sites.md`, "Updating Sitefreq").
 
 ## The design system
 

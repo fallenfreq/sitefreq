@@ -22,7 +22,8 @@ database and settings are in its repo's README (`fallenfreq/somefreq`).
   request with its CPU time (`$workers.cpuTimeMs`). On Cloudflare's free plan a request gets 10 ms
   of CPU; waiting on D1 doesn't count.
 - **Built by Cloudflare** (Workers Builds) from the site's GitHub repo on every push to its
-  `main`, with the deploy command `pnpm exec wrangler deploy` (the site's own wrangler). The checks
+  `main`, with the deploy command `pnpm exec wrangler deploy --env=""` (the site's own wrangler;
+  `--env=""` picks the top-level settings, the live site's, over any other environment in its config). The checks
   run on GitHub, never in Cloudflare's build.
 - **Its address:** from its `wrangler.toml`'s `routes`, such as Somefreq's somefreq.com (a custom
   domain: Cloudflare makes its DNS record and certificate). With a route set, the workers.dev
@@ -78,7 +79,7 @@ Somefreq's map key, are read by its calls (docs/sites.md, "Its calls").
 1. A D1 database (`wrangler d1 create`); its name and id go in the site's `wrangler.toml`.
 2. Zitadel (`docs/auth.md`, "Zitadel"); its ids and the site's address go in its
    `wrangler.toml`'s `[vars]`.
-3. The Worker: `pnpm exec wrangler deploy` from the site's folder makes it; then in its Settings →
+3. The Worker: `pnpm exec wrangler deploy --env=""` from the site's folder makes it; then in its Settings →
    Builds, connect the site's GitHub repository ("The Worker"). The domain comes from `routes`.
 4. The secrets ("Settings").
 5. The tables: the migrations applied on live (docs/database.md, "Applying a migration on live"),

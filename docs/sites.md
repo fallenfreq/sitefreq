@@ -181,10 +181,11 @@ stylesheet, the calls and signing in to the Worker, on the port the site's Wrang
 ```toml
 # wrangler.toml
 [dev]
-port = 8788
+port = 8790
 ```
 
-Set it there, not with `wrangler dev --port`, which Vite can't see. Give each site its own: with none
+Set it there, not with `wrangler dev --port`, which Vite can't see; a server Vite never reaches,
+such as test-site's checks' server, may name its port on its command. Give each site its own: with none
 set, Wrangler uses 8787, or any free port when another site's Worker has that one, and Vite would
 then show the other site's.
 
@@ -365,3 +366,18 @@ it, rather than a page that silently does the wrong thing.
   (`somefreqMap`) and a platform update can never clash with them.
 - **Lint is strict by default:** no casts, no `any`, no `!`. A site turns off what it chooses in
   its own `eslint.config.js`, after the shared settings.
+
+## Updating Sitefreq
+
+Updating from the admin screens is planned (T-162); until then a site is updated in its code, from
+its folder:
+
+1. Set every `@sitefreq/…` package in `package.json` to the new version, exactly (no range), and
+   run `pnpm install`. A version under a day old installs too: pnpm adds it to
+   `minimumReleaseAgeExclude` in `pnpm-workspace.yaml` itself (the older version's lines can go).
+2. Run the site's checks.
+3. If the new version changes the database, apply its migrations on live, timed with the deploy
+   (docs/database.md, "Applying a migration on live").
+4. Deploy (docs/hosting.md, "The Worker").
+5. Straight after, an admin opens the site, which rebuilds its stylesheet for the new version. A
+   newer Root or Dark is offered on the themes page (docs/themes.md, "Managing a site's themes").
