@@ -46,7 +46,11 @@ export default defineConfig([
 		entry: { index: './src/index.ts' },
 		platform: 'browser',
 		tsconfig: './tsconfig.app.json',
-		plugins: [Vue({ isProduction: true }), rawText, docs('../docs')],
+		// A production build only under `NODE_ENV=production`, which the build script sets, as Vite
+		// does for a build (tsdown doesn't): it chooses Vue's template compiler as well as the Vue
+		// plugin's mode. The development compiler keeps template comments, and a component with one
+		// beside its template's top element drops what's passed to it in a site's build (T-298).
+		plugins: [Vue(), rawText, docs('../docs')],
 		// One stylesheet per lazily loaded part, as Vite makes them, each imported by its code.
 		css: { inject: true, splitting: true },
 		copy: [

@@ -26,7 +26,7 @@
 		"elements:blocks": "node --import ./test/editorModules.mjs scripts/elementsHoldingBlocks.mjs",
 		"lint": "eslint --fix",
 		"format": "prettier --write .",
-		"build": "tsdown",
+		"build": "NODE_ENV=production tsdown",
 		"prepack": "pnpm run build"
 	},
 	"dependencies": {

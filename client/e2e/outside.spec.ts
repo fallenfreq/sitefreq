@@ -5,7 +5,9 @@ import { expect, test } from './fixtures'
 // (playwright.outside.config.ts), where a file left out of a pack shows; the other checks run it
 // against test-site.
 
-test("a site's first page draws, with the platform's stylesheet and icons", async ({ page }) => {
+test("a site's first page draws, with the platform's stylesheet, icons and named dark mode switch", async ({
+	page,
+}) => {
 	const errors: string[] = []
 	page.on('pageerror', (error) => errors.push(error.message))
 	page.on('console', (message) => {
@@ -21,6 +23,10 @@ test("a site's first page draws, with the platform's stylesheet and icons", asyn
 	expect((await stylesheet).ok()).toBe(true)
 	await expect(page.getByRole('navigation').first()).toBeVisible()
 	await expect(page.getByRole('main')).toBeVisible()
+	// The switch's name is passed by its parent, which a client built without `NODE_ENV=production`
+	// drops, as SfSwitch's template starts with a comment: this guards the build only while it does
+	// (T-298).
+	await expect(page.getByRole('switch', { name: 'Dark mode' })).toBeVisible()
 	// The nav's icons ask for the font. (`document.fonts.check` says yes for a font no rule names.)
 	const iconFont = () =>
 		page.evaluate(() =>
