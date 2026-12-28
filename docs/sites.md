@@ -5,12 +5,12 @@ components, built together with the platform's. Somefreq (`somefreq/`) is one.
 
 ## A site's package
 
-It depends on the platform's client, `@sitefreq/client`, and imports only what that package's
-public entry exports (`client/src/index.ts`), each listed in [site-reference.md](site-reference.md)
-with its props and fields, and `startSite` from its start-up entry, `@sitefreq/client/start`
-("Its settings"). Importing the public entry starts nothing. The platform's own files reach each other by `#/` paths (`imports` in
-its `package.json`), which only its own files can use: a site's `#/` path is its own, and never
-reaches into the platform.
+It depends on the platform's client, `@sitefreq/client`, and imports only what that package's public
+entry exports (`client/src/index.ts`), each listed in [site-reference.md](site-reference.md) with
+its props and fields, and `startSite` from its start-up entry, `@sitefreq/client/start`
+("Its settings"). Importing the public entry starts nothing. The platform's own files reach each
+other by `#/` paths (`imports` in its `package.json`), which only its own files can use: a site's
+`#/` path is its own, and never reaches into the platform.
 
 The platform never imports a site. A site's ESLint settings build on `@sitefreq/eslint-config`,
 which refuses a relative path into another package and an import of a package the site doesn't
@@ -52,24 +52,24 @@ export default defineConfig({ plugins: sitefreq() })
 The setup builds the platform's code with the site's and adds what every page needs to the site's
 `index.html`: its light or dark theme from the first paint (the one last chosen, else as the device
 asks), the text fonts and the theme's stylesheet, and on each of its scripts the nonce the server
-swaps for each answer's own ("Its server"). The site's `index.html` holds
-only what's its own: its favicon, the `#app` box with what it shows until the app starts
-("Its page"), and its start. Not its title: the server writes each page's, in place of any it has ("Its server"). The platform's public files
-(the editor demo's pictures) are served beside the site's, at the same addresses, so a site doesn't
-use those names for its own.
+swaps for each answer's own ("Its server"). The site's `index.html` holds only what's its own: its
+favicon, the `#app` box with what it shows until the app starts ("Its page"), and its start. Not its
+title: the server writes each page's, in place of any it has ("Its server"). The platform's public
+files (the editor demo's pictures) are served beside the site's, at the same addresses, so a site
+doesn't use those names for its own.
 
 The build goes to the site's `dist/`. The site's `build` passes `--emptyOutDir`; its watch build
 doesn't, as tabs still open load the old files.
 
 ## Its page
 
-Until the app's code has arrived, which on a slow phone takes seconds, only the site's
-`index.html` can show anything. What's in its `#app` box shows until the app starts, and mounting
-the app replaces it, as Vue does with any app. The app is mounted once its first page is ready, that
-page's own code included, so a site says "Loading…" there, as the app does. Shown only once the
-page has been loading 200 ms, so a fast load never flashes it. If the app's code doesn't load (offline,
-or a file gone after a deploy) or the app stops before it starts, the page says it couldn't load,
-in the app's words:
+Until the app's code has arrived, which on a slow phone takes seconds, only the site's `index.html`
+can show anything. What's in its `#app` box shows until the app starts, and mounting the app
+replaces it, as Vue does with any app. The app is mounted once its first page is ready, that page's
+own code included, so a site says "Loading…" there, as the app does. Shown only once the page has
+been loading 200 ms, so a fast load never flashes it. If the app's code doesn't load (offline, or a
+file gone after a deploy) or the app stops before it starts, the page says it couldn't load, in the
+app's words:
 
 ```html
 <!-- index.html -->
@@ -168,9 +168,10 @@ signed-out visitor sees them. A visitor who isn't signed in, or a search engine,
 page or a collection gets its drawing while it's current, with its head (title, canonical address,
 Open Graph tags) and the data it was drawn from, and the app takes it over as it starts; an address
 naming nothing published answers 404. Signed in, the app as before. `/sitemap.xml` and
-`/robots.txt` are made from what's published, unless the site has its own file of either name. Its dev server is `wrangler dev`, which
-reloads when the site or the platform's server is rebuilt. Somefreq's is `somefreq/wrangler.toml`
-(`docs/hosting.md`, "The Worker").
+`/robots.txt` are made from what's published, unless the site has its own file of either name.
+
+The site's dev server is `wrangler dev`, which reloads when the site or the platform's server is
+rebuilt. Somefreq's is `somefreq/wrangler.toml` (`docs/hosting.md`, "The Worker").
 
 For hot reload as well, run `vite` beside it: its own address serves the pages, and passes the
 stylesheet, the calls and signing in to the Worker, on the port the site's Wrangler config gives it:

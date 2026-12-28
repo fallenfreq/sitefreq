@@ -8,7 +8,6 @@ import { dehydrate, QueryClient } from '@tanstack/query-core'
 import { TRPCError } from '@trpc/server'
 import { drizzle } from 'drizzle-orm/d1'
 import superjson from 'superjson'
-import { createMemoryHistory, createRouter } from 'vue-router'
 import { authFromEnv, type RequestSession } from '../auth/index.js'
 import type { Context } from '../config/trpc.js'
 import { collectionFingerprint } from '../domain/collectionFingerprint.js'
@@ -16,26 +15,15 @@ import { collectionServing, pageServing } from '../domain/drawings.js'
 import type { PublishedThemes } from '../domain/publishedThemes.js'
 import { createPublicPageCaller } from '../routes/publicPageCalls.js'
 import { publicPageHead, type PublicPageHeadReads } from '../routes/publicPageHead.js'
-import {
-	HOME_SLUG,
-	type PublicPageData,
-	publicPagePaths,
-	publicPageReads,
-} from '../routes/publicPageReads.js'
+import { HOME_SLUG, type PublicPageData, publicPageReads } from '../routes/publicPageReads.js'
 import { bodyContentFault } from './bodyContent.js'
 import type { ServerEnv, SiteServerSettings } from './index.js'
 import { type DrawnPage, newNonce, pageDocument } from './pageDocument/document.js'
 import { securityPolicy } from './pageDocument/policy.js'
 import { readShell } from './pageDocument/shell.js'
+import { publicPageAddresses, publicPageRouter, siteOrigin } from './siteAddresses.js'
 import { serverStamp } from './stamp.js'
 import { dropCachedStylesheet } from './stylesheet.js'
-
-// The public pages' addresses, read by Vue Router as the app's router reads them (publicPagePaths),
-// their parameters decoded.
-const publicPages = createRouter({
-	history: createMemoryHistory(),
-	routes: Object.entries(publicPagePaths).map(([name, path]) => ({ name, path, component: {} })),
-})
 
 // Read as a signed-out visitor reads them.
 const signedOut: RequestSession = {
@@ -72,7 +60,7 @@ export async function appPage(
 		readShell(env.ASSETS),
 		signedIn ? null : publicPageAnswer(new URL(request.url), env).catch(answerOnFailedReads),
 	])
-	const origin = auth.appOrigins[0] ?? new URL(request.url).origin
+	const origin = siteOrigin(auth.appOrigins, request)
 	return pageDocument(shell, {
 		nonce,
 		policy: securityPolicy(
@@ -81,7 +69,11 @@ export async function appPage(
 			policySources.forEveryone ?? {},
 			signedIn ? (policySources.forSignedIn ?? {}) : {},
 		),
-		head: publicPageHead(answer?.head ?? { route: 'other' }, { title: settings.title, origin }),
+		head: publicPageHead(answer?.head ?? { route: 'other' }, {
+			title: settings.title,
+			origin,
+			addresses: publicPageAddresses,
+		}),
 		siteOrigin: origin,
 		status: answer?.status ?? 200,
 		...(answer?.drawn ? { drawn: answer.drawn } : {}),
@@ -114,7 +106,7 @@ function signOutSources(env: ServerEnv) {
 
 // A public page's status, head and drawing, from its route's reads; none for any other address.
 async function publicPageAnswer(url: URL, env: ServerEnv): Promise<PublicPageAnswer | null> {
-	const route = publicPages.resolve(url.pathname)
+	const route = publicPageRouter.resolve(url.pathname)
 	const db = drizzle(env.DB)
 	const buildStamp = () => serverStamp(env.ASSETS)
 	const context: Context = {

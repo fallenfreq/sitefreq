@@ -184,9 +184,9 @@ function siteSettings(): Plugin {
 }
 
 // TipTap's isiOS() reads `document` unguarded on a Mac, and the realm has none: guarded as its
-// isMacOS() guards `navigator`, until TipTap fixes it (ueberdosis/tiptap#9146). This repo's pnpm
-// patch does the same, which a site installed from npm doesn't get. An isiOS() with neither check
-// fails the build: TipTap's code changed, and the guard may be needed no more.
+// isMacOS() guards `navigator`, until TipTap fixes it (ueberdosis/tiptap#9146). The realm is the
+// only place it runs without a document. An isiOS() without the unguarded check fails the build:
+// TipTap's code changed, and the guard may be needed no more.
 const TOUCH_CHECK = '"ontouchend" in document'
 const GUARDED_TOUCH_CHECK = `typeof document !== "undefined" && ${TOUCH_CHECK}`
 function guardIsiOS(): Plugin {
@@ -195,10 +195,9 @@ function guardIsiOS(): Plugin {
 		transform: {
 			filter: { id: /[\\/]@tiptap[\\/]core[\\/]/, code: 'function isiOS(' },
 			handler(code, id) {
-				if (code.includes(GUARDED_TOUCH_CHECK)) return
-				if (!code.includes(TOUCH_CHECK))
+				if (!code.includes(TOUCH_CHECK) || code.includes(GUARDED_TOUCH_CHECK))
 					this.error(
-						`TipTap's isiOS() in ${id} changed, so the drawing realm's guard can't be added to it: check whether ueberdosis/tiptap#9146 is fixed, and if so remove this plugin and the pnpm patch of @tiptap/core`,
+						`TipTap's isiOS() in ${id} changed, so the drawing realm's guard can't be added to it: check whether ueberdosis/tiptap#9146 is fixed, and if so remove this plugin`,
 					)
 				return code.replaceAll(TOUCH_CHECK, GUARDED_TOUCH_CHECK)
 			},
@@ -249,9 +248,6 @@ export function sitefreq(): PluginOption[] {
 		platformPage(),
 		buildStamp(),
 		drawingRealm(),
-		// Vite's dev server serves a worker with the page's plugins, so the admin's tab starts no realm
-		// there (src/drawing/redraw.ts).
-		siteSettings(),
 		piniaHMRPlugin(),
 		// The public docs, for the platform's source, which only this repo's sites build. A package's
 		// built code holds them already (tsdown.config.ts) and never asks for them, so for an

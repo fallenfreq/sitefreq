@@ -3,8 +3,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { publicPageHead } from '../dist/routes/publicPageHead.js'
+import { publicPageAddresses } from '../dist/server/siteAddresses.js'
 
-const site = { title: 'Somefreq', origin: 'https://somefreq.com' }
+const site = { title: 'Somefreq', origin: 'https://somefreq.com', addresses: publicPageAddresses }
 const page = (slug, name, imageUrl = null) => ({ slug, name, imageUrl })
 const tag = (head, property) => head.meta.find((meta) => meta.property === property)?.content
 const canonical = (head) => head.link[0]?.href

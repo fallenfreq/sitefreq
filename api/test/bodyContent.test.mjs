@@ -8,11 +8,14 @@ import { DRAWING_END_MARK } from '../dist/domain/drawingCut.js'
 
 let worker
 before(async () => {
-	worker = await unstable_dev(fileURLToPath(new URL('workers/bodyContent.mjs', import.meta.url)), {
-		compatibilityDate: '2024-08-29',
-		experimental: { disableExperimentalWarning: true },
-		logLevel: 'error',
-	})
+	worker = await unstable_dev(
+		fileURLToPath(new URL('workers/bodyContent.mjs', import.meta.url)),
+		{
+			compatibilityDate: '2024-08-29',
+			experimental: { disableExperimentalWarning: true },
+			logLevel: 'error',
+		},
+	)
 })
 after(() => worker?.stop())
 

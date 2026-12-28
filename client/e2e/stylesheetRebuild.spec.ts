@@ -202,7 +202,9 @@ test("every admin page says that the stored stylesheet's build warned about some
 	await expect(buildStopped(page)).toContainText(
 		`The site's stylesheet couldn't be built for this release, so visitors keep the one before: ${why}`,
 	)
-	await page.waitForLoadState('networkidle')
+	// Time for a build to start, were it going to. Not the network going quiet: in WebKit, a read the
+	// page cancels can stay open to Playwright.
+	await page.waitForTimeout(1000)
 	expect(stored).toEqual([])
 	expect(builderLoaded).toEqual([])
 	await expect(updateFailed(page)).toHaveCount(0)

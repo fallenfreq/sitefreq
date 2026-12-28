@@ -1,6 +1,7 @@
-// A page document (T-279): the site's page with this answer's nonce, title, security policy and the
-// site's own address, and for a page drawn ahead of time, its drawing in the app's element, its head tags and the data it was
-// drawn from. One pass of Workers' HTML rewriter over the site's page.
+// A page document (T-279): the site's page with this answer's nonce, security policy, head tags
+// (title, canonical address, Open Graph) and the site's own address, and for a page drawn ahead of
+// time, its drawing in the app's element and the data it was drawn from. One pass of Workers' HTML
+// rewriter over the site's page.
 import {
 	NONCE_PLACEHOLDER,
 	PAGE_DATA_ID,

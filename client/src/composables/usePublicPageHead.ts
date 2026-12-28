@@ -1,7 +1,12 @@
 import { useSiteSettings } from '#/siteSettings'
-import { publicPageHead, type PublicPageHeadReads } from '@sitefreq/api/publicPageHead'
+import {
+	publicPageHead,
+	type PublicPageAddresses,
+	type PublicPageHeadReads,
+} from '@sitefreq/api/publicPageHead'
 import { useHead } from '@unhead/vue'
 import { computed, inject, toValue, type InjectionKey, type MaybeRefOrGetter } from 'vue'
+import { useRouter } from 'vue-router'
 
 /** The site's own address (`https://example.com`), which its pages' canonical addresses are made
  * with (createSiteApp's `siteOrigin`). */
@@ -13,5 +18,12 @@ export function usePublicPageHead(reads: MaybeRefOrGetter<PublicPageHeadReads>):
 	const { title } = useSiteSettings()
 	const origin = inject(siteOriginKey)
 	if (origin === undefined) throw new Error("The app was started without the site's address")
-	useHead(computed(() => publicPageHead(toValue(reads), { title, origin })))
+	const router = useRouter()
+	// As the router writes them, without the app's base: the server's are from `/`.
+	const addresses: PublicPageAddresses = {
+		page: (slug) => router.resolve({ name: 'page-preview', params: { slug } }).path,
+		collection: (collectionSlug) =>
+			router.resolve({ name: 'collection', params: { collectionSlug } }).path,
+	}
+	useHead(computed(() => publicPageHead(toValue(reads), { title, origin, addresses })))
 }

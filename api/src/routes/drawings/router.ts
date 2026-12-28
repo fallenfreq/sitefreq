@@ -68,11 +68,7 @@ export const drawingsRouter = router({
 			}),
 		)
 		.mutation(({ ctx, input }) =>
-			storePageOutcome(
-				ctx.db,
-				{ ...input, releaseStamp: input.stamp },
-				ctx.bodyContentFault,
-			),
+			storePageOutcome(ctx.db, { ...input, releaseStamp: input.stamp }, ctx.bodyContentFault),
 		),
 
 	// A collection's outcome, with its reads' fingerprint. Refused if they, or the themes on, changed

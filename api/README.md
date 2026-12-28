@@ -26,8 +26,9 @@ built pages beside it.
       `publicPageReads.ts` (`@sitefreq/api/publicPageReads`) defines the reads each public page
       makes once, by their cache keys, with what each returns; each side makes the calls its own
       way. `publicPageHead.ts` (`@sitefreq/api/publicPageHead`) makes a public page's head from
-      them, for the server's answer and the app alike. `drawings/` lists the published pages and collections not drawn ahead of time for what
-      they are now, and stores what an admin's browser drew (T-279).
+      them, for the server's answer and the app alike. `drawings/` lists the published pages and
+      collections not drawn ahead of time for what they are now, and stores what an admin's
+      browser drew (T-279).
     - `domain/`: the design system: themes, tokens, rules, the stylesheet and the seed.
       `domain/stylesheetBuilder.ts` (`@sitefreq/api/stylesheetBuilder`) builds the stylesheet with
       no database, so an admin's browser runs it to rebuild it after an update (T-201). So do

@@ -3,8 +3,9 @@
 import { drizzle } from 'drizzle-orm/d1'
 import { authFromEnv } from '../auth/index.js'
 import { publishedAddresses } from '../domain/publishedAddresses.js'
-import { HOME_SLUG } from '../routes/publicPageReads.js'
+import { pageAddress } from '../routes/publicPageHead.js'
 import type { ServerEnv } from './index.js'
+import { publicPageAddresses, siteOrigin } from './siteAddresses.js'
 
 const escaped = (text: string) =>
 	text
@@ -22,7 +23,7 @@ export async function crawlerFile(
 ): Promise<Response> {
 	if (request.method !== 'GET' && request.method !== 'HEAD')
 		return new Response('Method Not Allowed', { status: 405, headers: { Allow: 'GET, HEAD' } })
-	const origin = authFromEnv(env).appOrigins[0] ?? new URL(request.url).origin
+	const origin = siteOrigin(authFromEnv(env).appOrigins, request)
 	const text = name === 'robots.txt' ? robots(origin) : await sitemap(origin, env)
 	return new Response(request.method === 'HEAD' ? null : text, {
 		headers: {
@@ -50,9 +51,9 @@ async function sitemap(origin: string, env: ServerEnv): Promise<string> {
 		'<?xml version="1.0" encoding="UTF-8"?>',
 		'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
 		...pages.map(({ slug, updatedAt }) =>
-			entry(slug === HOME_SLUG ? '/' : `/preview/${encodeURIComponent(slug)}`, updatedAt),
+			entry(pageAddress(slug, publicPageAddresses), updatedAt),
 		),
-		...collections.map(({ slug }) => entry(`/c/${encodeURIComponent(slug)}`)),
+		...collections.map(({ slug }) => entry(publicPageAddresses.collection(slug))),
 		'</urlset>',
 		'',
 	].join('\n')

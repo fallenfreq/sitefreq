@@ -4,6 +4,7 @@
 // the same shape twice. The published JSON Schema and the code's types are made from it.
 import { COMPOSITE_PARTS, findToken } from '@sitefreq/design-system/tokens'
 import { z } from 'zod'
+import { CLASS_AND_PART_NAME as NAME } from './classAndPartName.js'
 import {
 	DEPRECATED_NAMES,
 	type NameIssue,
@@ -100,9 +101,6 @@ const LONGEST = {
 	partType: 256,
 }
 
-// Lower case words joined by hyphens: a theme's class, and its parts' names.
-const NAME = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/
-export { NAME as CLASS_AND_PART_NAME }
 // Versions as semver writes them, MAJOR.MINOR.PATCH with no pre-release: patterns, not semver's
 // check, so the published schema holds them; the release record's too. Each number has at most 15
 // digits, as semver can't compare a larger one.

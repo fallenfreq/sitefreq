@@ -550,8 +550,8 @@ test('a collection opened once the theme has loaded logs no errors', async ({ pa
 	await page.waitForFunction(
 		() =>
 			// The app is there once its first page is ready.
-			(document.querySelector('#app') as any).__vue_app__?.config.globalProperties.$pinia.state
-				.value.themeTokens?.hydrated,
+			(document.querySelector('#app') as any).__vue_app__?.config.globalProperties.$pinia
+				.state.value.themeTokens?.hydrated,
 	)
 	await moveTo(page, '/c/test?open=in-sheet')
 	await expect(page.locator('.sheet').getByText('Shown to the end')).toBeVisible()

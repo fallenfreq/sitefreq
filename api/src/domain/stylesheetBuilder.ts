@@ -24,6 +24,7 @@ import type { CollapseThreshold } from '../schemas/layout.js'
 import { PLATFORM_VERSION } from '../version.js'
 import { BuildRefusal, BuildStop } from './buildErrors.js'
 import { type Finding, type Severity, type StoredWarnings, warningsOf } from './buildWarnings.js'
+import { CLASS_AND_PART_NAME } from './classAndPartName.js'
 import { byCodeUnit } from './codeUnits.js'
 import { type PartsTheme, ThemePartsCss, type WrittenValue } from './css/themePartsCss.js'
 import { type ShapeCss, placeOfRule } from './css/themeShapesCss.js'
@@ -54,7 +55,6 @@ import { ruleLabel } from './shapeKey.js'
 import type { StoredValueRead } from './storedValue.js'
 import { tooLargeToStore } from './stylesheetLimit.js'
 import {
-	CLASS_AND_PART_NAME,
 	type ReleaseIssue,
 	THEME_NAME_SHAPES,
 	type ThemeValue,

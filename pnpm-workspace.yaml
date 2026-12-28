@@ -14,8 +14,3 @@ onlyBuiltDependencies:
     - esbuild
     - vue-demi
     - workerd
-
-patchedDependencies:
-    # isiOS() reads `document` unguarded, so TipTap's headless editor throws where there's none (a
-    # Web Worker on a Mac). Reported as ueberdosis/tiptap#9146; drop once fixed there.
-    '@tiptap/core@3.35.3': patches/@tiptap__core@3.35.3.patch

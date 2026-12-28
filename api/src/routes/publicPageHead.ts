@@ -2,7 +2,7 @@
 // its route's reads (publicPageReads.ts) and the site's title. One function, so the server's answer
 // and the app, which keeps the head in step as pages change, write the same. Its shape is the one
 // Vue's head managers take (`useHead`).
-import { HOME_SLUG, type PublicPageReadOutputs } from './publicPageReads.js'
+import { HOME_SLUG, type PublicPageReadOutputs, publicPagePaths } from './publicPageReads.js'
 
 type ReadPage = Pick<NonNullable<PublicPageReadOutputs['page']>, 'name' | 'slug' | 'imageUrl'>
 type ReadCollection = Pick<
@@ -38,10 +38,19 @@ export interface PublicPageHeadSite {
 	title: string
 	/** The site's own address (`https://example.com`), which its canonical addresses are made with. */
 	origin: string
+	/** Its public pages' addresses, as its router writes them. */
+	addresses: PublicPageAddresses
 }
 
-// The page's own address: the home page's is `/`.
-const pagePath = (slug: string) => (slug === HOME_SLUG ? '/' : `/preview/${slug}`)
+/** A site's public pages' addresses (publicPagePaths), by their slugs. */
+export interface PublicPageAddresses {
+	page: (slug: string) => string
+	collection: (collectionSlug: string) => string
+}
+
+/** A published page's own address: the home page is at `/`. */
+export const pageAddress = (slug: string, addresses: PublicPageAddresses): string =>
+	slug === HOME_SLUG ? publicPagePaths.home : addresses.page(slug)
 
 /** A public page's head: titled `Page name · Site title`, and the site's title alone at home or
  * where its reads found nothing. */
@@ -49,7 +58,7 @@ export function publicPageHead(
 	reads: PublicPageHeadReads,
 	site: PublicPageHeadSite,
 ): PublicPageHead {
-	const described = whatItDescribes(reads)
+	const described = whatItDescribes(reads, site.addresses)
 	if (!described) return { title: site.title, link: [], meta: [] }
 	const { name, path, image, type } = described
 	const url = new URL(path, site.origin).href
@@ -69,7 +78,10 @@ export function publicPageHead(
 
 // What the head describes: a name (none at home, which the site's title names), its address, its
 // picture and its kind.
-function whatItDescribes(reads: PublicPageHeadReads): {
+function whatItDescribes(
+	reads: PublicPageHeadReads,
+	addresses: PublicPageAddresses,
+): {
 	name: string | null
 	path: string
 	image: string | null
@@ -83,10 +95,15 @@ function whatItDescribes(reads: PublicPageHeadReads): {
 			if (!page) return null
 			// The home page at any address: the site's title names it.
 			if (page.slug === HOME_SLUG)
-				return { name: null, path: '/', image: page.imageUrl, type: 'website' }
+				return {
+					name: null,
+					path: publicPagePaths.home,
+					image: page.imageUrl,
+					type: 'website',
+				}
 			return {
 				name: page.name,
-				path: pagePath(page.slug),
+				path: addresses.page(page.slug),
 				image: page.imageUrl,
 				type: 'article',
 			}
@@ -101,13 +118,13 @@ function whatItDescribes(reads: PublicPageHeadReads): {
 			if (opened)
 				return {
 					name: opened.name,
-					path: pagePath(opened.slug),
+					path: pageAddress(opened.slug, addresses),
 					image: opened.imageUrl,
 					type: 'article',
 				}
 			return {
 				name: collection.name,
-				path: `/c/${collection.slug}`,
+				path: addresses.collection(collection.slug),
 				image: null,
 				type: 'website',
 			}

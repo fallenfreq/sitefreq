@@ -1,13 +1,33 @@
 {
 	"version": "7",
 	"dialect": "sqlite",
-	"id": "8fe52a13-2db0-4663-b39e-509ce6db30d1",
+	"id": "5c9c3e6d-1b0e-44ae-baa8-31c60725932a",
 	"prevIds": [
-		"2fbbc0c2-7363-4abe-8d07-04d3a6924410"
+		"b0df1a5d-3548-4c3a-a4e6-9a96714279f2"
 	],
 	"ddl": [
 		{
 			"name": "collection_entries",
+			"entityType": "tables"
+		},
+		{
+			"name": "collection_drawing_refusals",
+			"entityType": "tables"
+		},
+		{
+			"name": "collection_drawings",
+			"entityType": "tables"
+		},
+		{
+			"name": "page_drawing_refusals",
+			"entityType": "tables"
+		},
+		{
+			"name": "page_drawings",
+			"entityType": "tables"
+		},
+		{
+			"name": "site_frames",
 			"entityType": "tables"
 		},
 		{
@@ -183,6 +203,326 @@
 			"name": "content",
 			"entityType": "columns",
 			"table": "collection_entries"
+		},
+		{
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "tag_id",
+			"entityType": "columns",
+			"table": "collection_drawing_refusals"
+		},
+		{
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "reason",
+			"entityType": "columns",
+			"table": "collection_drawing_refusals"
+		},
+		{
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "why",
+			"entityType": "columns",
+			"table": "collection_drawing_refusals"
+		},
+		{
+			"type": "text(64)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "fingerprint",
+			"entityType": "columns",
+			"table": "collection_drawing_refusals"
+		},
+		{
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "release_stamp",
+			"entityType": "columns",
+			"table": "collection_drawing_refusals"
+		},
+		{
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "published_themes",
+			"entityType": "columns",
+			"table": "collection_drawing_refusals"
+		},
+		{
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "tag_id",
+			"entityType": "columns",
+			"table": "collection_drawings"
+		},
+		{
+			"type": "text(64)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "frame_key",
+			"entityType": "columns",
+			"table": "collection_drawings"
+		},
+		{
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "part",
+			"entityType": "columns",
+			"table": "collection_drawings"
+		},
+		{
+			"type": "text(64)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "fingerprint",
+			"entityType": "columns",
+			"table": "collection_drawings"
+		},
+		{
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "release_stamp",
+			"entityType": "columns",
+			"table": "collection_drawings"
+		},
+		{
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "published_themes",
+			"entityType": "columns",
+			"table": "collection_drawings"
+		},
+		{
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "page_id",
+			"entityType": "columns",
+			"table": "page_drawing_refusals"
+		},
+		{
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "reason",
+			"entityType": "columns",
+			"table": "page_drawing_refusals"
+		},
+		{
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "why",
+			"entityType": "columns",
+			"table": "page_drawing_refusals"
+		},
+		{
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "version",
+			"entityType": "columns",
+			"table": "page_drawing_refusals"
+		},
+		{
+			"type": "text(256)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "slug",
+			"entityType": "columns",
+			"table": "page_drawing_refusals"
+		},
+		{
+			"type": "text(256)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "name",
+			"entityType": "columns",
+			"table": "page_drawing_refusals"
+		},
+		{
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "image_url",
+			"entityType": "columns",
+			"table": "page_drawing_refusals"
+		},
+		{
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "release_stamp",
+			"entityType": "columns",
+			"table": "page_drawing_refusals"
+		},
+		{
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "published_themes",
+			"entityType": "columns",
+			"table": "page_drawing_refusals"
+		},
+		{
+			"type": "integer",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "page_id",
+			"entityType": "columns",
+			"table": "page_drawings"
+		},
+		{
+			"type": "text(64)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "frame_key",
+			"entityType": "columns",
+			"table": "page_drawings"
+		},
+		{
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "part",
+			"entityType": "columns",
+			"table": "page_drawings"
+		},
+		{
+			"type": "integer",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "version",
+			"entityType": "columns",
+			"table": "page_drawings"
+		},
+		{
+			"type": "text(256)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "slug",
+			"entityType": "columns",
+			"table": "page_drawings"
+		},
+		{
+			"type": "text(256)",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "name",
+			"entityType": "columns",
+			"table": "page_drawings"
+		},
+		{
+			"type": "text",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "image_url",
+			"entityType": "columns",
+			"table": "page_drawings"
+		},
+		{
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "release_stamp",
+			"entityType": "columns",
+			"table": "page_drawings"
+		},
+		{
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "published_themes",
+			"entityType": "columns",
+			"table": "page_drawings"
+		},
+		{
+			"type": "text(64)",
+			"notNull": false,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "frame_key",
+			"entityType": "columns",
+			"table": "site_frames"
+		},
+		{
+			"type": "text",
+			"notNull": true,
+			"autoincrement": false,
+			"default": null,
+			"generated": null,
+			"name": "html",
+			"entityType": "columns",
+			"table": "site_frames"
 		},
 		{
 			"type": "text(16)",
@@ -1366,6 +1706,96 @@
 		},
 		{
 			"columns": [
+				"tag_id"
+			],
+			"tableTo": "site_tags",
+			"columnsTo": [
+				"tag_id"
+			],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"nameExplicit": false,
+			"name": "fk_collection_drawing_refusals_tag_id_site_tags_tag_id_fk",
+			"entityType": "fks",
+			"table": "collection_drawing_refusals"
+		},
+		{
+			"columns": [
+				"tag_id"
+			],
+			"tableTo": "site_tags",
+			"columnsTo": [
+				"tag_id"
+			],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"nameExplicit": false,
+			"name": "fk_collection_drawings_tag_id_site_tags_tag_id_fk",
+			"entityType": "fks",
+			"table": "collection_drawings"
+		},
+		{
+			"columns": [
+				"frame_key"
+			],
+			"tableTo": "site_frames",
+			"columnsTo": [
+				"frame_key"
+			],
+			"onUpdate": "NO ACTION",
+			"onDelete": "NO ACTION",
+			"nameExplicit": false,
+			"name": "fk_collection_drawings_frame_key_site_frames_frame_key_fk",
+			"entityType": "fks",
+			"table": "collection_drawings"
+		},
+		{
+			"columns": [
+				"page_id"
+			],
+			"tableTo": "site_pages",
+			"columnsTo": [
+				"page_id"
+			],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"nameExplicit": false,
+			"name": "fk_page_drawing_refusals_page_id_site_pages_page_id_fk",
+			"entityType": "fks",
+			"table": "page_drawing_refusals"
+		},
+		{
+			"columns": [
+				"page_id"
+			],
+			"tableTo": "site_pages",
+			"columnsTo": [
+				"page_id"
+			],
+			"onUpdate": "NO ACTION",
+			"onDelete": "CASCADE",
+			"nameExplicit": false,
+			"name": "fk_page_drawings_page_id_site_pages_page_id_fk",
+			"entityType": "fks",
+			"table": "page_drawings"
+		},
+		{
+			"columns": [
+				"frame_key"
+			],
+			"tableTo": "site_frames",
+			"columnsTo": [
+				"frame_key"
+			],
+			"onUpdate": "NO ACTION",
+			"onDelete": "NO ACTION",
+			"nameExplicit": false,
+			"name": "fk_page_drawings_frame_key_site_frames_frame_key_fk",
+			"entityType": "fks",
+			"table": "page_drawings"
+		},
+		{
+			"columns": [
 				"page_id"
 			],
 			"tableTo": "site_pages",
@@ -1884,6 +2314,51 @@
 		},
 		{
 			"columns": [
+				"tag_id"
+			],
+			"nameExplicit": false,
+			"name": "collection_drawing_refusals_pk",
+			"table": "collection_drawing_refusals",
+			"entityType": "pks"
+		},
+		{
+			"columns": [
+				"tag_id"
+			],
+			"nameExplicit": false,
+			"name": "collection_drawings_pk",
+			"table": "collection_drawings",
+			"entityType": "pks"
+		},
+		{
+			"columns": [
+				"page_id"
+			],
+			"nameExplicit": false,
+			"name": "page_drawing_refusals_pk",
+			"table": "page_drawing_refusals",
+			"entityType": "pks"
+		},
+		{
+			"columns": [
+				"page_id"
+			],
+			"nameExplicit": false,
+			"name": "page_drawings_pk",
+			"table": "page_drawings",
+			"entityType": "pks"
+		},
+		{
+			"columns": [
+				"frame_key"
+			],
+			"nameExplicit": false,
+			"name": "site_frames_pk",
+			"table": "site_frames",
+			"entityType": "pks"
+		},
+		{
+			"columns": [
 				"name"
 			],
 			"nameExplicit": false,
@@ -2043,6 +2518,34 @@
 			"name": "themes_pk",
 			"table": "themes",
 			"entityType": "pks"
+		},
+		{
+			"columns": [
+				{
+					"value": "frame_key",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"origin": "manual",
+			"name": "collection_drawings_frame_key_idx",
+			"entityType": "indexes",
+			"table": "collection_drawings"
+		},
+		{
+			"columns": [
+				{
+					"value": "frame_key",
+					"isExpression": false
+				}
+			],
+			"isUnique": false,
+			"where": null,
+			"origin": "manual",
+			"name": "page_drawings_frame_key_idx",
+			"entityType": "indexes",
+			"table": "page_drawings"
 		},
 		{
 			"columns": [
