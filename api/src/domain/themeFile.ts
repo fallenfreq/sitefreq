@@ -101,15 +101,19 @@ const LONGEST = {
 	partType: 256,
 }
 
-// Versions as semver writes them, MAJOR.MINOR.PATCH with no pre-release: patterns, not semver's
-// check, so the published schema holds them; the release record's too. Each number has at most 15
-// digits, as semver can't compare a larger one.
+// Versions as semver writes them, MAJOR.MINOR.PATCH: patterns, not semver's check, so the published
+// schema holds them; the release record's too. Each number has at most 15 digits, as semver can't
+// compare a larger one.
 const NUMBER = String.raw`(?:0|[1-9]\d{0,14})`
-// Sitefreq's and the spec's, 0.x until launch (T-297).
-const SITEFREQ_VERSION = String.raw`${NUMBER}\.${NUMBER}\.${NUMBER}`
+// Sitefreq's and the spec's, 0.x until launch (T-297), or a pre-release of one in its only form,
+// `-rc.N` from 1 (T-299), which the release command writes.
+const SITEFREQ_VERSION = String.raw`${NUMBER}\.${NUMBER}\.${NUMBER}(?:-rc\.[1-9]\d{0,14})?`
 export const sitefreqVersion = z
 	.string()
-	.regex(new RegExp(`^${SITEFREQ_VERSION}$`), 'A Sitefreq version: MAJOR.MINOR.PATCH')
+	.regex(
+		new RegExp(`^${SITEFREQ_VERSION}$`),
+		'A Sitefreq version: MAJOR.MINOR.PATCH, or a pre-release of one: MAJOR.MINOR.PATCH-rc.N',
+	)
 // A theme's release, from 1.0.0: a child names its parent's releases with `^`, which npm reads
 // differently on 0.x (T-204).
 const RELEASE_VERSION = String.raw`[1-9]\d{0,14}\.${NUMBER}\.${NUMBER}`

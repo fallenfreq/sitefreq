@@ -1,5 +1,5 @@
 {
-	"platform": "0.3.1",
+	"platform": "0.3.2",
 	"spec": "0.2.1",
 	"lastChangeForThemes": "0.2.0",
 	"names": {
@@ -2953,7 +2953,7 @@
 		"word-wrap": "anyRule",
 		"z-index": "decorations"
 	},
-	"themeFileFormatHash": "8e4bb1c53ef02e165ec4ad72fd87ef92a9bcf48ec5cfe438696e3080fa246c27",
+	"themeFileFormatHash": "ca2d476e66a8e0f8910160354122f0ea8cc0981c20b973fb291ce5295708252d",
 	"specPackageHash": "0266df32d2c112b6ed9e1ad5d06df57d67c1f91478c4b174720a2da3c3161bec",
 	"platformThemes": {
 		"01000000-0000-7000-8000-000000000000": {

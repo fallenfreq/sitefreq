@@ -6,7 +6,8 @@
 # (checks.yml), so this runs none of its own, and pnpm's git checks are left to that ruleset. npm's
 # trusted publishing signs in with GitHub's token for this run (`id-token: write`), with no npm
 # token stored, and adds provenance; it needs npm 11.5.1 or later, which Node 24 has. One publish
-# at a time, so npm's latest is always the newest release.
+# at a time, so npm's latest is always the newest real release: a pre-release (`-rc.N`, T-299) is
+# made on main like any release, and the publish command puts it under npm's `rc` tag.
 name: Publish
 
 on:

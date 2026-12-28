@@ -43,3 +43,28 @@ Known so far (owner agreed the direction, 2026-12-28):
 
 Not needed for T-161: the move installs live's current real release. Until this lands, a try on
 live is a small real release.
+
+## Decided (2026-12-28)
+
+- **On main, not from a branch** (owner: "if this is conventional and how others do it"): Vue's and
+  Vite's beta tags are all on their main branch. A pre-release that might be dropped would leave live
+  with theme versions and migrations main never learns of; on main everything follows on from it.
+- **npm's tag is `rc`**, the pre-release word, as Vue's and Vite's are, not `next`. The publish
+  command chooses it, so a publish by hand does too.
+- `pnpm sitefreq:release <word> --rc` makes the next `-rc.N` (from 1); a release without `--rc` after
+  it is the real one. A real release takes a pre-release spec version to its own, so it ships no
+  package at a pre-release version. The last change for themes, raised in a pre-release, stays that
+  pre-release's version. Root's and Dark's versions stay plain.
+- A Sitefreq version may be `MAJOR.MINOR.PATCH-rc.N` wherever one is stored (the release record, a
+  theme file's `engines`). That's a change to the theme file's format, so this ships as a real
+  release (0.3.2) before any pre-release, which also gives a site rolled back from a pre-release a
+  version that reads its theme files.
+
+Accepted limits:
+
+- From 1.0.0, a name deprecated in a pre-release can be removed in the next release, though no real
+  release carried the warning (the check reads the last record only). On 0.x the rule doesn't apply.
+- While a pre-release is out, a fix ships as the next pre-release or the real release (Vue uses
+  maintenance branches for that).
+- A real version whose publish failed and wasn't run again would go out under `rc` with the next
+  pre-release; the steps already say to run a failed publish again.

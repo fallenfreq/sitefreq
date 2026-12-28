@@ -303,7 +303,7 @@ property's place made stricter (where a theme may set it); that rise is a breaki
 platform. Until launch the platform and the spec are on 0.x, where each kind of change raises one
 number less, as npm's `^` reads 0.x: a breaking change the minor, anything else the patch. The
 release command takes the kind of change (`major`, `minor` or `patch`) and raises the number it
-means.
+means; with `--rc` it makes a pre-release of that version.
 
 After an update of css-tree or mdn-data the record's test lists the rules that changed: read them,
 decide whether any takes something away, and release with `--grammar takes-away` or

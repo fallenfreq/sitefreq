@@ -1,5 +1,5 @@
-// `pnpm sitefreq:release <major|minor|patch> [--grammar adds|takes-away]
-// [--value-types adds|takes-away] [--format adds|takes-away] [--spec takes-away|adds|neither]`: makes a release of Sitefreq (T-206), from the built API. It
+// `pnpm sitefreq:release <major|minor|patch> [--rc] [--grammar adds|takes-away]
+// [--value-types adds|takes-away] [--format adds|takes-away] [--spec takes-away|adds|neither]`: makes a release of Sitefreq (T-206), from the built API, or with `--rc` a pre-release (T-299). It
 // works out the next versions from the last release's record (last-release.json), what themes can
 // use now and the spec package's fingerprint (specPackage.ts), by nextRelease's rules (the word
 // given is the kind of change: on 0.x it raises one number less), and Root's
@@ -38,10 +38,11 @@ const { positionals, values } = parseArgs({
 		'value-types': { type: 'string' },
 		format: { type: 'string' },
 		spec: { type: 'string' },
+		rc: { type: 'boolean', default: false },
 	},
 })
 const [bump] = positionals
-const { grammar, 'value-types': valueTypes, format, spec } = values
+const { grammar, 'value-types': valueTypes, format, spec, rc } = values
 if (
 	(bump !== 'major' && bump !== 'minor' && bump !== 'patch')
 	|| positionals.length !== 1
@@ -51,7 +52,7 @@ if (
 	|| (spec !== undefined && spec !== 'adds' && spec !== 'takes-away' && spec !== 'neither')
 ) {
 	console.error(
-		'Usage: pnpm sitefreq:release <major|minor|patch> [--grammar adds|takes-away] [--value-types adds|takes-away] [--format adds|takes-away] [--spec takes-away|adds|neither]',
+		'Usage: pnpm sitefreq:release <major|minor|patch> [--rc] [--grammar adds|takes-away] [--value-types adds|takes-away] [--format adds|takes-away] [--spec takes-away|adds|neither]',
 	)
 	process.exit(1)
 }
@@ -90,6 +91,7 @@ const next = nextRelease(last, await themesCanUse(), {
 	formatSince: todaysFormatSince(),
 	specPackageHash: specPackage,
 	...(spec === undefined ? {} : { spec }),
+	rc,
 })
 if ('refused' in next) {
 	console.error(`No release:\n${next.refused.map((line) => `- ${line}`).join('\n')}`)

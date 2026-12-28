@@ -376,6 +376,7 @@ its folder:
 1. Set every `@sitefreq/…` package in `package.json` to the new version, exactly (no range), and
    run `pnpm install`. A version under a day old installs too: pnpm adds it to
    `minimumReleaseAgeExclude` in `pnpm-workspace.yaml` itself (the older version's lines can go).
+   A pre-release (`0.4.0-rc.1`), to try a change before its real release, is installed the same way.
 2. Run the site's checks.
 3. If the new version changes the database, apply its migrations on live, timed with the deploy
    (docs/database.md, "Applying a migration on live").

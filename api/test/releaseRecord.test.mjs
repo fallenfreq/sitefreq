@@ -26,7 +26,7 @@ import {
 import { seed } from '../dist/domain/seed.js'
 import { readSiteDesign } from '../dist/domain/siteDesign.js'
 import { buildStylesheet } from '../dist/domain/stylesheetBuilder.js'
-import { themeFileFormat } from '../dist/domain/themeFile.js'
+import { madeOnSitefreq, themeFileFormat } from '../dist/domain/themeFile.js'
 import { createMemoryD1 } from '../dist/node/d1Memory.js'
 import { LAST_CHANGE_FOR_THEMES, PLATFORM_VERSION } from '../dist/version.js'
 
@@ -268,6 +268,91 @@ test('on 0.x each kind of change raises one number less, for the platform and th
 		}),
 		{ platform: '0.1.1', spec: '0.2.0', lastChangeForThemes: '0.1.0' },
 	)
+})
+
+// ─── Pre-releases (T-299) ─────────────────────────────────────────────────
+
+const at = (platform, made = record()) => ({ ...made, platform })
+
+test('a pre-release is the next `-rc.N`, and a real release after one takes it to its own version', () => {
+	// The kind of change asked: on 0.x a breaking change (major) raises the minor, a patch the patch.
+	for (const [last, bump, rc, platform] of [
+		['0.3.1', 'patch', true, '0.3.2-rc.1'],
+		['0.3.1', 'major', true, '0.4.0-rc.1'],
+		['0.4.0-rc.1', 'patch', true, '0.4.0-rc.2'],
+		// 0.4.0 is the breaking change already.
+		['0.4.0-rc.1', 'major', true, '0.4.0-rc.2'],
+		['0.3.2-rc.1', 'major', true, '0.4.0-rc.1'],
+		['0.4.0-rc.9', 'patch', true, '0.4.0-rc.10'],
+		['0.4.0-rc.2', 'patch', false, '0.4.0'],
+		['0.4.0-rc.2', 'major', false, '0.4.0'],
+		['0.3.2-rc.1', 'major', false, '0.4.0'],
+		['0.3.1', 'patch', false, '0.3.2'],
+		['1.4.3', 'minor', true, '1.5.0-rc.1'],
+		['1.5.0-rc.1', 'minor', true, '1.5.0-rc.2'],
+		['1.5.0-rc.1', 'major', true, '2.0.0-rc.1'],
+		['1.5.0-rc.1', 'patch', true, '1.5.0-rc.2'],
+		['1.5.0-rc.1', 'patch', false, '1.5.0'],
+		['1.5.0-rc.1', 'major', false, '2.0.0'],
+	])
+		assert.equal(
+			released(at(last), record(), { bump, rc }).platform,
+			platform,
+			`${last}, ${bump}${rc ? ', a pre-release' : ''}`,
+		)
+})
+
+test("a pre-release moves the spec's version to a pre-release too; a real release takes it to its own", () => {
+	const added = record({ names: { class: ['sf-card', 'sf-new', 'sf-old'] } })
+	assert.deepEqual(released(record(), added, { bump: 'patch', rc: true }), {
+		platform: '1.5.0-rc.1',
+		spec: '1.3.0-rc.1',
+		lastChangeForThemes: '1.0.0',
+	})
+	const first = { ...added, platform: '1.5.0-rc.1', spec: '1.3.0-rc.1' }
+	// Unchanged in the next pre-release, it stays; the real release ships no pre-release version.
+	assert.equal(released(first, added, { bump: 'patch', rc: true }).spec, '1.3.0-rc.1')
+	assert.deepEqual(released(first, added, { bump: 'patch' }), {
+		platform: '1.5.0',
+		spec: '1.3.0',
+		lastChangeForThemes: '1.0.0',
+	})
+})
+
+test('the last change for themes in a pre-release is its version, and stays after the real release', () => {
+	const zero = { ...record(), platform: '0.1.0', spec: '0.1.0', lastChangeForThemes: '0.1.0' }
+	const removed = record({ names: { class: ['sf-card'] } })
+	assert.deepEqual(released(zero, removed, { bump: 'patch', rc: true }), {
+		platform: '0.2.0-rc.1',
+		spec: '0.2.0-rc.1',
+		lastChangeForThemes: '0.2.0-rc.1',
+	})
+	const first = {
+		...removed,
+		platform: '0.2.0-rc.1',
+		spec: '0.2.0-rc.1',
+		lastChangeForThemes: '0.2.0-rc.1',
+	}
+	assert.deepEqual(released(first, removed, { bump: 'patch' }), {
+		platform: '0.2.0',
+		spec: '0.2.0',
+		lastChangeForThemes: '0.2.0-rc.1',
+	})
+})
+
+test('a Sitefreq version may be a pre-release in its one form, `-rc.N` from 1', () => {
+	for (const [version, ok] of [
+		['0.4.0-rc.1', true],
+		['0.4.0-rc.12', true],
+		['0.4.0-rc.0', false],
+		['0.4.0-beta.1', false],
+		['0.4.0-rc', false],
+		['0.4.0-rc.1.2', false],
+	]) {
+		const read = releaseRecord.safeParse({ ...record(), platformThemes: {}, platform: version })
+		assert.equal(read.success, ok, `the record's ${version}`)
+		assert.equal(madeOnSitefreq(`>=${version}`), ok ? version : undefined, `>=${version}`)
+	}
 })
 
 test("a composite token's part is the spec's: adding one moves the spec's version too", () => {

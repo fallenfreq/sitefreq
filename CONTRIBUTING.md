@@ -66,9 +66,20 @@ check on commit refuses versions changed since the last one, then commit them an
 The word is the kind of change: until launch the versions are 0.x, where a breaking change raises
 the middle number and anything else the last. 1.0.0 is for launch, which the command can't reach.
 
+**A pre-release**, to try a change on a live site before the real release: `pnpm sitefreq:release
+<major|minor|patch> --rc` makes the next `-rc.N` (`0.4.0-rc.1`, then `0.4.0-rc.2`), and a release
+without `--rc` after it is the real one (`0.4.0`). It's made and pushed like any release, as Vue and
+Vite make theirs on their main branch, and published under npm's `rc` tag, so a plain install still
+gets the last real release. A site installs it by its exact version. A pre-release isn't taken back:
+its migrations, and any newer Root or Dark a site took, stay on that site, so one that turns out wrong
+is followed by another pre-release or the real release, never dropped. While one is out, a fix ships
+the same way: the next release after `0.4.0-rc.1` is `0.4.0-rc.2` or `0.4.0`, never `0.3.2`. A new
+package comes in a real release, as npm gives a package's first version its `latest` tag whatever
+the tag asked.
+
 **A publish that fails or is cancelled** leaves some of the release's packages out. Run it again
 (`gh run rerun <id> --failed`): it publishes from the release's own commit, whatever has reached
-`main` since. Not once a newer release is out, though: npm would make the older one its latest.
+`main` since. Not once a newer real release is out, though: npm would make the older one its latest.
 
 **The first time** for a package, done for the six on 28 December 2026 with 4.2.0: a trusted
 publisher can be set only for a package npm already has, and a new one lapses unless it publishes

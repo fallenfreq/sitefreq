@@ -1,6 +1,6 @@
 {
 	"name": "sitefreq",
-	"version": "0.3.1",
+	"version": "0.3.2",
 	"license": "FSL-1.1-MIT",
 	"private": true,
 	"type": "module",
@@ -28,7 +28,7 @@
 		"elements:blocks": "pnpm --filter @sitefreq/client elements:blocks",
 		"properties:longhands": "pnpm --filter @sitefreq/api properties:longhands",
 		"sitefreq:pack": "rm -rf packed && pnpm --recursive --filter '@sitefreq/*' pack --pack-destination \"$PWD/packed\"",
-		"sitefreq:publish": "pnpm --recursive publish",
+		"sitefreq:publish": "node scripts/publish.mjs",
 		"sitefreq:release": "pnpm --filter @sitefreq/api sitefreq:release",
 		"tickets": "node .claude/skills/updating-tickets/scripts/tickets.mjs",
 		"test": "node --test 'test/*.test.mjs' && pnpm --filter @sitefreq/design-system test && pnpm --filter @sitefreq/shared test && pnpm --filter @sitefreq/client test && pnpm --filter @sitefreq/api test && pnpm --filter test-site test",

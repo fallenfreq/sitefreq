@@ -259,7 +259,7 @@ const atLeast = (a: Bump, b: Bump): Bump => (BUMPS.indexOf(a) >= BUMPS.indexOf(b
 const highest = (a: Bump | undefined, b: Bump | undefined): Bump | undefined =>
 	a === undefined ? b : b === undefined ? a : atLeast(a, b)
 
-function raise(from: string, by: Bump): string {
+function raise(from: string, by: Bump | 'release'): string {
 	const raised = semver.inc(from, by)
 	if (raised === null) throw new Error(`${from} isn't a version`)
 	return raised
@@ -267,9 +267,23 @@ function raise(from: string, by: Bump): string {
 
 // Sitefreq's or the spec's version after a change of this level. While its major is 0 (until
 // launch, T-297) the change raises one level less, as npm's `^` reads 0.x (`^0.1.0` takes no
-// 0.2.0): a breaking change the minor, anything else the patch.
-const raiseSitefreq = (from: string, change: Bump): string =>
-	raise(from, semver.major(from) > 0 ? change : change === 'major' ? 'minor' : 'patch')
+// 0.2.0): a breaking change the minor, anything else the patch. The real version is semver's raise,
+// which ends a pre-release that already covers the change (0.4.0-rc.2 by a patch is 0.4.0). A
+// pre-release (T-299, `-rc.N` its only form) is the next rc of a pre-release of that same version,
+// or else that version's rc.1.
+function raiseSitefreq(from: string, change: Bump, rc: boolean): string {
+	const level = semver.major(from) > 0 ? change : change === 'major' ? 'minor' : 'patch'
+	const real = raise(from, level)
+	if (!rc) return real
+	if (!semver.prerelease(from) || real !== raise(from, 'release')) return `${real}-rc.1`
+	const next = semver.inc(from, 'prerelease', 'rc')
+	if (next === null) throw new Error(`${from} isn't a version`)
+	return next
+}
+
+// A version as a real release has it: a pre-release's taken to its own version.
+const realVersion = (version: string): string =>
+	semver.prerelease(version) ? raise(version, 'release') : version
 
 /** The next release's record from the last's and what themes can use now, or why there can't be
  * one; its platform themes are nextPlatformThemes's. From 1.0.0 a name removed must have been
@@ -283,7 +297,9 @@ const raiseSitefreq = (from: string, change: Bump): string =>
  * lists. A word given for a change there isn't is refused. A format that takes something away is a
  * new one, so today's entry in the list of formats (themeFileFormats.ts), begun at `formatSince`,
  * must begin at this release. Major, minor and patch are kinds of change: on 0.x each raises one
- * number less (raiseSitefreq). */
+ * number less (raiseSitefreq). A pre-release (`rc`, T-299) gives both versions it moves an `-rc.N`;
+ * a real release takes a pre-release spec version to its own version though the spec hasn't changed,
+ * so a real release ships no package at a pre-release version. */
 export function nextRelease(
 	last: ReleaseRecord,
 	now: ThemesCanUse,
@@ -295,6 +311,7 @@ export function nextRelease(
 		formatSince,
 		specPackageHash,
 		spec,
+		rc = false,
 	}: {
 		bump: Bump
 		grammar?: AddsOrTakesAway
@@ -303,6 +320,7 @@ export function nextRelease(
 		formatSince: string
 		specPackageHash: string
 		spec?: SpecChange
+		rc?: boolean
 	},
 ):
 	| { record: Omit<ReleaseRecord, 'platformThemes'>; changes: ChangesForThemes }
@@ -395,7 +413,7 @@ export function nextRelease(
 		specTakesAway ? 'major' : specChanges ? 'minor' : undefined,
 		specPackageChanged && spec ? SPEC_CHANGE_LEVELS[spec] : undefined,
 	)
-	const platform = raiseSitefreq(last.platform, forThemes ? atLeast(bump, forThemes) : bump)
+	const platform = raiseSitefreq(last.platform, forThemes ? atLeast(bump, forThemes) : bump, rc)
 	if (changes.format && format === 'takes-away' && formatSince !== platform)
 		return {
 			refused: [
@@ -405,7 +423,11 @@ export function nextRelease(
 	return {
 		record: {
 			platform,
-			spec: forSpec ? raiseSitefreq(last.spec, forSpec) : last.spec,
+			spec: forSpec
+				? raiseSitefreq(last.spec, forSpec, rc)
+				: rc
+					? last.spec
+					: realVersion(last.spec),
 			lastChangeForThemes: takesAway ? platform : last.lastChangeForThemes,
 			...now,
 			specPackageHash,
