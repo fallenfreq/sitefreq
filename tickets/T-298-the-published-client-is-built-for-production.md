@@ -40,4 +40,5 @@ production.
 
 Live in 0.1.1 (3a4b0a07, published with provenance; the design system stays 0.1.0). Somefreq
 copied outside the repo and installed from npm with pnpm 12: its type check and all 11 browser
-checks pass, against 3 failing on 0.1.0. 0.1.0 not yet deprecated (owner's go-ahead).
+checks pass, against 3 failing on 0.1.0. The client's 0.1.0 is deprecated on npm, pointing to
+0.1.1; only a broken or unsafe version is deprecated, never one only superseded (owner).
