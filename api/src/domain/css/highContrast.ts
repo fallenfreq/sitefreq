@@ -1,10 +1,10 @@
 // High contrast (Windows' forced colours): the browser swaps every colour for the person's own,
 // drops fills, tints and shadows, and keeps lines and text. These rules keep what must still
-// show there: current and selected, the switch's knob, and colour that is the content (a swatch).
-// Everything else is left to the browser, as on most sites (docs/design-system/themes/README.md,
-// "High contrast"). The colours are the person's, so a theme has nothing to say here: the rules are
-// the app's, for every theme, and hang off what the classes mean. In the last layer, so they win
-// over a theme's rules whatever their specificity.
+// show there: current and selected, the switch's knob, a track's filled part, and colour that is
+// the content (a swatch). Everything else is left to the browser, as on most sites
+// (docs/design-system/themes/README.md, "High contrast"). The colours are the person's, so a theme
+// has nothing to say here: the rules are the app's, for every theme, and hang off what the classes
+// mean. In the last layer, so they win over a theme's rules whatever their specificity.
 export const HIGH_CONTRAST = `@layer high-contrast {
 	@media (forced-colors: active) {
 		/* Current and selected: the person's selection colours, as their own lists and tabs show
@@ -56,6 +56,11 @@ export const HIGH_CONTRAST = `@layer high-contrast {
 		.sf-thumb.sf-on-current {
 			background: HighlightText;
 			color: Highlight;
+		}
+
+		/* A track's filled part, which would vanish with its fill. */
+		.sf-track > * {
+			background: CanvasText;
 		}
 
 		/* A swatch keeps its colour. Its edge and focus take the person's text colour; focus keeps

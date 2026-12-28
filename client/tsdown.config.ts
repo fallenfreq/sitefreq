@@ -24,19 +24,25 @@ const rawText: Rolldown.Plugin = {
 	},
 }
 
-// The drawing realm's Worker is an entry of its own (realm.js), as the site's Vite builds it as a
-// worker from the code that starts it: there, its address names the built file.
-const REALM_ADDRESS = "new URL('./realm.ts', import.meta.url)"
-const realmAddress: Rolldown.Plugin = {
-	name: 'sitefreq:realm-address',
+// Each Worker is an entry of its own, as the site's Vite builds it as a worker from the code that
+// starts it: there, its address names the built file.
+const WORKERS = {
+	realm: { startedBy: 'drawing/redraw.ts', entry: './src/drawing/realm.ts' },
+	shrinker: { startedBy: 'pictures/shrink.ts', entry: './src/pictures/shrinker.ts' },
+}
+const workerAddresses: Rolldown.Plugin = {
+	name: 'sitefreq:worker-addresses',
 	transform: {
-		filter: { id: /[\\/]drawing[\\/]redraw\.ts$/ },
-		handler(code) {
-			if (!code.includes(REALM_ADDRESS))
-				throw new Error(
-					`drawing/redraw.ts no longer starts its realm with ${REALM_ADDRESS}`,
-				)
-			return code.replace(REALM_ADDRESS, "new URL('./realm.js', import.meta.url)")
+		filter: { id: /[\\/](drawing[\\/]redraw|pictures[\\/]shrink)\.ts$/ },
+		handler(code, id) {
+			for (const [name, { startedBy }] of Object.entries(WORKERS)) {
+				if (!id.replaceAll('\\', '/').endsWith(startedBy)) continue
+				const address = `new URL('./${name}.ts', import.meta.url)`
+				if (!code.includes(address))
+					throw new Error(`${startedBy} no longer starts its worker with ${address}`)
+				return code.replace(address, `new URL('./${name}.js', import.meta.url)`)
+			}
+			return undefined
 		},
 	},
 }
@@ -69,7 +75,8 @@ export default defineConfig([
 		entry: {
 			index: './src/index.ts',
 			start: './src/start.ts',
-			realm: './src/drawing/realm.ts',
+			realm: WORKERS.realm.entry,
+			shrinker: WORKERS.shrinker.entry,
 			realmCalls: './src/drawing/realmCalls.ts',
 		},
 		outputOptions: {
@@ -87,7 +94,7 @@ export default defineConfig([
 		// does for a build (tsdown doesn't): it chooses Vue's template compiler as well as the Vue
 		// plugin's mode. The development compiler keeps template comments, and a component with one
 		// beside its template's top element drops what's passed to it in a site's build (T-298).
-		plugins: [Vue(), rawText, docs('../docs'), realmAddress],
+		plugins: [Vue(), rawText, docs('../docs'), workerAddresses],
 		// One stylesheet per lazily loaded part, as Vite makes them, each imported by its code.
 		css: { inject: true, splitting: true },
 		copy: [

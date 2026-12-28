@@ -32,6 +32,7 @@ explains it; then every class the [tokens](../../glossary.md#token) make.
 - **`sf-button`**: A link drawn as a button (element-markers.md)
 - **`sf-switch`**: A control that turns one thing on or off (element-markers.md)
 - **`sf-thumb`**: The part of a track that moves to show its value (element-markers.md)
+- **`sf-track`**: A line a value is shown along, holding its filled part (element-markers.md)
 - **`sf-toast`**: A short message that appears over the page by itself and goes by itself (element-markers.md)
 - **`sf-icon`**: Its content is one icon or picture, with no text (element-markers.md)
 - **`sf-single-line`**: Its content is one line of text (element-markers.md)

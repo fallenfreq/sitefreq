@@ -189,6 +189,13 @@ export const VOCABULARY: readonly VocabularyClass[] = [
 		examples: ["a switch's knob", "a slider's handle"],
 	},
 	{
+		name: 'sf-track',
+		kind: 'element',
+		holdsBlocks: false,
+		description: 'A line a value is shown along, holding its filled part',
+		examples: ["an upload's progress", 'storage used'],
+	},
+	{
 		name: 'sf-toast',
 		kind: 'element',
 		holdsBlocks: false,

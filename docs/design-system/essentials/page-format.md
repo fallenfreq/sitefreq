@@ -141,6 +141,14 @@ only an icon, and says so (`require-icon-name`).
 Its `sf-icon`, what hides it or reads out its name (`aria-hidden`, `role="img"`), and
 `translate="no"` are drawn, as a block's own look is ("Blocks", below), so they needn't be written.
 
+## Pictures
+
+**A picture has a description**, its `alt`, which a screen reader reads out in its place: what it
+shows, as you'd tell someone who can't see it (`alt="Two loaves on a table by a window"`). A
+picture that's only decoration has an empty one (`alt=""`), so it's skipped. With none at all, many
+screen readers read out the file's address, so the validator flags it
+(`require-picture-description`).
+
 ## Blocks
 
 A page renders the same way in the editor and published, so the same rules apply to both. How a

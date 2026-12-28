@@ -38,6 +38,7 @@ import {
 } from '#/editor/extensions/multiSelect'
 import { PageWarnings } from '#/editor/extensions/pageWarnings'
 import { PasteNotice } from '#/editor/extensions/pasteNotice'
+import { PictureUploads } from '#/editor/extensions/pictureUploads'
 import { PressKeepsPage } from '#/editor/extensions/pressKeepsPage'
 import { RememberCursor } from '#/editor/extensions/rememberCursor'
 import { ScrollClearOfEditorTopBar } from '#/editor/extensions/scrollClearOfEditorTopBar'
@@ -102,6 +103,7 @@ const editor = useEditor({
 		PressKeepsPage,
 		PageWarnings,
 		PasteNotice,
+		PictureUploads,
 	],
 	content: '',
 	// TipTap's stylesheet: what's for editing is the app's (tiptap-editing.css), how the text

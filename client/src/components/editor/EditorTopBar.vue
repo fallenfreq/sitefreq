@@ -83,7 +83,7 @@
 				class="sf-is-contained sf-single-line"
 				:loudness="1"
 				:variant="saveStatus === 'error' ? 'danger' : undefined"
-				:loading="saveStatus === 'saving'"
+				:loading="saveStatus === 'saving' || saveStatus === 'waiting'"
 				@click="store.save()"
 			>
 				{{ saveWords }}
@@ -172,13 +172,11 @@ const { page: open, isCodeView } = storeToRefs(store)
 const currentName = computed(() => open.value?.name ?? null)
 const saveStatus = computed(() => open.value?.saveStatus ?? 'idle')
 // "Saved" only for a stored page with nothing new to keep; a page never saved isn't saved anywhere.
-const saveWords = computed(() =>
-	saveStatus.value === 'saving'
-		? 'Saving…'
-		: open.value?.pageId != null && !store.hasUnsavedChanges
-			? 'Saved'
-			: 'Save',
-)
+const saveWords = computed(() => {
+	if (saveStatus.value === 'waiting') return 'Waiting for the picture…'
+	if (saveStatus.value === 'saving') return 'Saving…'
+	return open.value?.pageId != null && !store.hasUnsavedChanges ? 'Saved' : 'Save'
+})
 
 const warnings = computed(() => pageWarnings(props.editor.state))
 const warningCount = computed(() => warnings.value.length)

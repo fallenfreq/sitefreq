@@ -30,11 +30,6 @@ const promptForYoutubeURL = (callback: (url: string) => void) => {
 	if (url) callback(url)
 }
 
-const promptForImageURL = (callback: (url: string) => void) => {
-	const url = prompt(`Enter the ${getNodeAlias('image')} address:`)
-	if (url) callback(url)
-}
-
 const promptForTableSpec = (callback: (rows: number, cols: number) => void) => {
 	const rows = prompt('Enter number of rows:')
 	if (!rows) return
@@ -117,11 +112,8 @@ const suggestionOptions: Omit<SuggestionOptions<SlashItem>, 'editor'> = {
 			},
 			{
 				title: getNodeAlias('image'),
-				command: ({ editor, range }) => {
-					promptForImageURL((url) => {
-						editor.chain().focus().deleteRange(range).setImage({ src: url }).run()
-					})
-				},
+				command: ({ editor, range }) =>
+					editor.chain().focus().deleteRange(range).askForPicture().run(),
 			},
 			{
 				title: getNodeAlias('bulletList'),

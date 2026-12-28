@@ -11,12 +11,12 @@ database and settings are in its repo's README (`fallenfreq/somefreq`).
   (`server/index.ts`, the platform's server with the site's settings) and its built pages
   (`dist/`). Cloudflare serves a file that's there without asking the server. There's
   no SPA setting, so any other address reaches the server, as does `/` (`run_worker_first`): it
-  answers the platform's own (`/trpc`, `/auth/…`, `/styles/sf-system`, `/maintainer-docs/…`,
-  `/sitemap.xml`, `/robots.txt`) and gives the app's page for the rest, which shows the page at
-  that address or says there's none, drawn ahead of time where it can be (docs/sites.md, "Its
-  server").
-- **From the site's `wrangler.toml`:** the D1 binding, the variables and the runtime
-  (compatibility date and flags). Secrets are kept in Cloudflare ("Settings").
+  answers the platform's own (`/trpc`, `/auth/…`, `/styles/sf-system`, `/uploads/…`,
+  `/maintainer-docs/…`, `/sitemap.xml`, `/robots.txt`) and gives the app's page for the rest,
+  which shows the page at that address or says there's none, drawn ahead of time where it can be
+  (docs/sites.md, "Its server").
+- **From the site's `wrangler.toml`:** the bindings (D1, and KV for pictures), the variables and the
+  runtime (compatibility date and flags). Secrets are kept in Cloudflare ("Settings").
 - **Logs:** `pnpm exec wrangler tail` follows the Worker's. Workers Logs keeps them in the
   dashboard (the Worker's Observability, with `[observability]` on in `wrangler.toml`), each
   request with its CPU time (`$workers.cpuTimeMs`). On Cloudflare's free plan a request gets 10 ms
@@ -61,6 +61,24 @@ next design save is refused and asks to reload. Setting `made_from_version` is w
 design record's guard take the change, as from the version the design is at. The restored
 stylesheet is the one stored at that moment; if another release built it, the next admin to open
 the site rebuilds it.
+
+## Pictures
+
+Pictures people add are kept in Workers KV, bound as `PICTURES`, each under its ID, with a row in D1
+(`site_pictures`) saying what it is. The server answers them at `/uploads/<id>`. The free plan keeps
+1 GB in KV for the whole Cloudflare account, and takes 1,000 new pictures a day.
+
+A site has it by this in its `wrangler.toml`, which needs no ID: `wrangler deploy` makes the namespace
+the first time, and `wrangler dev` keeps its own on the machine. An environment (`[env.dev]`) needs its
+own, as Wrangler carries no binding over to one. A site without it works, but no picture can be added.
+
+```toml
+[[kv_namespaces]]
+binding = "PICTURES"
+```
+
+A restore of D1 to an earlier moment doesn't bring back a picture deleted since, and leaves the files
+of pictures added since with no row, unused.
 
 ## Settings
 

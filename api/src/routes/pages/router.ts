@@ -1,3 +1,4 @@
+import { uploadsIn } from '@sitefreq/shared/uploads'
 import { and, desc, eq, inArray, lt, ne, or, type SQLWrapper } from 'drizzle-orm'
 import type { BatchItem } from 'drizzle-orm/batch'
 import { createSelectSchema } from 'drizzle-orm/zod'
@@ -5,6 +6,7 @@ import { z } from 'zod'
 import { adminProcedure, publicProcedure, router } from '../../config/trpc.js'
 import { type Db, writeTogether } from '../../db.js'
 import { ConflictError, NotFoundError } from '../../domain/errors.js'
+import { recordPicturesUsed } from '../../domain/pictures.js'
 import {
 	conflictIfSlugTaken,
 	definedFields,
@@ -236,6 +238,11 @@ export const adminPagesRouter = router({
 									).onConflictDoNothing(),
 								]
 							: []),
+						...recordPicturesUsed(
+							ctx.db,
+							{ savedFrom, version: newVersion },
+							uploadsIn(contentJson),
+						),
 					])
 					return page ?? null
 				},
@@ -289,6 +296,11 @@ export const adminPagesRouter = router({
 						),
 					)
 					.returning({ version: sitePages.version }),
+				...recordPicturesUsed(
+					ctx.db,
+					{ savedFrom, version: newVersion },
+					uploadsIn(contentJson),
+				),
 			])
 			if (saved) return saved
 			await mustExist(ctx.db, sitePages.pageId, pageId, 'Page not found')

@@ -3,6 +3,7 @@ import { mergeRouters, router } from '../config/trpc.js'
 import { accountRouter } from './account/router.js'
 import { drawingsRouter } from './drawings/router.js'
 import { adminPagesRouter, publicPagesRouter } from './pages/router.js'
+import { adminPicturesRouter } from './pictures/router.js'
 import { sessionRouter } from './session/router.js'
 import { siteDesignRouter } from './siteDesign/router.js'
 import { adminTagsRouter, publicTagsRouter } from './tags/router.js'
@@ -16,6 +17,8 @@ const appRouter = router({
 	publicPages: publicPagesRouter,
 
 	adminPages: adminPagesRouter,
+
+	adminPictures: adminPicturesRouter,
 
 	publicTags: publicTagsRouter,
 

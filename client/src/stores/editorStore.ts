@@ -44,7 +44,8 @@ export interface OpenPage {
 	// tells edits from.
 	doc: ProseMirrorNode
 	savedDoc: ProseMirrorNode
-	saveStatus: 'idle' | 'saving' | 'error'
+	// Waiting: for a picture on its way.
+	saveStatus: 'idle' | 'waiting' | 'saving' | 'error'
 	// The save under way, from its start (its name question included) to its end.
 	saving: Promise<void> | null
 	// Closes the message that a refused save wasn't saved over, which the next save or leaving the
@@ -217,6 +218,17 @@ export const useEditorStore = defineStore('editor', () => {
 			scrollLineTo(from.view, selection.from, top)
 			return
 		}
+		// The code can't show a picture not in the page yet, and putting it back would lose its place.
+		const { isBusy, hasFailed } = from.storage.pictureUploads
+		if (isBusy() || hasFailed()) {
+			notify({
+				variant: 'info',
+				message: isBusy()
+					? 'Wait for the picture to finish uploading first.'
+					: "A picture didn't upload: try it again or remove it first.",
+			})
+			return
+		}
 		// Writing the page's own HTML fails only by a bug, which the app's error handling shows
 		// (start.ts).
 		const top = lineOnScreen(from.view, from.state.selection.from)
@@ -334,6 +346,14 @@ export const useEditorStore = defineStore('editor', () => {
 	// Saves the page open. If another opens while it saves (the address moved on), the save still
 	// finishes, into the page it started on, which is no longer on screen.
 	const saveNow = async (open: OpenPage) => {
+		// A picture on its way is in what's saved; one that fails leaves the rest to be saved.
+		if (open.editor.storage.pictureUploads.isBusy()) {
+			open.saveStatus = 'waiting'
+			await open.editor.storage.pictureUploads.settled()
+			open.saveStatus = 'idle'
+			// Left meanwhile, with its editor.
+			if (open.editor.isDestroyed) return
+		}
 		// What's saved is the page, with the code view's changes in it.
 		const problem = isCodeView.value ? applyCode() : null
 		if (problem) {
@@ -432,6 +452,8 @@ export const useEditorStore = defineStore('editor', () => {
 			!open.doc.eq(open.savedDoc)
 			|| (open.pageId === null && open.name !== null)
 			|| (isCodeView.value && code.value !== pageCode.value)
+			|| open.editor.storage.pictureUploads.isBusy()
+			|| open.editor.storage.pictureUploads.hasFailed()
 		)
 	})
 

@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 import type { TiptapEditorHTMLElement } from '@tiptap/vue-3'
 import { readFileSync } from 'node:fs'
+import superjson from 'superjson'
 import { expect } from './fixtures'
 
 export interface Box {
@@ -450,6 +451,8 @@ export const selectBlock = async (page: Page, id: string): Promise<void> =>
 	selectBlockAt(page, await nodePosition(page, id))
 
 export type Json = string | number | boolean | null | Json[] | { [key: string]: Json }
+/** What a call answers: JSON, and dates, which go over the wire as the API sends them (superjson). */
+export type Answer = string | number | boolean | null | Date | Answer[] | { [key: string]: Answer }
 
 /** The server refusing a call, as tRPC writes it (api/src/config/trpc.ts). */
 export class Refusal {
@@ -466,7 +469,7 @@ export class Refusal {
 
 /** A faked call's answer: its data, a refusal, or either worked out from the request's address and
  * what the call was sent. */
-export type Reply = Json | Refusal | ((address: string, input: Json) => Json | Refusal)
+export type Reply = Answer | Refusal | ((address: string, input: Json) => Answer | Refusal)
 
 /**
  * What an admin's page asks as it starts, answered for every check: the test site's server knows no
@@ -492,7 +495,7 @@ export async function fakeReplies(page: Page, given: Record<string, Reply>): Pro
 		if (!faked.some(Boolean)) return route.fallback()
 		// A batch with real calls in it goes to the API for their answers; one of faked calls only
 		// never reaches it.
-		const answers: Json[] = faked.every(Boolean) ? [] : await (await route.fetch()).json()
+		const answers: unknown[] = faked.every(Boolean) ? [] : await (await route.fetch()).json()
 		// A batch's inputs, by place: in its body, or for a read in its address.
 		const sent =
 			route.request().postData() ?? new URL(address).searchParams.get('input') ?? '{}'
@@ -503,7 +506,9 @@ export async function fakeReplies(page: Page, given: Record<string, Reply>): Pro
 			const reply =
 				typeof given === 'function' ? given(address, inputs[at]?.json ?? null) : given
 			answers[at] =
-				reply instanceof Refusal ? reply.answer : { result: { data: { json: reply } } }
+				reply instanceof Refusal
+					? reply.answer
+					: { result: { data: superjson.serialize(reply) } }
 		})
 		return route.fulfill({ json: answers })
 	})

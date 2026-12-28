@@ -280,6 +280,24 @@ export const MARKER_SAMPLES: Readonly<Record<string, StateSample>> = {
 			},
 		],
 	},
+	// How big a track is, is its component's.
+	'sf-track': {
+		tag: 'div',
+		classes: ['sf-track', 'sf-boundary'],
+		attrs: {
+			role: 'progressbar',
+			'aria-label': 'Uploading',
+			'aria-valuenow': '40',
+			style: 'inline-size: 8rem; block-size: 0.75rem; overflow: clip',
+		},
+		content: [
+			{
+				tag: 'div',
+				classes: ['sf-bg-primary_ink'],
+				attrs: { style: 'inline-size: 40%; block-size: 100%' },
+			},
+		],
+	},
 	// Where a toast sits on the screen is its component's; here it stands in its row.
 	'sf-toast': {
 		tag: 'div',

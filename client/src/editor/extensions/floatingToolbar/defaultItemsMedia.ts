@@ -1,16 +1,31 @@
-import ToolbarImageUrlControl from '#/components/editor/toolbar/ToolbarImageUrlControl.vue'
 import ToolbarLinkControl from '#/components/editor/toolbar/ToolbarLinkControl.vue'
+import ToolbarPictureControl from '#/components/editor/toolbar/ToolbarPictureControl.vue'
+import ToolbarPictureDescription from '#/components/editor/toolbar/ToolbarPictureDescription.vue'
 import ToolbarYouTubeUrlControl from '#/components/editor/toolbar/ToolbarYouTubeUrlControl.vue'
 import { getNodeAlias } from '#/utils/editor/nodeRegistry'
+import type { Editor } from '@tiptap/vue-3'
 import { toolbarCustomItem } from './toolbarItemFactory'
 
+// In words a person writes, which code isn't.
+const isInText = ({ state }: Editor) => {
+	const { type } = state.selection.$from.parent
+	return type.isTextblock && type.name !== 'codeBlock'
+}
+
 export const mediaItems = [
-	// --- Media URL editing ---
+	// --- Pictures and videos ---
+	toolbarCustomItem('picture', isInText, ToolbarPictureControl, { tooltip: 'Add a picture' }),
 	toolbarCustomItem(
-		'image-url',
+		'picture-replace',
 		(_e, ctx) => ctx.activeNode.type.name === 'image',
-		ToolbarImageUrlControl,
-		{ tooltip: `${getNodeAlias('image')} address` },
+		ToolbarPictureControl,
+		{ tooltip: 'Replace picture', props: { replaces: true } },
+	),
+	toolbarCustomItem(
+		'picture-description',
+		(_e, ctx) => ctx.activeNode.type.name === 'image',
+		ToolbarPictureDescription,
+		{ tooltip: 'Picture description' },
 	),
 	toolbarCustomItem(
 		'youtube-url',
@@ -22,10 +37,7 @@ export const mediaItems = [
 	// --- Link controls ---
 	toolbarCustomItem(
 		'link',
-		(editor) =>
-			editor.isActive('link')
-			|| (editor.state.selection.$from.parent.type.isTextblock
-				&& editor.state.selection.$from.parent.type.name !== 'codeBlock'),
+		(editor) => editor.isActive('link') || isInText(editor),
 		ToolbarLinkControl,
 		{ tooltip: 'Link' },
 	),

@@ -6,7 +6,7 @@
 	"id": "01000000-0000-7000-8000-000000000000",
 	"name": "Root",
 	"class": "theme-root",
-	"version": "2.135.3",
+	"version": "2.135.4",
 	"author": "sitefreq",
 	"note": "Sitefreq's own main theme: a soft lilac brand on a light grey page, with what's raised off it white and lifted by its shadow.",
 	"tokens": {
@@ -10691,6 +10691,34 @@
 				"color"
 			],
 			"note": "The knob: round, one text-em across, muted at rest. Its icon is a little smaller than the knob and always contrasts with its fill."
+		},
+		{
+			"classes": [
+				"sf-track"
+			],
+			"properties": {
+				"border-bottom-left-radius": {
+					"value": {
+						"token": "--sf-radius-full"
+					}
+				},
+				"border-bottom-right-radius": {
+					"value": {
+						"token": "--sf-radius-full"
+					}
+				},
+				"border-top-left-radius": {
+					"value": {
+						"token": "--sf-radius-full"
+					}
+				},
+				"border-top-right-radius": {
+					"value": {
+						"token": "--sf-radius-full"
+					}
+				}
+			},
+			"note": "Round ends, as the switch's own track has."
 		},
 		{
 			"classes": [

@@ -29,6 +29,10 @@ database_id = "9f895d24-b288-4b8f-8a79-6998d81abc82"
 migrations_dir = "gathered"
 migrations_pattern = "gathered/**/migration.sql"
 
+# Where uploaded pictures are kept (docs/hosting.md, "Pictures").
+[[kv_namespaces]]
+binding = "PICTURES"
+
 # The checks fake who is signed in, so signing in needs no provider or secrets.
 [vars]
 APP_ORIGINS = "http://localhost:8789"
@@ -50,6 +54,9 @@ database_name = "test-site-dev"
 database_id = "f0effd79-df04-44fb-a210-fb1d9c1d51f7"
 migrations_dir = "gathered"
 migrations_pattern = "gathered/**/migration.sql"
+
+[[env.dev.kv_namespaces]]
+binding = "PICTURES"
 
 # Signing in (docs/auth.md, "Settings"), through the dev project's Web app.
 [env.dev.vars]

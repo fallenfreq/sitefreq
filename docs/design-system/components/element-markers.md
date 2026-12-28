@@ -16,7 +16,7 @@ a marker, for themes to style them by. A new marker joins only if it passes the 
 
 Each marker and what it names:
 
-<!-- begin class list: sf sf-chip sf-tag sf-status sf-counter sf-badge sf-menu-item sf-button sf-icon sf-single-line sf-text-block sf-switch sf-thumb sf-toast sf-drag-handle sf-swatch sf-avatar sf-field sf-scrim sf-content-frame -->
+<!-- begin class list: sf sf-chip sf-tag sf-status sf-counter sf-badge sf-menu-item sf-button sf-icon sf-single-line sf-text-block sf-switch sf-thumb sf-track sf-toast sf-drag-handle sf-swatch sf-avatar sf-field sf-scrim sf-content-frame -->
 
 ```text
 sf                 Gives an HTML element the theme's look for that element
@@ -46,6 +46,8 @@ sf-switch          A control that turns one thing on or off
                    e.g. dark mode
 sf-thumb           The part of a track that moves to show its value
                    e.g. a switch's knob, a slider's handle
+sf-track           A line a value is shown along, holding its filled part
+                   e.g. an upload's progress, storage used
 sf-toast           A short message that appears over the page by itself and goes by itself
                    e.g. "Saved", "Couldn't connect"
 sf-drag-handle     The part a person grabs to drag its item
@@ -100,6 +102,10 @@ sf-content-frame   A frame round something a person works in that takes focus in
 - A switch is worn with `sf` on a `<button role="switch">`, whose button rules stay its base
   style. `sf-on-current` marks a switch that's on, and a thumb whose track is on. A thumb may hold
   an icon.
+- A track holds one element, its filled part, as wide as its value. Its height and that width are the
+  component's, and it cuts the filled part to its corners. The colour of each comes from other
+  classes (`sf-boundary` on the track, a background colour on the filled part). A switch draws its
+  own track, so it doesn't wear one.
 - A toast wears `sf-depth-*`, `sf-is-overlay`, a [loudness](../../glossary.md#loudness), and a
   variant for its kind. A drag handle wears `sf-depth-*` and `sf-is-overlay`.
 - A swatch's and an avatar's width and height are the component's. An avatar may wear a variant

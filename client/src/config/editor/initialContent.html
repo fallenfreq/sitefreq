@@ -1,5 +1,8 @@
 <img
 	src="/placeholders/arcs-1200x300.svg"
+	alt=""
+	width="1200"
+	height="300"
 	class="sl-bleed sf-is-edge-top sf-is-edge-left sf-is-edge-right"
 	style="width: 100%"
 />
@@ -209,10 +212,17 @@
 		<layout-stack class="sf-gap-sm">
 			<h3>Images</h3>
 			<p>
-				Insert via <code>/image</code>. Select it for the
-				<span class="material-symbols-rounded sf-icon">edit</span> image address button.
+				Insert via <code>/image</code> or the
+				<span class="material-symbols-rounded sf-icon">add_photo_alternate</span> picture
+				button: from your device, or a web address.
 			</p>
-			<img src="/placeholders/bauhaus-400x300.svg" style="width: 100%" />
+			<img
+				src="/placeholders/bauhaus-400x300.svg"
+				alt=""
+				width="400"
+				height="300"
+				style="width: 100%"
+			/>
 		</layout-stack>
 
 		<layout-stack class="sf-gap-sm">
@@ -264,6 +274,9 @@
 			</p>
 			<img
 				src="/placeholders/bauhaus-400x600.svg"
+				alt=""
+				width="400"
+				height="600"
 				class="sl-aspect-16-9 sl-object-cover"
 				style="width: 100%"
 			/>
@@ -275,6 +288,9 @@
 			</p>
 			<img
 				src="/placeholders/bands-800x300.svg"
+				alt=""
+				width="800"
+				height="300"
 				class="sl-aspect-1-1 sl-object-cover"
 				style="width: 100%"
 			/>
@@ -475,9 +491,11 @@ const editor = useEditor({
 			<ul>
 				<li>
 					<p>
-						<span class="material-symbols-rounded sf-icon">edit</span>
-						<strong>image address</strong> — shown when an <code>image</code> is
-						selected; change its address (<code>src</code>)
+						<span class="material-symbols-rounded sf-icon">find_replace</span>
+						<strong>Replace picture</strong> and
+						<span class="material-symbols-rounded sf-icon">description</span>
+						<strong>Picture description</strong> — shown when an <code>image</code> is
+						selected
 					</p>
 				</li>
 				<li>

@@ -5,8 +5,8 @@ import { finishFades, steadyRequests, useTheme } from './helpers'
 // High contrast (Windows' forced colours) swaps every colour for the person's own and keeps only
 // lines and text. What must still show there does, under every theme
 // (docs/design-system/themes/README.md, "High contrast"): current and selected in the person's
-// selection colours, all inside them too, the switch's knob and its icon, a swatch's colour, and
-// focus.
+// selection colours, all inside them too, the switch's knob and its icon, a track's filled part, a
+// swatch's colour, and focus.
 
 test.use({ forcedColors: 'active' })
 
@@ -246,6 +246,19 @@ const othersIn = async (page: Page, target: Locator, colours: string[], on: stri
 		ends.every((a, i) => ends.every((b, j) => j < i || fromBlend(p, a, b) > 24)),
 	).length
 }
+
+test('a track shows how full it is', async ({ page, themeClass }) => {
+	await open(page, '/about', themeClass)
+	const colours = await personsColours(page)
+	await show(
+		page,
+		'<div id="track" class="sf-track sf-boundary" style="inline-size: 200px; block-size: 12px; overflow: clip">'
+			+ '<div class="sf-bg-primary_ink" style="inline-size: 50%; block-size: 100%"></div></div>',
+	)
+	await finishFades(page)
+	const filled = await middleOf(page, page.locator('#track > div'))
+	expect(share(filled, colours.text, colours.background, colours.background)).toBeGreaterThan(0.9)
+})
 
 test('inside current and selected, all is drawn in the selection colours', async ({
 	page,

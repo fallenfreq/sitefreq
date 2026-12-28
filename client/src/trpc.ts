@@ -1,5 +1,13 @@
+import { sendForm } from '#/pictures/sendForm'
 import { signedOut } from '#/services/session'
-import { createTRPCClient, httpBatchLink, type TRPCClient, type TRPCLink } from '@trpc/client'
+import {
+	createTRPCClient,
+	httpBatchLink,
+	httpLink,
+	splitLink,
+	type TRPCClient,
+	type TRPCLink,
+} from '@trpc/client'
 import type { AnyRouter } from '@trpc/server'
 import { tap } from '@trpc/server/observable'
 
@@ -28,22 +36,35 @@ const callsClient = (): TRPCClient<AppRouter> =>
 	createTRPCClient<AppRouter>({
 		links: [
 			signedOutLink,
-			httpBatchLink({
-				transformer: superjson,
-				// The page's own origin, with its sign-in cookie; in dev, Vite passes it on to wrangler
-				// (build/sitefreq.ts).
-				url: '/trpc',
-				// One signal for the time limit and tRPC's own cancel, joined by hand: WebKit can discard a
-				// signal from AbortSignal.any that only the fetch holds, and the fetch then never ends. The
-				// limit isn't cleared when the reply starts, so it covers reading the reply too.
-				fetch: (url, options) => {
-					const stop = new AbortController()
-					setTimeout(() => stop.abort(), answerWithin)
-					const cancel = options?.signal
-					if (cancel?.aborted) stop.abort()
-					else cancel?.addEventListener('abort', () => stop.abort(), { once: true })
-					return fetch(url, { ...options, signal: stop.signal })
-				},
+			splitLink({
+				condition: ({ input }) => input instanceof FormData,
+				// A form goes by itself, as it can't be joined to other calls.
+				true: httpLink({
+					transformer: superjson,
+					url: '/trpc',
+					fetch: (url, options) => {
+						if (!(options?.body instanceof FormData))
+							throw new Error('Only a form is sent this way')
+						return sendForm(String(url), options.body, options.signal)
+					},
+				}),
+				false: httpBatchLink({
+					transformer: superjson,
+					// The page's own origin, with its sign-in cookie; in dev, Vite passes it on to wrangler
+					// (build/sitefreq.ts).
+					url: '/trpc',
+					// One signal for the time limit and tRPC's own cancel, joined by hand: WebKit can discard a
+					// signal from AbortSignal.any that only the fetch holds, and the fetch then never ends. The
+					// limit isn't cleared when the reply starts, so it covers reading the reply too.
+					fetch: (url, options) => {
+						const stop = new AbortController()
+						setTimeout(() => stop.abort(), answerWithin)
+						const cancel = options?.signal
+						if (cancel?.aborted) stop.abort()
+						else cancel?.addEventListener('abort', () => stop.abort(), { once: true })
+						return fetch(url, { ...options, signal: stop.signal })
+					},
+				}),
 			}),
 		],
 	})

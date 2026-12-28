@@ -15,7 +15,7 @@ reason is in the section named in brackets at the end of its line, so it's writt
 **Rules that read elements** (a page's [blocks](../../glossary.md#block)). A rule holds anywhere on
 a page, unless its description says where.
 
-<!-- begin rule list: no-duplicate-id one-arrangement-per-box no-bleeding-center no-collapse-straight-in-columns no-over-with-placement no-over-in-component require-picture-size require-icon-name valid-heading-class prefer-center-around-video prefer-overlay-on-over max-hide-show-run -->
+<!-- begin rule list: no-duplicate-id one-arrangement-per-box no-bleeding-center no-collapse-straight-in-columns no-over-with-placement no-over-in-component require-picture-size require-picture-description require-icon-name valid-heading-class prefer-center-around-video prefer-overlay-on-over max-hide-show-run -->
 
 - **`no-duplicate-id`**: Two or more elements with the same id, matched exactly (`Intro` and `intro` differ) (page-format.md, "An id is one block's").
 - **`one-arrangement-per-box`**: A box with two or more classes that arrange what's inside it, a component block's own classes included (layout.md, "Layout primitives", "One arrangement per box").
@@ -24,6 +24,7 @@ a page, unless its description says where.
 - **`no-over-with-placement`**: `sl-over` with `sl-pin-*`, `sl-bleed`, `sl-center` or `sl-row` on one box (placing-over.md).
 - **`no-over-in-component`**: `sl-over` on a direct child of a component block (placing-over.md).
 - **`require-picture-size`**: A picture with no size of its own: no width and height in its HTML, no aspect ratio with a fit, and not the only block of a frame with both (layout.md, "Layout primitives", "A picture's space before it loads").
+- **`require-picture-description`**: A picture with no description (`alt`); an empty one says it's only decoration (page-format.md, "Pictures").
 - **`require-icon-name`**: An icon with no name (`aria-label`) in a link, button, heading, list item or table cell that has nothing else for a screen reader to read (page-format.md, "Icons").
 - **`valid-heading-class`**: An `sf-heading-*` class on an element that isn't a heading (h1–h6), or two on one heading (text.md, "Headings").
 - **`prefer-center-around-video`** (a suggestion): `sl-center` on a video (page-format.md, "Defaults the author can override").

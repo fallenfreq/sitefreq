@@ -1,0 +1,26 @@
+// Pictures added from a person's own device, kept by the site and answered at /uploads/<id>
+// (T-302): what the client, the server and the pages that use them agree on.
+
+/** The first part of every uploaded picture's address, which the platform's server answers. */
+export const UPLOADS_PATH = '/uploads'
+
+/** An uploaded picture's address, which the pages using it hold: it never changes. */
+export const uploadAddress = (pictureId: string) => `${UPLOADS_PATH}/${pictureId}`
+
+const ID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
+const wholeId = new RegExp(`^${ID}$`)
+const inText = new RegExp(`${UPLOADS_PATH}/(${ID})`, 'g')
+
+export const isPictureId = (text: string) => wholeId.test(text)
+
+/** The uploaded pictures a text names by their addresses (a page's content as it's stored), each once. */
+export const uploadsIn = (text: string): string[] => [
+	...new Set(Array.from(text.matchAll(inText), ([, id = '']) => id)),
+]
+
+/** The kinds of picture that can be uploaded. Not SVG, which can hold a script. */
+export const PICTURE_TYPES = ['image/webp', 'image/jpeg', 'image/png', 'image/gif'] as const
+export type PictureType = (typeof PICTURE_TYPES)[number]
+
+/** The most bytes one may have: reading it takes the server's time, which the free plan caps. */
+export const MAX_PICTURE_BYTES = 5_000_000

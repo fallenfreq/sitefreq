@@ -58,6 +58,11 @@ export const platformRoutes: readonly RouteRecordRaw[] = [
 				component: () => import('../views/admin/AdminPagesView.vue'),
 			},
 			{
+				path: 'pictures',
+				name: 'admin-pictures',
+				component: () => import('../views/admin/AdminPicturesView.vue'),
+			},
+			{
 				path: 'collections',
 				name: 'admin-collections',
 				component: () => import('../views/admin/AdminCollectionsView.vue'),

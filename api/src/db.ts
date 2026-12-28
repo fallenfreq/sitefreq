@@ -45,6 +45,12 @@ export const newestId = (db: Db, key: SQLiteColumn) =>
 export const databaseError = (error: unknown): unknown =>
 	is(error, DrizzleQueryError) ? error.cause : error
 
+// The write would leave a row naming one that isn't there: here, deleting something still in use.
+export const isInUseViolation = (error: unknown): boolean => {
+	const cause = databaseError(error)
+	return cause instanceof Error && cause.message.includes('FOREIGN KEY constraint failed')
+}
+
 // The write would repeat a value that must be unique; given a column, a value of that column. The
 // database names the columns: "UNIQUE constraint failed: site_pages.slug".
 export const isUniqueViolation = (error: unknown, column?: SQLiteColumn): boolean => {

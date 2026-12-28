@@ -191,3 +191,30 @@ cells (fitted into the table). What ProseMirror's fitting drops is unsaid as wel
 over fewer selected cells is cut to fit them. A paste or drop that loses all it holds (a picture
 written into its address, which TipTap's pictures refuse) puts nothing in, and is said all the
 same: ProseMirror marks a paste that changes nothing, and stops a drop that would.
+
+## Adding a picture
+
+The toolbar's picture button, or `/image`, opens a panel beside the toolbar: the picture's
+description, or that it's only decoration, then a file, one uploaded before or a web address. A file can be dropped or
+pasted into the panel, or into the page itself. The page shows each picture on its way, where it will
+go.
+
+- **The browser makes it smaller first** (`client/src/pictures/`), as the server hasn't the time:
+  the right way up, at most 2,000 pixels on its longer side, as WebP. It's always written afresh, so
+  what a camera hides in a photo, such as where it was taken, is never sent. A GIF is sent as it is,
+  to keep its movement.
+- **It goes in with its width and height**, so the page doesn't jump as it loads.
+- **A picture on its way isn't in the page** (`pictureUploads.ts`): ProseMirror draws it beside the
+  page's [blocks](glossary.md#block), so nothing unfinished is saved, copied or undone. One on
+  its way is an unsaved change, and so is one that failed: leaving asks, and the
+  [code view](glossary.md#code-view) waits until it's in or taken away. Save waits for one on its way.
+  One with nothing sent for 30 seconds fails, and Save goes on without it.
+- **A copy of something else that also carries a picture of itself** (a spreadsheet's cells) is pasted
+  as what it is.
+
+**The Pictures page** (`/admin/pictures`) shows every picture uploaded, and the pages using each as they
+were last saved: a save records them with the page, in one write (`api/src/domain/pictures.ts`).
+Files can be dropped anywhere on it; leaving while some are still
+being added asks. Taking a picture off a page keeps it there. Deleting is only on that page, and only once no page uses
+it, which the database holds to. A picture in a change nobody has saved, or on another site, isn't
+seen. A page keeps its own description of a picture; the Pictures page's is offered the next time.

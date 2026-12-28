@@ -7,7 +7,7 @@ state: unstarted
 priority:
 created: 2026-12-12
 completed:
-related: [T-151, T-158, T-159, T-160, T-161, T-162, T-164, T-165, T-166, T-181, T-232, T-237]
+related: [T-151, T-158, T-159, T-160, T-161, T-162, T-164, T-165, T-166, T-181, T-232, T-237, T-302]
 ---
 
 A placeholder for one stage of the platform split. The stages, in order: the site apart from the platform (T-165, then T-151 to T-158), safe setup and themes (T-159), a release others can install (T-160), Somefreq as an outside site (T-161), updating a site (T-162), setting up a site (T-163); the design system on its own comes later (T-164). When a stage starts, its part of the plan is checked against the code of the day and cut into session-sized tickets, and this one is closed.
@@ -52,6 +52,10 @@ Found 2026-12-28: the template has no commands for a live site (applying migrati
 themes, the logs), which docs/hosting.md, "Setting a site up", and docs/database.md, "Applying a
 migration on live", expect a site to have; Somefreq's are one set. Nor do the docs give the steps
 for starting a new site from the template.
+
+It has the setting for keeping uploaded pictures in its `wrangler.toml` (T-302; docs/hosting.md,
+"Pictures"), so a new site has it without its owner knowing. What the template gains later has to reach
+the sites already made from it (T-162).
 
 ## The plan's part
 

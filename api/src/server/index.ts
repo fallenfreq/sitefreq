@@ -14,11 +14,14 @@ import { maintainerDocs } from './maintainerDocs.js'
 import type { PolicySources } from './pageDocument/policy.js'
 import { signIn } from './signIn.js'
 import { stylesheet } from './stylesheet.js'
+import { upload } from './upload.js'
 
 /** What the server is given: the bindings in the site's wrangler.toml, and its settings. */
 export interface ServerEnv {
 	DB: D1Database
 	ASSETS: Fetcher
+	/** Where uploaded pictures are kept; without it, none can be added. */
+	PICTURES?: KVNamespace
 	readonly [setting: string]: unknown
 }
 
@@ -54,6 +57,9 @@ export function createSiteServer(settings: SiteServerSettings): ExportedHandler<
 					break
 				case 'styles':
 					if (pathname === STYLESHEET_PATH) return stylesheet(request, env.DB, waitUntil)
+					break
+				case 'uploads':
+					if (rest.length === 1) return upload(request, env, waitUntil, rest[0] ?? '')
 					break
 				case 'maintainer-docs':
 					return maintainerDocs(request, env, waitUntil, rest.join('/'))

@@ -78,6 +78,10 @@ export const VALIDATOR_RULES = {
 		type: 'problem',
 		description: `An icon with no name (\`aria-label\`) in a link, button, heading, list item or table cell that has nothing else for a screen reader to read (page-format.md, "Icons").`,
 	},
+	'require-picture-description': {
+		type: 'problem',
+		description: `A picture with no description (\`alt\`); an empty one says it's only decoration (page-format.md, "Pictures").`,
+	},
 	'require-picture-size': {
 		type: 'problem',
 		description: `A picture with no size of its own: no width and height in its HTML, no aspect ratio with a fit, and not the only block of a frame with both (layout.md, "Layout primitives", "A picture's space before it loads").`,

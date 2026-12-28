@@ -40,7 +40,7 @@ reason beside a control that can't be used, and the server refuses by them.
 - **Anything else is a bug:** it goes out as "Internal Server Error" and is logged in full. A
   database error is logged without its values (docs/database.md, "How we use it").
 - **Addresses outside tRPC** (signing in, the stylesheet, the maintainers' docs), and `/trpc`'s
-  own checks before tRPC (a cross-site write, a body not sent as JSON), answer with a fixed
+  own checks before tRPC (a cross-site write, a body not sent as JSON or a form, a form too large), answer with a fixed
   status and a short message, and log the cause of a failure.
 
 ## In the browser
@@ -61,7 +61,8 @@ reason beside a control that can't be used, and the server refuses by them.
 - **A failed page load shows twice, on purpose.** The page says what failed ("This page couldn't
   be loaded.") and stays; the toast says why, and goes. Letting reads be marked, as writes are,
   would save one toast for more code.
-- **No answer** comes within 30 seconds at most (`client/src/trpc.ts`). A read whose connection
+- **No answer** comes within 30 seconds at most (`client/src/trpc.ts`), or, for a picture being sent,
+  30 seconds after the last of it moved. A read whose connection
   dropped is asked once more, a second later; nothing else is asked again, as a refusal or a bug
   would meet the same answer. A write made offline fails at once. A write with no answer may
   have been done, so what follows doesn't assume it wasn't: a list isn't reloaded, as the reload

@@ -25,6 +25,7 @@ related:
         T-224,
         T-232,
         T-299,
+        T-302,
     ]
 ---
 
@@ -49,6 +50,25 @@ its steps, with the deploy (T-201's "Accepted limits").
   site, copy the tables that must survive, run the change, compare.
 - Out of date below: a new version of a theme no longer arrives with a new ID. A theme has one ID and a
   version per release, and the themes page offers a newer one (T-204, T-224, T-232).
+
+## The template's own changes (owner, 2026-12-28)
+
+An update has to bring a site what changed in the template (test-site), not only the packages. The
+site's own files were copied from the template once, and a new version of the platform's packages
+can't reach them. The first case is T-302's: keeping uploaded pictures needs three lines in
+`wrangler.toml` (docs/hosting.md, "Pictures"), as Cloudflare gives a site only what its own file asks
+for. Without them the site works, but no picture can be added from a device.
+
+An owner who doesn't write code does it from the admin screens, as the rest of an update. To settle
+when this starts:
+
+- How an update knows what a site is missing: the template's changes since the release the site is on,
+  a list each release carries, or a check of what the site has.
+- What it may change by itself, and what it asks about first: the files are the site's, and may have
+  been changed.
+- How it writes them, as they're in the site's repo and a change there deploys.
+- What's told an owner until this exists: at least, an admin screen that says what's missing and what
+  it's for, as adding a picture does.
 
 ## The plan's part
 

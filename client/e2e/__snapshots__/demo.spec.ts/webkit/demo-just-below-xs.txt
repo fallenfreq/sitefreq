@@ -193,7 +193,7 @@ div  24 793 312 5395  flex inline-size
             h3  24 4353 312 28  block normal
             p  24 4393 312 52  block normal
               code  88 4395 58 20  inline normal
-              span  257 4394 24 24  inline-block normal
+              span  192 4394 24 24  inline-block normal
             img  24 4457 312 234  block normal
         div  24 4707 312 262  flex normal
           div  0 -98 0 0  contents normal
@@ -419,9 +419,10 @@ div  24 6608 312 5675  flex inline-size
                 p  64 8755 256 78  block normal
                   img  64 8769 0 0  inline normal
                   span  64 8756 24 24  inline-block normal
-                  strong  91 8757 102 20  inline normal
-                  code  64 8783 48 20  inline normal
-                  code  69 8809 29 20  inline normal
+                  strong  91 8757 109 20  inline normal
+                  span  233 8756 24 24  inline-block normal
+                  strong  64 8757 250 46  inline normal
+                  code  271 8783 48 20  inline normal
               li  64 8841 256 78  list-item normal
                 p  64 8841 256 78  block normal
                   img  64 8855 0 0  inline normal

@@ -345,8 +345,8 @@ test("a picture's new address keeps its class, style and id", async ({ page }) =
 		'<p>Above</p><img id="picture" class="sl-aspect-16-9" style="width: 50%" src="/placeholders/bauhaus-400x300.svg" />',
 	)
 	await selectBlock(page, 'picture')
-	await toolbar(page).getByRole('button', { name: 'image address', exact: true }).click()
-	const address = toolbar(page).getByRole('textbox', { name: 'image address' })
+	await toolbar(page).getByRole('button', { name: 'Replace picture' }).click()
+	const address = page.getByRole('textbox', { name: "Or a picture's web address" })
 	await address.fill('/placeholders/bands-800x300.svg')
 	await address.press('Enter')
 	const picture = page.locator('#picture')

@@ -168,8 +168,9 @@ no-store` on every `/auth/*` response.
 
 In `calls.ts` and the logout handler: accept only `Sec-Fetch-Site: same-origin`; without that
 header, require `Origin` in the allowed list (`APP_ORIGINS`); a missing or `null` Origin is
-refused. `/trpc` POSTs must be `application/json` (tRPC also takes form posts, which another site
-can send without asking). tRPC queries are GETs and change nothing. `Cache-Control: no-store` on
+refused. That check is what stops another site's form, which a browser sends without asking. `/trpc`
+POSTs are `application/json`, or a form (`multipart/form-data`) for a call that carries a picture,
+refused by its stated size before it's read. tRPC queries are GETs and change nothing. `Cache-Control: no-store` on
 session-dependent tRPC responses.
 
 ### Recent sign-in for sensitive changes

@@ -10,3 +10,12 @@ const d1DatabaseSchema = z.custom<D1Database>(
 const platformEnvSchema = z.object({ DB: d1DatabaseSchema })
 
 export const platformEnv = (env: unknown) => platformEnvSchema.parse(env)
+
+const kvNamespaceSchema = z.custom<KVNamespace>(
+	(value) => typeof value === 'object' && value !== null && 'getWithMetadata' in value,
+)
+
+// Where uploaded pictures are kept, or none: a site from before there were any, or one that hasn't
+// set it up, keeps working without it.
+export const pictureStorage = (env: Readonly<Record<string, unknown>>): KVNamespace | undefined =>
+	kvNamespaceSchema.safeParse(env['PICTURES']).data

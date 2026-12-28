@@ -1,6 +1,6 @@
 {
 	"name": "@sitefreq/shared",
-	"version": "0.3.0",
+	"version": "0.3.1",
 	"license": "FSL-1.1-MIT",
 	"repository": {
 		"type": "git",
@@ -22,6 +22,7 @@
 		"./stamp": "./stamp.ts",
 		"./stylesheet": "./stylesheet.ts",
 		"./textLookWords": "./textLookWords.ts",
+		"./uploads": "./uploads.ts",
 		"./validator": "./validator/core.ts",
 		"./validator/rules": "./validator/rules.ts",
 		"./validator/rules/*": "./validator/rules/*.ts",
@@ -86,6 +87,10 @@
 			"./textLookWords": {
 				"types": "./dist/textLookWords.d.ts",
 				"default": "./dist/textLookWords.js"
+			},
+			"./uploads": {
+				"types": "./dist/uploads.d.ts",
+				"default": "./dist/uploads.js"
 			},
 			"./validator": {
 				"types": "./dist/validator/core.d.ts",

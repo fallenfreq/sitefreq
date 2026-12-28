@@ -1,3 +1,4 @@
+import { MAX_PICTURE_BYTES } from '@sitefreq/shared/uploads'
 import type { AnyRouter } from '@trpc/server'
 import { fetchRequestHandler } from '@trpc/server/adapters/fetch'
 import { drizzle } from 'drizzle-orm/d1'
@@ -60,10 +61,12 @@ export async function calls(
 	}
 }
 
-// Anything but a query must come from our own pages, as JSON: tRPC also takes form posts, which
-// another site can send without asking. Queries are GETs and change nothing (docs/auth.md,
-// "Forged requests").
-function refusal(request: Request, origins: readonly string[]): Response | null {
+// The most a picture's form holds beside its file: its name, sizes and description.
+const FORM_FIELDS_BYTES = 20_000
+
+// Anything but a query must come from our own pages: another site can send a form without asking.
+// Queries are GETs and change nothing (docs/auth.md, "Forged requests").
+export function refusal(request: Request, origins: readonly string[]): Response | null {
 	if (request.method === 'GET' || request.method === 'HEAD') return null
 	if (!fromOurPages(request.headers, origins)) {
 		console.warn('Refused a cross-site request:', {
@@ -73,6 +76,12 @@ function refusal(request: Request, origins: readonly string[]): Response | null 
 		return new Response('Forbidden', { status: 403 })
 	}
 	const type = request.headers.get('Content-Type')?.split(';')[0]?.trim().toLowerCase()
-	if (type !== 'application/json') return new Response('Unsupported Media Type', { status: 415 })
+	if (type === 'application/json') return null
+	// A form carries a picture (adminPictures.add): refused by its stated size, before it's read.
+	if (type !== 'multipart/form-data')
+		return new Response('Unsupported Media Type', { status: 415 })
+	const length = Number(request.headers.get('Content-Length') ?? NaN)
+	if (!(length <= MAX_PICTURE_BYTES + FORM_FIELDS_BYTES))
+		return new Response('Content Too Large', { status: 413 })
 	return null
 }

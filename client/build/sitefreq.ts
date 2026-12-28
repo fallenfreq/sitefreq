@@ -12,6 +12,7 @@ import {
 	STYLESHEET_PATH,
 	THEMES_ON_PROPERTY,
 } from '@sitefreq/shared/stylesheet'
+import { UPLOADS_PATH } from '@sitefreq/shared/uploads'
 import vue from '@vitejs/plugin-vue'
 import { existsSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -78,6 +79,7 @@ const toWorker = (target: string): NonNullable<ServerOptions['proxy']> => ({
 	'/styles': target,
 	'/trpc': { target, changeOrigin: false },
 	'/auth/': { target, changeOrigin: false },
+	[`${UPLOADS_PATH}/`]: target,
 	'/maintainer-docs/': { target, changeOrigin: false },
 })
 
