@@ -2,7 +2,11 @@
 	"name": "@sitefreq/tsconfig",
 	"version": "4.1.0",
 	"license": "MIT",
-	"private": true,
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/fallenfreq/sitefreq.git",
+		"directory": "tsconfig"
+	},
 	"exports": {
 		".": "./tsconfig.json"
 	},
@@ -17,5 +21,8 @@
 	},
 	"devDependencies": {
 		"typescript": "6.0.3"
+	},
+	"publishConfig": {
+		"access": "public"
 	}
 }

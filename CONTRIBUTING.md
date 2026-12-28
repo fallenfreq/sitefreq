@@ -26,7 +26,8 @@ is checked with:
 
 ## Pushing
 
-A push to `main` goes live: Cloudflare deploys it. So GitHub takes a commit on `main` only once
+A push to `main` goes live: Cloudflare deploys it, and a release's packages are published
+("Publishing", below). So GitHub takes a commit on `main` only once
 its checks (`.github/workflows/checks.yml`, about five minutes) have passed on that commit on a
 branch. A ruleset on `main` holds this; it's set on GitHub, not in the repo.
 
@@ -44,6 +45,38 @@ branch. A ruleset on `main` holds this; it's set on GitHub, not in the repo.
    from step 1: the rebased commit is a new one, which hasn't been checked.
 
 `main` doesn't run the checks again: the commit it takes has passed already.
+
+## Publishing
+
+A site installs the platform's packages from npm, under `@sitefreq`. When a release reaches
+`main`, the publish workflow (`.github/workflows/publish.yml`) publishes each version npm hasn't got
+yet, by pnpm's own publish, with npm's trusted publishing: GitHub's own sign-in for the run, no npm
+token stored, and provenance tying each version to its commit. The design system's package carries
+the spec's version, so a release that leaves the spec as it was doesn't publish it again. A push
+that isn't a release doesn't run it.
+
+**A release.** `pnpm sitefreq:release <major|minor|patch>` writes the new versions (and asks about
+whatever it can't judge itself: docs/themes.md, "For maintainers"); commit them, then push as above.
+
+**A publish that fails or is cancelled** leaves some of the release's packages out. Run it again
+(`gh run rerun <id> --failed`): it publishes from the release's own commit, whatever has reached
+`main` since. Not once a newer release is out, though: npm would make the older one its latest.
+
+**The first time**, once, in one sequence on one day: a trusted publisher can be set only for a
+package npm already has, and a new one lapses unless it publishes within 2 days. The workflow can be
+on `main` before then: only a release runs it.
+
+1. Claim the `@sitefreq` organisation on npm.
+2. Sign in to npm from outside the repo (`cd ~ && npm login`): inside it, the repo's settings
+   refuse npm. Then, in a checkout of `main` whose checks passed:
+   `pnpm install --frozen-lockfile` and `pnpm sitefreq:publish`, which refuses a checkout that
+   isn't clean, isn't on `main` or differs from GitHub's. These versions have no provenance.
+3. For each of the six packages, on npm: add GitHub Actions as a trusted publisher (repository
+   `fallenfreq/sitefreq`, workflow `publish.yml`) and tick that it may run `npm publish` itself.
+   One made after 3 September 2026 allows only staged publishing otherwise, which needs an
+   approval for each package each release.
+4. The same day, make a patch release (`pnpm sitefreq:release patch`) and push it: its publish is
+   the workflow's first real test.
 
 ## The outside-site check
 

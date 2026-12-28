@@ -7,25 +7,52 @@ state: unstarted
 priority:
 created: 2026-12-12
 completed:
-related: [T-151, T-157, T-158, T-159, T-160, T-162, T-163, T-164, T-165]
+related: [T-151, T-157, T-158, T-159, T-160, T-162, T-163, T-164, T-165, T-229, T-251, T-252]
 ---
 
-A placeholder for one stage of the platform split. The stages, in order: the site apart from the platform (T-165, then T-151 to T-158), safe setup and themes (T-159), a release others can install (T-160), Somefreq as an outside site (T-161), updating a site (T-162), setting up a site (T-163); the design system on its own comes later (T-164). When a stage starts, its part of the plan is checked against the code of the day and cut into session-sized tickets, and this one is closed.
+One stage of the platform split. The stages, in order: the site apart from the platform (T-165,
+then T-151 to T-158), safe setup and themes (T-159), a release others can install (T-160), Somefreq
+as an outside site (T-161), updating a site (T-162), setting up a site (T-163); the design system on
+its own comes later (T-164).
+
+## Who it's for and the problem
+
+The owner, and every site after: Somefreq lives inside the platform's repo and takes the platform
+from the folder beside it, so nothing proves a site can install a release from the registry, build
+on Cloudflare's own build from a repo of its own, and be updated by hand (T-162's practice). T-251
+already installs the packed archives into an outside copy of test-site on every push; what's left
+that only this stage catches: an install from the registry, Cloudflare's build of a standalone
+repo, and a real site to update. Real Zitadel sign-in is already Somefreq's on live.
 
 Agreed for this stage: this repo, with its history, stays the platform's, renamed Sitefreq in
 stage 1 (T-165). Somefreq moves to a new small repo, starting from its own package (T-157), and
-installs the platform as any site would. Its deploys (the Cloudflare Pages project, today built
-from this repo) move to the new repo, with checks running before anything goes live. The tickets
-move to the repo their code is in at the same time.
+installs the platform as any site would. The tickets move to the repo their code is in at the same
+time. Cut 2026-12-27, straight after T-252 publishes (`~/cfp-stack-parked/t252-t161-plan.md`).
 
-## The plan's part
+## What it should do
 
-As the owner's plan (9 November 2026) has it, written against the code of 13 October; the experiments and probes it cites are kept by the owner outside the repo, in `~/cfp-stack-parked/platform-split-handover/x/`.
+- **A new repo** of Somefreq's folder (`git filter-repo --subdirectory-filter somefreq` keeps its
+  history), public as Sitefreq's is (owner, 2026-12-28): a ruleset on a private repo needs a paid
+  GitHub plan, and Somefreq's code is already public in Sitefreq's history.
+- **Its dependencies** name the published version instead of `workspace:*`, and its build scripts
+  (esbuild's, workerd's) are approved. Its pnpm settings leave `@sitefreq/*` out of pnpm 11's one-day
+  wait before a new version installs, or a release can't be installed for a day (T-163's template
+  too).
+- **Its own checks:** GitHub's (lint, type check, build, tests) and a ruleset on main, as here; its
+  browser checks start its own dev server (today `pnpm dev` from this repo's root). Checks run on
+  GitHub, never in Cloudflare's build (T-229).
+- **Its deploy:** the Worker's Workers Builds connection moves to the new repo (root directory `/`,
+  build `pnpm build`, Node version, watch paths); its name, database, domain and secrets stay.
+- **This repo:** the root scripts that name Somefreq (`dev`, `build`, `test`, `test:ui`, the
+  migrations, the seed, the themes check) move to test-site or go; the dev server becomes
+  test-site's. Docs that say a push to main deploys (CLAUDE.md, the checks workflow's comment,
+  docs/hosting.md, CONTRIBUTING.md's "Pushing") change, and each mention of Somefreq is sorted.
+- **Somefreq's tickets** move with it.
 
-### Future independent-site check
+Not supported: Somefreq run on this machine against a platform not yet released. Platform work is
+tried on test-site; Somefreq takes releases.
 
-Install exact archives and declared dependencies outside the workspace, with no source aliases,
-workspace links or checkout access. Use different branding/navigation/home data and a site-owned
-component; also test empty config. Give it its own database/settings, without Somefreq resources
-or a map key. Check build/types/assets, core/account/editor routes, saved JSON/HTML, generated
-styles and editor navigation/history. Mock auth does not prove Zitadel login.
+## For the owner to rule
+
+- Trying changes on live after the move: each batch push becomes a release, which Somefreq then
+  takes (a version raised and its deploy). Recommended, as pushes already go in batches.

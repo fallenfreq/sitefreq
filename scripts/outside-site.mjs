@@ -66,7 +66,8 @@ for (const deps of [site.dependencies, site.devDependencies])
 const repo = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 site.packageManager = repo.packageManager
 site.pnpm = {
-	// Pack writes exact versions between our packages, which no registry has yet.
+	// Pack writes exact versions between our packages: the archives, not what npm may already hold
+	// under the same version.
 	overrides: Object.fromEntries(archives),
 	// The build scripts a site's install has to approve.
 	onlyBuiltDependencies: ['esbuild', 'vue-demi', 'workerd'],

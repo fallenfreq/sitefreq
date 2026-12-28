@@ -1,6 +1,5 @@
 {
 	"name": "@sitefreq/api",
-	"private": true,
 	"version": "4.1.0",
 	"type": "module",
 	"engines": {
@@ -120,6 +119,11 @@
 		"ext": "js,cjs,json"
 	},
 	"license": "FSL-1.1-MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/fallenfreq/sitefreq.git",
+		"directory": "api"
+	},
 	"devDependencies": {
 		"@cloudflare/workers-types": "4.20250906.0",
 		"@sitefreq/tsconfig": "workspace:*",
@@ -133,5 +137,8 @@
 		"typescript": "6.0.3",
 		"wrangler": "4.176.0",
 		"zod": "4.6.5"
+	},
+	"publishConfig": {
+		"access": "public"
 	}
 }

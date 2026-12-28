@@ -1,0 +1,40 @@
+# A release on main: publish each of the platform's packages whose version npm hasn't got yet
+# (CONTRIBUTING.md, "Publishing"); pnpm skips the rest, as the design system's while the spec is
+# as it was. A release always raises the platform's version (api/src/version.ts), and nothing else
+# changes that file, so only a release runs this, and a run publishes the release's own commit,
+# however late it's run again. Main takes only a commit whose checks passed on a branch
+# (checks.yml), so this runs none of its own, and pnpm's git checks are left to that ruleset. npm's
+# trusted publishing signs in with GitHub's token for this run (`id-token: write`), with no npm
+# token stored, and adds provenance; it needs npm 11.5.1 or later, which Node 24 has. One publish
+# at a time, so npm's latest is always the newest release.
+name: Publish
+
+on:
+    push:
+        branches: [main]
+        paths: [api/src/version.ts]
+
+permissions:
+    contents: read
+    id-token: write
+
+concurrency:
+    group: publish
+    cancel-in-progress: false
+
+jobs:
+    publish:
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v7
+            # pnpm's version comes from packageManager in package.json.
+            - uses: pnpm/action-setup@v6
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+                  # As npm's own example: never a cache in a release build.
+                  package-manager-cache: false
+            - run: pnpm install --frozen-lockfile
+            # Each package builds itself as it's packed (its prepack).
+            - run: pnpm sitefreq:publish --no-git-checks
