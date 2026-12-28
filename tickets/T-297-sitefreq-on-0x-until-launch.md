@@ -3,7 +3,7 @@ id: T-297
 name: 'Sitefreq on 0.x until it launches'
 epic: 'Split: a release to install'
 type: chore
-state: unstarted
+state: started
 priority:
 created: 2026-12-28
 completed:
@@ -37,3 +37,24 @@ What relies on the version number, found by the T-274 session (read, not tried):
   (`api/last-release.json`) and its tests hold 4.x.
 - The spec's version rule (`docs/design-system/changing-the-vocabulary.md`) and the record's
   `spec` are 4.x too.
+
+**Built (2026-12-28), not live.** Plan, its review and live's measured ranges:
+`~/cfp-stack-parked/t297-plan.md`.
+
+- The six packages and the spec are 0.1.0, and so is the last change for themes. Root, Dark and
+  Lilac say `>=0.1.0`, their own versions as they were.
+- Sitefreq's versions have a pattern of their own that takes 0.x (`engines`, the release record);
+  a theme's own release still starts at 1.0.0 (T-204).
+- On 0.x the release command raises one number less: a breaking change the middle number, anything
+  else the last.
+- A migration restates each stored release's range: one made on 4.0.0 or later says `>=0.1.0`, one
+  made earlier `>=0.0.0` (still before the last change). Live has both kinds.
+
+Going live, each on the owner's yes, in this order: no other release reaches main first (the publish
+workflow would publish a 4.x version); `npm trust list` for the six; the branch's checks; the
+migration on live (docs/database.md, "Applying a migration on live"), then the push to main; check
+`latest` is 0.1.0 on npm with provenance; an admin opens /admin/themes and the stylesheet has no
+"newer Sitefreq" finding. Between the migration and the deploy, a stylesheet rebuilt by the old code
+says each theme's versions "can't be read"; the rebuild after the deploy clears it.
+
+Not built: a way to reach 1.0.0. At launch, a release states it; the command can't yet.

@@ -299,7 +299,11 @@ last version that changed what themes can use rises with a name of any kind remo
 css-tree or mdn-data that takes something away from a property themes can use, a change that takes
 something away from what a [token](glossary.md#token) or part holds, or from the theme file's
 format, or a
-property's place made stricter (where a theme may set it); that rise is a major of the platform.
+property's place made stricter (where a theme may set it); that rise is a breaking release of the
+platform. Until launch the platform and the spec are on 0.x, where each kind of change raises one
+number less, as npm's `^` reads 0.x: a breaking change the minor, anything else the patch. The
+release command takes the kind of change (`major`, `minor` or `patch`) and raises the number it
+means.
 
 After an update of css-tree or mdn-data the record's test lists the rules that changed: read them,
 decide whether any takes something away, and release with `--grammar takes-away` or
@@ -315,7 +319,8 @@ changing a name"): css-tree's and mdn-data's rules, the platform's own kinds of 
 file's format move the platform's alone. The record also holds a fingerprint of what the spec
 package ships, which only the release reads: when it differs, the release shows what changed in the
 package since the last release and asks whether that takes something away, adds or neither
-(`--spec takes-away`, `adds` or `neither`), a major, minor or patch of the spec's version alone.
+(`--spec takes-away`, `adds` or `neither`), a major, minor or patch change of the spec's version
+alone.
 
 If one removes a name themes may use, deprecate the name in a release first (its mark in the design
 system's lists, or the platform's list in `api/src/domain/releaseNames.ts`) and update after.

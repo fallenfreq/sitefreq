@@ -209,6 +209,56 @@ test('adding or deprecating a name is at least a minor of both; a bigger bump as
 	assert.equal(released(record(), added, { bump: 'major' }).platform, '2.0.0')
 })
 
+test('on 0.x each kind of change raises one number less, for the platform and the spec', () => {
+	const zero = (made) => ({
+		...made,
+		platform: '0.1.0',
+		spec: '0.1.0',
+		lastChangeForThemes: '0.1.0',
+	})
+	for (const [bump, platform] of [
+		['patch', '0.1.1'],
+		['minor', '0.1.1'],
+		['major', '0.2.0'],
+	])
+		assert.deepEqual(released(zero(record()), record(), { bump }), {
+			platform,
+			spec: '0.1.0',
+			lastChangeForThemes: '0.1.0',
+		})
+	assert.deepEqual(
+		released(zero(record()), record({ names: { class: ['sf-card', 'sf-new', 'sf-old'] } }), {
+			bump: 'patch',
+		}),
+		{ platform: '0.1.1', spec: '0.1.1', lastChangeForThemes: '0.1.0' },
+	)
+	assert.deepEqual(
+		released(
+			zero(record({ deprecated: { class: ['sf-old'] } })),
+			record({ names: { class: ['sf-card'] } }),
+			{ bump: 'patch' },
+		),
+		{ platform: '0.2.0', spec: '0.2.0', lastChangeForThemes: '0.2.0' },
+	)
+	// A format that takes something away begins at the lowered number.
+	assert.deepEqual(
+		released(zero(record()), record({ themeFileFormatHash: 'format-2' }), {
+			bump: 'patch',
+			format: 'takes-away',
+			formatSince: '0.2.0',
+		}),
+		{ platform: '0.2.0', spec: '0.1.0', lastChangeForThemes: '0.2.0' },
+	)
+	// The spec package's own change, levelled by the maintainer, on the spec's 0.x.
+	assert.deepEqual(
+		released(zero(record({ specPackageHash: 'package-0' })), record(), {
+			bump: 'patch',
+			spec: 'takes-away',
+		}),
+		{ platform: '0.1.1', spec: '0.2.0', lastChangeForThemes: '0.1.0' },
+	)
+})
+
 test("a composite token's part is the spec's: adding one moves the spec's version too", () => {
 	const added = record({ names: { compositePart: ['shadow.blur', 'shadow.ring'] } })
 	assert.deepEqual(

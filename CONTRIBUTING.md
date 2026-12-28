@@ -62,6 +62,8 @@ that isn't a release doesn't run it.
 
 **A release.** `pnpm sitefreq:release <major|minor|patch>` writes the new versions (and asks about
 whatever it can't judge itself: docs/themes.md, "For maintainers"); commit them, then push as above.
+The word is the kind of change: until launch the versions are 0.x, where a breaking change raises
+the middle number and anything else the last. 1.0.0 is for launch, which the command can't reach.
 
 **A publish that fails or is cancelled** leaves some of the release's packages out. Run it again
 (`gh run rerun <id> --failed`): it publishes from the release's own commit, whatever has reached

@@ -64,7 +64,7 @@ type Formats = readonly [ThemeFileFormat, ...ThemeFileFormat[]]
 
 /** Every format this release reads, oldest first: today's only, until one made before the last
  * change for themes can be installed (T-227). The release command keeps today's `since` true. */
-export const THEME_FILE_FORMATS: Formats = [todaysFormat({ since: '4.0.0', schema: themeFile })]
+export const THEME_FILE_FORMATS: Formats = [todaysFormat({ since: '0.1.0', schema: themeFile })]
 
 /** The Sitefreq version today's format began at. */
 export const todaysFormatSince = (formats: Formats = THEME_FILE_FORMATS): string =>

@@ -30,7 +30,13 @@ import {
 	RELEASE_NAMES,
 	SPEC_NAME_KINDS,
 } from './releaseNames.js'
-import { type ThemeFile, themeFileFormat, themeId, releaseVersion as version } from './themeFile.js'
+import {
+	sitefreqVersion,
+	type ThemeFile,
+	themeFileFormat,
+	themeId,
+	releaseVersion as version,
+} from './themeFile.js'
 import { releaseLevel, themeInterface, themeInterfaceOf } from './themeInterface.js'
 import { themeReleaseOf } from './themeRelease.js'
 import { themeGrammar } from './themeValues.js'
@@ -38,9 +44,9 @@ import { themeGrammar } from './themeValues.js'
 const namesByKind = z.record(z.enum(NAME_KINDS), z.array(z.string()).readonly())
 
 export const releaseRecord = z.strictObject({
-	platform: version,
-	spec: version,
-	lastChangeForThemes: version,
+	platform: sitefreqVersion,
+	spec: sitefreqVersion,
+	lastChangeForThemes: sitefreqVersion,
 	names: namesByKind,
 	deprecated: namesByKind,
 	// css-tree's rules for each property themes can use and what those reach (themeGrammar).
@@ -259,6 +265,12 @@ function raise(from: string, by: Bump): string {
 	return raised
 }
 
+// Sitefreq's or the spec's version after a change of this level. While its major is 0 (until
+// launch, T-297) the change raises one level less, as npm's `^` reads 0.x (`^0.1.0` takes no
+// 0.2.0): a breaking change the minor, anything else the patch.
+const raiseSitefreq = (from: string, change: Bump): string =>
+	raise(from, semver.major(from) > 0 ? change : change === 'major' ? 'minor' : 'patch')
+
 /** The next release's record from the last's and what themes can use now, or why there can't be
  * one; its platform themes are nextPlatformThemes's. A name removed must have been deprecated in
  * the last release; removing one, a grammar, value type or format change that takes something
@@ -270,7 +282,8 @@ function raise(from: string, by: Bump): string {
  * to level (`spec`), and moves the spec's version alone: what themes can use is in the record's
  * lists. A word given for a change there isn't is refused. A format that takes something away is a
  * new one, so today's entry in the list of formats (themeFileFormats.ts), begun at `formatSince`,
- * must begin at this release. */
+ * must begin at this release. Major, minor and patch are kinds of change: on 0.x each raises one
+ * number less (raiseSitefreq). */
 export function nextRelease(
 	last: ReleaseRecord,
 	now: ThemesCanUse,
@@ -379,7 +392,7 @@ export function nextRelease(
 		specTakesAway ? 'major' : specChanges ? 'minor' : undefined,
 		specPackageChanged && spec ? SPEC_CHANGE_LEVELS[spec] : undefined,
 	)
-	const platform = raise(last.platform, forThemes ? atLeast(bump, forThemes) : bump)
+	const platform = raiseSitefreq(last.platform, forThemes ? atLeast(bump, forThemes) : bump)
 	if (changes.format && format === 'takes-away' && formatSince !== platform)
 		return {
 			refused: [
@@ -389,7 +402,7 @@ export function nextRelease(
 	return {
 		record: {
 			platform,
-			spec: forSpec ? raise(last.spec, forSpec) : last.spec,
+			spec: forSpec ? raiseSitefreq(last.spec, forSpec) : last.spec,
 			lastChangeForThemes: takesAway ? platform : last.lastChangeForThemes,
 			...now,
 			specPackageHash,

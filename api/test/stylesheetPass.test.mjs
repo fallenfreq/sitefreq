@@ -23,7 +23,7 @@ import {
 } from '../dist/domain/themeFile.js'
 import { setEnabledThemes } from '../dist/domain/themes.js'
 import { createMemoryD1 } from '../dist/node/d1Memory.js'
-import { PLATFORM_VERSION } from '../dist/version.js'
+import { LAST_CHANGE_FOR_THEMES, PLATFORM_VERSION } from '../dist/version.js'
 import { dark, root, storeFile } from './themeFiles.mjs'
 
 const TRIAL = '00000000-0000-4000-8000-0000000000a1'
@@ -32,11 +32,12 @@ const IN_THEME = 'release_id IN (SELECT id FROM theme_releases WHERE theme_id = 
 const KID = '00000000-0000-4000-8000-0000000000a2'
 const px = (value) => ({ value, unit: 'px' })
 const red = { colorSpace: 'srgb', components: [1, 0, 0], alpha: 1 }
+const engines = { sitefreq: `>=${LAST_CHANGE_FOR_THEMES}` }
 
 // A theme on after Root, as small as the cases need, built on none, so its child is two levels
 // deep, as themes are (T-185).
 const trial = {
-	engines: { sitefreq: '>=1.0.0' },
+	engines,
 	id: TRIAL,
 	name: 'Trial',
 	class: 'theme-trial',
@@ -73,7 +74,7 @@ const trial = {
 }
 // Its child, for what a child takes from its parent.
 const kid = {
-	engines: { sitefreq: '>=1.0.0' },
+	engines,
 	id: KID,
 	name: 'Kid',
 	class: 'theme-kid',
@@ -885,7 +886,7 @@ test("two children of one parent don't meet: one making a property and the other
 	await storeFile(
 		db,
 		themeFile.parse({
-			engines: { sitefreq: '>=1.0.0' },
+			engines,
 			id: sibling,
 			name: 'Sibling',
 			class: 'theme-sibling',
@@ -1263,7 +1264,7 @@ test('a theme built on a child is kept, with a warning that themes are two level
 	await storeFile(
 		db,
 		themeFile.parse({
-			engines: { sitefreq: '>=1.0.0' },
+			engines,
 			id: grand,
 			name: 'Grand',
 			class: 'theme-grand',

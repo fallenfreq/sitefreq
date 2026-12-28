@@ -1,7 +1,7 @@
 {
 	"$schema": "./theme.schema.json",
 	"engines": {
-		"sitefreq": ">=4.0.0"
+		"sitefreq": ">=0.1.0"
 	},
 	"id": "01000000-0000-7000-8000-000000000000",
 	"name": "Root",

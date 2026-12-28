@@ -51,6 +51,14 @@ test('a theme file both accept', () => {
 	assert.deepEqual(verdicts(sample()), { schema: true, published: true })
 })
 
+test('a theme made on a Sitefreq 0.x, before its 1.0.0, both accept', () => {
+	for (const sitefreq of ['>=0.1.0', '>=0.0.0'])
+		assert.deepEqual(verdicts({ ...sample(), engines: { sitefreq } }), {
+			schema: true,
+			published: true,
+		})
+})
+
 const faults = {
 	'a class named twice': (file) => {
 		file.rules[0].classes = ['sf-chip', 'sf-chip']
@@ -96,9 +104,13 @@ const faults = {
 	'another engine beside Sitefreq': (file) => {
 		file.engines.node = '>=24.0.0'
 	},
-	// Only `>=` a release from 1.0.0, as semver writes its numbers.
+	// A theme's own release is from 1.0.0 (T-204), Sitefreq's isn't (T-297).
+	'a release before 1.0.0': (file) => {
+		file.version = '0.9.0'
+	},
+	// Only `>=` a Sitefreq version, as semver writes its numbers.
 	...Object.fromEntries(
-		['^1.0.0', '1.0.0', '>= 1.0.0', '>=0.9.0', '>=1.0', '>=1.0.0-beta.1', '>=01.0.0'].map(
+		['^1.0.0', '1.0.0', '>= 1.0.0', '>=1.0', '>=1.0.0-beta.1', '>=01.0.0', '>=0.01.0'].map(
 			(range) => [
 				`the Sitefreq versions written ${range}`,
 				(file) => {

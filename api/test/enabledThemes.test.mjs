@@ -12,6 +12,7 @@ import { listEnabledThemes, setEnabledThemes } from '../dist/domain/themes.js'
 import { applyMigration, createMemoryD1 } from '../dist/node/d1Memory.js'
 import { platformMigrations } from '../dist/node/migrations.js'
 import { themeReleases, themeSettings, themes } from '../dist/schemas/theme.js'
+import { LAST_CHANGE_FOR_THEMES } from '../dist/version.js'
 import { dark as darkFile, root as rootFile, storeFile } from './themeFiles.mjs'
 
 async function seeded() {
@@ -29,7 +30,7 @@ const stylesheet = async (db) => (await built(db)).css
 // A theme with one token, so the stylesheet writes a block for it; its release's id.
 async function addTheme(db, name, activationClass, more = {}) {
 	return storeFile(db, {
-		engines: { sitefreq: '>=1.0.0' },
+		engines: { sitefreq: `>=${LAST_CHANGE_FOR_THEMES}` },
 		id: crypto.randomUUID(),
 		name,
 		class: activationClass,
@@ -359,6 +360,35 @@ test('the migration keeps Dark as the dark theme where it is on and built on the
 			before + 1,
 		)
 	}
+})
+
+test("the migration to 0.x restates each release's Sitefreq versions, as a design save", async () => {
+	const migrations = platformMigrations()
+	const at = migrations.findIndex((m) => m.path.includes('_sitefreq_0x/'))
+	const version = (d1) => d1.prepare('SELECT version FROM site_design').first('version')
+	// A new site: no themes, nothing saved.
+	const empty = createMemoryD1(migrations.slice(0, at))
+	const emptyBefore = await version(empty)
+	await applyMigration(empty, migrations[at].file)
+	assert.equal(await version(empty), emptyBefore)
+
+	const d1 = createMemoryD1(migrations.slice(0, at))
+	await d1.exec("INSERT INTO themes (id, created_at) VALUES ('t', 0)")
+	// Made before the last change for themes (4.0.0), on it, after it, and a major of two digits.
+	const ranges = { '>=3.0.0': '>=0.0.0', '>=4.0.0': '>=0.1.0', '>=4.2.1': '>=0.1.0' }
+	ranges['>=12.0.0'] = '>=0.1.0'
+	for (const [index, range] of Object.keys(ranges).entries())
+		await d1
+			.prepare(
+				"INSERT INTO theme_releases (id, theme_id, version, name, sitefreq_range, created_at) VALUES (?, 't', ?, 'Trial', ?, 0)",
+			)
+			.bind(range, `1.0.${index}`, range)
+			.run()
+	const before = await version(d1)
+	await applyMigration(d1, migrations[at].file)
+	const { results } = await d1.prepare('SELECT id, sitefreq_range FROM theme_releases').all()
+	assert.deepEqual(Object.fromEntries(results.map((row) => [row.id, row.sitefreq_range])), ranges)
+	assert.equal(await version(d1), before + 1)
 })
 
 test('the migration to releases empties the theme tables, keeps the names, and saves nothing', async () => {

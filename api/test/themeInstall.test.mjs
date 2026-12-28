@@ -141,7 +141,7 @@ test('the same ID and version is already installed, whatever the file holds now'
 		root,
 		{ ...root, note: 'Changed.' },
 		{ ...root, author: 'someone' },
-		{ id: root.id, version: root.version, engines: { sitefreq: '>=1.0.0' }, nonsense: true },
+		{ id: root.id, version: root.version, engines, nonsense: true },
 	]) {
 		const check = await at.check(file)
 		assert.equal(check.state, 'alreadyInstalled')
@@ -162,10 +162,11 @@ test('a file from a newer Sitefreq is refused before its schema, whatever it hol
 
 test('a file made before the last change for themes is refused for now, before its schema', async () => {
 	const at = await site()
+	// 0.0.0 is before any last change: what a release made before it is stored as (T-297).
 	for (const file of [kid, { ...kid, parent: root.id }])
 		assert.match(
-			await refusal(at, { ...file, engines: { sitefreq: '>=2.4.0' } }),
-			/^the theme: It was made on Sitefreq 2\.4, before the last change to what themes can use \(.*Installing such a theme comes later$/,
+			await refusal(at, { ...file, engines: { sitefreq: '>=0.0.0' } }),
+			/^the theme: It was made on Sitefreq 0\.0, before the last change to what themes can use \(.*Installing such a theme comes later$/,
 		)
 })
 

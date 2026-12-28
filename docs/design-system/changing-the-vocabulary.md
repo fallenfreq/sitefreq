@@ -140,7 +140,8 @@ The spec has a version, as a package does. Removing a name, letting a
 write"), or anything else that takes away from what a theme or page may write raises its major
 version. Adding a name, deprecating one, letting a theme set a property in more places, or anything
 else it adds raises its minor version. Any other change, such as a wording made clearer, raises its
-patch version.
+patch version. While its major version is 0, each raises one number less: what takes away raises
+the minor version, and anything else the patch.
 
 - **A name is deprecated for at least one release before it's removed.** It keeps working
   meanwhile, and a theme using it is warned, so its author has that long to change it.

@@ -48,7 +48,7 @@ for (const file of tracked) {
 }
 
 // Each archive by its package's name, read from the archive's file name as pnpm writes it
-// (@sitefreq/client 4.1.0 → sitefreq-client-4.1.0.tgz).
+// (@sitefreq/client 0.1.0 → sitefreq-client-0.1.0.tgz).
 const archives = new Map()
 for (const file of readdirSync(join(root, 'packed')).filter((f) => f.endsWith('.tgz'))) {
 	const name = /^sitefreq-(.+)-\d+\.\d+\.\d+.*\.tgz$/.exec(file)?.[1]

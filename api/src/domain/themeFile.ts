@@ -103,15 +103,23 @@ const LONGEST = {
 // Lower case words joined by hyphens: a theme's class, and its parts' names.
 const NAME = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/
 export { NAME as CLASS_AND_PART_NAME }
-// A release version, as semver writes one: MAJOR.MINOR.PATCH, no pre-release, from 1.0.0. A
-// pattern, not semver's check, so the published schema holds it; the release record's too. Each
-// number has at most 15 digits, as semver can't compare a larger one.
-const RELEASE_VERSION = String.raw`[1-9]\d{0,14}\.(?:0|[1-9]\d{0,14})\.(?:0|[1-9]\d{0,14})`
+// Versions as semver writes them, MAJOR.MINOR.PATCH with no pre-release: patterns, not semver's
+// check, so the published schema holds them; the release record's too. Each number has at most 15
+// digits, as semver can't compare a larger one.
+const NUMBER = String.raw`(?:0|[1-9]\d{0,14})`
+// Sitefreq's and the spec's, 0.x until launch (T-297).
+const SITEFREQ_VERSION = String.raw`${NUMBER}\.${NUMBER}\.${NUMBER}`
+export const sitefreqVersion = z
+	.string()
+	.regex(new RegExp(`^${SITEFREQ_VERSION}$`), 'A Sitefreq version: MAJOR.MINOR.PATCH')
+// A theme's release, from 1.0.0: a child names its parent's releases with `^`, which npm reads
+// differently on 0.x (T-204).
+const RELEASE_VERSION = String.raw`[1-9]\d{0,14}\.${NUMBER}\.${NUMBER}`
 export const releaseVersion = z
 	.string()
 	.regex(new RegExp(`^${RELEASE_VERSION}$`), 'A release version: MAJOR.MINOR.PATCH, from 1.0.0')
 // The one form of the Sitefreq versions a theme works on (T-206): `>=` the version it was made on.
-const SITEFREQ_RANGE = new RegExp(`^>=(${RELEASE_VERSION})$`)
+const SITEFREQ_RANGE = new RegExp(`^>=(${SITEFREQ_VERSION})$`)
 /** The Sitefreq version a theme was made on, from the versions it says it works on; none when
  * they aren't in their one form, as semver reads others (`*`, `<4`) as made on 0.0.0. */
 export const madeOnSitefreq = (range: string): string | undefined => SITEFREQ_RANGE.exec(range)?.[1]
@@ -864,8 +872,8 @@ export const themeFileSchemaFor = (names: Readonly<Record<NameKind, readonly str
 					.regex(SITEFREQ_RANGE)
 					.meta({
 						description:
-							"The Sitefreq versions it works on, in npm's form: `>=` the version it was made on, from 1.0.0. Written when it is published",
-						examples: ['>=1.0.0'],
+							"The Sitefreq versions it works on, in npm's form: `>=` the version it was made on. Written when it is published",
+						examples: ['>=0.1.0'],
 					}),
 			}),
 			id: themeId.meta({ description: "The theme's ID, the same in every release of it" }),

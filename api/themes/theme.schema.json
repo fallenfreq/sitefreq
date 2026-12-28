@@ -12,10 +12,10 @@
 				"sitefreq": {
 					"type": "string",
 					"maxLength": 32,
-					"pattern": "^>=([1-9]\\d{0,14}\\.(?:0|[1-9]\\d{0,14})\\.(?:0|[1-9]\\d{0,14}))$",
-					"description": "The Sitefreq versions it works on, in npm's form: `>=` the version it was made on, from 1.0.0. Written when it is published",
+					"pattern": "^>=((?:0|[1-9]\\d{0,14})\\.(?:0|[1-9]\\d{0,14})\\.(?:0|[1-9]\\d{0,14}))$",
+					"description": "The Sitefreq versions it works on, in npm's form: `>=` the version it was made on. Written when it is published",
 					"examples": [
-						">=1.0.0"
+						">=0.1.0"
 					]
 				}
 			},

@@ -1,7 +1,8 @@
 // `pnpm sitefreq:release <major|minor|patch> [--grammar adds|takes-away]
 // [--value-types adds|takes-away] [--format adds|takes-away] [--spec takes-away|adds|neither]`: makes a release of Sitefreq (T-206), from the built API. It
 // works out the next versions from the last release's record (last-release.json), what themes can
-// use now and the spec package's fingerprint (specPackage.ts), by nextRelease's rules, and Root's
+// use now and the spec package's fingerprint (specPackage.ts), by nextRelease's rules (the word
+// given is the kind of change: on 0.x it raises one number less), and Root's
 // and Dark's, by nextPlatformThemes's (T-224). When the spec package changed, it shows what
 // changed since the last release and asks how much (--spec). Then it writes the record, the platform's
 // version (src/version.ts), the spec's (design-system/version.ts), the version in each platform
