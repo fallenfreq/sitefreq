@@ -11,13 +11,11 @@ import { listEnabledThemes, setEnabledThemes } from '../dist/domain/themes.js'
 import { createMemoryD1 } from '../dist/node/d1Memory.js'
 import { appRouter } from '../dist/routes/appRouter.js'
 import { siteDesign } from '../dist/schemas/siteDesign.js'
-import { LAST_CHANGE_FOR_THEMES } from '../dist/version.js'
-import { dark, root, storeFile } from './themeFiles.mjs'
+import { dark, engines, root, storeFile } from './themeFiles.mjs'
 
 const BUILD = '1797689406521'
 const TAB = '00000000-0000-4000-8000-00000000000a'
 const px = (value) => ({ value, unit: 'px' })
-const engines = { sitefreq: `>=${LAST_CHANGE_FOR_THEMES}` }
 const without = (object, key) =>
 	Object.fromEntries(Object.entries(object).filter(([name]) => name !== key))
 

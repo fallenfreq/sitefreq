@@ -241,7 +241,7 @@ count while the site has them on, and aren't drawn over an admin's unpublished c
 ## Checks, and what a platform update promises
 
 A theme file states the Sitefreq versions it works on, as npm's `engines` does:
-`"engines": { "sitefreq": ">=1.4.0" }`, `>=` the version it was made on. Whether a theme works with
+`"engines": { "sitefreq": ">=0.1.0" }`, `>=` the version it was made on. Whether a theme works with
 a release is decided by checking what it holds, never its version: the version is read only to
 advise after a rollback.
 

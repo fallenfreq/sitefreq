@@ -55,6 +55,13 @@ workflow would publish a 4.x version); `npm trust list` for the six; the branch'
 migration on live (docs/database.md, "Applying a migration on live"), then the push to main; check
 `latest` is 0.1.0 on npm with provenance; an admin opens /admin/themes and the stylesheet has no
 "newer Sitefreq" finding. Between the migration and the deploy, a stylesheet rebuilt by the old code
-says each theme's versions "can't be read"; the rebuild after the deploy clears it.
+says each theme's versions "can't be read"; the rebuild after the deploy clears it. Every 4.x
+deployment reads the restated rows so, as warnings only: rolling the code back past this deploy
+goes with the database's Time Travel bookmark from before the migration.
+
+Accepted limit: a theme file from before the restart (`>=4.0.0`, as in an export made before it, or
+in git's history) is refused as needing "Sitefreq 4.0 or later", though it was made on what is now
+0.1.0.
+Only the owner holds such files; the file's range is set to `>=0.1.0` by hand to install one.
 
 Not built: a way to reach 1.0.0. At launch, a release states it; the command can't yet.

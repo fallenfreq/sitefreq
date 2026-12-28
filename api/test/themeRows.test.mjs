@@ -4,11 +4,11 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { LONGEST_SHAPE_KEY } from '../dist/domain/shapeKey.js'
 import { themeRowsOf } from '../dist/domain/themeRows.js'
-import { root } from './themeFiles.mjs'
+import { engines, root } from './themeFiles.mjs'
 
 const px = (value) => ({ value, unit: 'px' })
 const main = {
-	engines: { sitefreq: '>=1.0.0' },
+	engines,
 	id: '00000000-0000-4000-8000-0000000000d1',
 	name: 'Main',
 	class: 'theme-main',

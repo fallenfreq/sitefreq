@@ -9,11 +9,14 @@ import {
 } from '../dist/domain/themeFile.js'
 import { themeRowsOf } from '../dist/domain/themeRows.js'
 import { readInstallState, storeThemeRelease } from '../dist/domain/themeStore.js'
+import { LAST_CHANGE_FOR_THEMES } from '../dist/version.js'
 
 const THEMES = new URL('../themes/', import.meta.url)
 const read = (name) => themeFile.parse(JSON.parse(readFileSync(new URL(name, THEMES), 'utf8')))
 export const root = read('root.json')
 export const dark = read('dark.json')
+// The Sitefreq versions a theme made on this release's rules works on, as one published now says.
+export const engines = { sitefreq: `>=${LAST_CHANGE_FOR_THEMES}` }
 
 // Each value a theme file sets: where it is, the schema it reads back through, and the property it
 // sets when it sets one.

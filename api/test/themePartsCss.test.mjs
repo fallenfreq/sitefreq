@@ -5,7 +5,7 @@ import { parse } from '@eslint/css-tree'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ThemePartsCss } from '../dist/domain/css/themePartsCss.js'
-import { dark, root } from './themeFiles.mjs'
+import { dark, engines, root } from './themeFiles.mjs'
 
 // A ThemePartsCss filled from theme files as the build's pass fills it: the themes, their parts,
 // the theme-wide values, then each default and formula. Gives what each refused, by part.
@@ -104,7 +104,7 @@ test('every value Root and Dark set parses, and reads only parts and steps that 
 // A small theme of parts, for the cases.
 const px = (value) => ({ value, unit: 'px' })
 const base = {
-	engines: { sitefreq: '>=1.0.0' },
+	engines,
 	id: '00000000-0000-4000-8000-000000000001',
 	name: 'Base',
 	class: 'theme-base',
@@ -122,7 +122,7 @@ const base = {
 	},
 }
 const child = {
-	engines: { sitefreq: '>=1.0.0' },
+	engines,
 	id: '00000000-0000-4000-8000-000000000002',
 	name: 'Child',
 	class: 'theme-child',
@@ -324,7 +324,7 @@ test("a cleared part is initial; a part not there, or a parent that isn't on, is
 
 test("two themes' parts never share a name, whatever their classes and names", () => {
 	const theme = (id, name, themeClass, part) => ({
-		engines: { sitefreq: '>=1.0.0' },
+		engines,
 		id,
 		name,
 		class: themeClass,

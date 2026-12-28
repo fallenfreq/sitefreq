@@ -12,8 +12,7 @@ import { listEnabledThemes, setEnabledThemes } from '../dist/domain/themes.js'
 import { applyMigration, createMemoryD1 } from '../dist/node/d1Memory.js'
 import { platformMigrations } from '../dist/node/migrations.js'
 import { themeReleases, themeSettings, themes } from '../dist/schemas/theme.js'
-import { LAST_CHANGE_FOR_THEMES } from '../dist/version.js'
-import { dark as darkFile, root as rootFile, storeFile } from './themeFiles.mjs'
+import { dark as darkFile, engines, root as rootFile, storeFile } from './themeFiles.mjs'
 
 async function seeded() {
 	const db = drizzle(createMemoryD1())
@@ -30,7 +29,7 @@ const stylesheet = async (db) => (await built(db)).css
 // A theme with one token, so the stylesheet writes a block for it; its release's id.
 async function addTheme(db, name, activationClass, more = {}) {
 	return storeFile(db, {
-		engines: { sitefreq: `>=${LAST_CHANGE_FOR_THEMES}` },
+		engines,
 		id: crypto.randomUUID(),
 		name,
 		class: activationClass,
@@ -374,9 +373,15 @@ test("the migration to 0.x restates each release's Sitefreq versions, as a desig
 
 	const d1 = createMemoryD1(migrations.slice(0, at))
 	await d1.exec("INSERT INTO themes (id, created_at) VALUES ('t', 0)")
-	// Made before the last change for themes (4.0.0), on it, after it, and a major of two digits.
-	const ranges = { '>=3.0.0': '>=0.0.0', '>=4.0.0': '>=0.1.0', '>=4.2.1': '>=0.1.0' }
-	ranges['>=12.0.0'] = '>=0.1.0'
+	// Made before the last change for themes (4.0.0), on it, after it, with a major of two digits,
+	// and one already on 0.x, which stays.
+	const ranges = {
+		'>=3.0.0': '>=0.0.0',
+		'>=4.0.0': '>=0.1.0',
+		'>=4.2.1': '>=0.1.0',
+		'>=12.0.0': '>=0.1.0',
+		'>=0.1.0': '>=0.1.0',
+	}
 	for (const [index, range] of Object.keys(ranges).entries())
 		await d1
 			.prepare(

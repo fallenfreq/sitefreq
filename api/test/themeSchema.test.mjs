@@ -20,6 +20,7 @@ import {
 	themeRules,
 	themes,
 } from '../dist/schemas/theme.js'
+import { engines } from './themeFiles.mjs'
 
 const THEMES = new URL('../themes/', import.meta.url)
 const PUBLISHED = 'theme.schema.json'
@@ -38,7 +39,7 @@ const verdicts = (file) => ({
 
 const colour = { colorSpace: 'srgb', components: [1, 0.8, 0.9], alpha: 1 }
 const sample = () => ({
-	engines: { sitefreq: '>=1.0.0' },
+	engines: { ...engines },
 	id: '5f0c7a52-3a1e-4c2b-9d7e-2b8f6a1c4d3e',
 	name: 'Sample',
 	class: 'sample',

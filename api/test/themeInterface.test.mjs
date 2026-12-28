@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { interfaceChange, releaseLevel, themeInterfaceOf } from '../dist/domain/themeInterface.js'
 import { themeReleaseOf } from '../dist/domain/themeRelease.js'
+import { engines } from './themeFiles.mjs'
 
 const part = (more = {}) => ({ type: '<color>', passesDown: false, workedOut: false, ...more })
 const release = ({ fileHash = 'a', ...more } = {}) => ({
@@ -87,7 +88,7 @@ test('an interface the same is neither a major nor a minor, whatever else change
 
 test("a release's interface: its class, its parts by name, and the properties it makes, sorted", async () => {
 	const { pieces } = await themeReleaseOf({
-		engines: { sitefreq: '>=1.0.0' },
+		engines,
 		id: '01000000-0000-7000-8000-0000000000aa',
 		name: 'Main',
 		class: 'theme-main',

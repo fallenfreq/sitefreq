@@ -22,13 +22,13 @@ import { buildStylesheet } from '../dist/domain/stylesheetBuilder.js'
 import { createMemoryD1 } from '../dist/node/d1Memory.js'
 import { appRouter } from '../dist/routes/appRouter.js'
 import { siteDesign } from '../dist/schemas/siteDesign.js'
-import { dark, root, storeFile } from './themeFiles.mjs'
+import { dark, engines, root, storeFile } from './themeFiles.mjs'
 
 const BUILD = '1797689406521'
 const TAB = '00000000-0000-4000-8000-00000000000a'
 const OTHER_TAB = '00000000-0000-4000-8000-00000000000b'
 const lilacOnRoot = {
-	engines: { sitefreq: '>=1.0.0' },
+	engines,
 	id: crypto.randomUUID(),
 	name: 'Lilac',
 	class: 'theme-lilac',

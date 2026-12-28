@@ -16,7 +16,7 @@ import { readThemeRows } from '../dist/domain/themeRead.js'
 import { themeRowsOf } from '../dist/domain/themeRows.js'
 import { listEnabledThemes } from '../dist/domain/themes.js'
 import { createMemoryD1 } from '../dist/node/d1Memory.js'
-import { dark, root, storeFile } from './themeFiles.mjs'
+import { dark, engines, root, storeFile } from './themeFiles.mjs'
 
 async function seeded() {
 	const d1 = createMemoryD1()
@@ -113,7 +113,7 @@ test('every kind of setting reads back as the file gave it, cleared ones include
 // A child of Root reading Root's part, and joining a property it makes and one Root makes.
 const child = (madeProperties) =>
 	themeFile.parse({
-		engines: { sitefreq: '>=1.0.0' },
+		engines,
 		id: '00000000-0000-4000-8000-0000000000b1',
 		name: 'Child',
 		class: 'theme-child',
