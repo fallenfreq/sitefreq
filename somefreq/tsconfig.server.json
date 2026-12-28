@@ -3,7 +3,6 @@
 	"extends": "@sitefreq/tsconfig",
 	"include": ["server/**/*.ts"],
 	"compilerOptions": {
-		"composite": true,
 		"noEmit": true,
 		"tsBuildInfoFile": "./node_modules/.tmp/tsconfig.server.tsbuildinfo",
 		// A fixed standard that Node 24 and the sites' Workers both have all of, as it runs on

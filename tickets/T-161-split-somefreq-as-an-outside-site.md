@@ -3,11 +3,11 @@ id: T-161
 name: 'Split, stage 4: Somefreq as an outside site'
 epic: 'Split: Somefreq as an outside site'
 type: feature
-state: unstarted
+state: started
 priority:
 created: 2026-12-12
 completed:
-related: [T-151, T-157, T-158, T-159, T-160, T-162, T-163, T-164, T-165, T-229, T-251, T-252]
+related: [T-151, T-157, T-158, T-159, T-160, T-162, T-163, T-164, T-165, T-229, T-251, T-252, T-298]
 ---
 
 One stage of the platform split. The stages, in order: the site apart from the platform (T-165,
@@ -27,17 +27,31 @@ repo, and a real site to update. Real Zitadel sign-in is already Somefreq's on l
 Agreed for this stage: this repo, with its history, stays the platform's, renamed Sitefreq in
 stage 1 (T-165). Somefreq moves to a new small repo, starting from its own package (T-157), and
 installs the platform as any site would. The tickets move to the repo their code is in at the same
-time. Cut 2026-12-27, straight after T-252 publishes (`~/cfp-stack-parked/t252-t161-plan.md`).
+time. Cut 2026-12-27, straight after T-252 publishes (`~/cfp-stack-parked/t252-t161-plan.md`);
+questioned again 2026-12-28 against a copy of Somefreq installing 0.1.0 from npm (owner agreed).
 
 ## What it should do
 
 - **A new repo** of Somefreq's folder (`git filter-repo --subdirectory-filter somefreq` keeps its
   history), public as Sitefreq's is (owner, 2026-12-28): a ruleset on a private repo needs a paid
   GitHub plan, and Somefreq's code is already public in Sitefreq's history.
-- **Its dependencies** name the published version instead of `workspace:*`, and its build scripts
-  (esbuild's, workerd's) are approved. Its pnpm settings leave `@sitefreq/*` out of pnpm 11's one-day
-  wait before a new version installs, or a release can't be installed for a day (T-163's template
-  too).
+- **A site's type check doesn't check declarations.** Outside the repo, Somefreq's type check fails:
+  its settings say `composite`, which makes TypeScript check every type could be written out for
+  other code, and its calls' types come from tRPC, which the platform installs for itself. A site is
+  an app nobody imports, so Somefreq and test-site (the sites' template) drop `composite`, as
+  create-vue's starter has none; their checks still catch errors. test-site has no calls of its
+  own, so the outside-site check (T-251) never met it.
+- **First, a platform release (0.1.1) whose client is built for production (T-298).** 0.1.0's
+  client was compiled with Vue's development template compiler, so components with a comment beside
+  their template's top element drop what a parent passes them in a site's build (25 places, buttons'
+  clicks among them). Three of Somefreq's browser checks failed on 0.1.0; all pass on the fix.
+- **Its dependencies** name the published version instead of `workspace:*`; it uses the current
+  pnpm, as a new site would. It lists `concurrently`, which its `dev` uses and only this repo's root
+  lists today. Its build scripts (esbuild's, vue-demi's, workerd's) are approved with
+  `allowBuilds` in pnpm-workspace.yaml (pnpm 11 removed `onlyBuiltDependencies` and stopped reading
+  package.json's `pnpm` field; an unapproved build script fails the install). Nothing about pnpm's
+  one-day wait: with exact versions pnpm installs a release the day it's out and records it in
+  `minimumReleaseAgeExclude` itself (tried with 0.1.0 at 7 hours old, pnpm 12.31).
 - **Its own checks:** GitHub's (lint, type check, build, tests) and a ruleset on main, as here; its
   browser checks start its own dev server (today `pnpm dev` from this repo's root). Checks run on
   GitHub, never in Cloudflare's build (T-229).

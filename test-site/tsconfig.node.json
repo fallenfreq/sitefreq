@@ -2,7 +2,6 @@
 	"extends": ["@tsconfig/node24/tsconfig.json", "@sitefreq/tsconfig"],
 	"include": ["vite.config.ts", "platformBuild.test-d.ts"],
 	"compilerOptions": {
-		"composite": true,
 		"noEmit": true,
 		// A fixed standard Node 24 has all of: @tsconfig/node24's ESNext lists grow with TypeScript,
 		// past what Node 24 has (Map's getOrInsert in TypeScript 6).

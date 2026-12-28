@@ -10,7 +10,6 @@
 		// (the database's), so this check loads them too, and browser code here can use them unchecked
 		// (T-259).
 		"types": ["@cloudflare/workers-types"],
-		"composite": true,
 		"tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo"
 	},
 	// A component a template uses is imported, or the check fails: it shows nothing otherwise.
