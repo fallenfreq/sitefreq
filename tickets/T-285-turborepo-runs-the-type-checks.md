@@ -24,8 +24,8 @@ advise against TypeScript's own way of linking them.
   staged files, is gone. So a commit of deletions is checked too (T-286), and an error in another
   package's uncommitted files now stops a commit, where only the packages the commit touched were checked.
 - A pass made with other libraries installed than the lockfile's was reused after `pnpm install`, so
-  what's installed now counts as something every package reads. The command also refuses to run if a
-  `package.json` or a pnpm setting has changed since the last install (pnpm's
+  what's installed now counts as something every package reads. The command also refuses to run if
+  a package's version or dependencies, or most pnpm settings, have changed since the last install (pnpm's
   `verify-deps-before-run`, for this command only; it doesn't look at a change to the lockfile alone).
 - Nothing leaves the machine: the remote cache and the usage reports are off. GitHub keeps no cache, so
   its checks run everything.

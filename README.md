@@ -107,10 +107,11 @@ own files, so it passes a change in another package they read as source.
 `pnpm typecheck` runs them through Turborepo (`turbo.jsonc`), which keeps each package's last pass on
 your machine, shared by the repo's worktrees, and reuses it while no file that package reads has
 changed, nor what's installed. It checks the files as they are on disk, staged or not, against the
-libraries installed. It refuses to run if a `package.json` or a pnpm setting has changed since the
-last `pnpm install`, but not if only the lockfile has, so install after pulling. A file edited during a run can leave a pass kept for
-what it held before the edit. `pnpm typecheck --force` checks everything afresh, but only a pass
-replaces what's kept, so fix what it finds.
+libraries installed. It refuses to run if a package's version or dependencies, or most pnpm settings,
+have changed since the last `pnpm install`, but not if only the lockfile has, so install after
+pulling. A file edited during a run can leave a pass kept for what it held before the edit.
+`pnpm typecheck --force` checks everything afresh, but only a pass replaces what's kept, so fix what
+it finds.
 
 Checks run at two points. On commit, the hook lints and formats the staged files and runs
 `pnpm typecheck`, and a second checks the message (`CONTRIBUTING.md`, "Commits"). On every branch

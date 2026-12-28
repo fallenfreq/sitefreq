@@ -3,7 +3,7 @@
 	// Turborepo runs the type checks (`pnpm typecheck`) and nothing else. It keeps each package's
 	// last pass and reuses it while no file that package reads has changed, by what the files hold
 	// (README.md, "Checks").
-	// What's installed, as pnpm records it: a pass made before `pnpm install` isn't reused after it.
+	// What's installed, as pnpm records it: a pass made with other libraries installed isn't reused.
 	"globalDependencies": ["node_modules/.pnpm/lock.yaml"],
 	"tasks": {
 		"type-check": {
