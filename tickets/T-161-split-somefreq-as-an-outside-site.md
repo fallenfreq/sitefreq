@@ -3,11 +3,27 @@ id: T-161
 name: 'Split, stage 4: Somefreq as an outside site'
 epic: 'Split: Somefreq as an outside site'
 type: feature
-state: started
+state: done
 priority:
 created: 2026-12-12
-completed:
-related: [T-151, T-157, T-158, T-159, T-160, T-162, T-163, T-164, T-165, T-229, T-251, T-252, T-298]
+completed: 2026-12-28
+related:
+    [
+        T-151,
+        T-157,
+        T-158,
+        T-159,
+        T-160,
+        T-162,
+        T-163,
+        T-164,
+        T-165,
+        T-229,
+        T-251,
+        T-252,
+        T-298,
+        T-299,
+    ]
 ---
 
 One stage of the platform split. The stages, in order: the site apart from the platform (T-165,
@@ -52,20 +68,21 @@ questioned again 2026-12-28 against a copy of Somefreq installing 0.1.0 from npm
   one-day wait: with exact versions pnpm installs a release the day it's out and records it in
   `minimumReleaseAgeExclude` itself (tried with 0.1.0 at 7 hours old, pnpm 12.31).
 - **Its own checks:** GitHub's (lint, type check, build, tests) and a ruleset on main, as here; its
-  browser checks start its own dev server. Checks run on
-  GitHub, never in Cloudflare's build (T-229).
+  browser checks start a server of their own, built as a deployed site runs (no live reload, a
+  local database of their own). Checks run on GitHub, never in Cloudflare's build (T-229).
 - **Its deploy:** the Worker's Workers Builds connection moves to the new repo (root directory `/`,
   build `pnpm build`, Node version, watch paths); its name, database, domain and secrets stay.
 - **This repo:** the root scripts that name Somefreq (`dev`, `build`, `test`, `test:ui`, the
   migrations, the seed, the themes check) move to test-site or go; the dev server becomes
   test-site's. Docs that say a push to main deploys (CLAUDE.md, the checks workflow's comment,
   docs/hosting.md, CONTRIBUTING.md's "Pushing") change, and each mention of Somefreq is sorted.
-- **Somefreq's tickets** move with it.
+- **Somefreq's tickets** move with it: its only one, on loading Google Maps, as the new repo's
+  first issue; the pastel theme's ticket stays here (owner).
 
 Not supported: Somefreq run on this machine against a platform not yet released. Platform work is
 tried on test-site; Somefreq takes releases.
 
 ## For the owner to rule
 
-- Trying changes on live after the move: each batch push becomes a release, which Somefreq then
-  takes (a version raised and its deploy). Recommended, as pushes already go in batches.
+- Trying changes on live after the move: ruled (owner, 2026-12-28) as pre-releases Somefreq takes,
+  not raised main versions (T-299).
