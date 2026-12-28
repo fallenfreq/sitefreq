@@ -242,7 +242,8 @@ cookie, `code`, the verifier, or request bodies.
 The origins and the cookie setting are checked at once, on every request that reads them (each
 tRPC call), so a wrong `APP_ORIGINS` breaks the whole API. The provider's settings and the
 sealing secret are checked when first used, so a missing secret breaks signing in, not the whole
-API. Preview deployments can't sign in: their addresses aren't registered with the provider.
+API. A preview deployment signs in only where its address is registered with the provider, as a
+site's staging copy is (docs/hosting.md, "Staging").
 
 ## Adding account features
 

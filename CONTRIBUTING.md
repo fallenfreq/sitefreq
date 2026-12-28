@@ -75,15 +75,15 @@ one: ask the owner for the kind of release, not the number. Never run the comman
 word is the kind of change: until launch the versions are 0.x, where a breaking change raises the
 middle number and anything else the last. 1.0.0 is for launch, which the command can't reach.
 
-**A pre-release**, to try a change on a live site before the real release: `pnpm land --
+**A pre-release**, to try a change on a site before the real release: `pnpm land --
 <major|minor|patch> --rc` makes the next `-rc.N` (`0.4.0-rc.1`, then `0.4.0-rc.2`), and a release
 without `--rc` after it is the real one (`0.4.0`). It's made and landed like any release, as Vue and
 Vite make theirs on their main branch, and published under npm's `rc` tag, so a plain install still
-gets the last real release. A site installs it by its exact version. A pre-release isn't taken back:
-its migrations, and any newer Root or Dark a site took, stay on that site, so one that turns out wrong
-is followed by another pre-release or the real release, never dropped. While one is out, a fix ships
-the same way: the next release after `0.4.0-rc.1` is `0.4.0-rc.2` or `0.4.0`, never `0.3.2`. A new
-package comes in a real release, as npm gives a package's first version its `latest` tag whatever
+gets the last real release. A site installs it by its exact version, on its staging copy first
+(docs/hosting.md, "Staging"). A pre-release isn't taken back: its migrations, and any newer Root or
+Dark a site took, stay on that site, so one that turns out wrong is followed by another pre-release
+or the real release, never dropped. While one is out, a fix ships the same way: the next release
+after `0.4.0-rc.1` is `0.4.0-rc.2` or `0.4.0`, never `0.3.2`. A new package comes in a real release, as npm gives a package's first version its `latest` tag whatever
 the tag asked; one nobody installs without its version may come in a pre-release, its `latest`
 then the pre-release until the real one (`@sitefreq/land`, owner, 2026-12-28).
 

@@ -23,21 +23,48 @@ database and settings are in its repo's README (`fallenfreq/somefreq`).
   of CPU; waiting on D1 doesn't count.
 - **Built by Cloudflare** (Workers Builds) from the site's GitHub repo on every push to its
   `main`, with the deploy command `pnpm exec wrangler deploy --env=""` (the site's own wrangler;
-  `--env=""` picks the top-level settings, the live site's, over any other environment in its config). The checks
-  run on GitHub, never in Cloudflare's build.
+  `--env=""` picks the top-level settings, the live site's, over any other environment in its
+  config). Other branches are built as previews ("Staging"). The checks run on GitHub, never in
+  Cloudflare's build.
 - **Its address:** from its `wrangler.toml`'s `routes`, such as Somefreq's somefreq.com (a custom
-  domain: Cloudflare makes its DNS record and certificate). With a route set, the workers.dev
-  address is off.
+  domain: Cloudflare makes its DNS record and certificate). With a route set, the Worker's own
+  workers.dev address is off; previews have their own ("Staging").
 - **The route and dev:** `wrangler dev` gives the server the route's address in place of the one
   the browser used, unless told `--infer-origin-from-routes=false`, which a site with a route
   passes in its `dev` command, as Somefreq's does. The server builds its own addresses from the
   request's, so without it signing in on the dev server comes back to the live address, which the
   provider refuses (T-205).
 
+## Staging
+
+A site tries a pre-release on a staging copy before it goes on the live site: a Cloudflare Worker
+Preview with its own data, at `https://rc-<Worker's name>.<account's subdomain>.workers.dev`.
+
+- **One branch, `rc`:** made from `main` with the pre-release installed by its exact version, its
+  migrations applied to staging's D1, then pushed. Cloudflare builds a preview for every branch
+  that isn't production, with no way to choose which, so the preview command (in the Worker's build
+  settings, which require it to contain `wrangler preview`) deploys only when `WORKERS_CI_BRANCH` is
+  `rc`.
+- **Its own data:** a preview takes none of the top-level bindings or variables, so its
+  `wrangler.toml` has a `previews` block with its own D1, KV and variables, the D1 and KV filled
+  from a copy of live's (the sign-in sessions left out). It never touches live's. Wrangler's
+  migrations command doesn't read the `previews` block, so staging's migrations are applied through
+  a config of their own naming staging's database (Cloudflare's way:
+  `wrangler.preview-migrations.toml`).
+- **Signing in:** through the site's dev project, with the staging address registered there
+  (docs/auth.md, "Zitadel (the current provider)").
+- **Secrets:** staging's are set for previews only (`wrangler preview base-config secret put`),
+  before the first preview is built: one set later reaches only previews built after it.
+- **Open, like the live site:** staging shows only what's published unless someone signs in
+  through the site's dev project, and Cloudflare tells search engines to leave a workers.dev
+  preview out. Turning previews' addresses on (`preview_urls`) gives each deployed version one too,
+  on live's data; it can't sign anyone in (the provider doesn't know its address), so it shows only
+  what the live site shows anyone.
+
 ## D1
 
 A site has one database, bound as `DB`; its name and id are in its `wrangler.toml`. Every
-deployment shares it. Its migrations and how they're applied: `docs/database.md`,
+deployment shares it, except a staging copy, which has its own ("Staging"). Its migrations and how they're applied: `docs/database.md`,
 "Migrations", "Applying a migration on live". Time Travel (`wrangler d1 time-travel`) puts it
 back to an earlier moment.
 
@@ -104,7 +131,3 @@ Somefreq's map key, are read by its calls (docs/sites.md, "Its calls").
    then any rows of the site's own it needs.
 6. The design: open the site and sign in as an admin, which sets it up (docs/themes.md, "A new site's
    design"). Until then its pages show unstyled.
-
-## Known issues
-
-- **A preview can't sign in** (`docs/auth.md`, "Settings").
