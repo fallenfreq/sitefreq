@@ -3,11 +3,11 @@ id: T-270
 name: 'A page copied whole loses its pictures in Chrome'
 epic: Editor
 type: bug
-state: unstarted
+state: done
 priority:
 created: 2026-12-27
-completed:
-related: [T-255]
+completed: 2026-12-28
+related: [T-255, T-278]
 ---
 
 ## What happens
@@ -30,3 +30,6 @@ drags. Whether a picture drags as well without the mark is to be tried first.
 ## How to see it
 
 Open a published page with a picture in Chrome, select all, copy, and paste into the editor.
+
+Closed as it is (owner, 2026-12-28): pages aren't copied from a published page into the editor, so copying from one is
+left to the browser (T-278).

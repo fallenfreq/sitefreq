@@ -3,11 +3,11 @@ id: T-275
 name: 'Icon names are copied as words from a whole published page'
 epic: Editor
 type: bug
-state: unstarted
+state: done
 priority:
 created: 2026-12-27
-completed:
-related: [T-255, T-270]
+completed: 2026-12-28
+related: [T-255, T-270, T-278]
 ---
 
 ## What happens
@@ -26,3 +26,6 @@ any words where the icons are, so it doesn't show this.
 ## What should happen
 
 The same as a copy inside the page: an icon's own name, or nothing. The check then says exactly what's pasted.
+
+Closed as it is (owner, 2026-12-28): copying from a published page is left to the browser (T-278), which doesn't know
+an icon from words.
