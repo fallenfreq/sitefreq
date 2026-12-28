@@ -459,6 +459,44 @@ test("a file let go beside the page doesn't open in its place", async ({ page })
 	expect(isTaken).toBe(true)
 })
 
+test('an SVG is sent as it is, and put in with its own size', async ({ page }) => {
+	const sent = await takePictures(page)
+	await openPage(page)
+	const svg =
+		'<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60"><circle r="20" /></svg>'
+	const file = { name: 'logo.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(svg) }
+	await openBox(page)
+	await choose(page, file)
+	await expect(picturesIn(page)).toHaveCount(1)
+	expect(await doc(page)).toContainEqual(placed({ width: 120, height: 60 }))
+	expect(sent).toMatchObject([{ name: 'logo.svg', width: '120', height: '60' }])
+	expect(await page.evaluate(() => window.lastPicture!.text())).toBe(svg)
+})
+
+test('an SVG over the limit, or not one at all, is refused in words', async ({ page }) => {
+	await takePictures(page)
+	await openPage(page)
+	await openBox(page)
+	await choose(page, {
+		name: 'logo.svg',
+		mimeType: 'image/svg+xml',
+		buffer: Buffer.alloc(5_000_001, ' '),
+	})
+	await expect(onItsWay(page).getByRole('alert')).toHaveText('logo.svg is over 5 MB')
+	await onItsWay(page).getByRole('button', { name: 'Remove' }).click()
+	await page.locator('.tiptap:focus').waitFor()
+	await page.keyboard.type('/image')
+	await page.keyboard.press('Enter')
+	await choose(page, {
+		name: 'logo.svg',
+		mimeType: 'image/svg+xml',
+		buffer: Buffer.from('no drawing'),
+	})
+	await expect(onItsWay(page).getByRole('alert')).toHaveText(
+		"logo.svg isn't a picture this browser can open",
+	)
+})
+
 test('what a browser cannot use is said with the file it is', async ({ page }) => {
 	await takePictures(page)
 	await openPage(page)

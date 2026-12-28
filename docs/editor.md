@@ -203,6 +203,10 @@ go.
   the right way up, at most 2,000 pixels on its longer side, as WebP. It's always written afresh, so
   what a camera hides in a photo, such as where it was taken, is never sent. A GIF is sent as it is,
   to keep its movement.
+- **An SVG is sent as it is too**, as it's sharp at any size, with any notes the program that made it
+  left in it. It isn't cleaned of scripts: a browser runs none in a picture, and opened by itself, its
+  address's policy lets it run nothing and fetch nothing, though a link in it still works
+  (`api/src/server/upload.ts`).
 - **It goes in with its width and height**, so the page doesn't jump as it loads.
 - **A picture on its way isn't in the page** (`pictureUploads.ts`): ProseMirror draws it beside the
   page's [blocks](glossary.md#block), so nothing unfinished is saved, copied or undone. One on

@@ -27,6 +27,21 @@ const startsWith = (bytes: Uint8Array, start: readonly number[], at = 0) =>
 	start.every((byte, i) => bytes[at + i] === byte)
 const asBytes = (text: string) => Array.from(text, (letter) => letter.charCodeAt(0))
 
+// What may come before an SVG's first element: space, an XML declaration, comments, a document type.
+const BEFORE_AN_ELEMENT = /^(?:\s+|<\?[^]*?\?>|<!--[^]*?-->|<!DOCTYPE[^[>]*(?:\[[^\]]*\]\s*)?>)/
+// Far more than a drawing program writes there, and quick to read.
+const SVG_STARTS_WITHIN = 16_384
+
+// An SVG is text, known by its first element.
+function isSvg(bytes: Uint8Array) {
+	let text = new TextDecoder().decode(bytes.subarray(0, SVG_STARTS_WITHIN))
+	for (;;) {
+		const before = BEFORE_AN_ELEMENT.exec(text)
+		if (!before) return /^<(?:[\w.-]+:)?svg[\s/>]/.test(text)
+		text = text.slice(before[0].length)
+	}
+}
+
 /** A picture's type, read from how its file starts: what the browser says of it can't be trusted. */
 export function pictureTypeOf(bytes: Uint8Array): PictureType | undefined {
 	if (startsWith(bytes, asBytes('RIFF')) && startsWith(bytes, asBytes('WEBP'), 8))
@@ -35,7 +50,7 @@ export function pictureTypeOf(bytes: Uint8Array): PictureType | undefined {
 	if (startsWith(bytes, [0x89, ...asBytes('PNG\r\n'), 0x1a, 0x0a])) return 'image/png'
 	if (startsWith(bytes, asBytes('GIF87a')) || startsWith(bytes, asBytes('GIF89a')))
 		return 'image/gif'
-	return undefined
+	return isSvg(bytes) ? 'image/svg+xml' : undefined
 }
 
 /** The picture storage refused a file: its limits, or a fault of its own (`cause`). */

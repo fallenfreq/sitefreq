@@ -1,4 +1,6 @@
+import { MAX_PICTURE_BYTES } from '@sitefreq/shared/uploads'
 import type { Refusal, ShrinkAnswer, ShrunkPicture } from './messages'
+import { pictureSizeAt } from './pictureSize'
 
 /** A file that can't be used, said in words for the person who chose it. */
 export class PictureRefused extends Error {
@@ -9,8 +11,11 @@ export class PictureRefused extends Error {
 }
 
 const nameOf = (file: File) => file.name || 'This file'
+const isSvg = ({ type }: File) => type === 'image/svg+xml'
 const tooLarge = (file: File) =>
-	`${nameOf(file)} moves, so it can't be made smaller, and it's over 5 MB`
+	isSvg(file)
+		? `${nameOf(file)} is over 5 MB`
+		: `${nameOf(file)} moves, so it can't be made smaller, and it's over 5 MB`
 // An iPhone's own kind of photo, which only Safari opens.
 const isHeic = ({ name, type }: File) => /^image\/hei[cf]/.test(type) || /\.hei[cf]$/i.test(name)
 const unreadable = (file: File) =>
@@ -21,9 +26,24 @@ const unreadable = (file: File) =>
 /**
  * Makes a picture ready to send: the right way up, at most 2,000 pixels on its longer side, as
  * WebP, and holding nothing the camera added, such as where it was taken. A GIF stays as it is, to
- * keep its movement. Stops when told, and then throws the signal's reason.
+ * keep its movement, and so does an SVG, which is sharp at any size. Stops when told, and then
+ * throws the signal's reason.
  */
 export function shrinkPicture(file: File, signal: AbortSignal): Promise<ShrunkPicture> {
+	return isSvg(file) ? svgAsItIs(file, signal) : shrinkInWorker(file, signal)
+}
+
+// Measured on the page, as only an <img> opens an SVG: a worker has none.
+async function svgAsItIs(file: File, signal: AbortSignal): Promise<ShrunkPicture> {
+	if (file.size > MAX_PICTURE_BYTES) throw new PictureRefused('too-large', file)
+	const address = URL.createObjectURL(file)
+	const size = await pictureSizeAt(address).finally(() => URL.revokeObjectURL(address))
+	signal.throwIfAborted()
+	if (!size) throw new PictureRefused('unreadable', file)
+	return { file, ...size }
+}
+
+function shrinkInWorker(file: File, signal: AbortSignal): Promise<ShrunkPicture> {
 	return new Promise((resolve, reject) => {
 		signal.throwIfAborted()
 		const worker = new Worker(new URL('./shrinker.ts', import.meta.url), { type: 'module' })

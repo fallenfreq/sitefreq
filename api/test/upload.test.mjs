@@ -29,7 +29,12 @@ test('a picture is answered as its type, kept for good, and can run nothing', as
 		assert.equal(await answer.text(), 'a picture', time)
 		assert.equal(answer.headers.get('Content-Type'), 'image/png', time)
 		assert.equal(answer.headers.get('X-Content-Type-Options'), 'nosniff', time)
-		assert.match(answer.headers.get('Content-Security-Policy'), /default-src 'none'; sandbox/)
+		// An SVG opened by itself runs nothing and fetches nothing, and still shows its colours.
+		assert.equal(
+			answer.headers.get('Content-Security-Policy'),
+			"default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; sandbox",
+			time,
+		)
 		assert.match(answer.headers.get('Cache-Control'), /max-age=31536000, immutable/)
 	}
 })

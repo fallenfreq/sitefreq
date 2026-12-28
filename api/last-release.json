@@ -1,5 +1,5 @@
 {
-	"platform": "0.4.0-rc.1",
+	"platform": "0.4.0-rc.2",
 	"spec": "0.2.1",
 	"lastChangeForThemes": "0.2.0",
 	"names": {
@@ -2957,8 +2957,8 @@
 	"specPackageHash": "0266df32d2c112b6ed9e1ad5d06df57d67c1f91478c4b174720a2da3c3161bec",
 	"platformThemes": {
 		"01000000-0000-7000-8000-000000000000": {
-			"version": "2.135.4",
-			"fileHash": "02401a7e2ea518c161a084dfa2e746a15e0b01b4624a502426c514bbe9d77e4f",
+			"version": "2.135.5",
+			"fileHash": "066b83c2ae1e79433c9ab448aba549284db8346356a988ce8528f25ff9a11d35",
 			"interface": {
 				"class": "theme-root",
 				"parts": {

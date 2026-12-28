@@ -83,16 +83,51 @@ test("its type is how the file starts, whatever it's sent as", async () => {
 	assert.equal(await typeOf([0xff, 0xd8, 0xff, 0xe0]), 'image/jpeg')
 	assert.equal(await typeOf([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), 'image/png')
 	assert.equal(await typeOf(Buffer.from('GIF89a....')), 'image/gif')
+	for (const before of [
+		'',
+		'\uFEFF<?xml version="1.0" encoding="UTF-8"?>\n',
+		'<?xml version="1.0"?>\n<!-- Made by <svg> Maker --><!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd" [\n<!ENTITY ns "http://www.w3.org/2000/svg">\n]>\n',
+	])
+		assert.equal(
+			await typeOf(Buffer.from(`${before}<svg xmlns="http://www.w3.org/2000/svg"/>`)),
+			'image/svg+xml',
+			before,
+		)
 	for (const text of [
-		'<svg xmlns="http://www.w3.org/2000/svg"/>',
+		'<html><svg xmlns="http://www.w3.org/2000/svg"/></html>',
+		'<!-- <svg> -->',
+		'<!-- <svg>',
+		'<svgs>',
 		'<script>',
 		'RIFF1234WAVE',
 		'',
 	])
 		await assert.rejects(calls.adminPictures.add(form({ bytes: Buffer.from(text) })), {
 			code: 'BAD_REQUEST',
-			message: "This isn't a JPEG, PNG, WebP or GIF picture",
+			message: "This isn't a JPEG, PNG, WebP, GIF or SVG picture",
 		})
+})
+
+test('a file made to look like the start of an SVG for ever is refused at once', async () => {
+	const { calls } = site()
+	for (const start of [
+		'<!DOCTYPE',
+		'<!DOCTYPE [',
+		'<!DOCTYPE []',
+		'<!--',
+		'<?',
+		'<!---->',
+		' ',
+	]) {
+		const bytes = Buffer.from(start.repeat(20_000 / start.length) + 'a'.repeat(20_000))
+		const began = performance.now()
+		await assert.rejects(calls.adminPictures.add(form({ bytes })), { code: 'BAD_REQUEST' })
+		const once = Buffer.from(start + 'a '.repeat(10_000))
+		await assert.rejects(calls.adminPictures.add(form({ bytes: once })), {
+			code: 'BAD_REQUEST',
+		})
+		assert.ok(performance.now() - began < 100, `${start}: ${performance.now() - began} ms`)
+	}
 })
 
 test('one too large, with no size or with no name is refused, and nothing is stored', async () => {

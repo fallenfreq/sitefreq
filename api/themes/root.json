@@ -6,7 +6,7 @@
 	"id": "01000000-0000-7000-8000-000000000000",
 	"name": "Root",
 	"class": "theme-root",
-	"version": "2.135.4",
+	"version": "2.135.5",
 	"author": "sitefreq",
 	"note": "Sitefreq's own main theme: a soft lilac brand on a light grey page, with what's raised off it white and lifted by its shadow.",
 	"tokens": {
@@ -11291,7 +11291,7 @@
 							"function": "linear-gradient",
 							"args": [
 								{
-									"value": 135,
+									"value": 45,
 									"unit": "deg"
 								},
 								",",
@@ -11313,7 +11313,7 @@
 							"function": "linear-gradient",
 							"args": [
 								{
-									"value": 45,
+									"value": 135,
 									"unit": "deg"
 								},
 								",",
@@ -11397,7 +11397,7 @@
 			"makes": [
 				"padding-inline-end"
 			],
-			"note": "A drop-down list's arrow: two crossed gradients in the text colour, as an image from an address doesn't take the text colour in every browser."
+			"note": "A drop-down list's arrow, pointing down: two gradients side by side in the text colour, each half of it, as an image from an address doesn't take the text colour in every browser."
 		},
 		{
 			"classes": [

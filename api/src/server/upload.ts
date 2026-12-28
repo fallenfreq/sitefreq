@@ -10,6 +10,11 @@ import type { ServerEnv } from './index.js'
 const notThere = () =>
 	new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } })
 
+// An SVG is a document when it's opened by itself, and can hold a script: it runs nothing and fetches
+// nothing, whatever it holds. Its own styles, and the pictures and fonts written into it, still show.
+const POLICY =
+	"default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; sandbox"
+
 export async function upload(
 	request: Request,
 	env: ServerEnv,
@@ -35,10 +40,9 @@ export async function upload(
 		headers: {
 			'Content-Type': metadata.contentType,
 			'Cache-Control': 'public, max-age=31536000, immutable',
-			// Somebody's file on the site's own address: never read as anything but a picture, and
-			// opened by itself it can run nothing.
+			// Somebody's file on the site's own address: never read as anything but a picture.
 			'X-Content-Type-Options': 'nosniff',
-			'Content-Security-Policy': "default-src 'none'; sandbox",
+			'Content-Security-Policy': POLICY,
 		},
 	})
 	waitUntil(caches.default.put(cacheKey, response.clone()))

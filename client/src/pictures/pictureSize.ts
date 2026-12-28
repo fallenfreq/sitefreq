@@ -11,7 +11,7 @@ export async function pictureSizeAt(
 		),
 		new Promise<false>((resolve) => setTimeout(() => resolve(false), 10_000)),
 	])
-	// An SVG can have no size of its own.
+	// An SVG can say it's 0 wide.
 	if (!loaded || !picture.naturalWidth || !picture.naturalHeight) return null
 	return { width: picture.naturalWidth, height: picture.naturalHeight }
 }

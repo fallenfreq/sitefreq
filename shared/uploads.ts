@@ -19,8 +19,15 @@ export const uploadsIn = (text: string): string[] => [
 	...new Set(Array.from(text.matchAll(inText), ([, id = '']) => id)),
 ]
 
-/** The kinds of picture that can be uploaded. Not SVG, which can hold a script. */
-export const PICTURE_TYPES = ['image/webp', 'image/jpeg', 'image/png', 'image/gif'] as const
+/** The kinds of picture that can be uploaded. */
+export const PICTURE_TYPES = [
+	'image/webp',
+	'image/jpeg',
+	'image/png',
+	'image/gif',
+	// It can hold a script, which its address lets nothing run (the api's server/upload.ts).
+	'image/svg+xml',
+] as const
 export type PictureType = (typeof PICTURE_TYPES)[number]
 
 /** The most bytes one may have: reading it takes the server's time, which the free plan caps. */

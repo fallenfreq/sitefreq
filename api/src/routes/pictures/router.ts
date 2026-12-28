@@ -96,7 +96,8 @@ export const adminPicturesRouter = router({
 			throw new ValidationError('A picture can be at most 5 MB')
 		const bytes = await file.arrayBuffer()
 		const contentType = pictureTypeOf(new Uint8Array(bytes))
-		if (!contentType) throw new ValidationError("This isn't a JPEG, PNG, WebP or GIF picture")
+		if (!contentType)
+			throw new ValidationError("This isn't a JPEG, PNG, WebP, GIF or SVG picture")
 		try {
 			return await storePicture(ctx.db, storage, bytes, { ...said, contentType })
 		} catch (error) {
