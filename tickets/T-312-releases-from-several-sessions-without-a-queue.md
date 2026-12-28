@@ -3,10 +3,10 @@ id: T-312
 name: 'Releases from several sessions without a queue'
 epic: 'Split: a release to install'
 type: chore
-state: started
+state: done
 priority:
 created: 2026-12-28
-completed:
+completed: 2026-12-28
 related: [T-206, T-274, T-299]
 ---
 
