@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { publicPageHead } from '../dist/routes/publicPageHead.js'
-import { publicPageAddresses } from '../dist/server/siteAddresses.js'
+import { publicPageAddresses, publicPageRouter } from '../dist/server/siteAddresses.js'
 
 const site = { title: 'Somefreq', origin: 'https://somefreq.com', addresses: publicPageAddresses }
 const page = (slug, name, imageUrl = null) => ({ slug, name, imageUrl })
@@ -58,4 +58,16 @@ test("a collection is its own address, and a page it opens the page's, if it's o
 	assert.equal(at('logo').title, 'A logo · Somefreq')
 	assert.equal(tag(at('logo'), 'og:image'), 'https://somefreq.com/logo.png')
 	assert.equal(canonical(at('elsewhere')), 'https://somefreq.com/c/work')
+})
+
+test("any address but a public page's is the site's own, matched without a warning", (t) => {
+	const warnings = []
+	t.mock.method(console, 'warn', (...words) => warnings.push(words.join(' ')))
+	const named = (address) => publicPageRouter.resolve(address).name
+	assert.deepEqual(['/', '/c/x', '/preview/x/'].map(named), ['home', 'collection', 'page'])
+	assert.equal(publicPageRouter.resolve('/preview/a%20b').params['slug'], 'a b')
+	for (const address of ['/editor', '/docs/a/b']) {
+		assert.ok(!['home', 'collection', 'page'].includes(named(address)), address)
+	}
+	assert.deepEqual(warnings, [])
 })

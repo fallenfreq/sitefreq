@@ -9,10 +9,14 @@ export const siteOrigin = (appOrigins: readonly string[], request: Request): str
 	appOrigins[0] ?? new URL(request.url).origin
 
 /** The public pages' addresses, read by Vue Router as the app's router reads them
- * (publicPagePaths), their parameters decoded. */
+ * (publicPagePaths), their parameters decoded. Any other address (the app's: /editor, /docs/…)
+ * matches Vue Router's catch-all, `other`, so it isn't reported missing. */
 export const publicPageRouter = createRouter({
 	history: createMemoryHistory(),
-	routes: Object.entries(publicPagePaths).map(([name, path]) => ({ name, path, component: {} })),
+	routes: [
+		...Object.entries(publicPagePaths).map(([name, path]) => ({ name, path, component: {} })),
+		{ name: 'other', path: '/:pathMatch(.*)*', component: {} },
+	],
 })
 
 /** The public pages' addresses as Vue Router writes them. */
