@@ -3,7 +3,7 @@ id: T-312
 name: 'Releases from several sessions without a queue'
 epic: 'Split: a release to install'
 type: chore
-state: unstarted
+state: started
 priority:
 created: 2026-12-28
 completed:
@@ -31,3 +31,21 @@ How others handle it, to weigh when this is picked up:
   batches.
 - **A merge queue**: GitHub queues the pushes to `main` and checks each one on top of the last, so
   nobody watches for `main` moving.
+
+## Decided (owner, 2026-12-28)
+
+- **One lane onto `main`**, as parallel AI agents usually work: no session pushes `main` itself; each
+  runs `pnpm land`, and the turns go one at a time, first come first served, on this machine (a
+  queue in the git folder). A turn rebases the work onto the newest `main` in the lane's own
+  worktree, makes the release if asked (`pnpm land -- minor --rc`), waits for the checks on a
+  `land/main/<commit>` branch, then moves `main`. A conflict goes back to the session. The version is
+  worked out in the turn, so two releases can't clash, and T-206's rule (a change to what themes
+  can use lands with its release) stays. Researched: claude-code-merge-queue's `land` (its queue's
+  design borrowed, MIT), the "single-lane" orchestrators, an integration-lead session (not chosen).
+  GitHub's merge queue needs an organisation's repo, and releases would still clash there.
+- **Our own tool, generic**: `@sitefreq/land`, so Somefreq's `rc` branch (its staging ticket, 2026-12-28) is a second kind of
+  lane, rebuilt from its `main` with the pre-release installed; `rc` always runs the newest one.
+  Somefreq's side is that ticket's.
+- **Its first version comes in a pre-release**, though npm then makes that its `latest` until the
+  real release: nobody installs it without a version (owner).
+- The plan and its review: `~/cfp-stack-parked/t312-plan.md`.

@@ -1,0 +1,42 @@
+{
+	"name": "@sitefreq/land",
+	"version": "0.4.0-rc.2",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/fallenfreq/sitefreq.git",
+		"directory": "land"
+	},
+	"type": "module",
+	"engines": {
+		"node": ">=24"
+	},
+	"bin": {
+		"land": "./src/cli.ts",
+		"land-pre-push": "./src/prePush.ts"
+	},
+	"files": [
+		"dist"
+	],
+	"scripts": {
+		"build": "rm -rf dist && tsc -p tsconfig.build.json",
+		"prepack": "pnpm run build",
+		"type-check": "tsc --pretty -p tsconfig.json",
+		"test": "node --test 'test/*.test.ts'"
+	},
+	"dependencies": {
+		"zod": "4.6.5"
+	},
+	"devDependencies": {
+		"@sitefreq/tsconfig": "workspace:*",
+		"@types/node": "24.19.5",
+		"typescript": "6.0.3"
+	},
+	"publishConfig": {
+		"access": "public",
+		"bin": {
+			"land": "./dist/cli.js",
+			"land-pre-push": "./dist/prePush.js"
+		}
+	}
+}

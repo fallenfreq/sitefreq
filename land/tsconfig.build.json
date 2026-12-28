@@ -1,0 +1,15 @@
+{
+	// What a pack ships: JavaScript and type files in dist/, without the tests. Not type-checked, as
+	// builds never are: GitHub's checks type-check every package (tsconfig.json) on every push.
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"noEmit": false,
+		"noCheck": true,
+		"declaration": true,
+		"outDir": "dist",
+		"rootDir": "src",
+		// Its imports name `.ts`; the JavaScript names `.js`.
+		"rewriteRelativeImportExtensions": true
+	},
+	"include": ["src"]
+}

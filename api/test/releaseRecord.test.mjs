@@ -33,7 +33,7 @@ import { LAST_CHANGE_FOR_THEMES, PLATFORM_VERSION } from '../dist/version.js'
 const RECORD = new URL('../last-release.json', import.meta.url)
 
 const lastRecord = () => releaseRecord.parse(JSON.parse(readFileSync(RECORD, 'utf8')))
-const RELEASE = '`pnpm sitefreq:release <major|minor|patch>`'
+const RELEASE = '`pnpm land -- <major|minor|patch>`'
 
 test('the last release is this release: a change to what themes can use is made a release', async () => {
 	const last = lastRecord()
@@ -47,7 +47,7 @@ test('the last release is this release: a change to what themes can use is made 
 	assert.deepEqual(
 		versions(now),
 		versions(last),
-		"The versions differ from the last release's record: only `pnpm sitefreq:release` changes them",
+		"The versions differ from the last release's record: only a release changes them (`pnpm land -- <major|minor|patch>`)",
 	)
 	assert.deepEqual(
 		changes,

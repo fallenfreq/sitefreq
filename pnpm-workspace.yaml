@@ -6,6 +6,7 @@ packages:
     - test-site
     - eslint-config
     - tsconfig
+    - land
 
 onlyBuiltDependencies:
     - core-js

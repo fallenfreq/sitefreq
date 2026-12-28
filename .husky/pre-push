@@ -1,0 +1,4 @@
+# The targets in land.config.json take changes only through `pnpm land` (land/README.md).
+if [ -x node_modules/.bin/land-pre-push ]; then exec node_modules/.bin/land-pre-push; fi
+echo 'pre-push: land-pre-push is missing; run pnpm install' >&2
+exit 1

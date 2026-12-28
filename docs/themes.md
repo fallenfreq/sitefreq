@@ -293,7 +293,8 @@ author has that long to change it.
 The detailed rules are the published schema's (`api/themes/theme.schema.json`), shown on hover in a
 code editor.
 
-**For maintainers.** A release is made by `pnpm sitefreq:release`, which keeps a record of what
+**For maintainers.** A release is made by landing with its words (`pnpm land -- minor`), which
+runs `pnpm sitefreq:release`. It keeps a record of what
 themes can use (`api/last-release.json`); `pnpm test` fails until a change to it is released. The
 last version that changed what themes can use rises with a name of any kind removed, an update of
 css-tree or mdn-data that takes something away from a property themes can use, a change that takes

@@ -1,0 +1,16 @@
+{
+	// Type-check only (pnpm typecheck). Node runs these files as they are, stripping their types,
+	// so syntax it can't strip and an import without its ending are refused.
+	"extends": "@sitefreq/tsconfig",
+	"compilerOptions": {
+		"lib": ["ES2024"],
+		"types": ["node"],
+		"target": "ES2024",
+		"module": "NodeNext",
+		"erasableSyntaxOnly": true,
+		"allowImportingTsExtensions": true,
+		"noEmit": true
+	},
+	"include": ["**/*.ts"],
+	"exclude": ["dist"]
+}

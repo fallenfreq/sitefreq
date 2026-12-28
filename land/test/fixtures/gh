@@ -1,0 +1,61 @@
+#!/usr/bin/env node
+// A stand-in for GitHub's `gh`, for the tests: every commit has one checks run, whose outcome is
+// FAKE_GH's: pass, fail, slow (in progress until the second watch, which takes a second and a half;
+// the first returns at once, as gh's does on trouble), hang (in progress
+// for ever), none (no run appears), refuse (GitHub refuses the list), or stale: an older, failed run
+// on the same commit from another branch, listed first unless the list asks for the turn's own
+// branch.
+import { existsSync, writeFileSync } from 'node:fs'
+import { basename, join } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
+
+const [command, sub, ...rest] = process.argv.slice(2)
+const mode = process.env.FAKE_GH ?? 'pass'
+// Beside the lane's worktree, so each test's repo has its own.
+const done = join(process.cwd(), '..', `.fake-gh-done-${basename(process.cwd())}`)
+if (command === 'run' && sub === 'list' && mode === 'refuse') {
+	console.error('HTTP 404: workflow checks.yml not found on the default branch')
+	process.exit(1)
+} else if (command === 'run' && sub === 'list') {
+	const commit = rest[rest.indexOf('--commit') + 1]
+	if (mode === 'stale' && !rest.includes('--branch')) {
+		console.log(
+			JSON.stringify([
+				{ databaseId: 9, url: `https://runs.test/old/${commit}`, workflowName: 'Checks' },
+				{ databaseId: 1, url: `https://runs.test/${commit}`, workflowName: 'Checks' },
+			]),
+		)
+		process.exit(0)
+	}
+	console.log(
+		JSON.stringify(
+			mode === 'none'
+				? []
+				: [{ databaseId: 1, url: `https://runs.test/${commit}`, workflowName: 'Checks' }],
+		),
+	)
+} else if (command === 'run' && sub === 'view') {
+	const failed = mode === 'fail' || rest[0] === '9'
+	const running = mode === 'hang' || (mode === 'slow' && !existsSync(done))
+	console.log(
+		JSON.stringify(
+			running
+				? { status: 'in_progress', conclusion: '' }
+				: { status: 'completed', conclusion: failed ? 'failure' : 'success' },
+		),
+	)
+} else if (command === 'run' && sub === 'watch') {
+	if (mode === 'slow') {
+		if (!existsSync(`${done}-watched`)) {
+			writeFileSync(`${done}-watched`, '')
+			process.exit(1)
+		}
+		await sleep(1500)
+		writeFileSync(done, '')
+	}
+	if (mode === 'hang') await sleep(600_000)
+	process.exit(0)
+} else {
+	console.error(`fake gh: ${process.argv.slice(2).join(' ')}`)
+	process.exit(2)
+}

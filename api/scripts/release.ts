@@ -1,4 +1,4 @@
-// `pnpm sitefreq:release <major|minor|patch> [--rc] [--grammar adds|takes-away]
+// `pnpm sitefreq:release <major|minor|patch> [--rc] [--commit] [--grammar adds|takes-away]
 // [--value-types adds|takes-away] [--format adds|takes-away] [--spec takes-away|adds|neither]`: makes a release of Sitefreq (T-206), from the built API, or with `--rc` a pre-release (T-299). It
 // works out the next versions from the last release's record (last-release.json), what themes can
 // use now and the spec package's fingerprint (specPackage.ts), by nextRelease's rules (the word
@@ -8,7 +8,9 @@
 // version (src/version.ts), the spec's (design-system/version.ts), the version in each platform
 // package's package.json (the root's and every `@sitefreq/` one's but the design system's, which
 // states the spec's), and Root's and Dark's files. test/releaseRecord.test.mjs checks all of them
-// against this release.
+// against this release. With `--commit` it commits exactly those files, as the landing lane's step
+// (land.config.json): with --no-verify, as GitHub runs the commit hooks' checks on it anyway and
+// under the lane's lock they'd only lengthen every turn.
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -39,10 +41,11 @@ const { positionals, values } = parseArgs({
 		format: { type: 'string' },
 		spec: { type: 'string' },
 		rc: { type: 'boolean', default: false },
+		commit: { type: 'boolean', default: false },
 	},
 })
 const [bump] = positionals
-const { grammar, 'value-types': valueTypes, format, spec, rc } = values
+const { grammar, 'value-types': valueTypes, format, spec, rc, commit } = values
 if (
 	(bump !== 'major' && bump !== 'minor' && bump !== 'patch')
 	|| positionals.length !== 1
@@ -52,7 +55,7 @@ if (
 	|| (spec !== undefined && spec !== 'adds' && spec !== 'takes-away' && spec !== 'neither')
 ) {
 	console.error(
-		'Usage: pnpm sitefreq:release <major|minor|patch> [--rc] [--grammar adds|takes-away] [--value-types adds|takes-away] [--format adds|takes-away] [--spec takes-away|adds|neither]',
+		'Usage: pnpm sitefreq:release <major|minor|patch> [--rc] [--commit] [--grammar adds|takes-away] [--value-types adds|takes-away] [--format adds|takes-away] [--spec takes-away|adds|neither]',
 	)
 	process.exit(1)
 }
@@ -166,3 +169,22 @@ for (const { file, theme } of themeFiles)
 console.log(
 	`Released: Sitefreq ${record.platform}, the spec ${record.spec}; themes last changed in ${record.lastChangeForThemes}.`,
 )
+if (commit) {
+	const written = [
+		RECORD,
+		PLATFORM_VERSION_FILE,
+		SPEC_VERSION_FILE,
+		...manifests.map(({ file }) => file),
+		...themeFiles.map(({ file }) => file),
+	]
+	execFileSync('git', ['add', '--', ...written], { cwd: api, stdio: 'inherit' })
+	const kind = rc ? 'pre-release' : 'release'
+	execFileSync(
+		'git',
+		['commit', '--no-verify', '--quiet', '-m', `chore: ${kind} Sitefreq ${record.platform}`],
+		{
+			cwd: api,
+			stdio: 'inherit',
+		},
+	)
+}

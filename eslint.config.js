@@ -32,7 +32,7 @@ export default defineConfig([
 	),
 	// The packages the platform publishes (the client sets the same in its own settings).
 	{
-		files: ['{api,shared,design-system,eslint-config}/**/*.{js,mjs,cjs,ts,mts,cts,vue}'],
+		files: ['{api,shared,design-system,eslint-config,land}/**/*.{js,mjs,cjs,ts,mts,cts,vue}'],
 		rules: publishedDependencies,
 	},
 	...(GLOSSARY_LINKED.length

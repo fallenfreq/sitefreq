@@ -1,0 +1,6 @@
+{
+	"checks": "checks.yml",
+	"targets": {
+		"main": { "move": "fast-forward", "step": "pnpm land:release" }
+	}
+}
