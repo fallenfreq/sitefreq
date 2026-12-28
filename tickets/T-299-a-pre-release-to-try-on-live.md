@@ -3,10 +3,10 @@ id: T-299
 name: 'A pre-release to try on live'
 epic: 'Split: updating a site'
 type: feature
-state: unstarted
+state: done
 priority:
 created: 2026-12-28
-completed:
+completed: 2026-12-28
 related: [T-161, T-162, T-252, T-279]
 ---
 
