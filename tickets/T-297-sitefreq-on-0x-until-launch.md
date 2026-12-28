@@ -3,10 +3,10 @@ id: T-297
 name: 'Sitefreq on 0.x until it launches'
 epic: 'Split: a release to install'
 type: chore
-state: started
+state: done
 priority:
 created: 2026-12-28
-completed:
+completed: 2026-12-28
 related: [T-161, T-204, T-206, T-224, T-252, T-274, T-295]
 ---
 
@@ -38,7 +38,7 @@ What relies on the version number, found by the T-274 session (read, not tried):
 - The spec's version rule (`docs/design-system/changing-the-vocabulary.md`) and the record's
   `spec` are 4.x too.
 
-**Built (2026-12-28), not live.** Plan, its review and live's measured ranges:
+**Live 2026-12-28 (fc8764e1).** Plan, its review and live's measured ranges:
 `~/cfp-stack-parked/t297-plan.md`.
 
 - The six packages and the spec are 0.1.0, and so is the last change for themes. Root, Dark and
@@ -65,3 +65,9 @@ in git's history) is refused as needing "Sitefreq 4.0 or later", though it was m
 Only the owner holds such files; the file's range is set to `>=0.1.0` by hand to install one.
 
 Not built: a way to reach 1.0.0. At launch, a release states it; the command can't yet.
+
+Went live 2026-12-28: the migration on live first (Time Travel bookmark
+000000ab-00000000-0000514f-6fcf8684864810f02c69fc6150288c24), then main pushed after the branch's
+checks and browser checks passed. The six packages are on npm at 0.1.0, `latest`, with provenance,
+published by the workflow (the trusted publishers were still set). /admin/themes rebuilt the
+stylesheet with no warnings, the same byte for byte as before; the live theme check is clean.
