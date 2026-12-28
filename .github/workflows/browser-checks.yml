@@ -1,0 +1,48 @@
+# The platform's browser checks (`pnpm test:ui`, client/README.md, "Checks"), in Chrome and WebKit, on
+# every branch pushed, unless only tickets changed. Nothing waits on them yet: main's ruleset asks only
+# for checks.yml's (T-274). Not on main itself: what's pushed there has run already.
+#
+# Linux, as GitHub is often short of Macs, and split over eight machines: one alone would take most
+# of an hour.
+name: Browser checks
+
+on:
+    push:
+        branches-ignore: [main]
+        paths-ignore: ['tickets/**']
+
+permissions:
+    contents: read
+
+# A newer push to the branch stops the older one's run: GitHub runs 20 jobs at once for the account, and
+# the checks that main waits for share them.
+concurrency:
+    group: browser-checks-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    browser-checks:
+        name: browser checks ${{ matrix.shard }}/8
+        strategy:
+            # All of them finish, so one push shows everything that fails.
+            fail-fast: false
+            matrix:
+                shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        runs-on: ubuntu-latest
+        # The slowest takes about 13; fetching WebKit has once taken 14 more.
+        timeout-minutes: 40
+        env:
+            WRANGLER_HIDE_BANNER: true
+        steps:
+            - uses: actions/checkout@v7
+            # pnpm's version comes from packageManager in package.json.
+            - uses: pnpm/action-setup@v6
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+                  cache: pnpm
+            - run: pnpm install --frozen-lockfile
+            # Chrome comes with the machine.
+            - run: pnpm --filter @sitefreq/client exec playwright install --with-deps webkit
+            # Builds the api and the test site itself (client/playwright.config.ts, e2e/globalSetup.ts).
+            - run: pnpm --filter @sitefreq/client exec playwright test --shard=${{ matrix.shard }}/8

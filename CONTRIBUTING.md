@@ -46,6 +46,11 @@ branch. A ruleset on `main` holds this; it's set on GitHub, not in the repo.
 
 `main` doesn't run the checks again: the commit it takes has passed already.
 
+The browser checks run on the branch too (`.github/workflows/browser-checks.yml`, about ten minutes), unless only
+tickets changed. `main` doesn't wait for them yet (T-274), so look at how they ended. One that fails is
+tried once more, and is listed as flaky if it then passes. They aren't Somefreq's own, and two of
+WebKit's are made only on a Mac: `pnpm test:ui` runs them all.
+
 ## Publishing
 
 A site installs the platform's packages from npm, under `@sitefreq`. When a release reaches

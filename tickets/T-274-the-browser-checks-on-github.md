@@ -76,4 +76,9 @@ On GitHub a check that fails is tried once more, and listed as flaky if it then 
 - Someone typing in the first moment after the editor appears, on a slow computer, has their cursor moved.
 - On the theme states page a cell wider than its room gets no contrast number, nor now and then one in the last column.
 
-The trial is the branch `t274-browser-checks-trial`, never to be merged.
+## Left
+
+They run on every branch pushed since 2026-12-28 (`.github/workflows/browser-checks.yml`), and nothing waits on them.
+Once they've gone about a week without a false alarm, the owner decides whether `main` takes a commit only when
+they've passed: the ruleset on GitHub then asks for them beside `checks`. A push of only tickets doesn't run
+them, so the rule must still let one through.
