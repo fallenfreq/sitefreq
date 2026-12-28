@@ -21,9 +21,9 @@ export const siteFrames = sqliteTable('site_frames', {
 // hold: metadata content, or an end that leaves something open. Each with the words an admin is
 // told.
 export const DRAWING_REFUSALS = [
-	'content',
+	'cannot-draw',
 	'unexpected-read',
-	'size',
+	'too-large',
 	'metadata-content',
 	'open-at-end',
 ] as const

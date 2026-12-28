@@ -2,7 +2,7 @@ import { hasRole } from '#/services/session'
 import { usePageThemesStore } from '#/stores/pageThemesStore'
 import { DARK_MODE_KEPT_AS, type KeptDarkMode } from '@sitefreq/shared/darkMode'
 import { defineStore } from 'pinia'
-import { computed, effectScope, onScopeDispose, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 /**
  * Whether the page is light or dark, as a Pinia store: `isDarkMode` reads it and, set, changes it,
@@ -58,16 +58,8 @@ export const useDarkModeStore = defineStore('darkMode', () => {
 	})
 
 	// The browser's part, started by the platform as the app starts in the browser: until then the
-	// page wears the theme the page's first script gave it, which comes to the same. Its watchers and
-	// listener live in a scope of the store's own, so they stop with it; started once.
-	const browser = effectScope()
-	let started = false
+	// page wears the theme the page's first script gave it, which comes to the same.
 	function start(): void {
-		if (started) return
-		started = true
-		browser.run(follow)
-	}
-	function follow(): void {
 		const kept = keptDarkMode()
 		chosen.value = kept.isDark
 		ownPicks.value = { light: kept.ownLight, dark: kept.ownDark }
@@ -91,14 +83,12 @@ export const useDarkModeStore = defineStore('darkMode', () => {
 			keep({ ownLight: light, ownDark: dark, isDark: chosen.value })
 		})
 		// What another tab remembers, this one takes, or it would write the old back.
-		const takeKept = ({ key }: StorageEvent) => {
+		window.addEventListener('storage', ({ key }) => {
 			if (key !== DARK_MODE_KEPT_AS) return
 			const now = keptDarkMode()
 			ownPicks.value = { light: now.ownLight, dark: now.ownDark }
 			chosen.value = now.isDark
-		}
-		window.addEventListener('storage', takeKept)
-		onScopeDispose(() => window.removeEventListener('storage', takeKept))
+		})
 	}
 
 	return {

@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import BasicFooter from '#/components/BasicFooter.vue'
-import PageMarks from '#/components/PageMarks'
 import PromptModal from '#/components/input/PromptModal.vue'
+import PageMarks from '#/components/PageMarks'
 import SiteNav from '#/components/SiteNav.vue'
 import SfAnnouncer from '#/components/ui/SfAnnouncer.vue'
 import SfToasts from '#/components/ui/SfToasts.vue'
 import { useSyntaxHighlighting } from '#/composables/editor/syntaxHighlighting'
 import { useIsAdmin } from '#/composables/useIsAdmin'
+import { usePublicPageHead } from '#/composables/usePublicPageHead'
 import { useSiteSettings } from '#/siteSettings'
 import { useThemeDraftStore } from '#/stores/themeDraftStore'
 import { computed, defineAsyncComponent } from 'vue'
@@ -25,6 +26,9 @@ const themeDraft = useThemeDraftStore()
 const ThemeDraftBar = defineAsyncComponent(
 	() => import('#/components/admin/themes/ThemeDraftBar.vue'),
 )
+
+// The site's title, on a page that says no more of itself (its views add theirs).
+usePublicPageHead({ route: 'other' })
 
 // Code block colours on every page, not only in the editor.
 useSyntaxHighlighting()

@@ -9,14 +9,14 @@
 // the session too: one site's reads as signed out at the other, and signing in at one signs you
 // out of the other (an accepted limit, dev only).
 export function authCookies(insecure: boolean) {
-	const cookie = (name: string, sameSite: 'Strict' | 'Lax') => {
+	const cookie = (name: string) => {
 		const header = (value: string, maxAge: number) =>
 			[
 				`${name}=${encodeURIComponent(value)}`,
 				`Max-Age=${maxAge}`,
 				'Path=/',
 				'HttpOnly',
-				`SameSite=${sameSite}`,
+				'SameSite=Lax',
 				...(insecure ? [] : ['Secure']),
 			].join('; ')
 		return {
@@ -27,14 +27,16 @@ export function authCookies(insecure: boolean) {
 		}
 	}
 	return {
-		// Strict: only our own fetches and the sign-out form need it.
-		session: cookie(insecure ? 'sitefreq-session' : '__Host-Http-session', 'Strict'),
+		// Someone signed in who follows another site's link to ours is still signed in (Lax), so is
+		// sent the app, never a page drawn for signed-out visitors (T-279). Another site's posts and
+		// fetches go without it, and GETs change nothing.
+		session: cookie(insecure ? 'sitefreq-session' : '__Host-Http-session'),
 		// One per sign-in under way, named by its state, so sign-ins in two tabs don't undo each
-		// other. Lax: it has to come back with the provider's redirect. The state arrives in the
+		// other. It has to come back with the provider's redirect (Lax). The state arrives in the
 		// callback's address, so one that couldn't be a cookie name is refused (null).
 		signIn: (state: string | null) =>
 			state && /^[\w-]{1,128}$/.test(state)
-				? cookie(`${insecure ? 'sitefreq-signin-' : '__Host-signin-'}${state}`, 'Lax')
+				? cookie(`${insecure ? 'sitefreq-signin-' : '__Host-signin-'}${state}`)
 				: null,
 	}
 }

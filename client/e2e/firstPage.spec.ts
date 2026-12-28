@@ -98,12 +98,17 @@ test("a script that isn't the site's code failing doesn't make the site's page s
 		(url) => url.pathname === '/about',
 		async (route) => {
 			const answer = await route.fetch()
+			// With the answer's nonce, so the page's security policy lets them run (T-279).
+			const nonce = /'nonce-([^']+)'/.exec(
+				answer.headers()['content-security-policy'] ?? '',
+			)?.[1]
 			// At the page's end, after the message, where Cloudflare puts its own.
 			const body = (await answer.text()).replace(
 				'</body>',
-				'<script type="module" async src="https://elsewhere.test/script.js" onerror="window.refusedElsewhere = true"></script>'
-					+ '<script src="/cdn-cgi/script.js"></script>'
-					+ "<script>throw new Error('a script written in the page')</script></body>",
+				`<script nonce="${nonce}">addEventListener('error', ({ target }) => { if (target instanceof HTMLScriptElement && target.src.startsWith('https://elsewhere.test/')) window.refusedElsewhere = true }, true)</script>`
+					+ `<script type="module" async src="https://elsewhere.test/script.js" nonce="${nonce}"></script>`
+					+ `<script src="/cdn-cgi/script.js" nonce="${nonce}"></script>`
+					+ `<script nonce="${nonce}">throw new Error('a script written in the page')</script></body>`,
 			)
 			await route.fulfill({ response: answer, body })
 		},

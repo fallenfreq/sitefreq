@@ -14,7 +14,8 @@ floor rises: T-189.
 - `src/index.ts`: the platform's public entry, all a site imports but its start, with no start-up
   of its own (the package's `sideEffects` says only its stylesheets have any).
 - `src/start.ts`: the start-up entry (`@sitefreq/client/start`), `startSite`: the app made for
-  the browser, the browser's own start-up, and the app shown once its first page is ready.
+  the browser, the browser's own start-up, and the app shown once its first page is ready, taking
+  over a page the server answered with its drawing made ahead of time (`src/takeOver/`, T-279).
 - `build/sitefreq.ts`: the build setup a site's Vite config uses (`@sitefreq/client/build`).
 - Its own files import each other by `#/` paths (`imports` in `package.json`), which only the
   platform's files can use.
@@ -57,7 +58,9 @@ and the pages make a block of each:
 A first page that takes more than a moment (200 ms) says "Loading…" until it's drawn: the site's
 page says it (docs/sites.md, "Its page"), and mounting the app replaces it. The app is mounted once
 Vue Router's first navigation is done (`src/start.ts`), so the page's own code has arrived by
-then. One that failed is mounted too, saying why, but not one sent to sign in: the site's page
+then. A page drawn ahead of time shows its drawing instead, which the app takes over (Vue's
+hydration) with the data it was drawn from, fresh for its first minute. One that failed is mounted
+too, saying why, but not one sent to sign in: the site's page
 still says "Loading…" as the browser leaves. If the app's code doesn't load, or the app stops
 before it starts, the site's page says it couldn't load. After that a page shows its own (the
 editor's "Loading editor…"); later pages keep the one before until the next is ready, as Vue

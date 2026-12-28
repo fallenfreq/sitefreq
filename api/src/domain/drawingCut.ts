@@ -12,7 +12,7 @@ export const PAGE_END_MARK = '/sf-page'
 /** The text of the comment a drawing ends with when it's served, last in the app's element: seen as
  * a comment there, it shows the drawing leaves nothing open (a tag, a comment, a text area) to
  * swallow what follows it. */
-export const DRAWING_END_MARK = 'sf-end'
+export const DRAWING_END_MARK = 'sf-drawing-end'
 
 const START = `<!--${PAGE_START_MARK}-->`
 const END = `<!--${PAGE_END_MARK}-->`

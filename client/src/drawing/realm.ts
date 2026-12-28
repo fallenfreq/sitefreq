@@ -5,22 +5,22 @@
 // platform's Vite plugin builds in place of trpc.ts). Each drawing fetches its route's reads first
 // (publicPageReads), then draws with every call refused: anything else it reads is an unexpected
 // read. Nothing in it is the admin's tab's.
+import { HOME_SLUG } from '#/composables/usePage'
 import { joinPageComponents } from '#/config/editor/pageComponents'
 import type { InvalidContent } from '#/editor/pageRenderer/index'
-import { HOME_SLUG } from '#/composables/usePage'
 import { createSiteApp } from '#/siteApp'
 import { usePageThemesStore } from '#/stores/pageThemesStore'
-import * as appCalls from '#/trpc'
 import { collectionFingerprint } from '@sitefreq/api/collectionFingerprint'
 import { cutDrawing, MAX_DRAWING_BYTES } from '@sitefreq/api/drawingCut'
 import { publicPageReads, type PublicPageReadOutputs } from '@sitefreq/api/publicPageReads'
 import { QueryClient } from '@tanstack/vue-query'
+import { createHead } from '@unhead/vue/server'
 import { parseHTML } from 'linkedom'
 import { site } from 'virtual:sitefreq/site'
 import { createSSRApp } from 'vue'
 import { createMemoryHistory, type RouteLocationRaw } from 'vue-router'
 import { renderToString } from 'vue/server-renderer'
-import type { DrawingAnswer, DrawingAsked, DrawingJob, DrawnThemes, RealmReady } from './messages'
+import type { DrawingAnswer, DrawingAsked, DrawingJob, DrawnThemes } from './messages'
 import { refuseCalls, trpc } from './realmCalls'
 
 type Outcome = Extract<DrawingAnswer, { kind: 'page' }>['store']['outcome']
@@ -55,6 +55,10 @@ async function drawAt(
 		// A plain XML document, as the browser's page builds a page's content in one too.
 		contentDocument: new (parseHTML('').DOMParser)().parseFromString('<root/>', 'text/xml'),
 		queryClient,
+		// Pages write their heads, which a drawing doesn't hold: the server writes them for each answer,
+		// so any address does.
+		head: createHead(),
+		siteOrigin: location.origin,
 		onContentRefused: (refusal) => void (refusedContent ??= refusal),
 	})
 	const { on, light, dark } = themes
@@ -83,14 +87,18 @@ async function drawAt(
 			why: `Drawing it reads ${[...new Set(asked)].join(', ')}, which its address doesn't read first`,
 		}
 	if (broke !== undefined)
-		return { kind: 'refusal', reason: 'content', why: `Drawing it broke: ${named(said(broke))}` }
+		return {
+			kind: 'refusal',
+			reason: 'cannot-draw',
+			why: `Drawing it broke: ${named(said(broke))}`,
+		}
 	if (refusedContent)
-		return { kind: 'refusal', reason: 'content', why: contentRefusal(refusedContent) }
+		return { kind: 'refusal', reason: 'cannot-draw', why: contentRefusal(refusedContent) }
 	const cut = cutDrawing(html)
 	if (!cut)
 		return {
 			kind: 'refusal',
-			reason: 'content',
+			reason: 'cannot-draw',
 			why: "The site's frame doesn't mark where its page goes exactly once",
 		}
 	const bytes = Math.max(
@@ -99,7 +107,7 @@ async function drawAt(
 	if (bytes > MAX_DRAWING_BYTES)
 		return {
 			kind: 'refusal',
-			reason: 'size',
+			reason: 'too-large',
 			why: `It's ${bytes.toLocaleString('en-GB')} bytes drawn, over the ${MAX_DRAWING_BYTES.toLocaleString('en-GB')} a drawing may be`,
 		}
 	return { kind: 'drawing', ...cut }
@@ -159,15 +167,6 @@ async function draw(job: DrawingJob, themes: DrawnThemes): Promise<DrawingAnswer
 	}
 }
 
-// Vite's dev server serves the realm with the page's plugins and resolution, not the realm's own
-// (build/sitefreq.ts), so the app's calls in it are its own copy of trpc.ts, which reads with the
-// admin's cookie: it draws only where it's built with its own calls.
-const ready: RealmReady =
-	appCalls.trpc === trpc
-		? { kind: 'ready' }
-		: { kind: 'cant-draw', why: 'Pages are drawn ahead of time only in a build of the site' }
-
 addEventListener('message', async ({ data }: MessageEvent<DrawingAsked>) => {
-	postMessage(ready.kind === 'ready' ? await draw(data.job, data.themes) : nothing(ready.why))
+	postMessage(await draw(data.job, data.themes))
 })
-postMessage(ready)

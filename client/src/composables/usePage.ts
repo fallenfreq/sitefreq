@@ -4,7 +4,7 @@ import { publicPageReads, type PublicPageReadOutputs } from '@sitefreq/api/publi
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 
 /** The slug of the home page, which is drawn at `/` (HomeView). */
-export const HOME_SLUG = 'home'
+export { HOME_SLUG } from '@sitefreq/api/publicPageReads'
 
 // A page's data and info. Loads it, shows nothing — the caller decides what to do with it.
 // Admins also get unpublished pages. No slug, no request.

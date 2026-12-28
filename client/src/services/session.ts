@@ -22,6 +22,15 @@ export const signedIn = computed(() => current.value !== null)
 export const hasRole = (role: string): boolean => current.value?.roles.includes(role) ?? false
 
 let known: Promise<boolean> | undefined
+// What the server says waits for this: a page drawn ahead of time is drawn signed out, and the app's
+// first render must draw it the same (T-279).
+let appliedAfter: Promise<unknown> = Promise.resolve()
+
+/** Holds what the server says about sign-in until `ready` settles (the app has taken over a page
+ * drawn ahead of time). For the app's start, not sites. */
+export function holdSignInUntil(ready: Promise<unknown>): void {
+	appliedAfter = ready
+}
 
 // Who's signed in, asked once more a second later if the connection dropped, as reads are
 // (config/queryClient.ts).
@@ -40,7 +49,8 @@ const ask = () =>
  */
 export function whenSignInKnown(): Promise<boolean> {
 	known ??= ask().then(
-		(answer) => {
+		async (answer) => {
+			await appliedAfter
 			current.value = answer
 			return true
 		},

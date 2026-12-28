@@ -1,3 +1,4 @@
+import { publicPagePaths } from '@sitefreq/api/publicPageReads'
 import {
 	createRouterMatcher,
 	type RouteRecordRaw,
@@ -22,7 +23,7 @@ export type SiteRoute = (RouteRecordSingleView | RouteRecordRedirect) & {
 /** The platform's pages. */
 export const platformRoutes: readonly RouteRecordRaw[] = [
 	{
-		path: '/',
+		path: publicPagePaths.home,
 		name: 'home',
 		component: HomeView,
 	},
@@ -75,7 +76,7 @@ export const platformRoutes: readonly RouteRecordRaw[] = [
 		],
 	},
 	{
-		path: '/c/:collectionSlug',
+		path: publicPagePaths.collection,
 		name: 'collection',
 		component: () => import('../views/CollectionView.vue'),
 	},
@@ -94,7 +95,7 @@ export const platformRoutes: readonly RouteRecordRaw[] = [
 		component: () => import('../views/TiptapEditorDemo.vue'),
 	},
 	{
-		path: '/preview/:slug',
+		path: publicPagePaths.page,
 		name: 'page-preview',
 		component: () => import('../views/PagePreview.vue'),
 	},

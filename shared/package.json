@@ -17,6 +17,7 @@
 		"./docs": "./docs.ts",
 		"./elementsHoldingBlocks": "./elementsHoldingBlocks.ts",
 		"./glossary": "./glossary.ts",
+		"./pageDocument": "./pageDocument.ts",
 		"./slug": "./slug.ts",
 		"./stamp": "./stamp.ts",
 		"./stylesheet": "./stylesheet.ts",
@@ -69,6 +70,10 @@
 			"./slug": {
 				"types": "./dist/slug.d.ts",
 				"default": "./dist/slug.js"
+			},
+			"./pageDocument": {
+				"types": "./dist/pageDocument.d.ts",
+				"default": "./dist/pageDocument.js"
 			},
 			"./stamp": {
 				"types": "./dist/stamp.d.ts",

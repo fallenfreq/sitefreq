@@ -10,6 +10,10 @@ built pages beside it.
 - `src/`: the server, built into `dist/`.
     - `server/`: its addresses. `index.ts` is `createSiteServer`, a site's server entry, which
       sends each address to its file; any other gets the app's page.
+        - `appPage.ts`: the app's page, and for a signed-out visitor at a public page its status,
+          head and drawing made ahead of time (T-279), written by `pageDocument/` (the site's page
+          with each answer's nonce, title, security policy and drawing).
+        - `crawlerFiles.ts`: `/sitemap.xml` and `/robots.txt`, from what's published.
         - `calls.ts`: `/trpc`, the API.
         - `signIn.ts`: `/auth/…`, signing in and out (`docs/auth.md`).
         - `stylesheet.ts`: `/styles/sf-system`, the themes' stylesheet.
@@ -21,7 +25,8 @@ built pages beside it.
     - `routes/`: the tRPC routers. `appRouter.ts` is the API the client's types come from.
       `publicPageReads.ts` (`@sitefreq/api/publicPageReads`) defines the reads each public page
       makes once, by their cache keys, with what each returns; each side makes the calls its own
-      way. `drawings/` lists the published pages and collections not drawn ahead of time for what
+      way. `publicPageHead.ts` (`@sitefreq/api/publicPageHead`) makes a public page's head from
+      them, for the server's answer and the app alike. `drawings/` lists the published pages and collections not drawn ahead of time for what
       they are now, and stores what an admin's browser drew (T-279).
     - `domain/`: the design system: themes, tokens, rules, the stylesheet and the seed.
       `domain/stylesheetBuilder.ts` (`@sitefreq/api/stylesheetBuilder`) builds the stylesheet with

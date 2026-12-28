@@ -73,6 +73,7 @@
 		"@trpc/client": "11.28.0",
 		"@trpc/server": "11.28.0",
 		"@types/hast": "3.0.5",
+		"@unhead/vue": "3.5.5",
 		"@vitejs/plugin-vue": "6.0.7",
 		"axe-core": "4.14.1",
 		"github-slugger": "2.0.0",

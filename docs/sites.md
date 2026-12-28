@@ -51,9 +51,10 @@ export default defineConfig({ plugins: sitefreq() })
 
 The setup builds the platform's code with the site's and adds what every page needs to the site's
 `index.html`: its light or dark theme from the first paint (the one last chosen, else as the device
-asks), the text fonts and the theme's stylesheet. The site's `index.html` holds
-only what's its own: its title, its favicon, the `#app` box with what it shows until the app starts
-("Its page"), and its start. The platform's public files
+asks), the text fonts and the theme's stylesheet, and on each of its scripts the nonce the server
+swaps for each answer's own ("Its server"). The site's `index.html` holds
+only what's its own: its favicon, the `#app` box with what it shows until the app starts
+("Its page"), and its start. Not its title: the server writes each page's, in place of any it has ("Its server"). The platform's public files
 (the editor demo's pictures) are served beside the site's, at the same addresses, so a site doesn't
 use those names for its own.
 
@@ -124,7 +125,9 @@ in the app's words:
 ```
 
 Its classes come from the theme's stylesheet, which the build puts in the page's head, ahead of
-the box, so it looks as the app's own does. A site may show something else there, or nothing.
+the box, so it looks as the app's own does. A site may show something else there, or nothing. A
+page drawn ahead of time comes with its drawing in the box instead ("Its server"), which the app
+takes over as it starts.
 
 ## Its server
 
@@ -135,14 +138,37 @@ and depends on the platform's API package, `@sitefreq/api`:
 ```ts
 // server/index.ts
 import { createSiteServer } from '@sitefreq/api/server'
+import { siteTitle } from '../src/siteTitle.ts'
 
-export default createSiteServer({ calls: somefreqCalls })
+export default createSiteServer({ title: siteTitle, calls: somefreqCalls })
 ```
 
 Its `wrangler.toml` names that file as `main`, `dist/` as its static files (`[assets]`, bound as
-`ASSETS`, with no SPA setting), and its database, bound as `DB`. Cloudflare serves a file that's
-there without asking the server; any other address reaches the server, which answers the
-platform's own and gives the app's page for the rest. Its dev server is `wrangler dev`, which
+`ASSETS`, with no SPA setting, and `run_worker_first = ["/"]`), and its database, bound as `DB`.
+Cloudflare serves a file that's there without asking the server; any other address, and `/`,
+reaches the server, which answers the platform's own and gives the app's page for the rest
+(`/index.html` is sent to `/` by Cloudflare). The server includes `src/siteTitle.ts` in its
+`tsconfig`.
+
+Every page is the site's page with its title (`Page name · Site title`, the site's title alone at
+home) and a Content Security Policy: scripts run by the answer's nonce only, and what they start.
+A script of the site's own that needs more lists it in `policySources`, by directive, for every
+page or for pages loaded signed in only (a policy is fixed as its page loads, and signing in always
+loads a page). Somefreq's map is one:
+
+```ts
+createSiteServer({
+	title: siteTitle,
+	policySources: { forSignedIn: { 'script-src': ["'unsafe-eval'", 'blob:'] } },
+})
+```
+
+The site's published pages and collections are drawn ahead of time in an admin's browser, as a
+signed-out visitor sees them. A visitor who isn't signed in, or a search engine, asking for `/`, a
+page or a collection gets its drawing while it's current, with its head (title, canonical address,
+Open Graph tags) and the data it was drawn from, and the app takes it over as it starts; an address
+naming nothing published answers 404. Signed in, the app as before. `/sitemap.xml` and
+`/robots.txt` are made from what's published, unless the site has its own file of either name. Its dev server is `wrangler dev`, which
 reloads when the site or the platform's server is rebuilt. Somefreq's is `somefreq/wrangler.toml`
 (`docs/hosting.md`, "The Worker").
 

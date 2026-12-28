@@ -1,0 +1,480 @@
+import type { Page, TestInfo } from '@playwright/test'
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { expect, test } from './fixtures'
+import { fakeReplies, steadyRequests, type Json } from './helpers'
+
+// Pages answered with their drawing made ahead of time (T-279), from the test site's own server and
+// database: pages and a collection are stored in it, drawn by an admin's page (its sign-in and the
+// store call faked, its reads the server's own), and each drawing stored as the store call would.
+// Then the pages are asked for as a visitor, a crawler and a signed-in person.
+
+const SITE = new URL('../../test-site', import.meta.url).pathname
+const TITLE = 'Test site'
+
+// The test site's database, as its server reads it (one statement or many, in a file). Asked again
+// a moment later while another browser's checks hold it.
+function sql(statements: string): Json {
+	const file = join(mkdtempSync(join(tmpdir(), 'serving-')), 'run.sql')
+	writeFileSync(file, statements)
+	for (let tries = 1; ; tries++)
+		try {
+			const out = execFileSync(
+				'pnpm',
+				['exec', 'wrangler', 'd1', 'execute', 'DB', '--local', '--json', '--file', file],
+				{ cwd: SITE, encoding: 'utf8', stdio: 'pipe' },
+			)
+			const answer: Json = JSON.parse(out)
+			return answer
+		} catch (error) {
+			if (tries === 10) throw error
+			Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 300 + Math.random() * 700)
+		}
+}
+const quoted = (text: string) => `'${text.replaceAll("'", "''")}'`
+const rows = (answer: Json): Json[] => {
+	const last = Array.isArray(answer) ? answer.at(-1) : null
+	const results =
+		last && typeof last === 'object' && !Array.isArray(last) ? last['results'] : null
+	return Array.isArray(results) ? results : []
+}
+const textOf = (row: Json | undefined, name: string): string => {
+	const value = row && typeof row === 'object' && !Array.isArray(row) ? row[name] : null
+	if (typeof value === 'string') return value
+	if (typeof value === 'number') return String(value)
+	throw new Error(`No ${name} in ${JSON.stringify(row)}`)
+}
+
+const paragraph = (words: string) => ({
+	type: 'paragraph',
+	content: [{ type: 'text', text: words }],
+})
+// Long enough to scroll, with a video.
+const longContent = (first: string) =>
+	JSON.stringify({
+		type: 'doc',
+		content: [
+			paragraph(first),
+			{ type: 'youtube', attrs: { src: 'https://www.youtube.com/embed/aqz-KE-bpKQ' } },
+			...Array.from({ length: 60 }, (_, n) => paragraph(`Line ${n + 1} of the page.`)),
+			paragraph('The end of the page.'),
+		],
+	})
+
+/** What this project's checks store, by its own slugs, so other checks' addresses are untouched. */
+interface Stored {
+	page: string
+	/** A page whose slug holds letters beyond ASCII. */
+	accented: string
+	renamed: string
+	collection: string
+	cards: string[]
+}
+
+function storeRows(info: TestInfo): Stored {
+	const suffix = `${info.project.name.replace(/\W+/g, '-').toLowerCase()}-${Date.now()}`
+	const stored = {
+		page: `served-${suffix}`,
+		accented: `café-${suffix}`,
+		renamed: `renamed-${suffix}`,
+		collection: `served-news-${suffix}`,
+		cards: [1, 2, 3].map((n) => `served-card-${n}-${suffix}`),
+	}
+	const pageRow = (slug: string, name: string, content: string) =>
+		`INSERT INTO site_pages (slug, name, published, content_json, created_at, updated_at) VALUES (${quoted(slug)}, ${quoted(name)}, 1, ${quoted(content)}, unixepoch(), unixepoch());`
+	sql(
+		[
+			pageRow(stored.page, 'Served page', longContent('Words drawn ahead of time')),
+			pageRow(stored.accented, 'Café page', longContent('Coffee drawn ahead of time')),
+			pageRow(stored.renamed, 'Before the rename', longContent('A page to rename')),
+			...stored.cards.map((slug, n) =>
+				pageRow(slug, `Card number ${n + 1}`, longContent(`Card ${n + 1}`)),
+			),
+			`INSERT INTO site_tags (name, slug, published, created_at, updated_at) VALUES ('Served news', ${quoted(stored.collection)}, 1, unixepoch(), unixepoch());`,
+			...stored.cards.map(
+				(slug) =>
+					`INSERT INTO site_page_tags (page_id, tag_id) SELECT p.page_id, t.tag_id FROM site_pages p, site_tags t WHERE p.slug = ${quoted(slug)} AND t.slug = ${quoted(stored.collection)};`,
+			),
+		].join('\n'),
+	)
+	return stored
+}
+
+function dropRows(stored: Stored): void {
+	const slugs = [stored.page, stored.accented, stored.renamed, ...stored.cards]
+		.map(quoted)
+		.join(', ')
+	sql(
+		[
+			`DELETE FROM site_pages WHERE slug IN (${slugs});`,
+			`DELETE FROM site_tags WHERE slug = ${quoted(stored.collection)};`,
+			'DELETE FROM site_frames WHERE frame_key NOT IN (SELECT frame_key FROM page_drawings) AND frame_key NOT IN (SELECT frame_key FROM collection_drawings);',
+		].join('\n'),
+	)
+}
+
+const field = (value: Json | undefined, name: string): Json | undefined =>
+	value !== null && typeof value === 'object' && !Array.isArray(value) ? value[name] : undefined
+
+/**
+ * Draws these pages and collections on an admin's page, as its server would list them, and stores
+ * each drawing in the database as the store call would: its frame, and its part with what it was
+ * drawn from.
+ */
+async function drawAndStore(page: Page, slugs: { pages: string[]; collections: string[] }) {
+	const [design] = rows(sql('SELECT published_themes FROM site_design;'))
+	const themesText = textOf(design, 'published_themes')
+	const publishedThemes: Json = JSON.parse(themesText)
+	const releaseStamp = await (await page.request.get('/sitefreq-stamp.txt')).text()
+	const ids = (table: string, id: string, list: string[]) =>
+		rows(
+			sql(
+				`SELECT ${id} AS id, slug FROM ${table} WHERE slug IN (${list.map(quoted).join(', ') || "''"});`,
+			),
+		).map((row) => ({
+			[id === 'page_id' ? 'pageId' : 'tagId']: Number(textOf(row, 'id')),
+			slug: textOf(row, 'slug'),
+		}))
+	const drawn: { kind: 'page' | 'collection'; input: Json }[] = []
+	await steadyRequests(page)
+	await fakeReplies(page, {
+		'session.get': { name: 'Admin', email: 'admin@example.test', roles: ['admin'] },
+		'drawings.notCurrent': {
+			releaseStamp,
+			publishedThemes,
+			pages: ids('site_pages', 'page_id', slugs.pages),
+			collections: ids('site_tags', 'tag_id', slugs.collections),
+		},
+		'drawings.storePage': (_address, input) => {
+			drawn.push({ kind: 'page', input })
+			return { kind: 'drawing' }
+		},
+		'drawings.storeCollection': (_address, input) => {
+			drawn.push({ kind: 'collection', input })
+			return { kind: 'drawing' }
+		},
+	})
+	await page.goto('/about')
+	const count = slugs.pages.length + slugs.collections.length
+	await expect.poll(() => drawn.length, { timeout: 30_000 }).toBe(count)
+	await page.unrouteAll({ behavior: 'ignoreErrors' })
+
+	const statements = drawn.map(({ kind, input }, n) => {
+		const outcome = field(input, 'outcome')
+		const frame = field(outcome, 'frame')
+		const part = field(outcome, 'part')
+		if (typeof frame !== 'string' || typeof part !== 'string')
+			throw new Error(`Not drawn: ${JSON.stringify(outcome)}`)
+		const key = `${Date.now().toString(16)}${n}`.padEnd(64, '0')
+		const frameRow = `INSERT OR IGNORE INTO site_frames (frame_key, html) VALUES (${quoted(key)}, ${quoted(frame)});`
+		const drawnWith = `${quoted(releaseStamp)}, ${quoted(themesText)}`
+		if (kind === 'page') {
+			const pageId = Number(field(input, 'pageId'))
+			return `${frameRow}
+INSERT OR REPLACE INTO page_drawings (page_id, frame_key, part, version, slug, name, image_url, release_stamp, published_themes)
+SELECT page_id, ${quoted(key)}, ${quoted(part)}, version, slug, name, image_url, ${drawnWith} FROM site_pages WHERE page_id = ${pageId};`
+		}
+		const tagId = Number(field(input, 'tagId'))
+		const fingerprint = field(input, 'fingerprint')
+		if (typeof fingerprint !== 'string') throw new Error('No fingerprint')
+		return `${frameRow}
+INSERT OR REPLACE INTO collection_drawings (tag_id, frame_key, part, fingerprint, release_stamp, published_themes)
+VALUES (${tagId}, ${quoted(key)}, ${quoted(part)}, ${quoted(fingerprint)}, ${drawnWith});`
+	})
+	sql(statements.join('\n'))
+}
+
+// What a page's answer says without running any script: its status, and its document.
+async function fetched(page: Page, path: string, headers: Record<string, string> = {}) {
+	const answer = await page.request.get(path, { headers, maxRedirects: 0 })
+	const view = await page.context().newPage()
+	await view.route('**/*', (route) => route.abort())
+	await view.setContent(await answer.text(), { waitUntil: 'commit' })
+	return { status: answer.status(), headers: answer.headers(), view }
+}
+
+// The policy's violations, from the page's first script on.
+async function watchViolations(page: Page): Promise<() => Promise<string[]>> {
+	await page.addInitScript(() => {
+		const seen: string[] = []
+		Object.assign(window, { policyViolations: seen })
+		addEventListener('securitypolicyviolation', (event) =>
+			seen.push(`${event.violatedDirective}: ${event.blockedURI}`),
+		)
+	})
+	return () =>
+		page.evaluate(() => {
+			const seen: unknown = Reflect.get(window, 'policyViolations')
+			return Array.isArray(seen) ? seen.map(String) : []
+		})
+}
+
+// Whether the app has started on the page: Vue marks the element it's mounted on.
+const appStarted = (page: Page) => page.locator('#app').evaluate((app) => '__vue_app__' in app)
+
+test.describe.configure({ mode: 'serial' })
+
+let stored: Stored
+test.beforeAll(async ({ browser }, info) => {
+	info.setTimeout(120_000)
+	stored = storeRows(info)
+	const page = await browser.newPage()
+	await drawAndStore(page, {
+		pages: [stored.page, stored.accented, stored.renamed, ...stored.cards],
+		collections: [stored.collection],
+	})
+	await page.close()
+})
+test.afterAll(() => dropRows(stored))
+
+test('a page drawn ahead of time is answered with its drawing, title and tags, with no script run', async ({
+	page,
+}) => {
+	const { status, headers, view } = await fetched(page, `/preview/${stored.page}`)
+	expect(status).toBe(200)
+	expect(headers['cache-control']).toBe('private, no-cache')
+	expect(headers['etag']).toBeUndefined()
+	await expect(view).toHaveTitle(`Served page · ${TITLE}`)
+	await expect(view.getByText('Words drawn ahead of time')).toBeVisible()
+	await expect(view.getByText('Loading…')).toHaveCount(0)
+	// The frame as a signed-out visitor sees it.
+	await expect(
+		view.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'About' }),
+	).toBeVisible()
+	const address = `http://localhost:8789/preview/${stored.page}`
+	await expect(view.locator('link[rel="canonical"]')).toHaveAttribute('href', address)
+	await expect(view.locator('meta[property="og:title"]')).toHaveAttribute(
+		'content',
+		'Served page',
+	)
+	await expect(view.locator('meta[property="og:url"]')).toHaveAttribute('content', address)
+	await expect(view.locator('meta[property="og:site_name"]')).toHaveAttribute('content', TITLE)
+	await expect(view.locator('meta[property="og:type"]')).toHaveAttribute('content', 'article')
+})
+
+test("a collection drawn ahead of time is answered with its cards, by its rows' names", async ({
+	page,
+}) => {
+	const { status, view } = await fetched(page, `/c/${stored.collection}`)
+	expect(status).toBe(200)
+	await expect(view).toHaveTitle(`Served news · ${TITLE}`)
+	await expect(view.getByRole('heading', { name: 'Served news' })).toBeVisible()
+	for (const n of [1, 2, 3]) await expect(view.getByText(`Card number ${n}`)).toBeVisible()
+
+	// A page it opens is the page's own address.
+	const opened = await fetched(page, `/c/${stored.collection}?open=${stored.cards[1]}`)
+	await expect(opened.view.locator('link[rel="canonical"]')).toHaveAttribute(
+		'href',
+		`http://localhost:8789/preview/${stored.cards[1]}`,
+	)
+	await expect(opened.view).toHaveTitle(`Card number 2 · ${TITLE}`)
+	const elsewhere = await fetched(page, `/c/${stored.collection}?open=${stored.page}`)
+	await expect(elsewhere.view.locator('link[rel="canonical"]')).toHaveAttribute(
+		'href',
+		`http://localhost:8789/c/${stored.collection}`,
+	)
+})
+
+test('a page is found and answered with its drawing by its address, in any alphabet and in capitals', async ({
+	page,
+}) => {
+	const accented = await fetched(page, `/preview/${encodeURIComponent(stored.accented)}`)
+	expect(accented.status).toBe(200)
+	await expect(accented.view).toHaveTitle(`Café page · ${TITLE}`)
+	await expect(accented.view.getByText('Coffee drawn ahead of time')).toBeVisible()
+	const capitals = await fetched(page, `/preview/${stored.page.toUpperCase()}`)
+	expect(capitals.status).toBe(200)
+	await expect(capitals.view.getByText('Words drawn ahead of time')).toBeVisible()
+})
+
+test('an address naming nothing published answers 404; any other address, the app', async ({
+	page,
+}) => {
+	// Nothing by that name, not a slug, too long to be one, or not decodable: none fails the reads,
+	// which would answer it as any other address (200).
+	for (const address of [
+		'/preview/no-such-page',
+		'/c/no-such-collection',
+		'/preview/two%20words',
+		`/preview/${'a'.repeat(300)}`,
+		'/preview/caf%E0',
+		'/c/%E0%A4%A',
+	])
+		expect((await page.request.get(address, { maxRedirects: 0 })).status(), address).toBe(404)
+	expect((await page.request.get('/about', { maxRedirects: 0 })).status()).toBe(200)
+	const index = await page.request.get('/index.html', { maxRedirects: 0 })
+	expect(index.status()).toBe(307)
+	expect(index.headers()['location']).toMatch(/^(http:\/\/localhost:8789)?\/$/)
+})
+
+test('a signed-in request is answered with the app as before', async ({ page }) => {
+	const { status, view } = await fetched(page, `/preview/${stored.page}`, {
+		Cookie: 'sitefreq-session=someone',
+	})
+	expect(status).toBe(200)
+	await expect(view.getByText('Loading…')).toBeAttached()
+	await expect(view.getByText('Words drawn ahead of time')).toHaveCount(0)
+})
+
+test('a renamed page is answered as before until it is drawn again, then with its new name', async ({
+	page,
+}) => {
+	sql(
+		`UPDATE site_pages SET name = 'After the rename', updated_at = unixepoch() WHERE slug = ${quoted(stored.renamed)};`,
+	)
+	const before = await fetched(page, `/preview/${stored.renamed}`)
+	await expect(before.view).toHaveTitle(`After the rename · ${TITLE}`)
+	await expect(before.view.getByText('A page to rename')).toHaveCount(0)
+	await expect(before.view.getByText('Loading…')).toBeAttached()
+
+	await drawAndStore(page, { pages: [stored.renamed], collections: [] })
+	const after = await fetched(page, `/preview/${stored.renamed}`)
+	await expect(after.view.getByText('A page to rename')).toBeVisible()
+})
+
+test('the sitemap lists what is published, at the site’s own address', async ({ page }) => {
+	const sitemap = await (await page.request.get('/sitemap.xml')).text()
+	expect(sitemap).toContain(`<loc>http://localhost:8789/preview/${stored.page}</loc>`)
+	expect(sitemap).toContain(`<loc>http://localhost:8789/c/${stored.collection}</loc>`)
+	expect(await (await page.request.get('/robots.txt')).text()).toContain(
+		'Sitemap: http://localhost:8789/sitemap.xml',
+	)
+})
+
+test('the app takes over a drawn page: nothing drawn again, a video kept, the head kept in step, with no policy violated', async ({
+	page,
+}) => {
+	const violations = await watchViolations(page)
+	const messages: string[] = []
+	page.on('console', (message) => messages.push(`${message.type()}: ${message.text()}`))
+	await steadyRequests(page)
+	// The drawing's video, as the page is parsed, before any of the page's own code runs.
+	await page.addInitScript(() =>
+		document.addEventListener('readystatechange', () => {
+			if (document.readyState === 'interactive')
+				Object.assign(window, { drawnVideo: document.querySelector('iframe') })
+		}),
+	)
+	await page.goto(`/preview/${stored.page}`)
+	await expect.poll(() => appStarted(page)).toBe(true)
+	await page.waitForLoadState('networkidle')
+	await expect(page.getByText('Words drawn ahead of time')).toBeVisible()
+	expect(
+		await page.evaluate(() => {
+			const drawn: unknown = Reflect.get(window, 'drawnVideo')
+			return drawn instanceof HTMLIFrameElement && drawn === document.querySelector('iframe')
+		}),
+		'the same video, still playing',
+	).toBe(true)
+	expect(messages.filter((message) => /hydrat/i.test(message))).toEqual([])
+	await expect(page).toHaveTitle(`Served page · ${TITLE}`)
+	await expect(page.locator('link[rel="canonical"]')).toHaveCount(1)
+	await expect(page.locator('meta[property="og:title"]')).toHaveCount(1)
+	expect(await violations()).toEqual([])
+
+	// Moving on, the head follows.
+	await page
+		.getByRole('navigation', { name: 'Main' })
+		.getByRole('link', { name: 'About' })
+		.click()
+	await expect(page).toHaveTitle(TITLE)
+	await expect(page.locator('link[rel="canonical"]')).toHaveCount(0)
+})
+
+test('the app takes over a drawn collection opened at one of its pages, then opens it', async ({
+	page,
+}) => {
+	const messages: string[] = []
+	page.on('console', (message) => messages.push(`${message.type()}: ${message.text()}`))
+	await page.goto(`/c/${stored.collection}?open=${stored.cards[1]}`)
+	await expect.poll(() => appStarted(page)).toBe(true)
+	const sheet = page.getByRole('dialog', { name: 'Card number 2' })
+	await expect(sheet.getByText('Card 2', { exact: true })).toBeVisible()
+	await page.waitForLoadState('networkidle')
+	expect(messages.filter((message) => /hydrat/i.test(message))).toEqual([])
+})
+
+test('a drawn page the reader scrolled before the app took it over stays where they are', async ({
+	page,
+	browserName,
+}) => {
+	// WebKit puts back a page scrolled by a script before it has loaded, and Playwright can't scroll
+	// it as a person until then; a person's scroll there is the same check of scrollY.
+	test.skip(browserName === 'webkit', "WebKit's own reset of a scroll made by a script")
+	await steadyRequests(page)
+	// The page's own code held back, so the reader can scroll the drawing before the app takes it
+	// over.
+	let release: ((value: undefined) => void) | undefined
+	const held = new Promise<undefined>((resolve) => (release = resolve))
+	await page.route('**/assets/PagePreview-*.js', async (route) => {
+		await held
+		await route.continue()
+	})
+	await page.goto(`/preview/${stored.page}`)
+	await expect(page.getByText('Words drawn ahead of time')).toBeVisible()
+	await expect(page.getByText('Loading…')).toHaveCount(0)
+	// Where the reader is: a line's place in the window.
+	const line = page.getByText('Line 20 of the page.')
+	const lineTop = () => line.evaluate((element) => element.getBoundingClientRect().top)
+	await page.evaluate(() => scrollTo(0, 600))
+	expect(await appStarted(page), 'not started yet').toBe(false)
+	const place = await lineTop()
+	release?.(undefined)
+	await expect.poll(() => appStarted(page)).toBe(true)
+	await page.waitForLoadState('networkidle')
+	expect(await page.evaluate(() => scrollY), 'not moved to the top').toBeGreaterThan(500)
+	// Within a pixel: the browser keeps what's in view where it was if the page moves under it.
+	expect(Math.abs((await lineTop()) - place), 'the reader’s place').toBeLessThanOrEqual(1)
+})
+
+test('the data a drawn page came with is not read again as the app takes it over', async ({
+	page,
+}) => {
+	const reads: string[] = []
+	page.on('request', (request) => {
+		if (request.url().includes('/trpc/')) reads.push(new URL(request.url()).pathname)
+	})
+	await page.goto(`/c/${stored.collection}`)
+	await expect.poll(() => appStarted(page)).toBe(true)
+	await page.waitForLoadState('networkidle')
+	expect(reads.join(' ')).not.toMatch(/publicTags\.getBySlug|publicPages\.listByCollection/)
+})
+
+test('the data of a drawn page the browser kept is read again as the app takes it over', async ({
+	page,
+	browserName,
+}) => {
+	test.skip(browserName === 'webkit', "Playwright's WebKit fetches the page again on Back")
+	await page.goto(`/c/${stored.collection}`)
+	await expect.poll(() => appStarted(page)).toBe(true)
+	await page.goto('/about')
+	const reads: string[] = []
+	page.on('request', (request) => {
+		if (request.url().includes('/trpc/')) reads.push(new URL(request.url()).pathname)
+	})
+	// Back: the browser shows the collection's page as it kept it.
+	await page.goBack()
+	await expect.poll(() => appStarted(page)).toBe(true)
+	await page.waitForLoadState('networkidle')
+	expect(reads.join(' ')).toMatch(/publicTags\.getBySlug/)
+})
+
+test('a stray closing tag in a drawing leaves nothing outside the app', async ({ page }) => {
+	// A part that closes the app's element early, as content gone wrong could.
+	sql(
+		`UPDATE page_drawings SET part = part || '</div></div><p>Outside the app</p>' WHERE slug = ${quoted(stored.cards[0] ?? '')};`,
+	)
+	await page.goto(`/preview/${stored.cards[0]}`)
+	await expect.poll(() => appStarted(page)).toBe(true)
+	await expect(page.getByText('Outside the app')).toHaveCount(0)
+	await expect(page.getByText('Card 1', { exact: true })).toBeVisible()
+	expect(
+		await page.evaluate(() =>
+			[...document.body.children]
+				.filter((child) => child.id !== 'app' && child.tagName !== 'SCRIPT')
+				.map((child) => child.outerHTML.slice(0, 80)),
+		),
+	).toEqual([])
+})

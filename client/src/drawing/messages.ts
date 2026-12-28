@@ -31,6 +31,3 @@ export type DrawingAnswer =
 			name: string
 	  }
 	| { kind: 'nothing'; why: string }
-
-/** What the realm says once it has started: whether it can draw here. */
-export type RealmReady = { kind: 'ready' } | { kind: 'cant-draw'; why: string }

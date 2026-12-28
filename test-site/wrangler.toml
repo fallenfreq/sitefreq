@@ -9,9 +9,11 @@ compatibility_flags = [
   "nodejs_compat"
 ]
 
+# `/` reaches the server too, as it answers every page (docs/sites.md, "Its server").
 [assets]
 directory = "./dist"
 binding = "ASSETS"
+run_worker_first = ["/"]
 
 # Beside Somefreq's dev server (8788), with a database of its own.
 [dev]

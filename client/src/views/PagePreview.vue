@@ -22,12 +22,14 @@ import SfPageShell from '#/components/ui/SfPageShell.vue'
 import SfStatusDisplay from '#/components/ui/SfStatusDisplay.vue'
 import { useIsAdmin } from '#/composables/useIsAdmin'
 import { usePage } from '#/composables/usePage'
+import { usePublicPageHead } from '#/composables/usePublicPageHead'
 import { paramString } from '#/utils/router'
 import { useRoute } from 'vue-router'
 
 const route = useRoute()
 const isAdmin = useIsAdmin()
 const { page, notFound, loadFailed } = usePage(() => paramString(route.params['slug']))
+usePublicPageHead(() => ({ route: 'page', page: page.value }))
 </script>
 
 <style scoped>

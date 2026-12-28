@@ -3,13 +3,7 @@
 // (drawingCut.ts), each sent as a string, as a stylesheet is.
 import { createSelectSchema } from 'drizzle-orm/zod'
 import { z } from 'zod'
-import {
-	adminProcedure,
-	type Context,
-	createCallerFactory,
-	router,
-	sameReleaseProcedure,
-} from '../../config/trpc.js'
+import { adminProcedure, type Context, router, sameReleaseProcedure } from '../../config/trpc.js'
 import { MAX_DRAWING_BYTES } from '../../domain/drawingCut.js'
 import {
 	listNotCurrent,
@@ -19,18 +13,14 @@ import {
 } from '../../domain/drawings.js'
 import { publishedThemes } from '../../domain/publishedThemes.js'
 import { collectionDrawings, pageDrawingRefusals, pageDrawings } from '../../schemas/drawing.js'
-import { publicPagesRouter } from '../pages/router.js'
-import { publicTagsRouter } from '../tags/router.js'
+import { createPublicPageCaller } from '../publicPageCalls.js'
 
 // A collection's route's reads, made through the server's own caller, as a visitor's page makes them
 // (publicPageReads.ts).
-const createReadsCaller = createCallerFactory(
-	router({ publicPages: publicPagesRouter, publicTags: publicTagsRouter }),
-)
 const collectionReads =
 	(ctx: Context): ReadCollection =>
 	async (slug) => {
-		const calls = createReadsCaller(ctx)
+		const calls = createPublicPageCaller(ctx)
 		const [collection, collectionPages] = await Promise.all([
 			calls.publicTags.getBySlug({ slug }),
 			calls.publicPages.listByCollection({ collectionSlug: slug }),

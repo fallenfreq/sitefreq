@@ -4,6 +4,7 @@
 // its imports name their files' endings; a package ships it built (dist/build.js, at the same depth,
 // so `../public` holds in both).
 import { DARK_MODE_KEPT_AS, DARK_THEME_CLASS } from '@sitefreq/shared/darkMode'
+import { NONCE_PLACEHOLDER } from '@sitefreq/shared/pageDocument'
 import { STAMP_FILE, STAMP_META } from '@sitefreq/shared/stamp'
 import {
 	DARK_THEME_PROPERTY,
@@ -87,6 +88,9 @@ function platformPage(): Plugin {
 		config: async ({ root = '.' }, { command }) => ({
 			server:
 				command === 'serve' ? { proxy: toWorker(await workerAddress(resolve(root))) } : {},
+			// Every script and stylesheet of the page gets this nonce, which the server swaps for each
+			// answer's own: the page's security policy allows scripts by it (T-279).
+			html: { cspNonce: NONCE_PLACEHOLDER },
 			build: {
 				// Into the site's dist/, which its Worker serves (its wrangler.toml). Emptied only when
 				// told (the site's build: --emptyOutDir): the watch build leaves the old files for tabs
@@ -245,8 +249,8 @@ export function sitefreq(): PluginOption[] {
 		platformPage(),
 		buildStamp(),
 		drawingRealm(),
-		// Vite's dev server serves a worker with the page's plugins: the realm loads there too, and
-		// says it draws only in a build (src/drawing/realm.ts).
+		// Vite's dev server serves a worker with the page's plugins, so the admin's tab starts no realm
+		// there (src/drawing/redraw.ts).
 		siteSettings(),
 		piniaHMRPlugin(),
 		// The public docs, for the platform's source, which only this repo's sites build. A package's

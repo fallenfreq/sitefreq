@@ -18,10 +18,13 @@ routes = [
 ]
 
 # The built site, served before the server is asked. No SPA setting: an address no file matches
-# reaches the server, which answers with the app's page.
+# reaches the server, which answers with the app's page. `/` reaches it too, though its page is a
+# file, as the server answers every page (docs/sites.md, "Its server"); `/index.html` is sent to `/`
+# by Cloudflare's own html_handling.
 [assets]
 directory = "./dist"
 binding = "ASSETS"
+run_worker_first = ["/"]
 
 [dev]
 port = 8788

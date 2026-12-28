@@ -69,6 +69,7 @@ import SfStatusDisplay from '#/components/ui/SfStatusDisplay.vue'
 import { useIsAdmin } from '#/composables/useIsAdmin'
 import { useOpenItem } from '#/composables/useOpenItem'
 import { usePage } from '#/composables/usePage'
+import { usePublicPageHead } from '#/composables/usePublicPageHead'
 import { usePagesByCollection } from '#/services/pages'
 import { trpc } from '#/trpc'
 import type { GridItem } from '#/utils/collectionPlaceholders'
@@ -119,6 +120,13 @@ watch(
 	{ immediate: true },
 )
 const { page: openPage, notFound: openNotFound, loadFailed: openLoadFailed } = usePage(shownSlug)
+
+usePublicPageHead(() => ({
+	route: 'collection',
+	collection: tag.value ?? null,
+	collectionPages: pages.value,
+	open: openSlug.value,
+}))
 
 const autoTagQuery = computed(() => (tag.value ? { autoTag: tag.value.tagId } : {}))
 </script>

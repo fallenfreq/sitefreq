@@ -7,8 +7,11 @@ import type { AnyRouter } from '@trpc/server'
 import type { WaitUntil } from '../auth/sessions.js'
 import { mergeRouters } from '../config/trpc.js'
 import { appRouter } from '../routes/appRouter.js'
+import { appPage } from './appPage.js'
 import { calls } from './calls.js'
+import { crawlerFile } from './crawlerFiles.js'
 import { maintainerDocs } from './maintainerDocs.js'
+import type { PolicySources } from './pageDocument/policy.js'
 import { signIn } from './signIn.js'
 import { stylesheet } from './stylesheet.js'
 
@@ -20,14 +23,22 @@ export interface ServerEnv {
 }
 
 export interface SiteServerSettings {
+	/** The site's title, as its pages' (`src/siteTitle.ts`): every page's title ends with it. */
+	title: string
 	/**
 	 * The site's own calls, made with the platform's `router` and procedures, joined to the
 	 * platform's at /trpc. A name the platform's calls already use stops the server starting.
 	 */
 	calls?: AnyRouter
+	/**
+	 * Sources the site's own scripts need beyond the platform's security policy (a map's), by
+	 * directive: for every page, or only for pages loaded signed in. A policy is fixed when its page
+	 * loads, and signing in always loads a page.
+	 */
+	policySources?: { forEveryone?: PolicySources; forSignedIn?: PolicySources }
 }
 
-export function createSiteServer(settings: SiteServerSettings = {}): ExportedHandler<ServerEnv> {
+export function createSiteServer(settings: SiteServerSettings): ExportedHandler<ServerEnv> {
 	// tRPC refuses a name both lists use ("Duplicate key"), here, as the server starts.
 	const joinedCalls = settings.calls ? mergeRouters(appRouter, settings.calls) : appRouter
 	return {
@@ -46,17 +57,17 @@ export function createSiteServer(settings: SiteServerSettings = {}): ExportedHan
 					break
 				case 'maintainer-docs':
 					return maintainerDocs(request, env, waitUntil, rest.join('/'))
+				case 'sitemap.xml':
+				case 'robots.txt':
+					// A site's own file of that name is served before the server is asked.
+					if (rest.length === 0) return crawlerFile(first, request, env)
+					break
 			}
-			return appPage(request, env)
+			// Any other address: the app's page, which shows the page at that address or says there's
+			// none.
+			return appPage(request, env, settings)
 		},
 	}
-}
-
-// Any other address: the app's page, which shows the page at that address or says there's none.
-function appPage(request: Request, env: ServerEnv): Promise<Response> | Response {
-	if (request.method !== 'GET' && request.method !== 'HEAD')
-		return new Response('Method Not Allowed', { status: 405, headers: { Allow: 'GET, HEAD' } })
-	return env.ASSETS.fetch(new Request(new URL('/', request.url), request))
 }
 
 // What a site's own calls are made with, and the helpers their queries share with the platform's
@@ -75,3 +86,4 @@ export { ConflictError, NotFoundError, ValidationError } from '../domain/errors.
 // above, so a site needs no tRPC of its own.
 export { TRPCError } from '@trpc/server'
 export { definedFields, mustExist, nameRule } from '../lib/index.js'
+export type { PolicyDirective, PolicySources } from './pageDocument/policy.js'

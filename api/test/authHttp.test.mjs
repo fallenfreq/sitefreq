@@ -47,7 +47,7 @@ test('live cookies are prefixed, Secure, HttpOnly and scoped to the whole site',
 	const cookies = authCookies(false)
 	assert.equal(
 		cookies.session.set('abc', 2592000),
-		'__Host-Http-session=abc; Max-Age=2592000; Path=/; HttpOnly; SameSite=Strict; Secure',
+		'__Host-Http-session=abc; Max-Age=2592000; Path=/; HttpOnly; SameSite=Lax; Secure',
 	)
 	assert.equal(
 		cookies.signIn(STATE).set('{"a":"b c"}', 600),
@@ -64,7 +64,7 @@ test('dev cookies have plain names, without the secure prefixes, and no Secure',
 	const cookies = authCookies(true)
 	assert.equal(
 		cookies.session.set('abc', 60),
-		'sitefreq-session=abc; Max-Age=60; Path=/; HttpOnly; SameSite=Strict',
+		'sitefreq-session=abc; Max-Age=60; Path=/; HttpOnly; SameSite=Lax',
 	)
 	assert.equal(
 		cookies.signIn(STATE).clear(),

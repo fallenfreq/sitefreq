@@ -68,9 +68,8 @@ async function login({ request, url, auth }: AuthCall) {
 		)
 	const cookie = auth.cookies.signIn(state)
 	if (!cookie) throw new Error("The provider's state can't name a cookie")
-	// The callback can't read the session cookie (Strict; the provider's redirect is cross-site),
-	// so the earlier session goes with the sign-in. Its id, not its hash: only a browser that held
-	// the session can end it this way.
+	// The earlier session goes with the sign-in, for the callback to end. Its id, not its hash: only
+	// a browser that held the session can end it this way.
 	const earlier = auth.cookies.session.read(request.headers.get('Cookie'))
 	const saved = JSON.stringify({ checks, returnTo, earlier })
 	return reply(302, { Location: address }, [cookie.set(saved, SIGNIN_SECONDS)])

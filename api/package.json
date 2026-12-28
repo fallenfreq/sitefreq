@@ -13,6 +13,10 @@
 			"types": "./dist/routes/publicPageReads.d.ts",
 			"default": "./dist/routes/publicPageReads.js"
 		},
+		"./publicPageHead": {
+			"types": "./dist/routes/publicPageHead.d.ts",
+			"default": "./dist/routes/publicPageHead.js"
+		},
 		"./server": {
 			"types": "./dist/server/index.d.ts",
 			"default": "./dist/server/index.js"
@@ -108,6 +112,7 @@
 		"@eslint/css-tree": "4.1.2",
 		"@sitefreq/design-system": "workspace:*",
 		"@sitefreq/shared": "workspace:*",
+		"@tanstack/query-core": "5.87.1",
 		"@trpc/server": "11.28.0",
 		"canonicalize": "5.1.0",
 		"mdn-data": "2.37.2",
@@ -118,6 +123,7 @@
 	"peerDependencies": {
 		"drizzle-orm": "1.0.0-rc.4",
 		"typescript": "~6.0.3",
+		"vue-router": "^5.4.0",
 		"wrangler": "^4.176.0",
 		"zod": "^4.6.5"
 	},
@@ -147,6 +153,8 @@
 		"drizzle-orm": "1.0.0-rc.4",
 		"prettier": "^3.10.2",
 		"typescript": "6.0.3",
+		"vue": "3.5.43",
+		"vue-router": "5.4.0",
 		"wrangler": "4.176.0",
 		"zod": "4.6.5"
 	},

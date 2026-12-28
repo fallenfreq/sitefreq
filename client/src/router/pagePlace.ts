@@ -1,3 +1,4 @@
+import { isServerDrawn } from '#/takeOver/drawnPage'
 import {
 	SCROLL_RESTORATION_CAPTURE_DEFAULT,
 	SCROLL_RESTORATION_RESTORE_DEFAULT,
@@ -23,8 +24,10 @@ const restore: ScrollRestorationPluginOptions['restore'] = (entry, to) => {
 	stopWaiting?.()
 	const before = shown
 	shown = to.path + to.hash
-	// The same page with another query (a page opened in a collection's sheet) stays put.
+	// The same page with another query (a page opened in a collection's sheet) stays put. So does a
+	// page drawn ahead of time that the reader scrolled before the app took it over (T-279).
 	if (shown === before || to.meta.editor) return
+	if (before === null && isServerDrawn() && scrollY > 0) return
 	const place = entry?.default?.top ?? 0
 	const hash = entry?.default ? '' : to.hash.slice(1)
 	scrollTo(0, 0)

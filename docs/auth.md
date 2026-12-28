@@ -108,10 +108,12 @@ and `urn:zitadel:iam:org:projects:roles`.
 
 ### Cookies
 
-- `__Host-Http-session`: HttpOnly, Secure, `SameSite=Strict`, `Path=/`, no Domain. Strict works:
-  only our own fetches and the sign-out form need it.
-- `__Host-signin-<state>`: the same but Lax, 10 minutes. One per sign-in under way, so sign-ins in
-  two tabs don't undo each other.
+- `__Host-Http-session`: HttpOnly, Secure, `SameSite=Lax`, `Path=/`, no Domain. Lax, so someone
+  signed in who follows another site's link to ours is sent as signed in, and gets the app, not a
+  page drawn for signed-out visitors (docs/sites.md, "Its server"). Writes stay guarded: another site's POSTs
+  and fetches go without it, and GETs change nothing ("Forged requests").
+- `__Host-signin-<state>`: the same, 10 minutes (Lax: it must come back with the provider's
+  redirect). One per sign-in under way, so sign-ins in two tabs don't undo each other.
 - Clearing either repeats `Secure; Path=/`, or the browser ignores it.
 - Dev over `http://localhost` (Safari refuses Secure cookies there): `sitefreq-session` /
   `sitefreq-signin-<state>` without Secure, chosen by a setting in `.dev.vars`
@@ -177,9 +179,8 @@ client sends you through `/auth/login?recent=1&returnTo=/account` first, which a
 for proof from the last minute (`max_age=60`), leaving time to make the change. The same check guards
 any later sensitive change (see "Adding account features").
 
-The callback can't read the session cookie (Strict, and the provider's redirect is cross-site), so
-a sign-in made while signed in must not leave the earlier session behind: `/auth/login` can read
-it (a same-site navigation) and passes its id on in the sign-in cookie for the callback to end.
+A sign-in made while signed in must not leave the earlier session behind: `/auth/login` reads it
+and passes its id on in the sign-in cookie for the callback to end.
 
 ### Logging
 
@@ -292,8 +293,8 @@ signed out is the real `session.get` (null); fake it only where the signed-in UI
   browser. Better Auth brings its own user model; more than we need.
 - Checking sessions in front of every static file (Workers' `run_worker_first`): a server request
   for every file.
-- A required custom header on tRPC calls: with the same-origin check, JSON-only posts, a Strict
-  cookie and read-only GETs it adds nothing here.
+- A required custom header on tRPC calls: with the same-origin check, JSON-only posts, a Lax
+  cookie (not sent on another site's POST or fetch) and read-only GETs it adds nothing here.
 - A runtime provider switch or plugin system: one import is enough until a second provider exists.
 - A language list of our own on the account page: it uses Zitadel's.
 

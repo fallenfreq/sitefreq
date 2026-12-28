@@ -8,7 +8,7 @@ import { notify } from '#/services/toast'
 import { trpc } from '#/trpc'
 import type { QueryClient } from '@tanstack/vue-query'
 import { TRPCClientError } from '@trpc/client'
-import type { DrawingAnswer, DrawingAsked, DrawingJob, RealmReady } from './messages'
+import type { DrawingAnswer, DrawingAsked, DrawingJob } from './messages'
 
 // How long the tab is quiet after a change before it draws.
 const QUIET_MS = 3000
@@ -20,7 +20,7 @@ const ANSWER_WITHIN = 60_000
 
 // The realm's next answer. A realm that crashes, sends what can't be read, or takes too long is no
 // answer.
-function nextAnswer<Answer>(realm: Worker, asked?: DrawingAsked): Promise<Answer> {
+function nextAnswer(realm: Worker, asked: DrawingAsked): Promise<DrawingAnswer> {
 	return new Promise((answered, failed) => {
 		const stop = () => {
 			clearTimeout(late)
@@ -32,7 +32,7 @@ function nextAnswer<Answer>(realm: Worker, asked?: DrawingAsked): Promise<Answer
 			stop()
 			failed(new Error(why))
 		}
-		const onAnswer = ({ data }: MessageEvent<Answer>) => {
+		const onAnswer = ({ data }: MessageEvent<DrawingAnswer>) => {
 			stop()
 			answered(data)
 		}
@@ -45,7 +45,7 @@ function nextAnswer<Answer>(realm: Worker, asked?: DrawingAsked): Promise<Answer
 		realm.addEventListener('message', onAnswer)
 		realm.addEventListener('messageerror', onUnreadable)
 		realm.addEventListener('error', onError)
-		if (asked) realm.postMessage(asked)
+		realm.postMessage(asked)
 	})
 }
 
@@ -70,20 +70,7 @@ async function store(drawn: Exclude<DrawingAnswer, { kind: 'nothing' }>, asked: 
 	}
 }
 
-// A realm started and ready to draw; none where it can't draw (Vite's dev server).
-async function startedRealm(): Promise<Worker | null> {
-	const realm = new Worker(new URL('./realm.ts', import.meta.url), { type: 'module' })
-	try {
-		const ready = await nextAnswer<RealmReady>(realm)
-		if (ready.kind === 'ready') return realm
-		console.info(ready.why)
-	} catch (error) {
-		realm.terminate()
-		throw error
-	}
-	realm.terminate()
-	return null
-}
+const startedRealm = () => new Worker(new URL('./realm.ts', import.meta.url), { type: 'module' })
 
 // Draws and stores what isn't current, in one realm, which stops after. A realm that crashes on a
 // drawing is stopped, records nothing for it, and the rest are drawn in a fresh one.
@@ -103,12 +90,11 @@ async function redrawNotCurrent(): Promise<void> {
 	let realm: Worker | null = null
 	try {
 		for (const job of jobs) {
-			realm ??= await startedRealm()
-			if (!realm) return
+			realm ??= startedRealm()
 			const asked = { job, themes }
 			let drawn: DrawingAnswer
 			try {
-				drawn = await nextAnswer<DrawingAnswer>(realm, asked)
+				drawn = await nextAnswer(realm, asked)
 			} catch (error) {
 				console.warn(`${job.slug} wasn't drawn:`, error)
 				realm.terminate()
@@ -127,6 +113,9 @@ async function redrawNotCurrent(): Promise<void> {
  * (TanStack's mutation cache), once it has been quiet a few seconds. One run at a time: a change
  * during one runs another after it. */
 export function keepDrawingsCurrent(queryClient: QueryClient): void {
+	// Only in a build: in Vite's dev server the realm gets the page's own calls, which read with the
+	// admin's cookie.
+	if (import.meta.env.DEV) return
 	let running = false
 	let again = false
 	const run = () => {

@@ -10,14 +10,19 @@ import globalKeyPlugin from '#/plugins/globalKeyPlugin'
 import { createNumberedWebHistory } from '#/router/numberedWebHistory'
 import { notifyError, notifyNotLoaded } from '#/services/errors'
 import { readPageThemes } from '#/services/pageStylesheet'
-import { hasRole, whenSignInKnown } from '#/services/session'
+import { hasRole, holdSignInUntil, whenSignInKnown } from '#/services/session'
 import { rebuildStylesheetIfDue } from '#/services/stylesheetRebuild'
 import { notify } from '#/services/toast'
 import { createSiteApp } from '#/siteApp'
-import { useSiteSettings, type SiteSettings } from '#/siteSettings'
+import type { SiteSettings } from '#/siteSettings'
 import { useDarkModeStore } from '#/stores/darkModeStore'
+import { usePageThemesStore } from '#/stores/pageThemesStore'
 import { useThemeTokensStore } from '#/stores/themeTokensStore'
-import { createApp } from 'vue'
+import { takeOverDrawnPage } from '#/takeOver/drawnPage'
+import { hydrateFreshData } from '#/takeOver/freshData'
+import { SITE_ORIGIN_META_NAME } from '@sitefreq/shared/pageDocument'
+import { createHead } from '@unhead/vue/client'
+import { createApp, createSSRApp } from 'vue'
 import { isNavigationFailure, NavigationFailureType } from 'vue-router'
 
 /**
@@ -26,15 +31,23 @@ import { isNavigationFailure, NavigationFailureType } from 'vue-router'
  * @param site The site's settings.
  */
 export function startSite(site: SiteSettings): void {
-	const { app, router, pinia, queryClient } = createSiteApp(site, {
-		createApp,
+	// A page the server drew ahead of time is taken over, as Vue hydrates a server's drawing, with
+	// the data and themes it was drawn from: nothing is drawn again (T-279).
+	const drawnPage = takeOverDrawnPage(document.getElementById('app'))
+	const queryClient = createQueryClient()
+	if (drawnPage) hydrateFreshData(queryClient, drawnPage.queries)
+	const { app, router, pinia } = createSiteApp(site, {
+		createApp: drawnPage ? createSSRApp : createApp,
 		history: createNumberedWebHistory(import.meta.env.BASE_URL),
 		// A plain XML one, as a page's content is drawn the same everywhere (contentDocumentKey).
 		contentDocument: document.implementation.createDocument(null, null),
-		queryClient: createQueryClient(),
+		queryClient,
+		head: createHead(),
+		// The one the server wrote in the page; Vite's own dev server writes none.
+		siteOrigin:
+			document.querySelector<HTMLMetaElement>(`meta[name="${SITE_ORIGIN_META_NAME}"]`)
+				?.content ?? location.origin,
 	})
-	// The site's title on every page, until each page's head comes with it (T-279, Part 3).
-	document.title = app.runWithContext(useSiteSettings).title
 
 	// What a component's code didn't catch (its handlers, hooks, watchers, render) says so, as a
 	// failed read or write does; the console says where it came from (in a built app, as a link to
@@ -57,8 +70,15 @@ export function startSite(site: SiteSettings): void {
 	// documented fix (client/README.md, "New versions").
 	window.addEventListener('vite:preloadError', (event) => notifyNotLoaded(event.payload))
 	app.use(globalKeyPlugin)
-	// The stylesheet has loaded before the app starts, so the first render knows the page's themes.
-	readPageThemes()
+	// The first render knows the page's themes: those a drawing was drawn with, else the
+	// stylesheet's, which has loaded before the app starts.
+	if (drawnPage) {
+		const { on, light, dark } = drawnPage.themes
+		usePageThemesStore(pinia).drawn = { on, light, dark, isPreview: false }
+	} else readPageThemes()
+	// The first render of a drawing is signed out, as it was drawn.
+	const mounted = Promise.withResolvers<undefined>()
+	if (drawnPage) holdSignInUntil(mounted.promise)
 
 	// Not waited for: the app shows now and follows sign-in when it's known; pages that need it
 	// wait for it themselves (router). An admin's page then rebuilds the stylesheet if this release
@@ -97,13 +117,15 @@ export function startSite(site: SiteSettings): void {
 	useThemeTokensStore(pinia).hydrate().catch(console.error)
 
 	// Shown once the first page is ready, its code arrived: until then the site's page says
-	// "Loading…" (docs/sites.md, "Its page"). A first page that failed shows too, as the app says
-	// why, but not one stopped on its way to sign in: the browser is leaving, and the site's page
-	// still says "Loading…". Dark mode follows the browser from the first render. (A page drawn ahead
-	// of time, drawn light, will start it once it's taken over instead: T-279, Part 3.)
+	// "Loading…" (docs/sites.md, "Its page"), or shows its drawing. A first page that failed shows
+	// too, as the app says why, but not one stopped on its way to sign in: the browser is leaving,
+	// and the site's page still says "Loading…". Dark mode follows the browser from the first render;
+	// a drawing, drawn light, follows it once it's taken over.
 	const mount = () => {
-		useDarkModeStore(pinia).start()
+		if (!drawnPage) useDarkModeStore(pinia).start()
 		app.mount('#app')
+		if (drawnPage) useDarkModeStore(pinia).start()
+		mounted.resolve(undefined)
 	}
 	void router.isReady().then(mount, (failure: unknown) => {
 		if (!isNavigationFailure(failure, NavigationFailureType.aborted)) mount()

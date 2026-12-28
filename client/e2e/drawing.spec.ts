@@ -230,7 +230,7 @@ test('a page whose content its blocks refuse has no drawing, and the admin is to
 		},
 	])
 	await expect.poll(() => stored.length, { timeout: 30_000 }).toBe(1)
-	expect(stored[0]?.outcome).toMatchObject({ kind: 'refusal', reason: 'content' })
+	expect(stored[0]?.outcome).toMatchObject({ kind: 'refusal', reason: 'cannot-draw' })
 	const told = page.getByText(
 		/The page “Broken” couldn't be drawn for visitors: .*<layout-stack>/,
 	)

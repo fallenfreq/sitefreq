@@ -15,8 +15,14 @@ const themes = [
 		use: { themeClass: TEST_THEME_CLASS },
 		// The demo page is checked as it looks; the theme check compares the two itself; root-theme/
 		// checks how the root theme looks, which another theme may choose differently; a page drawn
-		// ahead of time is drawn the same under any theme.
-		testIgnore: ['demo.spec.ts', 'theme.spec.ts', 'root-theme/**', 'drawing.spec.ts'],
+		// ahead of time is drawn, and served, the same under any theme.
+		testIgnore: [
+			'demo.spec.ts',
+			'theme.spec.ts',
+			'root-theme/**',
+			'drawing.spec.ts',
+			'serving.spec.ts',
+		],
 	},
 ]
 

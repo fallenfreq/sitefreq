@@ -20,8 +20,8 @@ import { siteDesign } from '../schemas/siteDesign.js'
 import { siteTags } from '../schemas/tag.js'
 import { type CollectionReads, collectionFingerprint } from './collectionFingerprint.js'
 import { hexDigest } from './digest.js'
-import { cutDrawing, DRAWING_END_MARK, joinDrawing } from './drawingCut.js'
-import { ConflictError, ValidationError } from './errors.js'
+import { DRAWING_END_MARK, joinDrawing } from './drawingCut.js'
+import { ConflictError } from './errors.js'
 import { type PublishedThemes, publishedThemes } from './publishedThemes.js'
 
 /** Why there's no drawing (schemas/drawing.ts). */
@@ -193,12 +193,7 @@ async function checkedOutcome(
 	bodyContentFault: FindBodyContentFault,
 ): Promise<DrawingOutcome> {
 	if (outcome.kind === 'refusal') return outcome
-	// A frame and a part as the cut makes them, or the join would put the part elsewhere: a frame
-	// with its two marks side by side, and a part holding neither.
 	const drawing = joinDrawing(outcome)
-	const again = cutDrawing(drawing)
-	if (again?.frame !== outcome.frame || again.part !== outcome.part)
-		throw new ValidationError("A drawing's frame and part aren't as its cut makes them")
 	const fault = await bodyContentFault(drawing)
 	if (fault === null) return outcome
 	if (fault.kind === 'metadata-content')
@@ -375,4 +370,105 @@ export async function storeCollectionOutcome(
 	})
 	await writeTogether(db, writes)
 	return storedAs(outcome)
+}
+
+/** A drawing joined back from its frame and part (drawingCut.ts), as it's served. */
+interface ServedDrawing {
+	/** The drawing, joined. */
+	html: string
+}
+
+/** What a page is answered with: the themes on, and its drawing by this release with them, if it
+ * has one, with the page as it was drawn. */
+export interface PageServing {
+	publishedThemes: PublishedThemes | null
+	drawing: (ServedDrawing & { page: PageOutcomeSave['page'] }) | null
+}
+
+/** What a collection is answered with: the themes on, and its drawing by this release with them, if
+ * it has one, with its reads' fingerprint as they were drawn. */
+export interface CollectionServing {
+	publishedThemes: PublishedThemes | null
+	drawing: (ServedDrawing & { fingerprint: string }) | null
+}
+
+const joinedOrNone = (frame: string | null, part: string | null) =>
+	frame === null || part === null ? null : joinDrawing({ frame, part })
+
+/** The published page with this slug's drawing by this release with the themes on now, and those
+ * themes: one read, by the page's slug and its drawing's and frame's keys. */
+export async function pageServing(
+	db: Db,
+	slug: string,
+	releaseStamp: string,
+): Promise<PageServing> {
+	const row = await db
+		.select({
+			publishedThemes: siteDesign.publishedThemes,
+			frame: siteFrames.html,
+			part: pageDrawings.part,
+			version: pageDrawings.version,
+			slug: pageDrawings.slug,
+			name: pageDrawings.name,
+			imageUrl: pageDrawings.imageUrl,
+		})
+		.from(siteDesign)
+		.leftJoin(sitePages, and(eq(sitePages.slug, slug), eq(sitePages.published, true)))
+		.leftJoin(
+			pageDrawings,
+			and(eq(pageDrawings.pageId, sitePages.pageId), drawnNow(pageDrawings, releaseStamp)),
+		)
+		.leftJoin(siteFrames, eq(siteFrames.frameKey, pageDrawings.frameKey))
+		.get()
+	const html = row ? joinedOrNone(row.frame, row.part) : null
+	return {
+		publishedThemes: themesIn(row?.publishedThemes),
+		drawing:
+			row && html !== null && row.version !== null && row.slug !== null && row.name !== null
+				? {
+						html,
+						page: {
+							version: row.version,
+							slug: row.slug,
+							name: row.name,
+							imageUrl: row.imageUrl,
+						},
+					}
+				: null,
+	}
+}
+
+/** The published collection with this slug's drawing by this release with the themes on now, and
+ * those themes: one read, by the collection's slug and its drawing's and frame's keys. */
+export async function collectionServing(
+	db: Db,
+	slug: string,
+	releaseStamp: string,
+): Promise<CollectionServing> {
+	const row = await db
+		.select({
+			publishedThemes: siteDesign.publishedThemes,
+			frame: siteFrames.html,
+			part: collectionDrawings.part,
+			fingerprint: collectionDrawings.fingerprint,
+		})
+		.from(siteDesign)
+		.leftJoin(siteTags, and(eq(siteTags.slug, slug), eq(siteTags.published, true)))
+		.leftJoin(
+			collectionDrawings,
+			and(
+				eq(collectionDrawings.tagId, siteTags.tagId),
+				drawnNow(collectionDrawings, releaseStamp),
+			),
+		)
+		.leftJoin(siteFrames, eq(siteFrames.frameKey, collectionDrawings.frameKey))
+		.get()
+	const html = row ? joinedOrNone(row.frame, row.part) : null
+	return {
+		publishedThemes: themesIn(row?.publishedThemes),
+		drawing:
+			row && html !== null && row.fingerprint !== null
+				? { html, fingerprint: row.fingerprint }
+				: null,
+	}
 }

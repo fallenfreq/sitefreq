@@ -329,3 +329,56 @@ test('the map suggests places under its search, over everything, and goes to the
 	await expect(preston, 'closed once picked').toBeHidden()
 	await expect(search).toHaveValue('')
 })
+
+// Every page's security policy (T-279): scripts by the answer's nonce only, with the map's extras for
+// pages loaded signed in. Each page of Somefreq, its published ones (its sitemap's) among them, opened
+// signed out and signed in, breaks none of it. Signed in here is the session cookie the server reads
+// for the policy, and the page told it's signed in.
+test('no page breaks its security policy, signed in or out', async ({ page, context, baseURL }) => {
+	test.setTimeout(120_000)
+	if (baseURL === undefined)
+		throw new Error("Somefreq's checks are run at the address their config gives")
+	const sitemap = await (await page.request.get('/sitemap.xml')).text()
+	const published = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+		([, address = '']) => new URL(address).pathname,
+	)
+	const addresses = [
+		...new Set([
+			'/',
+			...published,
+			'/contact',
+			'/c/branding',
+			'/c/software-development',
+			'/editor?seed=true',
+			'/docs',
+			'/glossary',
+		]),
+	]
+	const violations: string[] = []
+	await page.exposeFunction('policyViolated', (seen: string) => violations.push(seen))
+	await page.addInitScript(() =>
+		addEventListener('securitypolicyviolation', (event) => {
+			const told: unknown = Reflect.get(window, 'policyViolated')
+			if (typeof told === 'function')
+				told(`${location.pathname}: ${event.violatedDirective} ${event.blockedURI}`)
+		}),
+	)
+	for (const signIn of [false, true]) {
+		if (signIn) {
+			await signedIn(page)
+			await context.addCookies([{ name: 'sitefreq-session', value: 'checked', url: baseURL }])
+		}
+		for (const address of signIn ? [...addresses, '/demo/map', '/account'] : addresses) {
+			const answer = await page.goto(address)
+			expect(answer?.headers()['content-security-policy'], address).toContain(
+				"'strict-dynamic'",
+			)
+			// The app has started: Vue marks the element it's mounted on.
+			await expect
+				.poll(() => page.locator('#app').evaluate((app) => '__vue_app__' in app), address)
+				.toBe(true)
+			await page.waitForLoadState('networkidle')
+		}
+	}
+	expect(violations).toEqual([])
+})

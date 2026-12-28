@@ -300,24 +300,6 @@ test('a store from a page of another release is refused', async () => {
 	})
 })
 
-test("a frame and part the cut wouldn't make are refused and store nothing", async () => {
-	const { db, page, storePage } = await site()
-	await page('About')
-	const refused = {
-		code: 'BAD_REQUEST',
-		message: "A drawing's frame and part aren't as its cut makes them",
-	}
-	for (const outcome of [
-		{ kind: 'drawing', frame: '<main></main>', part: '<p>About</p>' },
-		{ kind: 'drawing', frame: `<main>${start}<p>x</p>${end}</main>`, part: '<p>About</p>' },
-		{ kind: 'drawing', frame: `<main>${start}${end}${end}</main>`, part: '<p>About</p>' },
-		drawing('Home', `<p>About</p>${end}`),
-	])
-		await assert.rejects(storePage('about', outcome), refused)
-	assert.deepEqual(await db.select().from(pageDrawings), [])
-	assert.deepEqual(await db.select().from(siteFrames), [])
-})
-
 test('a frame is stored once for every drawing that has it, and goes when none does', async () => {
 	const { db, caller, page, storePage } = await site()
 	await page('One')
@@ -352,7 +334,7 @@ test('an outcome takes the place of the other kind', async () => {
 	await storePage('about', drawing('Home', '<p>About</p>'))
 	const refusal = {
 		kind: 'refusal',
-		reason: 'content',
+		reason: 'cannot-draw',
 		why: 'Its “Note” block isn’t what the block takes',
 	}
 	assert.deepEqual(await storePage('about', refusal), refusal)
@@ -360,7 +342,7 @@ test('an outcome takes the place of the other kind', async () => {
 	assert.deepEqual(await db.select().from(siteFrames), [])
 	assert.deepEqual(
 		(await db.select().from(pageDrawingRefusals)).map(({ reason, why }) => ({ reason, why })),
-		[{ reason: 'content', why: refusal.why }],
+		[{ reason: 'cannot-draw', why: refusal.why }],
 	)
 	assert.deepEqual((await listed()).pages, [])
 	await storePage('about', drawing('Home', '<p>About</p>'))

@@ -9,9 +9,11 @@ run from `somefreq/` as `pnpm exec wrangler …`.
 - **Somefreq is one Worker**, its settings in `somefreq/wrangler.toml`: its server
   (`somefreq/server/index.ts`, the platform's server with Somefreq's settings) and its built
   pages (`somefreq/dist`). Cloudflare serves a file that's there without asking the server. There's
-  no SPA setting, so any other address reaches the server: it answers the platform's own
-  (`/trpc`, `/auth/…`, `/styles/sf-system`, `/maintainer-docs/…`) and gives the app's page for
-  the rest, which shows the page at that address or says there's none.
+  no SPA setting, so any other address reaches the server, as does `/` (`run_worker_first`): it
+  answers the platform's own (`/trpc`, `/auth/…`, `/styles/sf-system`, `/maintainer-docs/…`,
+  `/sitemap.xml`, `/robots.txt`) and gives the app's page for the rest, which shows the page at
+  that address or says there's none, drawn ahead of time where it can be (docs/sites.md, "Its
+  server").
 - **From `somefreq/wrangler.toml`:** the D1 binding, the variables and the runtime
   (compatibility date and flags). Secrets are kept in Cloudflare ("Settings").
 - **Logs:** `pnpm logging:site` follows the Worker's (`wrangler tail`). Workers Logs keeps them in
