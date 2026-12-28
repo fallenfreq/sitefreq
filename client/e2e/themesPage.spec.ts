@@ -262,6 +262,15 @@ const bar = (page: Page) => page.getByRole('region', { name: 'Unpublished change
 const themeSwitch = (page: Page, name: string) =>
 	page.getByRole('main').getByRole('switch', { name, exact: true })
 const publish = (page: Page) => bar(page).getByRole('button', { name: 'Publish' })
+// Presses Publish with something happening elsewhere just then, between the button going down and up:
+// any sooner, and the page may find it out by itself, as its parts read the themes when they show.
+const publishAs = async (page: Page, meanwhile: () => void) => {
+	await expect(publish(page)).toBeEnabled()
+	await publish(page).hover()
+	await page.mouse.down()
+	meanwhile()
+	await page.mouse.up()
+}
 const names = (page: Page, list: string) =>
 	page.getByRole('region', { name: list, exact: true }).getByRole('heading', { level: 3 })
 // Whether the page is drawn with a theme: its class's own area, in the stylesheets that apply.
@@ -336,6 +345,8 @@ test('a change shows at once to the admin alone, on other pages and after a relo
 })
 
 test('the theme states page shows each state in the changes too', async ({ page }) => {
+	// The page measures contrast as the changes are drawn, which on a slow machine takes a while.
+	test.slow()
 	await site(page)
 	await page.goto('/admin/themes')
 	await themeSwitch(page, 'Dark').click()
@@ -348,7 +359,9 @@ test('the theme states page shows each state in the changes too', async ({ page 
 	// Drawn with the changes, then with what visitors have again.
 	for (const themes of ['theirs', 'stored']) {
 		if (themes === 'stored') await bar(page).getByRole('button', { name: 'Discard' }).click()
-		await expect.poll(() => drawnWith(page, DARK)).toBe(themes === 'stored')
+		await expect
+			.poll(() => drawnWith(page, DARK), { timeout: 60_000 })
+			.toBe(themes === 'stored')
 		await page.mouse.move(0, 0)
 		await finishFades(page)
 		const hovered = await fill('sf-on-hover')
@@ -418,12 +431,8 @@ test('themes changed somewhere else since are said, not published over', async (
 	const at = await site(page)
 	await page.goto('/admin/themes')
 	await themeSwitch(page, 'Dark').click()
-	await expect(publish(page)).toBeEnabled()
-	// The bar reads the themes as it shows, which would find it out too.
-	await page.waitForLoadState('networkidle')
-	at.changeElsewhere(['Root', 'Dark'])
 	// Found out as it's pressed.
-	await publish(page).click()
+	await publishAs(page, () => at.changeElsewhere(['Root', 'Dark']))
 	await expect(bar(page).getByRole('status')).toContainText('changed somewhere else')
 	await expect(publish(page)).toBeDisabled()
 	expect(at.published).toEqual([])
@@ -518,8 +527,7 @@ test('a rebuild after an update leaves an admin looking at their changes', async
 	await page.reload()
 	await expect.poll(() => rebuilt).toBe(true)
 	await expect(bar(page)).toContainText('Dark off')
-	await page.waitForLoadState('networkidle')
-	expect(await drawnWith(page, DARK)).toBe(false)
+	await expect.poll(() => drawnWith(page, DARK)).toBe(false)
 	await publish(page).click()
 	await expect(bar(page)).toHaveCount(0)
 	expect(at.published).toEqual([expect.objectContaining({ madeFromVersion: 8 })])
@@ -1106,11 +1114,7 @@ test('a theme picked somewhere else meanwhile is never published over', async ({
 	const at = await site(page)
 	await page.goto('/admin/themes')
 	await picker(page, 'Dark').selectOption('Test')
-	await expect(publish(page)).toBeEnabled()
-	// The bar reads the themes as it shows, which would find it out too.
-	await page.waitForLoadState('networkidle')
-	at.drawnIn({ light: 'Test', dark: 'Dark' })
-	await publish(page).click()
+	await publishAs(page, () => at.drawnIn({ light: 'Test', dark: 'Dark' }))
 	await expect(bar(page)).toContainText('The themes were changed somewhere else')
 	// The press is over: said first, a publish could still be on its way.
 	await expect(bar(page).getByRole('button', { name: 'Discard' })).toBeEnabled()

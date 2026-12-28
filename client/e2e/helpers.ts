@@ -73,10 +73,18 @@ export async function steadyRequests(page: Page): Promise<void> {
 	)
 }
 
-/** Put a theme on the page (its theme class on <html>); null leaves the root theme. */
+/**
+ * Put a theme on the page (its theme class on <html>), and wait for its font, which moves the page when
+ * it arrives; null leaves the root theme.
+ */
 export async function useTheme(page: Page, themeClass: string | null): Promise<void> {
 	if (themeClass)
 		await page.evaluate((name) => document.documentElement.classList.add(name), themeClass)
+	// The page asks for the font as it's next drawn.
+	await settle(page)
+	await page.evaluate(async () => {
+		await document.fonts.ready
+	})
 	await settle(page)
 }
 
@@ -505,9 +513,21 @@ export const storedPage = (slug: string, name: string, content: unknown[]) => ({
 	contentJson: JSON.stringify({ type: 'doc', content }),
 })
 
-/** Type at the end of the page in the editor, once it has the keys (it takes them a frame later). */
+/**
+ * Holds the page's clock still from here, so keys count as pressed one straight after another however
+ * slow the machine: ProseMirror undoes typing as one only within half a second, and scrolls to a
+ * cursor only within 50 ms of its key. Timers still run.
+ */
+export const holdClock = (page: Page) => page.clock.setFixedTime(Date.now())
+
+/**
+ * Type at the end of the page in the editor, once it has the keys (it takes them a frame later). Waits
+ * first for the editor to put its own cursor in, just after it's drawn (rememberCursor.ts).
+ */
 export async function typeAtEnd(page: Page, text: string) {
-	await page.locator('.tiptap').first().waitFor()
+	await page.waitForFunction(
+		() => document.querySelector<TiptapEditorHTMLElement>('.tiptap')?.editor?.isInitialized,
+	)
 	await page.evaluate(() =>
 		document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.commands.focus('end'),
 	)

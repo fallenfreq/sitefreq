@@ -3,10 +3,10 @@ id: T-258
 name: 'A tooltip opens during the wide panel check'
 epic: Popovers and browsers
 type: bug
-state: unstarted
+state: done
 priority:
 created: 2026-12-26
-completed:
+completed: 2026-12-28
 related: [T-074]
 ---
 
@@ -28,3 +28,7 @@ that hasn't moved (an idea for the owner, not decided).
 
 From `client/`, `playwright test anchorFallback.spec.ts:251 --repeat-each 10 --retries 0`: 4 of 40
 WebKit runs failed on `main` (2026-12-26, on battery); Chrome passed.
+
+## Done (2026-12-28)
+
+Each check in the file looks for the panel or the tooltip it opened, not any open box.

@@ -147,6 +147,9 @@ test('a store refused as out of date says nothing; one that fails otherwise says
 	page,
 }) => {
 	const stamp = await buildStamp(page)
+	const refused = page.waitForResponse((response) =>
+		response.url().includes('siteDesign.storeStylesheet'),
+	)
 	await openAsAdmin(page, {
 		'siteDesign.rebuildInput': due(stamp),
 		'siteDesign.storeStylesheet': new Refusal(
@@ -154,7 +157,9 @@ test('a store refused as out of date says nothing; one that fails otherwise says
 			'The design was saved somewhere else after you opened it',
 		),
 	})
-	await page.waitForLoadState('networkidle')
+	await (await refused).finished()
+	// Time for it to be said, were it going to be.
+	await page.waitForTimeout(1000)
 	await expect(updateFailed(page)).toHaveCount(0)
 
 	await page.unrouteAll({ behavior: 'wait' })

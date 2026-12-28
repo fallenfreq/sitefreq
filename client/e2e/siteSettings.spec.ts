@@ -173,6 +173,8 @@ test("a site's own nav shows the account links for who's signed in, and doesn't 
 		await page.goto(`${path}?settings=own-nav`)
 		const returnTo = new URL((await toSignIn).url()).searchParams.get('returnTo')
 		expect(returnTo, `a visitor at ${path}`).toBe(`${back}?settings=own-nav`)
+		// There before the next is opened, or its going there interrupts it.
+		await page.waitForURL((url) => url.pathname === '/auth/login')
 	}
 	await openAs(member, '/admin')
 	await expect(page, 'signed in, not an admin, at /admin').toHaveURL(/\/no-access$/)

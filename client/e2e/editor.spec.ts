@@ -8,6 +8,7 @@ import {
 	box,
 	css,
 	expectOnCorner,
+	holdClock,
 	moveTo,
 	nodePosition,
 	openSeeded,
@@ -1540,6 +1541,7 @@ test('Enter at the start of a paragraph and typing after it undo together', asyn
 			.setTextSelection(doc.content.size - doc.lastChild!.nodeSize + 1)
 			.run()
 	})
+	await holdClock(page)
 	await page.keyboard.press('Enter')
 	await page.keyboard.type('X')
 	await page.keyboard.press('ControlOrMeta+z')
@@ -3637,6 +3639,11 @@ test('ids the author gives are kept, even two the same', async ({ page }) => {
 		.soft(await textsWithId(page, 'written'), 'written in the code view')
 		.toEqual(['One', 'Two'])
 
+	// The pointer goes over the block, as a person's does on its way to the handle, which until then is
+	// where the last page's block was, or gone. Selected first, so the toolbar isn't over it.
+	await selectBlock(page, 'written')
+	await page.locator('#written').last().hover()
+	await expect(page.locator('.floating-drag-handle-wrapper')).toBeVisible()
 	// The second of the two each time.
 	await dragUnder(page, 'written', 'move-under')
 	const [, moved] = await withId(page, 'written')
@@ -3811,6 +3818,7 @@ test('undo in the code view undoes only the code', async ({ page }) => {
 	await shownEditor(page).click()
 	await page.keyboard.press('ControlOrMeta+z')
 	expect(await shownCode(page), 'nothing typed: the code as it opened').toBe(code)
+	await holdClock(page)
 	await page.keyboard.type('abc')
 	expect(await shownCode(page)).not.toBe(code)
 	await page.keyboard.press('ControlOrMeta+z')
@@ -4860,6 +4868,7 @@ test('a picker taller than its limit fades where there is more', async ({ page }
 // the line being written hidden under them. Now it scrolls the line clear, just under the bars, in
 // the page and in the code view, each an editor of its own.
 test('moving the cursor up keeps its line clear of the bars', async ({ page }) => {
+	await holdClock(page)
 	const caret = () =>
 		shownEditor(page).evaluate((el: TiptapEditorHTMLElement) => {
 			const { view } = el.editor!

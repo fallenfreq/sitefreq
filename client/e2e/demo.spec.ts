@@ -8,7 +8,13 @@ import { openSeeded, setShellWidth, shellWidths } from './helpers'
 // numbers, so a seed change that moves things needs accepting too.
 
 for (const widthName of ['wide', 'just below sm', 'just below xs'])
-	test(`the demo page is laid out as accepted, ${widthName}`, async ({ page }) => {
+	test(`the demo page is laid out as accepted, ${widthName}`, async ({ page, browserName }) => {
+		// A second accepted layout, which a Mac can't make, isn't worth that pixel: Chrome's is the same
+		// on both, and a Mac checks WebKit's.
+		test.skip(
+			browserName === 'webkit' && process.platform === 'linux',
+			'WebKit on Linux draws inline code a pixel lower',
+		)
 		await openSeeded(
 			page,
 			'true',

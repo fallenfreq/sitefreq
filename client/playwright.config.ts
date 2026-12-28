@@ -26,6 +26,9 @@ export default defineConfig<ThemeOption>({
 	fullyParallel: true,
 	workers: 4,
 	reporter: 'list',
+	// GitHub's machines take several times as long as a maintainer's. A check that fails there is tried
+	// once more, and listed as flaky if it then passes: one to look into (T-274).
+	...(process.env['CI'] && { timeout: 90_000, expect: { timeout: 20_000 }, retries: 1 }),
 	use: {
 		baseURL: 'http://localhost:8789',
 		viewport: { width: 1440, height: 900 },
@@ -34,7 +37,13 @@ export default defineConfig<ThemeOption>({
 		...themes.map((theme) => ({
 			...theme,
 			name: `Chrome, ${theme.name}`,
-			use: { ...theme.use, channel: 'chrome' },
+			use: {
+				...theme.use,
+				channel: 'chrome',
+				// On Linux, Chrome gives letters coloured edges, which a check that reads a capture's
+				// colours takes for colours of the page's.
+				launchOptions: { args: ['--disable-lcd-text'] },
+			},
 		})),
 		...themes.map((theme) => ({
 			...theme,
