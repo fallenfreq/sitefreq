@@ -1,6 +1,6 @@
 {
-	"platform": "4.1.0",
-	"spec": "4.1.0",
+	"platform": "4.2.0",
+	"spec": "4.2.0",
 	"lastChangeForThemes": "4.0.0",
 	"names": {
 		"class": [
@@ -2975,7 +2975,7 @@
 		"z-index": "decorations"
 	},
 	"themeFileFormatHash": "a0bd91b568f50843705199063440231403225f6ca364fee3cb069c596dd7c882",
-	"specPackageHash": "82361b3ad82c09616ac734b3a9c41b32fc59484d8a19d5e574b4b92d13080123",
+	"specPackageHash": "2fd0f511260b866e21d7fff66d4727033163873061df72cdb840451ccce8262f",
 	"platformThemes": {
 		"01000000-0000-7000-8000-000000000000": {
 			"version": "2.135.2",
