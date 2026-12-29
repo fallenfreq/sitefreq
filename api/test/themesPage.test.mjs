@@ -47,6 +47,7 @@ const WARNINGS = {
 			themeId: root.id,
 			theme: 'Root',
 			outcome: 'deprecated',
+			severity: 'warning',
 			cause: 'An older name',
 			pieces: ['the token --sf-text-xl'],
 			more: 0,

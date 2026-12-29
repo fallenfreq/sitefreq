@@ -1,6 +1,6 @@
 // From api/: pnpm test, which builds dist/ first. A build's warnings (T-206): its findings grouped
-// by theme, outcome and cause, so many pieces with one cause are one line, each naming a few of its
-// pieces and how many rules read a part; bounded whatever the themes hold.
+// by theme, outcome, severity and cause, so many pieces with one cause are one line, each naming a few
+// of its pieces and how many rules read a part, errors first (T-320); bounded whatever the themes hold.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { buildWarningMessage } from '../dist/domain/buildWarningMessage.js'
@@ -11,6 +11,7 @@ const finding = (piece, cause = 'This release of Sitefreq has no unit furlong', 
 	theme: 'Trial',
 	piece,
 	outcome: 'kept',
+	severity: 'warning',
 	cause,
 	...more,
 })
@@ -26,6 +27,7 @@ test('pieces with one cause are one warning, naming a few and counting the rest'
 			themeId: 'trial',
 			theme: 'Trial',
 			outcome: 'kept',
+			severity: 'warning',
 			cause: 'This release of Sitefreq has no unit furlong',
 			pieces: [
 				'the rule for .r0: its padding',
@@ -38,6 +40,7 @@ test('pieces with one cause are one warning, naming a few and counting the rest'
 			themeId: 'trial',
 			theme: 'Trial',
 			outcome: 'kept',
+			severity: 'warning',
 			cause: 'This release of Sitefreq has no token --sf-gone',
 			pieces: ['the token --sf-gone'],
 			more: 0,
@@ -91,4 +94,33 @@ test('what is lost is an error and a deprecated name a warning; a finding of any
 	assert.equal(of('deprecated'), 'warning')
 	for (const outcome of ['kept', 'advice'])
 		for (const severity of ['error', 'warning']) assert.equal(of(outcome, severity), severity)
+})
+
+test('each warning keeps its severity, and errors are stored first, so the size limit drops warnings first', () => {
+	const warnings = warningsOf([
+		finding('the token --sf-a', 'Untidy'),
+		finding('the token --sf-b', "Doesn't fit", { severity: 'error' }),
+		{ ...finding('the token --sf-c', 'Gone'), outcome: 'leftOut', severity: undefined },
+		finding('the token --sf-d', 'Untidy'),
+	])
+	assert.deepEqual(
+		warnings.list.map(({ cause, severity, pieces }) => [cause, severity, pieces]),
+		[
+			["Doesn't fit", 'error', ['the token --sf-b']],
+			['Gone', 'error', ['the token --sf-c']],
+			['Untidy', 'warning', ['the token --sf-a', 'the token --sf-d']],
+		],
+	)
+	assert.deepEqual(storedWarnings.parse(warnings), warnings)
+
+	const long = 'x'.repeat(290)
+	const many = Array.from({ length: 300 }, (_, at) =>
+		finding(`the token --sf-w${at}`, `${at} ${long}`),
+	)
+	const capped = warningsOf([
+		...many,
+		finding('the token --sf-e', 'Broken', { severity: 'error' }),
+	])
+	assert.ok(capped.more > 0)
+	assert.deepEqual(capped.list[0].cause, 'Broken')
 })

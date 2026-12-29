@@ -39,8 +39,7 @@
 				/>
 			</section>
 			<p v-if="siteThemes?.warnings.more" class="sf-text-sm sf-loudness-1">
-				{{ siteThemes.warnings.more }} more
-				{{ siteThemes.warnings.more === 1 ? 'warning' : 'warnings' }} couldn't be listed.
+				{{ siteThemes.warnings.more }} more couldn't be listed.
 			</p>
 			<AddTheme :locked="isSaving" />
 		</div>

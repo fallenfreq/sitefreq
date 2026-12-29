@@ -546,6 +546,7 @@ test('the bar sits at the bottom of the screen, below the footer at the end, wit
 						themeId: 'x',
 						theme: 'Test',
 						outcome: 'kept',
+						severity: 'warning',
 						cause: 'A cause',
 						pieces: ['a piece'],
 						more: 0,
@@ -939,6 +940,7 @@ test("a theme's warnings are all on its card, and other pages lead there", async
 		themeId: root?.themeId ?? '',
 		theme: 'Root',
 		outcome: 'kept',
+		severity: 'warning',
 		cause,
 		pieces: ['the token --sf-text-xl'],
 		more: 0,
@@ -952,7 +954,7 @@ test("a theme's warnings are all on its card, and other pages lead there", async
 	await named.getByText('2 warnings').click()
 	for (const cause of ['The first cause', 'The second cause'])
 		await expect(named.getByText(cause)).toBeVisible()
-	await expect(page.getByText("3 more warnings couldn't be listed")).toBeVisible()
+	await expect(page.getByText("3 more couldn't be listed")).toBeVisible()
 	// They're of the version visitors have, not of one that's not published yet.
 	await named.getByRole('button', { name: 'Update Root to' }).click()
 	await expect(named).not.toContainText('warnings')
@@ -963,6 +965,40 @@ test("a theme's warnings are all on its card, and other pages lead there", async
 	await expect(named).toContainText('2 warnings')
 	await page.waitForLoadState('networkidle')
 	await expect(page.getByText("The site's themes have warnings")).toHaveCount(0)
+})
+
+test("a theme's errors are in a box of their own, and other pages say there are errors", async ({
+	page,
+}) => {
+	const at = await site(
+		page,
+		{ 'siteDesign.rebuildInput': () => ({ state: 'built', warnings: asJson(at.warnings) }) },
+		OLDER,
+	)
+	const root = design.themeRows.releaseRows.find(({ name }) => name === 'Root')
+	const found = (cause: string, severity: string) => ({
+		themeId: root?.themeId ?? '',
+		theme: 'Root',
+		outcome: 'kept',
+		severity,
+		cause,
+		pieces: ['the token --sf-text-xl'],
+		more: 0,
+	})
+	at.warnings = {
+		list: [found('A broken value', 'error'), found('An untidy value', 'warning')],
+		more: 0,
+	}
+	await page.goto('/glossary')
+	await expect(page.getByText("The site's themes have errors.")).toBeVisible()
+	await page.getByRole('button', { name: 'See them' }).click()
+	await expect(page.getByText("The site's themes have errors")).toHaveCount(0)
+	const named = card(page, 'Root')
+	await named.getByText('1 error', { exact: true }).click()
+	await expect(named.getByText('A broken value')).toBeVisible()
+	await expect(named.getByText('An untidy value')).toBeHidden()
+	await named.getByText('1 warning', { exact: true }).click()
+	await expect(named.getByText('An untidy value')).toBeVisible()
 })
 
 const darkSwitch = (page: Page) => page.getByRole('switch', { name: 'Dark mode' })

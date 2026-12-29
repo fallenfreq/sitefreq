@@ -245,12 +245,12 @@ A theme file states the Sitefreq versions it works on, as npm's `engines` does:
 a release is decided by checking what it holds, never its version: the version is read only to
 advise after a rollback.
 
-| When              | What's checked                                                                                                                                                                                                                                                                                                                                            | If it fails                                                                                                                                                                                     |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Writing the file  | The published schema, in a code editor: the file's shape, and each name against this release's (a deprecated one is marked so)                                                                                                                                                                                                                            | The editor marks it, and says why on hover                                                                                                                                                      |
-| Install           | The same schema, then each step of "Installing a theme" above, every build's checks among them                                                                                                                                                                                                                                                            | The file is refused whole, each fault said at its place; what's only untidy is a warning                                                                                                        |
-| A platform update | Nothing of its own: the first admin page opened after it rebuilds the stylesheet, and that build checks every theme that's on                                                                                                                                                                                                                             | As for every build                                                                                                                                                                              |
-| Every build       | Each piece of each theme that's on, on its own: each name against this release, whether a value would load from elsewhere, whether each property is set where a theme may set it, whether a property is both made from parts and set plainly, whether each value fits what it's set for, and whether themes stack and use formulas as Sitefreq holds them | The piece is kept as stored, left out, or never written, each with a warning naming it on its theme's card (the themes page), and every admin page says there are some until the design changes |
+| When              | What's checked                                                                                                                                                                                                                                                                                                                                            | If it fails                                                                                                                                                                                                                                          |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Writing the file  | The published schema, in a code editor: the file's shape, and each name against this release's (a deprecated one is marked so)                                                                                                                                                                                                                            | The editor marks it, and says why on hover                                                                                                                                                                                                           |
+| Install           | The same schema, then each step of "Installing a theme" above, every build's checks among them                                                                                                                                                                                                                                                            | The file is refused whole, each fault said at its place; what's only untidy is a warning                                                                                                                                                             |
+| A platform update | Nothing of its own: the first admin page opened after it rebuilds the stylesheet, and that build checks every theme that's on                                                                                                                                                                                                                             | As for every build                                                                                                                                                                                                                                   |
+| Every build       | Each piece of each theme that's on, on its own: each name against this release, whether a value would load from elsewhere, whether each property is set where a theme may set it, whether a property is both made from parts and set plainly, whether each value fits what it's set for, and whether themes stack and use formulas as Sitefreq holds them | The piece is kept as stored, left out, or never written, each named on its theme's card (the themes page) as an error or a warning, as install would rate it, and every admin page says there are errors, or else warnings, until the design changes |
 
 A piece this release doesn't support is kept as stored when Sitefreq can still write it, as a
 browser keeps the CSS it can read and drops the rest: a property, an element, a unit, a function or
@@ -258,16 +258,16 @@ a colour space. It's left out when Sitefreq writes it from what the spec says of
 has: a class, a [token](glossary.md#token), a spec part, a decoration or a part of a composite token. A rule naming such
 a class or decoration goes whole, never the class alone, which would widen it; a setting goes alone.
 A property set where a theme may not set it (docs/design-system/themes/README.md, "What a theme
-may write") is kept as stored, with a warning saying where it may be set. So is a property made
+may write") is kept as stored, with a finding saying where it may be set. So is a property made
 from parts and also set plainly on the same decoration, or on none, within a theme or between a
-theme and its parent: the warning goes on the child's piece, or within a theme on the plain setting,
-so a child's conflict never warns on its parent. A shorthand counts as the longhands it sets, and a
+theme and its parent: the finding goes on the child's piece, or within a theme on the plain setting,
+so a child's conflict is never named on its parent. A shorthand counts as the longhands it sets, and a
 side's logical and physical names as one, as which side a logical name means depends on the
 direction text runs. So is a value that doesn't fit what it's set for by CSS's own definitions: a
-property, or the type of the part, spec part or token it's set for. The warning says what it doesn't
+property, or the type of the part, spec part or token it's set for. The finding says what it doesn't
 fit and the reading that doesn't, by its choices (a part typed `<color> | none` read where only a
 colour goes: when the part is `none`); a value holding a name this release hasn't
-is left to that name's warning. Kept too, each with a warning, as Sitefreq can still write them: a
+is left to that name's finding. Kept too, each with a finding, as Sitefreq can still write them: a
 theme built on a theme that's itself built on another (themes are two levels deep), a rule setting
 a formula part, a child making a property its parent makes, a made property no rule makes, and a
 shadow size that isn't one shadow. A
@@ -276,14 +276,14 @@ it. A theme that isn't the main theme goes whole, with its children, only when i
 read or its parent isn't on before it. Tokens that read each other in a loop are left out,
 each naming the loop, as a browser would give none of them a value. On a child's area its parent's
 tokens and the main theme's are set too, so a child's token can close a loop through theirs: the
-child's is left out and theirs stay, as a child's conflict never warns on its parent. A token the main theme doesn't set, or whose value is left
+child's is left out and theirs stay, as a child's conflict is never named on its parent. A token the main theme doesn't set, or whose value is left
 out, takes its default where it has one; one with no default is named in advice, as what reads it
 has no value.
 
 Promised: the stylesheet always builds, unless the main theme's class can't be read, the stylesheet
 is over the most that's stored, or Sitefreq itself has a bug. Then nothing is rebuilt, visitors
 keep the stylesheet stored before, and admins are told why. Nothing is kept unsupported or left out
-without a warning naming it, and nothing that would load from elsewhere (`url()`, `src()`, an
+without a finding naming it, and nothing that would load from elsewhere (`url()`, `src()`, an
 address as text in `image()` or `image-set()`, or a read there, which could hold one) is ever
 written. Not promised: that a theme looks as
 its author meant after an update. From 1.0.0 a name is deprecated for at least one release before a

@@ -28,6 +28,7 @@ const BUILT = {
 				themeId: '00000000-0000-4000-8000-0000000000a1',
 				theme: 'Trial',
 				outcome: 'kept',
+				severity: 'warning',
 				cause: 'This release of Sitefreq has no unit furlong',
 				pieces: ['the token --sf-text-xl'],
 				more: 0,

@@ -95,21 +95,21 @@ export function startSite(site: SiteSettings): void {
 	// Not waited for: the app shows now and follows sign-in when it's known; pages that need it
 	// wait for it themselves (router). An admin's page then rebuilds the stylesheet if this release
 	// didn't build it, then keeps the pages drawn ahead of time current with the design it built
-	// (drawing/redraw.ts, which visitors never download), and says when its themes have warnings,
-	// which the themes page lists.
+	// (drawing/redraw.ts, which visitors never download), and says when its themes have errors, or
+	// else warnings, which the themes page lists.
 	void whenSignInKnown().then(async () => {
 		if (!hasRole('admin')) return
-		const warned = await rebuildStylesheetIfDue(queryClient)
+		const found = await rebuildStylesheetIfDue(queryClient)
 		void import('#/drawing/redraw').then(
 			({ keepDrawingsCurrent }) => keepDrawingsCurrent(queryClient),
 			(error: unknown) => notifyNotLoaded(error),
 		)
-		if (!warned) return
+		if (!found) return
 		await router.isReady()
 		if (router.currentRoute.value.name === 'admin-themes') return
 		const close = notify({
-			message: "The site's themes have warnings.",
-			variant: 'warning',
+			message: `The site's themes have ${found === 'error' ? 'errors' : 'warnings'}.`,
+			variant: found === 'error' ? 'danger' : 'warning',
 			duration: 0,
 			action: {
 				label: 'See them',

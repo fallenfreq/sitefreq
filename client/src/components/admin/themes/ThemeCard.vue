@@ -60,15 +60,17 @@
 			>
 		</div>
 		<details
-			v-if="theme.warnings.length"
-			class="sf sf-depth-1 sf-loudness-2 sf-variant-warning sf-text-sm"
+			v-for="found in foundBoxes"
+			:key="found.many"
+			class="sf sf-depth-1 sf-loudness-2 sf-text-sm"
+			:class="found.variant"
 		>
 			<summary class="sf sf-is-contained sf-on-hover sf-on-active">
-				{{ theme.warnings.length }}
-				{{ theme.warnings.length === 1 ? 'warning' : 'warnings' }}
+				{{ found.messages.length }}
+				{{ found.messages.length === 1 ? found.one : found.many }}
 			</summary>
 			<ul class="sf">
-				<li v-for="warning in theme.warnings" :key="warning">{{ warning }}</li>
+				<li v-for="message in found.messages" :key="message">{{ message }}</li>
 			</ul>
 		</details>
 		<ThemeVersions
@@ -145,6 +147,18 @@ const updateWords = computed(() => {
 	if (refusal !== undefined) return `${version} is out, but can't be used yet. ${refusal}.`
 	return `${version} is ready.${withIt.length > 0 ? ` With it: ${withIt.join(', ')}.` : ''}`
 })
+// What the build visitors have found, errors before warnings, each kind in a box of its own.
+const foundBoxes = computed(() =>
+	[
+		{ variant: 'sf-variant-danger', one: 'error', many: 'errors', messages: theme.errors },
+		{
+			variant: 'sf-variant-warning',
+			one: 'warning',
+			many: 'warnings',
+			messages: theme.warnings,
+		},
+	].filter(({ messages }) => messages.length > 0),
+)
 const whyNot = computed(
 	() => `Can't be turned ${theme.isOn ? 'off' : 'on'}. ${theme.switchRefusal ?? ''}.`,
 )

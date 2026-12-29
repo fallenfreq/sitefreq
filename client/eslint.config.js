@@ -134,6 +134,12 @@ export default defineConfig([
 							message:
 								'Loaded with the code view (codeViewCursor.ts): import its types only.',
 						},
+						{
+							group: ['@sitefreq/api/buildWarnings'],
+							allowTypeImports: true,
+							message:
+								"Holds zod, and the app's start-up code, which every visitor loads, reads it: import its types only.",
+						},
 					],
 				},
 			],

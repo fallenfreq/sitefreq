@@ -2,8 +2,10 @@
 // the build did with it, and why, made where it's found. Warnings are the findings grouped by theme,
 // what was done and why, as the cause is what the author fixes: many settings using one unit the
 // release hasn't are one line. Each names a few of its pieces, and for a part or made property how
-// many rules read it, never those rules. Stored with the stylesheet and shown on every admin visit
-// until the design changes, as only a build finds them; stored, a stop says why the build stopped.
+// many rules read it, never those rules, and keeps its severity: after install nothing is refused, so
+// an error then says what's broken on the site (T-320). Stored with the stylesheet and shown on every
+// admin visit until the design changes, as only a build finds them; stored, a stop says why the build
+// stopped.
 import { z } from 'zod'
 import { BUILD_STOP_KINDS } from './buildErrors.js'
 
@@ -13,8 +15,9 @@ const OUTCOMES = ['kept', 'deprecated', 'leftOut', 'neverWritten', 'advice'] as 
  * from elsewhere. Advice changes nothing in the stylesheet. */
 export type Outcome = (typeof OUTCOMES)[number]
 
+const SEVERITIES = ['error', 'warning'] as const
 /** Whether a finding refuses an install: an error is broken or unsafe, a warning is tidiness. */
-export type Severity = 'error' | 'warning'
+export type Severity = (typeof SEVERITIES)[number]
 
 interface FindingBase {
 	themeId: string
@@ -59,6 +62,7 @@ export const storedWarning = z.object({
 	themeId: text,
 	theme: text,
 	outcome: z.enum(OUTCOMES),
+	severity: z.enum(SEVERITIES),
 	cause: text,
 	/** A few of its pieces, each with how many rules read it where that's said. */
 	pieces: z.array(text).max(EXAMPLES),
@@ -78,11 +82,17 @@ export const NO_WARNINGS: StoredWarnings = { list: [], more: 0 }
 
 const readers = (count: number) => (count === 1 ? '1 rule reads it' : `${count} rules read it`)
 
-/** The findings as warnings: one a theme, outcome and cause, in the order first found. */
+/** The findings as warnings: one a theme, outcome, severity and cause, errors first, each kind in the
+ * order first found, so the size limit cuts warnings before errors. */
 export function warningsOf(findings: readonly Finding[]): StoredWarnings {
 	const grouped = new Map<string, { first: Finding; pieces: string[] }>()
 	for (const finding of findings) {
-		const key = JSON.stringify([finding.themeId, finding.outcome, finding.cause])
+		const key = JSON.stringify([
+			finding.themeId,
+			finding.outcome,
+			severityOf(finding),
+			finding.cause,
+		])
 		const piece =
 			finding.readBy === undefined
 				? finding.piece
@@ -91,7 +101,10 @@ export function warningsOf(findings: readonly Finding[]): StoredWarnings {
 		if (group) group.pieces.push(piece)
 		else grouped.set(key, { first: finding, pieces: [piece] })
 	}
-	const warnings = [...grouped.values()]
+	const warnings = [...grouped.values()].sort(
+		(a, b) =>
+			Number(severityOf(a.first) === 'warning') - Number(severityOf(b.first) === 'warning'),
+	)
 	const list: StoredWarning[] = []
 	// Counted with the most the count of those not stored could be, and a comma for each.
 	let bytes = bytesOf({ list, more: warnings.length })
@@ -100,6 +113,7 @@ export function warningsOf(findings: readonly Finding[]): StoredWarnings {
 			themeId: capped(first.themeId),
 			theme: capped(first.theme),
 			outcome: first.outcome,
+			severity: severityOf(first),
 			cause: capped(first.cause),
 			pieces: pieces.slice(0, EXAMPLES).map(capped),
 			more: Math.max(0, pieces.length - EXAMPLES),

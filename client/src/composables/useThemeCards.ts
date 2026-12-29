@@ -1,6 +1,7 @@
 import type { useThemeDraft } from '#/composables/useThemeDraft'
 import type { KnownRelease } from '#/services/knownReleases'
 import { buildWarningMessage } from '@sitefreq/api/buildWarningMessage'
+import type { Severity } from '@sitefreq/api/buildWarnings'
 import {
 	deleteRefusal,
 	isOlderVersion,
@@ -64,8 +65,10 @@ export interface ShownTheme {
 	canMoveDown: boolean
 	canBeMain: boolean
 	update: ThemeUpdate | undefined
-	/** What the build visitors have warned about in this release, while it's the one they have, each as
-	 * an admin reads it. A release not published yet hasn't been asked. */
+	/** What the build visitors have found broken in this release, while it's the one they have, each
+	 * as an admin reads it. A release not published yet hasn't been asked. */
+	errors: string[]
+	/** What that build found only untidy, the same way. */
 	warnings: string[]
 	/** Newest first; none where there's only the one, with nothing to do or say. */
 	versions: ShownVersion[]
@@ -152,10 +155,13 @@ export function useThemeCards({
 
 	const isPublished = (release: KnownRelease) =>
 		publishedList.value.some((theme) => isSameRelease(theme, release))
-	const warningsOf = (release: KnownRelease) =>
+	const foundIn = (release: KnownRelease, severity: Severity) =>
 		isPublished(release)
 			? (siteThemes.value?.warnings.list ?? [])
-					.filter(({ themeId }) => themeId === release.themeId)
+					.filter(
+						(warning) =>
+							warning.themeId === release.themeId && warning.severity === severity,
+					)
 					.map(buildWarningMessage)
 			: []
 
@@ -175,7 +181,8 @@ export function useThemeCards({
 				canMoveDown: isOffered(moved(wantedList.value, themeId, 1)),
 				canBeMain: isOffered(madeMain(wantedList.value, themeId, releases.value)),
 				update: isOn ? updateOf(release) : undefined,
-				warnings: warningsOf(release),
+				errors: foundIn(release, 'error'),
+				warnings: foundIn(release, 'warning'),
 				versions: versionsOf(themeId, isOn ? version : undefined),
 			},
 		]
