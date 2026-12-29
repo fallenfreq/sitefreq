@@ -8,7 +8,7 @@ import { openSeeded, settle } from './helpers'
 // There useAnchorFallback places popovers and tooltips from script, and each has to land exactly
 // where Chrome's CSS puts it. Every case opens on one page, in turn, to keep page loads down.
 
-const DEMO_END = '.tiptap.ProseMirror li:has-text("HTML source (code view) toggle")'
+const DEMO_END = '.tiptap.page-document li:has-text("HTML source (code view) toggle")'
 // Each check looks for the box it opened: the pointer that opened a panel rests on its button, whose
 // tooltip opens over the panel when the check is slow.
 const OPEN_PANEL = '.popover-box:popover-open'
@@ -26,9 +26,10 @@ const NO_CSS_PLACEMENT =
 /** Select the paragraph, aim the toolbar at it, put its top at this share of the screen height,
  * and open a toolbar panel. In that order: focusing the editor scrolls the cursor into view. */
 const panelBeside = (share: number, button: 'first' | 'last' | number) => async (page: Page) => {
-	const paragraph = page.locator('.tiptap p').nth(12)
+	const paragraph = page.locator('.tiptap.page-document p').nth(12)
 	await paragraph.evaluate((el) => {
-		const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+		const editor =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 		editor
 			.chain()
 			.focus()
@@ -59,11 +60,13 @@ const CASES: { name: string; tooltip?: true; open: (page: Page) => Promise<void>
 			await panelBeside(0.4, 'first')(page)
 			await expect(page.locator(OPEN_PANEL)).toBeVisible()
 			await page
-				.locator('.tiptap p')
+				.locator('.tiptap.page-document p')
 				.nth(12)
 				.evaluate((el) => {
 					const editor =
-						document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+						document.querySelector<TiptapEditorHTMLElement>(
+							'.tiptap.page-document',
+						)!.editor!
 					const before = editor.view.posAtDOM(el, 0) - 1
 					editor.commands.insertContentAt(
 						before,
@@ -89,7 +92,7 @@ const CASES: { name: string; tooltip?: true; open: (page: Page) => Promise<void>
 		name: 'a tooltip',
 		tooltip: true,
 		open: async (page) => {
-			await page.locator('.tiptap p').first().click()
+			await page.locator('.tiptap.page-document p').first().click()
 			await settle(page)
 			await page.locator('.floating-toolbar').getByRole('button', { name: 'Bold' }).hover()
 		},
@@ -113,9 +116,12 @@ const CASES: { name: string; tooltip?: true; open: (page: Page) => Promise<void>
 	{
 		name: 'the slash menu',
 		open: async (page) => {
-			const paragraph = page.locator('.tiptap p').nth(12)
+			const paragraph = page.locator('.tiptap.page-document p').nth(12)
 			await paragraph.evaluate((el) => {
-				const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+				const editor =
+					document.querySelector<TiptapEditorHTMLElement>(
+						'.tiptap.page-document',
+					)!.editor!
 				editor
 					.chain()
 					.focus()

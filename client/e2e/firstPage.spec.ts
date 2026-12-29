@@ -144,7 +144,7 @@ test("the site's page says it is loading until the editor's code has arrived, th
 	await expect(loading(page)).toBeAttached()
 	await expect(page.getByRole('main')).toHaveCount(0)
 	letEditor()
-	await expect(page.locator('.tiptap').first()).toBeVisible()
+	await expect(page.locator('.tiptap.page-document').first()).toBeVisible()
 	await expect(loading(page)).toHaveCount(0)
 	await expect(page.getByRole('banner')).toHaveCount(0)
 })

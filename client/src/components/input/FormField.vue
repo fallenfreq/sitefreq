@@ -17,7 +17,7 @@
 </template>
 
 <script setup lang="ts">
-import type { FormControl } from '#/components/input/formControl'
+import type { ControlAttributes } from '#/components/input/controlAttributes'
 import { computed, useId } from 'vue'
 
 // A field of a form: its label, its help and what's wrong with what's in it, round the control in its
@@ -40,11 +40,11 @@ const {
 	id?: string
 }>()
 
-const control = computed<FormControl>(() => {
+const control = computed<ControlAttributes>(() => {
 	const describedBy = [help && `${id}-help`, problem && `${id}-problem`].filter(Boolean).join(' ')
 	return {
 		id,
-		class: { 'sf-is-error': problem !== null },
+		class: problem === null ? '' : 'sf-is-error',
 		'aria-labelledby': `${id}-label`,
 		...(describedBy && { 'aria-describedby': describedBy }),
 		...(problem !== null && { 'aria-invalid': 'true' }),

@@ -1,5 +1,5 @@
 <template>
-	<div class="style-attr-editor-root">
+	<div class="style-attr-editor-root sl-stack sf-gap-2xs">
 		<!-- A dialog left in place, shown in the panel and modal for full screen: modal, it's drawn
 		     in the top layer, over the panel and out of its scroll area's fade (a mask, which
 		     would cut a fixed box to the panel). Not teleported: a tap on a teleported overlay
@@ -19,7 +19,13 @@
 				class="style-editor-frame"
 				:class="{ 'style-editor-frame--fs': fullscreen, 'sf-depth-2': fullscreen }"
 			>
-				<div ref="editorEl" class="style-attr-editor sf-content-frame sf-on-focus-within" />
+				<CodeField
+					ref="code"
+					v-model="text"
+					language="css"
+					:control="control"
+					:problems-in="styleProblems"
+				/>
 				<!-- Out of the Tab order so Tab goes from field to field. -->
 				<SfButton
 					v-if="!fullscreen"
@@ -46,77 +52,43 @@
 				</SfButton>
 			</div>
 		</dialog>
+		<p v-if="problem" :id="problemId" class="sf-text-xs sf-variant-danger">{{ problem }}</p>
 	</div>
 </template>
 
 <script setup lang="ts">
+import CodeField from '#/components/editor/CodeField.vue'
 import MaterialIcon from '#/components/ui/MaterialIcon.vue'
 import SfButton from '#/components/ui/SfButton.vue'
-import { useDarkModeStore } from '#/stores/darkModeStore'
-import { css } from '@codemirror/lang-css'
-import { bracketMatching, defaultHighlightStyle, syntaxHighlighting } from '@codemirror/language'
-import { Compartment, EditorState } from '@codemirror/state'
-import { oneDark } from '@codemirror/theme-one-dark'
-import { drawSelection, EditorView, highlightSpecialChars, keymap } from '@codemirror/view'
-import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { styleProblems } from '#/utils/editor/styleProblems'
+import { computed, nextTick, onUnmounted, ref, useId, useTemplateRef, watch } from 'vue'
 
 const props = defineProps<{ value: string }>()
-const emit = defineEmits<{ update: [value: string] }>()
+const emit = defineEmits<{ typed: [value: string] }>()
 
-const editorEl = ref<HTMLElement | null>(null)
+const code = useTemplateRef('code')
 const wrap = ref<HTMLDialogElement | null>(null)
-const darkModeStore = useDarkModeStore()
-const themeCompartment = new Compartment()
 const fullscreen = ref(false)
-let view: EditorView | null = null
-let debounceTimer: ReturnType<typeof setTimeout> | null = null
 
-const flushDebounce = () => {
-	if (debounceTimer === null) return
-	clearTimeout(debounceTimer)
-	debounceTimer = null
-	const content = view?.state.doc.toString() ?? ''
-	if (content !== props.value) emit('update', content)
-}
-
-onMounted(() => {
-	view = new EditorView({
-		state: EditorState.create({
-			doc: props.value ?? '',
-			extensions: [
-				highlightSpecialChars(),
-				drawSelection(),
-				syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
-				css(),
-				bracketMatching(),
-				keymap.of([
-					{
-						key: 'Enter',
-						run: (v) => {
-							v.dispatch(v.state.replaceSelection('\n'))
-							return true
-						},
-					},
-				]),
-				themeCompartment.of(darkModeStore.isDarkMode ? oneDark : []),
-				EditorView.lineWrapping,
-				EditorView.contentAttributes.of({ 'aria-label': 'Style' }),
-				EditorView.updateListener.of((update) => {
-					if (!update.docChanged) return
-					if (debounceTimer !== null) clearTimeout(debounceTimer)
-					debounceTimer = setTimeout(() => {
-						debounceTimer = null
-						emit('update', view!.state.doc.toString())
-					}, 600)
-				}),
-			],
-		}),
-		parent: editorEl.value!,
-	})
-})
+// The row writes what's typed to the block; what the block has comes back here.
+const text = ref(props.value)
+watch(text, (typed) => emit('typed', typed))
+watch(
+	() => props.value,
+	(value) => {
+		text.value = value
+	},
+)
+// The first thing wrong with what the block has, in words under the box as well as marked in it.
+const problem = computed(() => styleProblems(props.value)[0]?.message)
+const problemId = useId()
+const control = computed(() => ({
+	'aria-label': 'Style',
+	class: 'style-field sf-size-2xs sf-text-xs',
+	...(problem.value && { 'aria-describedby': problemId }),
+}))
 
 const closeFullscreen = () => {
-	flushDebounce()
 	fullscreen.value = false
 }
 
@@ -143,31 +115,10 @@ watch(fullscreen, async (isFs) => {
 		else dialog.show()
 	}
 	await nextTick()
-	view?.requestMeasure()
-	if (isFs) view?.focus()
+	if (isFs) code.value?.focus()
 })
 
-watch(
-	() => darkModeStore.isDarkMode,
-	(isDark) => {
-		view?.dispatch({ effects: themeCompartment.reconfigure(isDark ? oneDark : []) })
-	},
-)
-
-watch(
-	() => props.value,
-	(newVal) => {
-		if (!view || view.state.doc.toString() === newVal) return
-		view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: newVal ?? '' } })
-	},
-)
-
-onUnmounted(() => {
-	document.removeEventListener('keydown', onKeyDown)
-	flushDebounce()
-	view?.destroy()
-	view = null
-})
+onUnmounted(() => document.removeEventListener('keydown', onKeyDown))
 </script>
 
 <style scoped>
@@ -225,39 +176,19 @@ onUnmounted(() => {
 		flex-direction: column;
 	}
 
-	/* Layout + CM overflow clipping + focus-color transition — chrome (border,
-	   radius) comes from sf-content-frame, its edge while typing in it from sf-on-focus-within. */
-	.style-attr-editor {
+	/* The field takes the row, as tall as its code up to a limit, then scrolls, as a text area. */
+	.style-editor-frame > :first-child {
 		flex: 1;
 		min-width: 0;
-		overflow: hidden;
-		transition: border-color 0.1s;
 	}
-
-	/* CodeMirror internal DOM — component-owned bridge to CM's expected layout.
-	   The precise font-size / padding values are calibrated to CM's own metrics;
-	   changing them to spacing tokens would risk breaking CM's line-measurement. */
-	:deep(.cm-editor) {
-		min-height: 44px;
-		max-height: 150px;
+	:deep(.style-field) {
+		min-block-size: 44px;
+		max-block-size: 150px;
 		overflow-y: auto;
-		background: rgb(var(--sf-surface_page));
 	}
-
-	.style-editor-frame--fs :deep(.cm-editor) {
-		min-height: 0;
-		max-height: 60vh;
-		height: 60vh;
-	}
-
-	:deep(.cm-content) {
-		font-size: var(--sf-text-xs);
-		font-family: monospace;
-		padding: 3px 5px;
-	}
-
-	:deep(.cm-focused) {
-		outline: none;
+	.style-editor-frame--fs :deep(.style-field) {
+		block-size: 60vh;
+		max-block-size: none;
 	}
 
 	/* The full-screen buttons sit in a corner: open in the code editor's bottom corner,

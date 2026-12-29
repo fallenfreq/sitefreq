@@ -264,7 +264,7 @@ div  336 849 768 2726  flex inline-size
         strong  743 3500 90 20  inline normal
         code  796 3526 125 20  inline normal
 pre  0 3591 1440 310  block normal
-  code  16 3606 576 280  inline normal
+  code  16 3603 1408 286  block normal
     span  16 3606 58 20  inline normal
     span  218 3606 38 20  inline normal
     span  266 3606 144 20  inline normal

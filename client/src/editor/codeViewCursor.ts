@@ -1,3 +1,4 @@
+import { BODY, loadParse5, placesIn, type Tag } from '#/editor/codePlaces'
 import { underEditorTopBar } from '#/editor/extensions/scrollClearOfEditorTopBar'
 import { prettifyCode } from '#/utils/codeFormatting'
 import { codeViewHtml } from '#/utils/editor/codeViewHtml'
@@ -5,14 +6,11 @@ import { elementFromString } from '@tiptap/core'
 import { DOMParser, type Node as PMNode } from '@tiptap/pm/model'
 import { type EditorState, NodeSelection, Selection, TextSelection } from '@tiptap/pm/state'
 import type { EditorView } from '@tiptap/pm/view'
-import type { DefaultTreeAdapterTypes, Token } from 'parse5'
 
 // The cursor across the code view. Each way, a marker goes where the cursor is, the page converts
 // as it always does (writes itself as code, or reads the code), and the cursor goes where the marker
 // lands: the code is the page's own, read as the page reads it. Where each tag and text is in the
-// code, which the page's reading doesn't keep, is parse5's, which reads HTML as the browser does:
-// Prettier's reader refuses code the page reads, and a count of `<` would take one typed in text
-// for a tag. It loads as the code view opens (43 KB gzipped), so it's there by the time it closes.
+// code is codePlaces.ts's.
 
 /** The code view's selection, as places in its code. */
 export interface CodeCursor {
@@ -30,62 +28,6 @@ const markersFor = (text: string): [anchor: string, head: string] => {
 	}
 	const anchor = unused(0xdfff)
 	return [String.fromCodePoint(anchor), String.fromCodePoint(unused(anchor))]
-}
-
-// Without parse5 (it couldn't load; the next opening tries again) a selected block goes as the text
-// nearest it, and a place in a tag is lost, as the marker breaks the tag.
-let parse5: typeof import('parse5') | null = null
-let loading: Promise<unknown> | undefined
-const loadParse5 = () =>
-	(loading ??= import('parse5').then(
-		(loaded) => (parse5 = loaded),
-		() => (loading = undefined),
-	))
-
-// The page reads code in a body (TipTap's elementFromString), and so does parse5 here.
-const BODY = '<body>'
-
-// A tag's place in the code, and which: one opening a block, closing one, or a block's whole tag
-// (a picture's).
-interface Tag {
-	from: number
-	to: number
-	kind: 'opens' | 'closes' | 'whole'
-}
-
-// The code's elements, its tags, and where it has text other than spaces between tags.
-const read = (code: string) => {
-	const elements: DefaultTreeAdapterTypes.Element[] = []
-	const tags: Tag[] = []
-	const texts: { from: number; to: number }[] = []
-	if (!parse5) return { elements, tags, texts }
-	const { defaultTreeAdapter: tree } = parse5
-	const place = ({ startOffset, endOffset }: Token.Location) => ({
-		from: startOffset - BODY.length,
-		to: endOffset - BODY.length,
-	})
-	const walk = (parent: DefaultTreeAdapterTypes.ParentNode) => {
-		for (const child of tree.getChildNodes(parent)) {
-			if (tree.isTextNode(child) && child.sourceCodeLocation && /\S/.test(child.value))
-				texts.push(place(child.sourceCodeLocation))
-			if (!tree.isElementNode(child)) continue
-			elements.push(child)
-			const at = child.sourceCodeLocation
-			if (at?.startTag && at.endTag)
-				tags.push(
-					{ ...place(at.startTag), kind: 'opens' },
-					{ ...place(at.endTag), kind: 'closes' },
-				)
-			else if (at?.startTag)
-				tags.push({
-					...place(at.startTag),
-					kind: child.childNodes.length ? 'opens' : 'whole',
-				})
-			walk(child)
-		}
-	}
-	walk(parse5.parse(`${BODY}${code}</body>`, { sourceCodeLocationInfo: true }))
-	return { elements, tags, texts }
 }
 
 const write = (doc: PMNode) => prettifyCode(codeViewHtml(doc), 'html')
@@ -118,7 +60,7 @@ const blockCode = async (state: EditorState, { from, node }: NodeSelection, mark
 	const id: unknown = node.attrs['id']
 	const own = typeof id === 'string' ? id : ''
 	const written = await write(state.tr.setNodeAttribute(from, 'id', marker + own).doc)
-	const element = read(written).elements.find(({ attrs }) =>
+	const element = placesIn(written).elements.find(({ attrs }) =>
 		attrs.some(({ name, value }) => name === 'id' && value.startsWith(marker)),
 	)
 	const at = element?.sourceCodeLocation
@@ -208,7 +150,7 @@ interface Found {
  * character reference such as `&amp;`).
  */
 export const cursorFromCode = (code: string, cursor: CodeCursor, doc: PMNode): Selection | null => {
-	const { tags, texts } = read(code)
+	const { tags, texts } = placesIn(code)
 	const anchor = outsideTags(tags, code, cursor.anchor)
 	const head = outsideTags(tags, code, cursor.head)
 	const [anchorMark, headMark] = markersFor(code)

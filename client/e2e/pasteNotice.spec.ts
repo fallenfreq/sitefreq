@@ -23,7 +23,7 @@ const lines =
 const setPage = (page: Page, html = lines) =>
 	page.evaluate((html) => {
 		document
-			.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+			.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
 			.editor!.chain()
 			.setMeta('addToHistory', false)
 			.setContent(html)
@@ -35,7 +35,8 @@ const after = (page: Page, text: string, at = text.length) =>
 	page.evaluate(
 		([text, at]) => {
 			const { doc } =
-				document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.state
+				document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
+					.state
 			let found = -1
 			doc.descendants((node, pos) => {
 				if (found >= 0) return false
@@ -52,7 +53,7 @@ const select = (page: Page, from: number, to = from) =>
 	page.evaluate(
 		([from, to]) => {
 			document
-				.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+				.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
 				.editor!.chain()
 				.focus()
 				.setTextSelection({ from, to })
@@ -73,7 +74,8 @@ const paste = async (
 ) => {
 	await page.evaluate(
 		([html, text, more]) => {
-			const { view } = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+			const { view } =
+				document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 			const data = new DataTransfer()
 			if (html !== null) data.setData('text/html', html)
 			data.setData('text/plain', text)
@@ -91,7 +93,8 @@ const paste = async (
 const dropFromElsewhere = async (page: Page, html: string, to: number) => {
 	await page.evaluate(
 		([html, to]) => {
-			const { view } = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+			const { view } =
+				document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 			const { left, top, bottom } = view.coordsAtPos(to)
 			const dataTransfer = new DataTransfer()
 			dataTransfer.setData('text/html', html)
@@ -117,7 +120,8 @@ const dropFromElsewhere = async (page: Page, html: string, to: number) => {
 const dragText = async (page: Page, from: number, to: number) => {
 	await page.evaluate(
 		([from, to]) => {
-			const { view } = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+			const { view } =
+				document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 			const point = (pos: number) => {
 				const { left, top, bottom } = view.coordsAtPos(pos)
 				return { clientX: left + 1, clientY: (top + bottom) / 2 }
@@ -215,7 +219,8 @@ test('a paste into code, over selected cells or as plain text says nothing', asy
 	// prosemirror-tables fits it into the cells.
 	await setPage(page)
 	const cells = await page.evaluate(() => {
-		const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+		const editor =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 		const found: number[] = []
 		editor.state.doc.descendants((node, pos) => {
 			if (node.type.name === 'tableCell') found.push(pos)
@@ -250,7 +255,9 @@ test('Undo takes the whole paste back', async ({ page }) => {
 	await setPage(page)
 	const before = await page.evaluate(() =>
 		JSON.stringify(
-			document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.getJSON(),
+			document
+				.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
+				.editor!.getJSON(),
 		),
 	)
 	await select(page, await after(page, 'First'))
@@ -258,14 +265,18 @@ test('Undo takes the whole paste back', async ({ page }) => {
 	expect(await notice(page)).toBe('This paste lost <section>.')
 	// Dismissing the notice took the focus.
 	await page.evaluate(() =>
-		document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.view.focus(),
+		document
+			.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
+			.editor!.view.focus(),
 	)
 	await page.keyboard.press('ControlOrMeta+z')
 	await settle(page)
 	expect(
 		await page.evaluate(() =>
 			JSON.stringify(
-				document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.getJSON(),
+				document
+					.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
+					.editor!.getJSON(),
 			),
 		),
 	).toBe(before)
@@ -277,10 +288,11 @@ test('what the clipboard adds to a copy is left out of the notice', async ({ pag
 	await setPage(page)
 	const copied = await page.evaluate(
 		([from, to]) => {
-			const { view } = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+			const { view } =
+				document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 			view.focus()
 			document
-				.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+				.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
 				.editor!.commands.setTextSelection({ from, to })
 			const data = new DataTransfer()
 			const event = new ClipboardEvent('copy', { bubbles: true, cancelable: true })
@@ -428,7 +440,8 @@ test('a web address where no link can go says what it lost', async ({ page }) =>
 test('what was read is never said for a later paste or drop', async ({ page }) => {
 	const readAlone = () =>
 		page.evaluate(() => {
-			const { view } = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+			const { view } =
+				document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 			const box = document.createElement('div')
 			box.innerHTML = '<section><p>a</p></section>'
 			view.someProp('clipboardParser')!.parseSlice(box, {})
@@ -451,7 +464,8 @@ test('a paste read a moment later says what it lost', async ({ page }) => {
 	await setPage(page)
 	await select(page, await after(page, 'First'))
 	await page.evaluate(async () => {
-		const { view } = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+		const { view } =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 		const event = new ClipboardEvent('paste', { bubbles: true, cancelable: true })
 		Object.defineProperty(event, 'clipboardData', { value: new DataTransfer() })
 		view.dom.dispatchEvent(event)
@@ -474,7 +488,8 @@ test("a reading the check doesn't agree with, or a check that fails, changes not
 	const warnings = appMessages(page, ['warning'])
 	const swapCheck = (how: 'differs' | 'fails') =>
 		page.evaluate((how) => {
-			const { view } = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+			const { view } =
+				document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 			const reader = view.someProp('clipboardParser') as unknown as {
 				check: (...args: unknown[]) => { read: Slice }
 			}
@@ -492,7 +507,9 @@ test("a reading the check doesn't agree with, or a check that fails, changes not
 		await select(page, await after(page, 'First'))
 		await paste(page, '<section><p>pasted a</p><p>pasted b</p></section>')
 		expect.soft(await notice(page), how).toBe(null)
-		await expect.soft(page.locator('.tiptap p', { hasText: 'pasted b' }), how).toHaveCount(1)
+		await expect
+			.soft(page.locator('.tiptap.page-document p', { hasText: 'pasted b' }), how)
+			.toHaveCount(1)
 		expect.soft(warnings.join('\n'), how).toMatch(/paste/i)
 		warnings.length = 0
 	}
@@ -526,7 +543,8 @@ const fromOutside = [
 test('the check reads every paste as ProseMirror does', async ({ page }) => {
 	test.setTimeout(600_000)
 	const found = await page.evaluate(async (fromOutside) => {
-		const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+		const editor =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 		const { view } = editor
 		const start = editor.getJSON()
 		const reset = () => editor.chain().setMeta('addToHistory', false).setContent(start).run()
@@ -667,9 +685,9 @@ test("the code view still refuses what it can't read", async ({ page }) => {
 	await setPage(page)
 	await page.getByRole('button', { name: 'Code view' }).click()
 	await page.evaluate((code) => {
-		const editor = [...document.querySelectorAll<TiptapEditorHTMLElement>('.tiptap')].find(
-			(el) => el.checkVisibility(),
-		)!.editor!
+		const editor = [
+			...document.querySelectorAll<TiptapEditorHTMLElement>('.tiptap.page-document'),
+		].find((el) => el.checkVisibility())!.editor!
 		editor.commands.setContent({
 			type: 'doc',
 			content: [{ type: 'codeBlock', content: [{ type: 'text', text: code }] }],

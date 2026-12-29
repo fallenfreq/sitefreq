@@ -1,0 +1,1 @@
+ALTER TABLE `theme_releases` ADD `code_colors` text(64);

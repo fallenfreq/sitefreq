@@ -27,14 +27,15 @@ const panel = (page: Page) => page.locator('.toolbar-panel:popover-open')
 const setPage = (page: Page, html: string) =>
 	page.evaluate((html) => {
 		document
-			.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+			.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
 			.editor!.commands.setContent(html)
 	}, html)
 
 /** Select these words of the block with id `t`, as a range of text. */
 const selectWords = async (page: Page, words: string) => {
 	await page.evaluate((words) => {
-		const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+		const editor =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 		editor.state.doc.descendants((node, pos) => {
 			if (node.attrs?.['id'] !== 't') return
 			const from = pos + 1 + node.textContent.indexOf(words)

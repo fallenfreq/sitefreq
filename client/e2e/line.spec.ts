@@ -75,7 +75,7 @@ const COLUMNS = [
 
 async function setUpShell(page: Page, shell: (typeof SHELLS)[number]): Promise<void> {
 	await page.evaluate((shell) => {
-		const doc = document.querySelector('.tiptap.ProseMirror')!
+		const doc = document.querySelector('.tiptap.page-document')!
 		const pageShell = doc.closest<HTMLElement>('.page-shell')!
 		if (shell.card) pageShell.classList.add('sf-depth-1')
 		if (shell.inPage) {

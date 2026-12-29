@@ -161,6 +161,10 @@ keep, saying what to write where the form has another way:
 - a text style on other formatting, saying where it goes: on a span around bold, none on inline
   code (docs/design-system/essentials/page-format.md, "A text style on other formatting").
 
+What it would refuse is marked in the code half a second after typing stops, with a red wavy line where
+it is and the same words on hover. An element the page can't read is marked too. A value a setting
+can't take stops the reading, so it's the only one marked until it's put right.
+
 **A paste says what it lost.** A paste or drop from another page or app that loses something the
 page can't keep says so once it's in, in an info message: "This paste lost `<section>`." (the
 first thing, and how many more). It's the [code view](glossary.md#code-view)'s check, which names the same things (a box

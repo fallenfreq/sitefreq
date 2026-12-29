@@ -156,6 +156,7 @@ const NAME_SHAPES = {
 	specPart: /^--[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*$/,
 	unit: /^(?:%|[a-zA-Z]+)$/,
 	colourSpace: NAME,
+	codeScheme: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
 	// Any case, so `URL()` is found for what it is.
 	function: /^[a-zA-Z][a-zA-Z0-9-]*$/,
 } satisfies Partial<Record<NameKind, RegExp>>
@@ -916,6 +917,13 @@ export const themeFileSchemaFor = (names: Readonly<Record<NameKind, readonly str
 				.optional()
 				.meta({ description: 'The theme it is built on; left out for a main theme' }),
 			note: note.optional(),
+			codeColors: releaseName('codeScheme')
+				.optional()
+				.meta({
+					description:
+						"The colours of code, by the name of one of highlight.js's base16 schemes. Left out, its parent's, or for a main theme ros-pine-dawn",
+					examples: ['ros-pine-dawn'],
+				}),
 			tokens: notEmpty(releaseKeyed('token', tokenSetting))
 				.optional()
 				.meta({ description: "Values for the spec's tokens, by their whole name" }),

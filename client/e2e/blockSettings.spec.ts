@@ -18,7 +18,7 @@ const selected = named('ProseMirror-selectednode')
 const setPage = (page: Page, html: string) =>
 	page.evaluate((html) => {
 		document
-			.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+			.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
 			.editor!.commands.setContent(html)
 	}, html)
 
@@ -139,7 +139,7 @@ test("an icon isn't read out, or by the name it's given, which a link with nothi
 	await expect(page.locator('#icon')).not.toHaveClass(named('sf-is-error'))
 	// Kept as the author gave it: how it's hidden or announced is drawn, not saved.
 	const kept = await page.evaluate(() =>
-		document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.getHTML(),
+		document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!.getHTML(),
 	)
 	expect(kept).toContain('aria-label="Back home"')
 	expect(kept).not.toMatch(/aria-hidden|role=/)
@@ -160,7 +160,7 @@ test('a link and bold go round an icon with the words beside it, and typing stay
 		'<p id="line">Read more <span id="icon" class="material-symbols-rounded sf-icon">arrow_forward</span></p>',
 	)
 	await page.evaluate(() => {
-		const { editor } = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+		const { editor } = document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
 		const end = editor!.state.doc.content.size - 1
 		editor!.chain().focus().setTextSelection({ from: 1, to: end }).run()
 	})
@@ -238,7 +238,7 @@ test('with the cursor beside an icon, the toolbar works on its line', async ({ p
 	await selectBlock(page, 'icon')
 	await expect(toolbar(page).getByRole('button', { name: 'heading 1' })).toHaveCount(0)
 	await page.evaluate(() => {
-		const { editor } = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+		const { editor } = document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
 		editor!.commands.setTextSelection(editor!.state.doc.content.size - 1)
 	})
 	await expect(toolbar(page).getByRole('button', { name: 'heading 1' })).toBeVisible()
@@ -279,7 +279,7 @@ for (const [kind, html] of [
 		// are one Undo step, so Undo could take the page back too.
 		await page.evaluate((html) => {
 			document
-				.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+				.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
 				.editor!.chain()
 				.setMeta('addToHistory', false)
 				.setContent(`<p>Above</p>${html}`)
@@ -390,6 +390,95 @@ test('the page, its code and a style are text fields a screen reader can name', 
 	await expect(field('Code view')).toContainText('Styled')
 	await expect(field('Code view')).toHaveAttribute(...manyLines)
 	await expect(field('Page content'), 'hidden under its code').toHaveCount(0)
+})
+
+test('the Style box styles the block, and marks what the browser would drop', async ({ page }) => {
+	await setPage(page, '<p id="styled" style="color: red">Styled</p>')
+	await selectBlock(page, 'styled')
+	await toolbar(page)
+		.getByRole('button', { name: /^Attributes/ })
+		.click()
+	const style = page.getByRole('textbox', { name: 'Style', exact: true })
+	const marked = style.locator('[title]')
+	const write = async (written: string) => {
+		await style.click()
+		await page.keyboard.press('ControlOrMeta+a')
+		await page.keyboard.type(written)
+	}
+	const styled = page.locator('#styled')
+	await write('color: blue; background: url("a;b.png")')
+	await expect(styled).toHaveCSS('color', 'rgb(0, 0, 255)')
+	await expect(marked, 'a ; in quotes is part of the value').toHaveCount(0)
+	await write('colour: blue; width: wide; --mine: 1')
+	await expect(marked).toHaveText(['colour', 'wide'])
+	await expect(marked.first()).toHaveAttribute('title', "There's no CSS property called colour.")
+	await write('color: green')
+	await expect(marked).toHaveCount(0)
+	await expect(styled).toHaveCSS('color', 'rgb(0, 128, 0)')
+})
+
+test("the Style box is its block's: another block picked starts afresh, and what was typed stays with its own", async ({
+	page,
+}) => {
+	await setPage(
+		page,
+		`<p id="a" style="color: red">First</p>${'<p>Between</p>'.repeat(12)}<p id="b" style="color: blue">Second</p>`,
+	)
+	await selectBlock(page, 'a')
+	await toolbar(page)
+		.getByRole('button', { name: /^Attributes/ })
+		.click()
+	const style = page.getByRole('textbox', { name: 'Style', exact: true })
+	await style.click()
+	await page.keyboard.press('ControlOrMeta+a')
+	await page.keyboard.type('color: green')
+	// At once, before typing is taken to have stopped.
+	const [a, b] = [page.locator('#a'), page.locator('#b')]
+	await b.click()
+	await expect(a).toHaveAttribute('style', /green/)
+	await expect(b).toHaveAttribute('style', /blue/)
+
+	await toolbar(page)
+		.getByRole('button', { name: /^Attributes/ })
+		.click()
+	await expect(style).toContainText('blue')
+	await style.click()
+	await page.keyboard.press('ControlOrMeta+z')
+	await expect(style, "Undo doesn't bring the other block's back").toContainText('blue')
+})
+
+test('a style removed as it is typed stays removed', async ({ page }) => {
+	await setPage(page, '<p id="styled" style="color: red">Styled</p>')
+	await selectBlock(page, 'styled')
+	await toolbar(page)
+		.getByRole('button', { name: /^Attributes/ })
+		.click()
+	const style = page.getByRole('textbox', { name: 'Style', exact: true })
+	await style.click()
+	await page.keyboard.press('ControlOrMeta+a')
+	await page.keyboard.type('color: green')
+	await panel(page).getByRole('button', { name: 'Remove style' }).click()
+	await expect(style).toHaveCount(0)
+	// Longer than typing takes to be taken as stopped.
+	await page.waitForTimeout(800)
+	await expect(page.locator('#styled')).not.toHaveAttribute('style')
+})
+
+test("Escape in the Style box closes its panel, and what's wrong is said under it", async ({
+	page,
+}) => {
+	await setPage(page, '<p id="styled" style="color: red">Styled</p>')
+	await selectBlock(page, 'styled')
+	await toolbar(page)
+		.getByRole('button', { name: /^Attributes/ })
+		.click()
+	const style = page.getByRole('textbox', { name: 'Style', exact: true })
+	await style.click()
+	await page.keyboard.press('ControlOrMeta+a')
+	await page.keyboard.type('colour: red;')
+	await expect(style).toHaveAccessibleDescription(/no CSS property called/)
+	await page.keyboard.press('Escape')
+	await expect(style).toBeHidden()
 })
 
 // The style editor's full screen covers the screen even in a panel that scrolls, whose fade (a

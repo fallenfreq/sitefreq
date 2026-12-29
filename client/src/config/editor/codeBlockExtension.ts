@@ -28,8 +28,8 @@ const recolourOnLanguage = (plugin: Plugin) => {
 }
 
 // Every code block's <pre> wears `sf` (the theme's code-block look) and `hljs` (highlight.js
-// colours), in the editor and on published pages alike, and is left as written by a translation. A field of code has its look on
-// its box instead (CodeField.vue).
+// colours), in the editor and on published pages alike, and is left as written by a translation. In a
+// field of code the part typed in has that look instead (CodeField.vue).
 export const CodeBlockExtension = CodeBlockLowlight.extend({
 	ownLook: () => ({ class: 'sf hljs', translate: 'no' }),
 	// TipTap's typing shortcuts (``` and ~~~, with a language), each made again with our rule: the

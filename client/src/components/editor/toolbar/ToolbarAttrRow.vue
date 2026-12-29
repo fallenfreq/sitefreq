@@ -4,12 +4,13 @@
 		<span v-if="attrKey === 'style'" class="sf-loudness-1">{{ attrKey }}</span>
 		<label v-else :for="controlId" class="sf-loudness-1">{{ attrKey }}</label>
 
-		<!-- One cell: the control and its buttons stay together in the field column. -->
-		<div class="attr-field">
+		<!-- One cell: the control and its buttons stay together in the field column. Left, what's
+		     typed is written at once, before the toolbar can move on to another block. -->
+		<div class="attr-field" @focusout="writeTyped">
 			<StyleAttrEditor
 				v-if="attrKey === 'style'"
 				:value="(value as string) ?? ''"
-				@update="(val) => emit('update', attrKey, val)"
+				@typed="onTyped"
 			/>
 			<select
 				v-else-if="options"
@@ -67,18 +68,13 @@
 				type="text"
 				class="attr-input sf sf-field sf-size-2xs"
 				:value="value as string"
-				@input="onTextInput(($event.target as HTMLInputElement).value)"
-				@blur="onTextBlur(($event.target as HTMLInputElement).value)"
+				@input="onTyped(($event.target as HTMLInputElement).value)"
 				@keydown.enter.prevent="($event.target as HTMLInputElement).blur()"
 			/>
 
 			<span v-if="isAtDefault" class="attr-default-badge sf-loudness-1">default</span>
 
-			<ToolbarButton
-				:tooltip="`Remove ${attrKey}`"
-				icon="close"
-				@click="emit('remove', attrKey)"
-			/>
+			<ToolbarButton :tooltip="`Remove ${attrKey}`" icon="close" @click="onRemove" />
 		</div>
 	</div>
 </template>
@@ -105,39 +101,34 @@ const emit = defineEmits<{
 
 const controlId = useId()
 const inputEl = ref<HTMLElement | null>(null)
-let textDebounceTimer: ReturnType<typeof setTimeout> | null = null
-let pendingTextVal: string | null = null
 
-const onTextInput = (val: string) => {
-	pendingTextVal = val
-	if (textDebounceTimer !== null) clearTimeout(textDebounceTimer)
-	textDebounceTimer = setTimeout(() => {
-		textDebounceTimer = null
-		pendingTextVal = null
-		emit('update', props.attrKey, val)
-	}, 600)
+// What's typed is written once typing stops, or as it's left; removed, what's waiting goes with it.
+let waiting: { typed: string; timer: ReturnType<typeof setTimeout> } | undefined
+const takeWaiting = () => {
+	const typed = waiting?.typed
+	clearTimeout(waiting?.timer)
+	waiting = undefined
+	return typed
 }
-
-const onTextBlur = (val: string) => {
-	if (textDebounceTimer === null) return
-	clearTimeout(textDebounceTimer)
-	textDebounceTimer = null
-	pendingTextVal = null
-	emit('update', props.attrKey, val)
+const writeTyped = () => {
+	const typed = takeWaiting()
+	if (typed !== undefined) emit('update', props.attrKey, typed)
+}
+const onTyped = (typed: string) => {
+	takeWaiting()
+	if (typed === (props.value ?? '')) return
+	waiting = { typed, timer: setTimeout(writeTyped, 600) }
+}
+const onRemove = () => {
+	takeWaiting()
+	emit('remove', props.attrKey)
 }
 
 onMounted(() => {
 	if (props.pending) inputEl.value?.focus()
 })
 
-onUnmounted(() => {
-	if (textDebounceTimer !== null) {
-		clearTimeout(textDebounceTimer)
-		textDebounceTimer = null
-		if (pendingTextVal !== null) emit('update', props.attrKey, pendingTextVal)
-		pendingTextVal = null
-	}
-})
+onUnmounted(writeTyped)
 </script>
 
 <style scoped>

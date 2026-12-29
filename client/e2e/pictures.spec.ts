@@ -119,7 +119,7 @@ async function openPage(page: Page, replies: Parameters<typeof fakeReplies>[1] =
 		...replies,
 	})
 	await page.goto('/editor/bakery')
-	await page.locator('.tiptap p').first().waitFor()
+	await page.locator('.tiptap.page-document p').first().waitFor()
 }
 
 // A picture made in the browser, as a file of the type asked.
@@ -144,7 +144,7 @@ const pictureFile = async (page: Page, type = 'image/jpeg', width = 3000, height
 const doc = (page: Page) =>
 	page.evaluate(() =>
 		document
-			.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+			.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
 			.editor!.getJSON()
 			.content!.map(({ type, attrs, content }) =>
 				type === 'image'
@@ -159,9 +159,9 @@ const doc = (page: Page) =>
 	)
 const box = (page: Page) => page.getByRole('group', { name: 'Add a picture' })
 const onItsWay = (page: Page) => page.getByRole('group', { name: 'Picture on its way' })
-const picturesIn = (page: Page) => page.locator('.tiptap img[draggable]')
+const picturesIn = (page: Page) => page.locator('.tiptap.page-document img[draggable]')
 const openBox = async (page: Page) => {
-	await page.locator('.tiptap p').first().click()
+	await page.locator('.tiptap.page-document p').first().click()
 	await page.keyboard.press('End')
 	await page.keyboard.press('Enter')
 	await page.keyboard.type('/image')
@@ -292,7 +292,7 @@ test('Save waits for a picture on its way, and what is typed meanwhile stays', a
 	await openBox(page)
 	await choose(page, { name: 'loaves.jpg', mimeType: 'image/jpeg', buffer })
 	await expect(onItsWay(page).getByRole('status')).toHaveText('Uploading…')
-	await page.locator('.tiptap p').last().click()
+	await page.locator('.tiptap.page-document p').last().click()
 	await page.keyboard.press('End')
 	await page.keyboard.type(' typed')
 	await page.getByRole('button', { name: 'Save', exact: true }).click()
@@ -314,7 +314,7 @@ test("the toolbar's button asks the same, beside the toolbar and covering none o
 	await takePictures(page)
 	await openPage(page)
 	const buffer = await pictureFile(page)
-	await page.locator('.tiptap p').first().click()
+	await page.locator('.tiptap.page-document p').first().click()
 	await page.getByRole('button', { name: 'Add a picture' }).click()
 	await expect(box(page)).toBeVisible()
 	const panel = (await box(page).boundingBox())!
@@ -371,11 +371,12 @@ for (const [how, line, key] of [
 		await dropFiles(page, [await pictureFile(page)])
 		await expect(onItsWay(page).getByRole('status')).toHaveText('Uploading…')
 		await page.evaluate((line) => {
-			const { editor } = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+			const { editor } =
+				document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
 			const endOfFirst = editor!.state.doc.firstChild!.nodeSize - 1
 			editor!.commands.focus(line === 'above' ? endOfFirst : endOfFirst + 2)
 		}, line)
-		await page.locator('.tiptap:focus').waitFor()
+		await page.locator('.tiptap.page-document:focus').waitFor()
 		await page.keyboard.press(key)
 		expect(await doc(page)).toEqual(['First lineSecond line'])
 		arrive()
@@ -402,15 +403,17 @@ test('a table column deleted takes the picture on its way in it, and leaves one 
 		},
 	})
 	const buffer = await pictureFile(page)
-	await page.locator('.tiptap td p').nth(1).click()
+	await page.locator('.tiptap.page-document td p').nth(1).click()
 	await pasteFile(page, buffer)
-	await expect(page.locator('.tiptap td').nth(1).getByText('Uploading…')).toBeVisible()
+	await expect(
+		page.locator('.tiptap.page-document td').nth(1).getByText('Uploading…'),
+	).toBeVisible()
 	await page.getByRole('button', { name: 'Del Col' }).click()
 	await expect(onItsWay(page)).toBeHidden()
 	await expect(page.getByText('The picture stopped uploading')).toBeVisible()
 	arrive()
-	await expect(page.locator('.tiptap table')).toHaveCount(1)
-	await expect(page.locator('.tiptap td')).toHaveText(['a', 'c'])
+	await expect(page.locator('.tiptap.page-document table')).toHaveCount(1)
+	await expect(page.locator('.tiptap.page-document td')).toHaveText(['a', 'c'])
 	await expect(picturesIn(page)).toHaveCount(0)
 })
 
@@ -419,7 +422,7 @@ test('selecting all and typing stops a picture on its way, and says so', async (
 	await openPage(page)
 	await dropFiles(page, [await pictureFile(page)])
 	await expect(onItsWay(page).getByRole('status')).toHaveText('Uploading…')
-	await page.locator('.tiptap p:not([role])').first().click()
+	await page.locator('.tiptap.page-document p:not([role])').first().click()
 	await page.keyboard.press('ControlOrMeta+a')
 	await page.keyboard.type('New')
 	await expect(onItsWay(page)).toBeHidden()
@@ -484,7 +487,7 @@ test('an SVG over the limit, or not one at all, is refused in words', async ({ p
 	})
 	await expect(onItsWay(page).getByRole('alert')).toHaveText('logo.svg is over 5 MB')
 	await onItsWay(page).getByRole('button', { name: 'Remove' }).click()
-	await page.locator('.tiptap:focus').waitFor()
+	await page.locator('.tiptap.page-document:focus').waitFor()
 	await page.keyboard.type('/image')
 	await page.keyboard.press('Enter')
 	await choose(page, {
@@ -513,7 +516,7 @@ test('what a browser cannot use is said with the file it is', async ({ page }) =
 	// A GIF of one pixel, and more after its end than can be sent.
 	const gif = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64')
 	// The keys go back to the page.
-	await page.locator('.tiptap:focus').waitFor()
+	await page.locator('.tiptap.page-document:focus').waitFor()
 	await page.keyboard.type('/image')
 	await page.keyboard.press('Enter')
 	await choose(page, {
@@ -546,7 +549,7 @@ const dropFiles = (page: Page, buffers: Buffer[]) =>
 				const bytes = Uint8Array.from(atob(base64), (letter) => letter.charCodeAt(0))
 				data.items.add(new File([bytes], 'loaves.jpg', { type: 'image/jpeg' }))
 			}
-			const line = document.querySelectorAll('.tiptap p')[1]!
+			const line = document.querySelectorAll('.tiptap.page-document p')[1]!
 			const { left, top } = line.getBoundingClientRect()
 			line.dispatchEvent(
 				new DragEvent('drop', {
@@ -567,7 +570,7 @@ const pasteFile = (page: Page, buffer: Buffer, html = '') =>
 			const data = new DataTransfer()
 			data.items.add(new File([bytes], 'image.png', { type: 'image/png' }))
 			if (html) data.setData('text/html', html)
-			document.querySelector('.tiptap')!.dispatchEvent(
+			document.querySelector('.tiptap.page-document')!.dispatchEvent(
 				new ClipboardEvent('paste', {
 					bubbles: true,
 					cancelable: true,
@@ -609,17 +612,18 @@ test('changing or deleting the block after it leaves a picture on its way', asyn
 	await expect(onItsWay(page).getByRole('status')).toHaveText('Uploading…')
 	const change = (name: 'setHeading' | 'deleteHeading') =>
 		page.evaluate((name) => {
-			const { editor } = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+			const { editor } =
+				document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
 			const { commands } = editor!
 			if (name === 'setHeading') commands.setNode('heading', { level: 1 })
 			else commands.deleteNode('heading')
 		}, name)
-	await page.locator('.tiptap p').last().click()
+	await page.locator('.tiptap.page-document p').last().click()
 	await change('setHeading')
-	await expect(page.locator('.tiptap h1')).toHaveCount(1)
+	await expect(page.locator('.tiptap.page-document h1')).toHaveCount(1)
 	await expect(onItsWay(page)).toBeVisible()
 	await change('deleteHeading')
-	await expect(page.locator('.tiptap h1')).toHaveCount(0)
+	await expect(page.locator('.tiptap.page-document h1')).toHaveCount(0)
 	await expect(onItsWay(page)).toBeVisible()
 	arrive()
 	await expect(picturesIn(page)).toHaveCount(1)
@@ -631,7 +635,7 @@ test('a picture pasted straight after another goes after it', async ({ page }) =
 	await openPage(page)
 	const first = await pictureFile(page, 'image/png', 100, 50)
 	const second = await pictureFile(page, 'image/png', 80, 40)
-	await page.locator('.tiptap p').first().click()
+	await page.locator('.tiptap.page-document p').first().click()
 	await page.keyboard.press('End')
 	await page.keyboard.press('Enter')
 	await pasteFile(page, first)
@@ -693,7 +697,7 @@ test('a picture pasted is added; a table copied with a picture of itself pastes 
 	const sent = await takePictures(page)
 	await openPage(page)
 	const buffer = await pictureFile(page, 'image/png', 100, 50)
-	await page.locator('.tiptap p').first().click()
+	await page.locator('.tiptap.page-document p').first().click()
 	await pasteFile(page, buffer, '<img src="https://example.com/a.png">')
 	await expect(picturesIn(page)).toHaveCount(1)
 	expect(await doc(page)).toEqual([
@@ -701,9 +705,9 @@ test('a picture pasted is added; a table copied with a picture of itself pastes 
 		placed({ width: 100, height: 50 }),
 		'Second line',
 	])
-	await page.locator('.tiptap p').last().click()
+	await page.locator('.tiptap.page-document p').last().click()
 	await pasteFile(page, buffer, '<table><tr><td>1</td><td>2</td></tr></table>')
-	await expect(page.locator('.tiptap table')).toHaveCount(1)
+	await expect(page.locator('.tiptap.page-document table')).toHaveCount(1)
 	expect(sent).toHaveLength(1)
 })
 
@@ -778,7 +782,7 @@ test('a picture replaced keeps its description, and the toolbar changes it', asy
 		},
 	})
 	const buffer = await pictureFile(page)
-	const picture = page.locator('.tiptap img[draggable]')
+	const picture = page.locator('.tiptap.page-document img[draggable]')
 	await picture.click()
 	await page.getByRole('button', { name: 'Replace picture' }).click()
 	const replacing = page.getByRole('group', { name: 'Replace picture' })

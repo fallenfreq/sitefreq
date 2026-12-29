@@ -4,6 +4,7 @@
 		class="page-content"
 		language="html"
 		:attributes="ATTRIBUTES"
+		:problems-in="problemsIn"
 		:extensions="[ScrollClearOfEditorTopBar]"
 		@created="editorStore.codeViewOpened"
 	/>
@@ -11,6 +12,7 @@
 
 <script setup lang="ts">
 import CodeBox from '#/components/editor/CodeBox.vue'
+import { codeViewProblems } from '#/editor/codeViewProblems'
 import { ScrollClearOfEditorTopBar } from '#/editor/extensions/scrollClearOfEditorTopBar'
 import { PAGE_DOCUMENT } from '#/editor/pageDocument'
 import { useEditorStore } from '#/stores/editorStore'
@@ -20,4 +22,8 @@ import { useEditorStore } from '#/stores/editorStore'
 // the keys, and keeps `code` up to date. Its box sits as the page's does (slLayout.ts).
 const editorStore = useEditorStore()
 const ATTRIBUTES = { 'aria-label': 'Code view', class: PAGE_DOCUMENT }
+const problemsIn = (code: string) => {
+	const schema = editorStore.editor?.schema
+	return schema ? codeViewProblems(schema, code) : []
+}
 </script>

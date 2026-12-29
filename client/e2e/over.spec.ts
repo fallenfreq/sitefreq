@@ -72,7 +72,7 @@ test('a badge sits on the corner its align words say, or the middle of an edge',
 
 test('right to left, a badge on the end corner is on the left', async ({ page }) => {
 	await page.evaluate(() => {
-		document.querySelector('.tiptap.ProseMirror')!.closest<HTMLElement>('.page-shell')!.dir =
+		document.querySelector('.tiptap.page-document')!.closest<HTMLElement>('.page-shell')!.dir =
 			'rtl'
 	})
 	await settle(page)

@@ -1,5 +1,5 @@
-// The names a theme can use, by kind (T-206): this release's, from the design system's lists and
-// css-tree's and mdn-data's (themeValues.ts). The one list of kinds: the release record holds each
+// The names a theme can use, by kind (T-206): this release's, from the design system's lists,
+// css-tree's and mdn-data's (themeValues.ts) and highlight.js's (css/codeColours.ts). The one list of kinds: the release record holds each
 // (releaseRecord.ts), and a name of any kind removed raises the last version that changed what
 // themes can use.
 import {
@@ -20,6 +20,7 @@ import {
 	TOKENS_IN_FULL,
 } from '@sitefreq/design-system/tokens'
 import { VOCABULARY } from '@sitefreq/design-system/vocabulary'
+import { CODE_SCHEME_NAMES } from './css/codeColours.js'
 import { COLOUR_SPACES, CSS_TYPE_NAMES, THEME_FUNCTIONS, THEME_UNITS } from './themeValues.js'
 
 // The kinds of the spec's names, one for each of its lists.
@@ -34,12 +35,14 @@ export const SPEC_NAME_KINDS = [
 ] as const
 type SpecNameKind = (typeof SPEC_NAME_KINDS)[number]
 
-// The kinds the platform adds to the spec's: what css-tree and mdn-data name.
+// The kinds the platform adds to the spec's: what css-tree and mdn-data name, and highlight.js's
+// colour schemes for code.
 const PLATFORM_NAME_KINDS = [
 	'unit',
 	'colourSpace',
 	'function',
 	'partType',
+	'codeScheme',
 ] as const
 export const NAME_KINDS = [...SPEC_NAME_KINDS, ...PLATFORM_NAME_KINDS] as const
 export type NameKind = (typeof NAME_KINDS)[number]
@@ -63,6 +66,7 @@ export const RELEASE_NAMES: Readonly<Record<NameKind, readonly string[]>> = {
 	colourSpace: COLOUR_SPACES,
 	function: THEME_FUNCTIONS,
 	partType: CSS_TYPE_NAMES,
+	codeScheme: CODE_SCHEME_NAMES,
 }
 
 /** Each kind as a message names it: "This release of Sitefreq has no colour space foo". */
@@ -78,6 +82,7 @@ export const NAME_KIND_WORDS: Readonly<Record<NameKind, string>> = {
 	colourSpace: 'colour space',
 	function: 'function',
 	partType: 'type for a part',
+	codeScheme: 'code colours',
 }
 
 // The spec's deprecated names, from the marks in its lists: on each class's and semantic token's
@@ -94,13 +99,14 @@ const DEPRECATED_SPEC_NAMES: Record<SpecNameKind, readonly string[]> = {
 	compositePart: DEPRECATED_COMPOSITE_PARTS,
 }
 
-// The platform's own deprecated names: of a kind css-tree or mdn-data name, which can't carry a
-// mark, deprecated from 1.0.0 before an update that removes them, as the spec's are.
+// The platform's own deprecated names: of a kind another library names, which can't carry a mark,
+// deprecated from 1.0.0 before an update that removes them, as the spec's are.
 const DEPRECATED_PLATFORM_NAMES: Record<PlatformNameKind, readonly string[]> = {
 	unit: [],
 	colourSpace: [],
 	function: [],
 	partType: [],
+	codeScheme: [],
 }
 
 /** This release's deprecated names of each kind: still had, and warned about. */
@@ -124,6 +130,8 @@ export const OUTCOME_OF_A_NAME_THE_RELEASE_HASNT = {
 	decoration: 'leftOut',
 	// Its composite token's shape.
 	compositePart: 'leftOut',
+	// Its colours.
+	codeScheme: 'leftOut',
 	property: 'kept',
 	element: 'kept',
 	unit: 'kept',

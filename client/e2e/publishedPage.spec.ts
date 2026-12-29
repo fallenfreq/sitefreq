@@ -91,8 +91,9 @@ const drawnIn = (page: Page, box: string): Promise<Drawn> =>
 async function publish(page: Page, themeClass: string | null) {
 	const content = await page.evaluate(
 		() =>
-			document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.getJSON().content
-			?? [],
+			document
+				.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
+				.editor!.getJSON().content ?? [],
 	)
 	await fakeReplies(page, { 'Pages.getBySlug': storedPage('published', 'Published', content) })
 	await page.goto('/published')
@@ -189,10 +190,10 @@ for (const width of [390, 1280])
 				document.querySelector('.page-document')!.innerHTML = html
 				return {
 					page: document.documentElement.scrollWidth,
-					code: [...document.querySelectorAll('pre')].map((pre) => ({
-						scrolls: pre.scrollWidth > pre.clientWidth,
+					code: [...document.querySelectorAll('pre > code')].map((code) => ({
+						scrolls: code.scrollWidth > code.clientWidth,
 						// Two columns side by side on a phone are narrow, not nothing.
-						isReadable: pre.clientWidth > 40,
+						isReadable: code.parentElement!.clientWidth > 40,
 					})),
 				}
 			}, html)

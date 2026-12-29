@@ -86,6 +86,7 @@ export function themeRowsOf(file: ThemeFile): { rows: ThemeRows } | { findings: 
 				activationClass: file.class ?? null,
 				parentVersions: file.parent?.versions ?? null,
 				sitefreqRange: file.engines.sitefreq,
+				codeColors: file.codeColors ?? null,
 				note: file.note ?? null,
 			},
 		],

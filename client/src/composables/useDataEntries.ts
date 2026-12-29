@@ -1,8 +1,9 @@
+import type { CodeProblem } from '#/editor/extensions/codeProblems'
 import { useLeaveGuard } from '#/saving/leaveGuard'
 import { newSaveKey, saveOver, type SaveKey } from '#/saving/saveOver'
 import { announce } from '#/services/announce'
 import { errorMessage } from '#/services/errors'
-import { readJson } from '#/siteData/readJson'
+import { placeInJson, readJson } from '#/siteData/readJson'
 import { siteDataKey } from '#/siteData/siteData'
 import { trpc } from '#/trpc'
 import type { AppRouter } from '@sitefreq/api/appRouter'
@@ -34,15 +35,26 @@ const opened = ({ version, ...stored }: StoredEntry): OpenEntry => ({
 	saveProblem: null,
 })
 
-/** What's written in an entry, by the rules the server saves it by, or what's wrong with it. */
-function written({ id, editedAs, text }: OpenEntry) {
-	const read = editedAs === 'json' ? readJson(text) : { value: text }
-	return 'problem' in read ? { refusal: read.problem } : takenBy(id, read.value)
+/** What's written in an entry, by the rules the server saves it by, or all that's wrong with it. */
+function read({ id, editedAs, text }: OpenEntry): { value: unknown } | { problems: CodeProblem[] } {
+	const written = editedAs === 'json' ? readJson(text) : { value: text }
+	if ('problem' in written) return { problems: [written.problem] }
+	const taken = takenBy(id, written.value)
+	if ('value' in taken) return taken
+	return {
+		problems: taken.refusals.map(({ path, isName, message }) => ({
+			...placeInJson(text, path, isName),
+			message,
+		})),
+	}
 }
-const refusalIn = (entry: OpenEntry) => {
-	const read = written(entry)
-	return 'refusal' in read ? read.refusal : null
+/** What's wrong with what's written in an entry, and where. */
+export function problemsIn(entry: OpenEntry): CodeProblem[] {
+	const written = read(entry)
+	return 'problems' in written ? written.problems : []
 }
+const refusalOf = (problems: readonly CodeProblem[]) =>
+	problems.map(({ message }) => message).join('\n') || null
 
 /** The site's saved data to edit, each entry saved by itself. Leaving with one unsaved asks. */
 export function useDataEntries() {
@@ -81,10 +93,10 @@ export function useDataEntries() {
 	async function saveNow(entry: OpenEntry) {
 		const sent = entry.text
 		entry.saveProblem = null
-		const read = written(entry)
-		if ('refusal' in read) {
-			entry.refusal = read.refusal
-			announce(read.refusal)
+		const written = read(entry)
+		if ('problems' in written) {
+			entry.refusal = refusalOf(written.problems)
+			if (entry.refusal) announce(entry.refusal)
 			return
 		}
 		const { id } = entry
@@ -93,7 +105,7 @@ export function useDataEntries() {
 		try {
 			const outcome = await saveOver(entry, {
 				send: async (order) => {
-					const saved = await save.mutateAsync({ id, value: read.value, ...order })
+					const saved = await save.mutateAsync({ id, value: written.value, ...order })
 					tidied = saved.text
 					return saved
 				},
@@ -135,7 +147,7 @@ export function useDataEntries() {
 	/** An entry's text changed. One refused stays so until it's right, saying what's wrong now; what
 	 * else was said of its last save no longer holds. */
 	function onEdited(entry: OpenEntry) {
-		if (entry.refusal !== null) entry.refusal = refusalIn(entry)
+		if (entry.refusal !== null) entry.refusal = refusalOf(problemsIn(entry))
 		entry.saveProblem = null
 		if (entry.state === 'saved') entry.state = 'idle'
 	}

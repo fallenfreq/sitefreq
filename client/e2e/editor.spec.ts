@@ -31,7 +31,8 @@ test.beforeEach(async ({ page, themeClass }) => {
 /** A block's class as saved. */
 const savedClass = (page: Page, id: string) =>
 	page.evaluate((id) => {
-		const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+		const editor =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 		let saved: string | undefined
 		editor.state.doc.descendants((node) => {
 			if (node.attrs?.['id'] === id) saved = node.attrs['class']
@@ -62,7 +63,8 @@ test("a component block's own text wrapping wins over the editor's", async ({ pa
 	expect(await css(card, 'white-space')).toBe('normal')
 	await page.evaluate(
 		async (at) => {
-			const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+			const editor =
+				document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 			editor.view.dispatch(
 				editor.state.tr.setNodeAttribute(at, 'style', 'white-space: nowrap'),
 			)
@@ -79,7 +81,8 @@ test('a selected block keeps its outline when its classes change', async ({ page
 	const card = page.locator('#c1-card')
 	await expect(card).toHaveClass(/(^|\s)ProseMirror-selectednode(\s|$)/)
 	await page.evaluate(() => {
-		const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+		const editor =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 		const at = editor.state.selection.from
 		editor.view.dispatch(editor.state.tr.setNodeAttribute(at, 'class', 'sf-size-lg'))
 	})
@@ -104,7 +107,8 @@ test('a block selected with others is highlighted exactly while it is selected',
 	await cursorInParagraph(page)
 	await highlighted('chosen, the cursor elsewhere', true)
 	await page.evaluate((at) => {
-		const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+		const editor =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 		editor.view.dispatch(editor.state.tr.setNodeAttribute(at, 'class', 'sf-size-lg'))
 	}, at)
 	await expect(card).toHaveClass(/(^|\s)sf-size-lg(\s|$)/)
@@ -124,7 +128,8 @@ test('the toolbar moves and deletes blocks selected together, and the selection 
 	page,
 }) => {
 	await page.evaluate(() => {
-		const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+		const editor =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 		editor.commands.insertContentAt(
 			editor.state.doc.content.size,
 			'<p id="ms-a">A</p><p id="ms-b">B</p><p id="ms-c">C</p>',
@@ -132,14 +137,15 @@ test('the toolbar moves and deletes blocks selected together, and the selection 
 	})
 	const last = (n: number) =>
 		page.evaluate((n) => {
-			const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+			const editor =
+				document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 			const ids: unknown[] = []
 			editor.state.doc.forEach((node) => ids.push(node.attrs['id']))
 			return ids.slice(-n)
 		}, n)
 	const press = (name: string) =>
 		page.locator('.floating-toolbar').getByRole('button', { name }).click()
-	const chosen = page.locator('.tiptap .sf-on-targeted')
+	const chosen = page.locator('.tiptap.page-document .sf-on-targeted')
 
 	await toggleSelection(page, await nodePosition(page, 'ms-a'))
 	await toggleSelection(page, await nodePosition(page, 'ms-b'))
@@ -163,7 +169,8 @@ test('blocks selected together move once each, a block inside another with it', 
 	page,
 }) => {
 	await page.evaluate(() => {
-		const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+		const editor =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 		editor.commands.insertContentAt(
 			editor.state.doc.content.size,
 			'<p id="mo-top">Top</p><layout-card id="mo-card" class="sf-size-md"><p id="mo-one">One</p><p id="mo-two">Two</p></layout-card><p id="mo-x">X</p><p id="mo-mid">Mid</p><p id="mo-target">Target</p><p id="mo-end">End</p>',
@@ -172,7 +179,8 @@ test('blocks selected together move once each, a block inside another with it', 
 	// Each of these blocks, by its id, or its text if it has none.
 	const blocks = () =>
 		page.evaluate(() => {
-			const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+			const editor =
+				document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 			const found: string[] = []
 			editor.state.doc.descendants((node) => {
 				const name = node.attrs['id'] ?? node.textContent
@@ -182,7 +190,7 @@ test('blocks selected together move once each, a block inside another with it', 
 			return found
 		})
 	const tool = (name: string) => page.locator('.floating-toolbar').getByRole('button', { name })
-	const chosen = page.locator('.tiptap .sf-on-targeted')
+	const chosen = page.locator('.tiptap.page-document .sf-on-targeted')
 	const at = (id: string) => nodePosition(page, id)
 	// The block's drag handle, dragged to the top or bottom edge of another.
 	const drag = async (id: string, to: string, edge: 'top' | 'bottom') => {
@@ -329,7 +337,8 @@ test('blocks selected together move once each, a block inside another with it', 
 // The drag handle finds a block by its box, which for a component block is the component's own.
 test('a selected Card moves by its drag handle', async ({ page }) => {
 	await page.evaluate(() => {
-		const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+		const editor =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 		editor.commands.insertContentAt(
 			editor.state.doc.content.size,
 			'<p id="move-above">Above</p><layout-card id="move-card" class="sf-size-md"><p>Moved</p></layout-card><p id="move-below">Below</p><p id="move-end">End</p>',
@@ -342,7 +351,8 @@ test('a selected Card moves by its drag handle', async ({ page }) => {
 	})
 	await settle(page)
 	const order = await page.evaluate(() => {
-		const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+		const editor =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 		const ids: string[] = []
 		editor.state.doc.forEach((node) => ids.push(node.attrs['id']))
 		return ids.slice(-4)
@@ -357,7 +367,8 @@ test('the drag handle fills the toolbar slot, with any edge round the toolbar', 
 	page,
 }) => {
 	await page.evaluate(() => {
-		const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+		const editor =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 		editor.commands.insertContentAt(
 			editor.state.doc.content.size,
 			'<p id="slot-block">Selected</p><p id="slot-other">Other</p>',
@@ -397,7 +408,8 @@ test('the drag handle fills the toolbar slot, with any edge round the toolbar', 
 // it moves left as far as it needs to and no further, and keeps its whole width.
 test('the toolbar moves left only as far as it needs to near the right edge', async ({ page }) => {
 	await page.evaluate(() => {
-		const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+		const editor =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 		editor.commands.insertContentAt(editor.state.doc.content.size, '<p id="edge-room">Room</p>')
 	})
 	const screen = await page.evaluate(() => innerWidth)
@@ -432,7 +444,8 @@ test('a block dragged by its handle lands where it is let go, and the page stays
 	page,
 }) => {
 	await page.evaluate(() => {
-		const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+		const editor =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 		const filler = Array.from({ length: 40 }, (_, i) => `<p>Filler ${i}</p>`).join('')
 		editor.commands.insertContentAt(
 			editor.state.doc.content.size,
@@ -442,7 +455,7 @@ test('a block dragged by its handle lands where it is let go, and the page stays
 	const handle = page.locator('.floating-drag-handle-wrapper')
 	const order = () =>
 		page.evaluate(() =>
-			[...document.querySelectorAll('.tiptap [id^="stay-"]')]
+			[...document.querySelectorAll('.tiptap.page-document [id^="stay-"]')]
 				.map((block) => block.id)
 				.join(' '),
 		)
@@ -474,7 +487,7 @@ test('a block dragged by its handle lands where it is let go, and the page stays
 		await page.evaluate(
 			(at) =>
 				document
-					.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+					.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
 					.editor!.chain()
 					.setTextSelection(at + 1)
 					.focus(undefined, { scrollIntoView: false })
@@ -516,7 +529,7 @@ test('a block dragged by its handle lands where it is let go, and the page stays
 	expect(await scrolled(), 'let go outside').toBe(letGo)
 	const selected = await page.evaluate(() => {
 		const { selection } =
-			document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.state
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!.state
 		return 'node' in selection ? (selection as NodeSelection).node.attrs['id'] : null
 	})
 	expect(selected).toBe('stay-c')
@@ -528,7 +541,8 @@ test('a block dragged by its handle lands where it is let go, and the page stays
  */
 const shapeFrom = (page: Page, id: string) =>
 	page.evaluate((id) => {
-		const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+		const editor =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 		const short: Record<string, string> = {
 			bulletList: 'ul',
 			listItem: 'li',
@@ -557,7 +571,7 @@ const shapeFrom = (page: Page, id: string) =>
 const selectedId = (page: Page) =>
 	page.evaluate(() => {
 		const { selection } =
-			document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.state
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!.state
 		return 'node' in selection
 			? ((selection as NodeSelection).node.attrs['id'] as string)
 			: null
@@ -578,7 +592,7 @@ test('a block let go where it is not allowed goes beside the nearest block that 
 			+ '<h2 id="fit-h">Heading</h2><p id="fit-end">End</p>',
 	)
 	const tasks = 'tasks#fit-tl[task#fit-t1[p#fit-t1p]]'
-	const chosen = page.locator('.tiptap .sf-on-targeted')
+	const chosen = page.locator('.tiptap.page-document .sf-on-targeted')
 	// The block's handle, let go on the top or bottom edge of another. Returns where the page's first
 	// block was on the screen as the drag began.
 	const dragOnto = async (id: string, onto: string, edge: 'top' | 'bottom') => {
@@ -766,7 +780,8 @@ test('Delete selected takes blocks out as the Delete key does', async ({ page })
 test('Wrap selection keeps the blocks between the selected ones', async ({ page }) => {
 	// Outside the undo history: put in just before, it would undo with the wrap.
 	await page.evaluate(() => {
-		const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+		const editor =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 		editor
 			.chain()
 			.setMeta('addToHistory', false)
@@ -777,7 +792,7 @@ test('Wrap selection keeps the blocks between the selected ones', async ({ page 
 			.run()
 	})
 	const card = '1e4d245a-16ac-4e60-96e9-1cf4ff6e2b93'
-	const chosen = page.locator('.tiptap .sf-on-targeted')
+	const chosen = page.locator('.tiptap.page-document .sf-on-targeted')
 	// Chooses the blocks, puts the selection somewhere, and wraps them in a Card.
 	const wrapInCard = async (ids: string[], select: () => Promise<unknown>) => {
 		for (const id of ids) await toggleSelection(page, await nodePosition(page, id))
@@ -828,7 +843,7 @@ test('clicking between the blocks in an inset Card selects the card', async ({ p
 	await settle(page)
 	const selected = await page.evaluate(() => {
 		const { selection } =
-			document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.state
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!.state
 		return 'node' in selection ? (selection as NodeSelection).node.attrs['id'] : null
 	})
 	expect(selected).toBe('card-inset')
@@ -941,7 +956,8 @@ test('the block pickers name every block they offer', async ({ page }) => {
 	await page.evaluate(
 		(at) => {
 			document.getElementById('inset-first')!.scrollIntoView({ block: 'center' })
-			const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+			const editor =
+				document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 			editor
 				.chain()
 				.focus()
@@ -956,7 +972,8 @@ test('the block pickers name every block they offer', async ({ page }) => {
 	await page.evaluate(
 		(at) => {
 			document.getElementById('task-plain')!.scrollIntoView({ block: 'center' })
-			const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+			const editor =
+				document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 			editor.chain().focus().setNodeSelection(editor.state.doc.resolve(at).before()).run()
 		},
 		await nodePosition(page, 'task-plain'),
@@ -969,7 +986,7 @@ test('Escape closes a toolbar panel opened from its button', async ({ page }) =>
 	await selectBlock(page, 'c1-card')
 	const panel = await openMenu(page, 'frame_source')
 	await expect(panel).toBeVisible()
-	await expect(page.locator('.tiptap')).toBeFocused()
+	await expect(page.locator('.tiptap.page-document')).toBeFocused()
 	await page.keyboard.press('Escape')
 	await expect(panel).toBeHidden()
 })
@@ -977,7 +994,8 @@ test('Escape closes a toolbar panel opened from its button', async ({ page }) =>
 /** The cursor at the end of a paragraph straight on the page, so the toolbar acts on it. */
 const cursorInParagraph = (page: Page) =>
 	page.evaluate(() => {
-		const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+		const editor =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 		let end: number | undefined
 		editor.state.doc.forEach((node, offset) => {
 			if (end !== undefined || node.type.name !== 'paragraph' || !node.content.size) return
@@ -1042,7 +1060,7 @@ test('the slash menu is a list of options the editor names for screen readers', 
 	page,
 }) => {
 	const { list, selected } = await openSlashMenu(page)
-	const editor = page.locator('.tiptap')
+	const editor = page.locator('.tiptap.page-document')
 	await expect(selected).toHaveText(['paragraph'])
 	await expect(editor).toBeFocused()
 	// What the editor names is the list shown and its selected row, each the only one with its id.
@@ -1081,7 +1099,8 @@ test('in the slash menu a moving pointer moves the one highlight, and Enter pick
 	expect(
 		await page.evaluate(() => {
 			const { $from } =
-				document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.state.selection
+				document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
+					.state.selection
 			return `${$from.parent.type.name} ${$from.parent.attrs['level']}`
 		}),
 	).toBe('heading 2')
@@ -1143,14 +1162,15 @@ test('selected blocks stay selected when they change in place', async ({ page })
 		page.evaluate(
 			(at) =>
 				document
-					.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+					.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
 					.editor!.state.doc.resolve(at)
 					.after(),
 			await nodePosition(page, 'task-plain'),
 		)
 	await page.evaluate(
 		(at) => {
-			const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+			const editor =
+				document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 			const divider = () => editor.schema.node('horizontalRule')
 			editor.view.dispatch(editor.state.tr.insert(at, [divider(), divider()]))
 		},
@@ -1167,9 +1187,9 @@ test('selected blocks stay selected when they change in place', async ({ page })
 	await cursorInParagraph(page)
 	// A to-do item's text is after its tick box, which has a name of its own for screen readers.
 	const selected = page.locator(
-		'.tiptap .sf-on-targeted:not(hr, li), .tiptap li.sf-on-targeted > label + div',
+		'.tiptap.page-document .sf-on-targeted:not(hr, li), .tiptap.page-document li.sf-on-targeted > label + div',
 	)
-	const selectedDivider = page.locator('.tiptap hr.sf-on-targeted')
+	const selectedDivider = page.locator('.tiptap.page-document hr.sf-on-targeted')
 	const texts = ['Column 1', 'Column 2', 'Plain item', 'Item with a class of its own']
 	await expect(selected).toHaveText(texts)
 	await expect(selectedDivider).toHaveCount(1)
@@ -1184,7 +1204,10 @@ test('selected blocks stay selected when they change in place', async ({ page })
 	const cursorIn = async (id: string) =>
 		page.evaluate(
 			(at) => {
-				const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+				const editor =
+					document.querySelector<TiptapEditorHTMLElement>(
+						'.tiptap.page-document',
+					)!.editor!
 				editor
 					.chain()
 					.focus()
@@ -1204,16 +1227,17 @@ test('selected blocks stay selected when they change in place', async ({ page })
 	await expect(selected, 'the heading shortcut').toHaveText(texts)
 
 	// The first divider, selected as its breadcrumb does, then Backspace.
-	const dividers = await page.locator('.tiptap hr').count()
+	const dividers = await page.locator('.tiptap.page-document hr').count()
 	await page.evaluate(
 		(at) => {
-			const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+			const editor =
+				document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 			editor.chain().focus().setNodeSelection(at).run()
 		},
 		await listEnd(),
 	)
 	await page.keyboard.press('Backspace')
-	await expect(page.locator('.tiptap hr')).toHaveCount(dividers - 1)
+	await expect(page.locator('.tiptap.page-document hr')).toHaveCount(dividers - 1)
 	// The next one is selected on its own then, so highlighted until the cursor moves on.
 	await cursorInParagraph(page)
 	await expect(selectedDivider, 'a divider deleted: the next one stays unselected').toHaveCount(0)
@@ -1229,9 +1253,9 @@ test('a picture pasted over a selected one stays selected', async ({ page }) => 
 	await selectBlock(page, 'center-picture')
 	await page.keyboard.press('ControlOrMeta+v')
 	await settle(page)
-	await expect(page.locator('.tiptap #center-picture')).toHaveCount(0)
+	await expect(page.locator('.tiptap.page-document #center-picture')).toHaveCount(0)
 	// The copy goes without the id the page has, so it's found by its class.
-	const chosenPicture = page.locator('.tiptap img.sf-on-targeted')
+	const chosenPicture = page.locator('.tiptap.page-document img.sf-on-targeted')
 	await expect(chosenPicture).toHaveCount(1)
 	await expect(chosenPicture).toHaveClass(/(^|\s)sl-aspect-16-9(\s|$)/)
 })
@@ -1242,12 +1266,16 @@ test('undo goes back no further than the page as it opened', async ({ page }) =>
 	const content = () =>
 		page.evaluate(() =>
 			JSON.stringify(
-				document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.getJSON(),
+				document
+					.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
+					.editor!.getJSON(),
 			),
 		)
 	const opened = await content()
 	await page.evaluate(() =>
-		document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.commands.focus('end'),
+		document
+			.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
+			.editor!.commands.focus('end'),
 	)
 	// A letter typed and undone, so Undo is known to reach the editor; then once more.
 	await page.keyboard.type('x')
@@ -1271,7 +1299,7 @@ test('a pasted to-do list has the blocks and text of the one copied', async ({ p
 			})
 			const found: unknown[] = []
 			document
-				.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+				.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
 				.editor!.state.doc.descendants((node) => {
 					if (node.type.name !== 'taskList') return
 					found.push(shape(node))
@@ -1282,14 +1310,17 @@ test('a pasted to-do list has the blocks and text of the one copied', async ({ p
 	const [copied] = await lists()
 	await page.evaluate(
 		(at) => {
-			const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+			const editor =
+				document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 			editor.chain().focus().setNodeSelection(editor.state.doc.resolve(at).before()).run()
 		},
 		await nodePosition(page, 'task-plain'),
 	)
 	await page.keyboard.press('ControlOrMeta+c')
 	await page.evaluate(() =>
-		document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.commands.focus('end'),
+		document
+			.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
+			.editor!.commands.focus('end'),
 	)
 	await page.keyboard.press('ControlOrMeta+v')
 	await settle(page)
@@ -1300,7 +1331,8 @@ test('a pasted to-do list has the blocks and text of the one copied', async ({ p
 
 const insertAtEnd = (page: Page, html: string) =>
 	page.evaluate((html) => {
-		const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+		const editor =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 		editor.commands.insertContentAt(editor.state.doc.content.size, html)
 	}, html)
 /**
@@ -1311,7 +1343,8 @@ const insertAtEnd = (page: Page, html: string) =>
 const cursorAt = (page: Page, id: string, offset: number, to?: [id: string, offset: number]) =>
 	page.evaluate(
 		([from, to]) => {
-			const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+			const editor =
+				document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 			const at = ([
 				id,
 				offset,
@@ -1343,7 +1376,8 @@ const madeAt = (page: Page, index: number, listSplit = false) =>
 	page.evaluate(
 		([index, listSplit]) => {
 			const doc =
-				document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.state.doc
+				document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
+					.state.doc
 			const has = (node: ProseMirrorNode) => {
 				const name =
 					{ paragraph: 'p', heading: 'h2', bulletList: 'ul', taskList: 'ul' }[
@@ -1468,7 +1502,8 @@ test('Enter with text or an item selected gives the new block the class and styl
 	)
 	const list = await page.evaluate(
 		(at) => {
-			const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+			const editor =
+				document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 			editor.chain().focus().setNodeSelection(at).run()
 			return editor.state.doc.resolve(at).index(0)
 		},
@@ -1487,13 +1522,13 @@ test('Enter with a whole heading in a list item selected replaces it, and the li
 	page,
 }) => {
 	await page.evaluate(() => {
-		const { editor } = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+		const { editor } = document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
 		editor!.commands.setContent('<ul><li><p>Item</p><h2 id="heading">Heading</h2></li></ul>')
 	})
 	await page.locator('#heading').click({ clickCount: 3 })
 	await page.keyboard.press('Enter')
 	await page.keyboard.type('Next')
-	const item = page.locator('.tiptap > ul > li')
+	const item = page.locator('.tiptap.page-document > ul > li')
 	await expect(item).toHaveCount(1)
 	await expect(item.locator('p')).toHaveText(['Item', 'Next'])
 	await expect(item.locator('h2')).toHaveText('')
@@ -1502,28 +1537,28 @@ test('Enter with a whole heading in a list item selected replaces it, and the li
 // Only the deepest lines became headings: the items above them stayed in lists.
 test('a nested list selected whole becomes headings at every level', async ({ page }) => {
 	await page.evaluate(() => {
-		const { editor } = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+		const { editor } = document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
 		editor!.commands.setContent(
 			'<ul><li><p id="one">One</p><ul><li><p>Two</p><ul><li><p id="three">Three</p></li></ul></li></ul></li></ul>',
 		)
 	})
 	await cursorAt(page, 'one', 0, ['three', 5])
 	await page.keyboard.press('ControlOrMeta+Alt+2')
-	await expect(page.locator('.tiptap h2')).toHaveText(['One', 'Two', 'Three'])
-	await expect(page.locator('.tiptap ul')).toHaveCount(0)
+	await expect(page.locator('.tiptap.page-document h2')).toHaveText(['One', 'Two', 'Three'])
+	await expect(page.locator('.tiptap.page-document ul')).toHaveCount(0)
 })
 
 // Quote's keys made text bold: TipTap's Bold has them too. In a list item, which can't start with a
 // quote, they do nothing, as the toolbar's button does.
 test("Quote's keys make a quote and never bold, and Bold's make text bold", async ({ page }) => {
 	await page.evaluate(() => {
-		const { editor } = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+		const { editor } = document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
 		editor!.commands.setContent(
 			'<p id="words">Words</p><ul><li><p id="item">Item</p></li></ul>',
 		)
 	})
-	const quote = page.locator('.tiptap blockquote')
-	const bold = page.locator('.tiptap strong')
+	const quote = page.locator('.tiptap.page-document blockquote')
+	const bold = page.locator('.tiptap.page-document strong')
 	await cursorAt(page, 'words', 0, ['words', 5])
 	await page.keyboard.press('ControlOrMeta+Shift+B')
 	await expect(quote).toHaveText('Words')
@@ -1542,7 +1577,8 @@ test("Quote's keys make a quote and never bold, and Bold's make text bold", asyn
 test('Enter at the start of a paragraph and typing after it undo together', async ({ page }) => {
 	// Outside the undo history: put in just before, it would undo with them.
 	await page.evaluate(() => {
-		const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+		const editor =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 		editor
 			.chain()
 			.setMeta('addToHistory', false)
@@ -1552,12 +1588,15 @@ test('Enter at the start of a paragraph and typing after it undo together', asyn
 	const content = () =>
 		page.evaluate(() =>
 			JSON.stringify(
-				document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.getJSON(),
+				document
+					.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
+					.editor!.getJSON(),
 			),
 		)
 	const before = await content()
 	await page.evaluate(() => {
-		const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+		const editor =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 		const { doc } = editor.state
 		editor
 			.chain()
@@ -1617,7 +1656,7 @@ const withId = (page: Page, id: string) =>
 	page.evaluate((id) => {
 		const found: { at: number; type: string; text: string }[] = []
 		document
-			.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+			.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
 			.editor!.state.doc.descendants((node, at) => {
 				if (node.attrs['id'] === id)
 					found.push({ at, type: node.type.name, text: node.textContent })
@@ -1629,7 +1668,8 @@ const textsWithId = async (page: Page, id: string) =>
 /** How many blocks on the page are of the type and text of the one with this id. */
 const copiesOf = (page: Page, id: string) =>
 	page.evaluate((id) => {
-		const { doc } = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.state
+		const { doc } =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!.state
 		let copied: ProseMirrorNode | undefined
 		doc.descendants((node) => {
 			if (node.attrs['id'] === id) copied ??= node
@@ -1644,14 +1684,17 @@ const copiesOf = (page: Page, id: string) =>
 const pasteCopy = async (page: Page, id: string, cut = false) => {
 	await page.evaluate(
 		(at) => {
-			const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+			const editor =
+				document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 			editor.chain().focus().setNodeSelection(at).run()
 		},
 		(await withId(page, id))[0]!.at,
 	)
 	await page.keyboard.press(cut ? 'ControlOrMeta+x' : 'ControlOrMeta+c')
 	await page.evaluate(() =>
-		document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.commands.focus('end'),
+		document
+			.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
+			.editor!.commands.focus('end'),
 	)
 	await page.keyboard.press('ControlOrMeta+v')
 	await settle(page)
@@ -1659,7 +1702,7 @@ const pasteCopy = async (page: Page, id: string, cut = false) => {
 /** cursorAt, with the block scrolled to the middle of the screen, so its toolbar is in view. */
 const cursorInView = async (page: Page, id: string, offset: number) => {
 	await page
-		.locator(`.tiptap #${id}`)
+		.locator(`.tiptap.page-document #${id}`)
 		.last()
 		.evaluate((el) => el.scrollIntoView({ block: 'center' }))
 	return cursorAt(page, id, offset)
@@ -1743,7 +1786,9 @@ test('a copy goes without an id the page has', async ({ page }) => {
 	expect.soft(await textsWithId(page, 'twin'), 'one of two with an id, cut and pasted').toEqual([
 		'Second',
 	])
-	await expect.soft(page.locator('.tiptap p:not([id])', { hasText: /^First$/ })).toHaveCount(1)
+	await expect
+		.soft(page.locator('.tiptap.page-document p:not([id])', { hasText: /^First$/ }))
+		.toHaveCount(1)
 })
 
 // Out of the editor, as a person goes: to its menu, closed again.
@@ -1769,7 +1814,7 @@ const endOf = async (line: Locator) => {
 test('a click back into the editor where the cursor was types there', async ({ page }) => {
 	await page.evaluate(() => {
 		document
-			.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+			.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
 			.editor!.commands.setContent(
 				'<img src="/placeholders/bauhaus-400x300.svg" width="80" height="60"><p id="line">Words</p>',
 			)
@@ -1787,7 +1832,7 @@ test('a click back into the editor where the cursor was types there', async ({ p
 	await settle(page)
 	await page.keyboard.type('!')
 	await expect(page.locator('#line')).toHaveText('Words!')
-	await expect(page.locator('.tiptap > *').first()).toHaveAttribute('width', '80')
+	await expect(page.locator('.tiptap.page-document > *').first()).toHaveAttribute('width', '80')
 })
 
 // Safari scrolled to where the cursor was, and the line clicked went under the top bar.
@@ -1796,7 +1841,7 @@ test('a click back into the editor somewhere else leaves the page where it is', 
 }) => {
 	await page.evaluate(() => {
 		document
-			.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+			.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
 			.editor!.commands.setContent(
 				Array.from({ length: 60 }, (_, i) => `<p id="line-${i}">Line ${i}</p>`).join(''),
 			)
@@ -1819,7 +1864,7 @@ test('a click back into the editor somewhere else leaves the page where it is', 
 test('a word selected before leaving the editor can still be dragged', async ({ page }) => {
 	await page.evaluate(() => {
 		document
-			.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+			.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
 			.editor!.commands.setContent(
 				`${'<p>Above</p>'.repeat(8)}<p id="from">One two three</p><p>Between</p><p id="to">Four</p>`,
 			)
@@ -1850,7 +1895,7 @@ for (const edge of ['under the top bar', 'below the window'])
 	}) => {
 		await page.evaluate(() => {
 			document
-				.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+				.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
 				.editor!.commands.setContent(
 					Array.from(
 						{ length: 80 },
@@ -1893,7 +1938,7 @@ for (const edge of ['under the top bar', 'below the window'])
 test('a drag back over an icon that ends a line selects it with its words', async ({ page }) => {
 	await page.evaluate(() => {
 		document
-			.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+			.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
 			.editor!.commands.setContent(
 				`${'<p>Above</p>'.repeat(8)}<p id="line">Save <span class="material-symbols-rounded">home</span></p>`,
 			)
@@ -2012,7 +2057,10 @@ test("a copy from just inside a piece's end pastes its words alone", async ({ pa
 	] as const) {
 		await page.evaluate(
 			([piece, around]) => {
-				const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+				const editor =
+					document.querySelector<TiptapEditorHTMLElement>(
+						'.tiptap.page-document',
+					)!.editor!
 				editor.state.doc.descendants((node, pos) => {
 					if (node.attrs['id'] !== piece) return
 					const end = pos + node.nodeSize - 1
@@ -2048,7 +2096,8 @@ test('a block cut and pasted, or moved, keeps its id', async ({ page }) => {
 	// takes that line's.
 	await page.evaluate(
 		([at, size]) => {
-			const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+			const editor =
+				document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 			editor
 				.chain()
 				.focus()
@@ -2059,14 +2108,16 @@ test('a block cut and pasted, or moved, keeps its id', async ({ page }) => {
 	)
 	await page.keyboard.press('ControlOrMeta+x')
 	await page.evaluate(() =>
-		document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.commands.focus('end'),
+		document
+			.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
+			.editor!.commands.focus('end'),
 	)
 	await page.keyboard.press('Enter')
 	await page.keyboard.press('ControlOrMeta+v')
 	await settle(page)
 	expect.soft(await textsWithId(page, 'cut-text'), "a block's text cut and pasted").toEqual([''])
 	await expect
-		.soft(page.locator('.tiptap p:not([id])', { hasText: /^Cut my text$/ }))
+		.soft(page.locator('.tiptap.page-document p:not([id])', { hasText: /^Cut my text$/ }))
 		.toHaveCount(1)
 
 	await dragUnder(page, 'move-p', 'move-under')
@@ -2093,7 +2144,7 @@ const copySources =
 const pasteInto = (page: Page, html: string, sources = copySources) =>
 	page.evaluate((html) => {
 		document
-			.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+			.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
 			.editor!.chain()
 			.setMeta('addToHistory', false)
 			.setContent(html)
@@ -2104,7 +2155,8 @@ const linePosition = (page: Page, id: string, offset: number) =>
 	page.evaluate(
 		([id, offset]) => {
 			const { doc } =
-				document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.state
+				document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
+					.state
 			let found = -1
 			doc.descendants((node, pos) => {
 				if (found >= 0) return false
@@ -2123,7 +2175,8 @@ const linePosition = (page: Page, id: string, offset: number) =>
 const selectText = (page: Page, from: number, to = from) =>
 	page.evaluate(
 		([from, to]) => {
-			const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+			const editor =
+				document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 			editor.chain().focus().setTextSelection({ from, to }).run()
 		},
 		[from, to] as const,
@@ -2134,7 +2187,8 @@ const selectText = (page: Page, from: number, to = from) =>
  */
 const pastedShape = (page: Page) =>
 	page.evaluate(() => {
-		const { doc } = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.state
+		const { doc } =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!.state
 		const short: Record<string, string> = {
 			paragraph: 'p',
 			listItem: 'li',
@@ -2547,7 +2601,7 @@ test('pasted text joins the line, and pasted lines go in as Enter would split it
 			bubbles: true,
 			cancelable: true,
 		})
-		document.querySelector('.tiptap')!.dispatchEvent(paste)
+		document.querySelector('.tiptap.page-document')!.dispatchEvent(paste)
 	})
 	await settle(page)
 	expect.soft(await pastedShape(page), 'code from VS Code').toContain('code "one()⏎two()"')
@@ -2560,7 +2614,7 @@ test('pasted text joins the line, and pasted lines go in as Enter would split it
 	await page.keyboard.press('ControlOrMeta+v')
 	await settle(page)
 	await expect
-		.soft(page.locator('.tiptap #tp a[href="https://example.com"]'))
+		.soft(page.locator('.tiptap.page-document #tp a[href="https://example.com"]'))
 		.toHaveText('Target')
 })
 
@@ -2788,7 +2842,8 @@ test('blocks copied whole go in as copied lines do, and in a list, under the lin
 		.toBe('dash-2 at 0')
 	// At the page's end, in a new last line.
 	await page.evaluate((html) => {
-		const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+		const editor =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 		editor.chain().setMeta('addToHistory', false).setContent(html).run()
 	}, `${sources}<p id="dash-1">—</p><p id="te"></p>`)
 	await copy('a picture')
@@ -2818,7 +2873,7 @@ test('blocks copied whole go in as copied lines do, and in a list, under the lin
 			bubbles: true,
 			cancelable: true,
 		})
-		document.querySelector('.tiptap')!.dispatchEvent(paste)
+		document.querySelector('.tiptap.page-document')!.dispatchEvent(paste)
 	})
 	await settle(page)
 	expect
@@ -2838,7 +2893,8 @@ test('blocks copied whole go in as copied lines do, and in a list, under the lin
 const dragText = (page: Page, from: number, to: number) =>
 	page.evaluate(
 		([from, to]) => {
-			const { view } = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+			const { view } =
+				document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 			const point = (pos: number) => {
 				const { left, top, bottom } = view.coordsAtPos(pos)
 				return { clientX: left + 1, clientY: (top + bottom) / 2 }
@@ -2868,7 +2924,8 @@ const dragText = (page: Page, from: number, to: number) =>
 const dropFromElsewhere = (page: Page, html: string, to: number) =>
 	page.evaluate(
 		([html, to]) => {
-			const { view } = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+			const { view } =
+				document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 			const { left, top, bottom } = view.coordsAtPos(to)
 			const dataTransfer = new DataTransfer()
 			dataTransfer.setData('text/html', html)
@@ -2939,7 +2996,8 @@ test('dragged text joins the line it is dropped in, and lines dropped in code ar
 /** The cursor on the first empty line in the block with this id. */
 const cursorOnEmptyLine = (page: Page, id: string) =>
 	page.evaluate((id) => {
-		const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+		const editor =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 		let at = -1
 		editor.state.doc.descendants((node, pos) => {
 			if (
@@ -3059,7 +3117,8 @@ test('changes that write a block anew leave its id where it was', async ({ page 
 	await toolbar.getByRole('button', { name: '+ Col →' }).click()
 	await settle(page)
 	const table = await page.evaluate(() => {
-		const { doc } = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.state
+		const { doc } =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!.state
 		const found = { cells: 0, ids: [] as string[] }
 		doc.descendants((node) => {
 			if (node.attrs['id'] !== 'grow-table') return
@@ -3105,7 +3164,8 @@ const ownSettings = (id: string) => `id="${id}" class="c-${id}" style="color: re
  */
 const typesWithSettings = (page: Page, ids: readonly string[]) =>
 	page.evaluate((ids) => {
-		const { doc } = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.state
+		const { doc } =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!.state
 		const found: Record<string, string> = {}
 		const look = (parent: ProseMirrorNode) =>
 			parent.forEach((node) => {
@@ -3128,7 +3188,7 @@ const typesWithSettings = (page: Page, ids: readonly string[]) =>
 const selectedPlace = (page: Page) =>
 	page.evaluate(() => {
 		const { selection } =
-			document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.state
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!.state
 		if ('node' in selection) return `#${(selection as NodeSelection).node.attrs['id']} selected`
 		const { $anchor, $head, empty } = selection
 		const at = ($pos: typeof $head) =>
@@ -3141,7 +3201,8 @@ const pickInPath = async (page: Page, depth: number) => {
 	// Before clicking, Playwright scrolls the breadcrumb into view, which can move the page (as in
 	// selectBlockAt): the cursor's line goes back in view.
 	await page.evaluate(() => {
-		const { view } = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+		const { view } =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 		const { node } = view.domAtPos(view.state.selection.head)
 		;(node instanceof Element ? node : node.parentElement)?.scrollIntoView({ block: 'center' })
 	})
@@ -3561,7 +3622,8 @@ test('a block whose type changes keeps its own id, class and style', async ({ pa
 	// below takes back only the change before it.
 	await page.evaluate(
 		(html) => {
-			const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+			const editor =
+				document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 			editor
 				.chain()
 				.command(({ tr }) => {
@@ -3591,7 +3653,8 @@ test('a block whose type changes keeps its own id, class and style', async ({ pa
 		'<ul id="kt-copied"><li><p>One</p></li><li><p>Two</p></li></ul><p id="kt-copy-under">Under</p>',
 	)
 	const copyAt = await page.evaluate(() => {
-		const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+		const editor =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 		let [list, under] = [-1, -1]
 		editor.state.doc.forEach((node, pos) => {
 			if (node.attrs['id'] === 'kt-copied') list = pos
@@ -3611,7 +3674,8 @@ test('a block whose type changes keeps its own id, class and style', async ({ pa
 		.soft(
 			await page.evaluate(() => {
 				const { doc, selection } =
-					document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.state
+					document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
+						.editor!.state
 				const { $head } = selection
 				return `${doc.child($head.index(0)).type.name} ${$head.index(0)}, "${$head.parent.textContent}" at ${$head.parentOffset}`
 			}),
@@ -3697,7 +3761,8 @@ test('ids the author gives are kept, even two the same', async ({ page }) => {
 test('undo and redo put the ids back as they were', async ({ page }) => {
 	// Outside the undo history: put in just before, it would undo with the paste.
 	await page.evaluate(() => {
-		const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+		const editor =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 		editor
 			.chain()
 			.setMeta('addToHistory', false)
@@ -3726,7 +3791,8 @@ test('undo and redo put the ids back as they were', async ({ page }) => {
 	// One of two blocks the author gave one id.
 	await page.evaluate(
 		(at) => {
-			const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+			const editor =
+				document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 			editor.chain().focus().setNodeSelection(at).run()
 		},
 		(await withId(page, 'undo-twin'))[0]!.at,
@@ -3748,14 +3814,16 @@ const codeViewButton = (page: Page) => page.getByRole('button', { name: 'Code vi
 const pageContent = (page: Page) =>
 	page.evaluate(() =>
 		JSON.stringify(
-			document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.getJSON(),
+			document
+				.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
+				.editor!.getJSON(),
 		),
 	)
 // The editor on screen: in the code view, the page's is hidden.
-const shownEditor = (page: Page) => page.locator('.tiptap:visible')
+const shownEditor = (page: Page) => page.locator('.tiptap.page-document:visible')
 const shownCode = (page: Page) =>
 	page.evaluate(() =>
-		[...document.querySelectorAll<TiptapEditorHTMLElement>('.tiptap')]
+		[...document.querySelectorAll<TiptapEditorHTMLElement>('.tiptap.page-document')]
 			.find((el) => el.checkVisibility())!
 			.editor!.getText(),
 	)
@@ -3764,7 +3832,7 @@ const switchView = async (page: Page, toCode: boolean) => {
 	await codeViewButton(page).click()
 	await expect(codeViewButton(page)).toHaveAttribute('aria-pressed', String(toCode))
 	await expect(shownEditor(page)).toBeFocused()
-	await expect(page.locator('.tiptap')).toHaveCount(toCode ? 2 : 1)
+	await expect(page.locator('.tiptap.page-document')).toHaveCount(toCode ? 2 : 1)
 }
 const replaceCode = async (page: Page, code: string) => {
 	await shownEditor(page).click()
@@ -3784,12 +3852,13 @@ test('a video in the code view is its iframe, and reads back unchanged', async (
 	const video = () =>
 		page.locator('#video-narrow').evaluate((el) => ({
 			tag: el.tagName,
-			onPage: el.parentElement!.matches('.tiptap'),
+			onPage: el.parentElement!.matches('.tiptap.page-document'),
 			style: el.getAttribute('style'),
 		}))
 	// A video as YouTube's own embed code writes it, with a fixed size, which the page doesn't keep.
 	await page.evaluate(() => {
-		const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+		const editor =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 		editor.commands.insertContentAt(
 			editor.state.doc.content.size,
 			'<iframe data-youtube-video id="video-sized" width="560" height="315" src="https://www.youtube.com/embed/3lTUAWOgoHs"></iframe>',
@@ -3822,9 +3891,9 @@ test('a video in the code view is its iframe, and reads back unchanged', async (
 	])
 	// A change in the code, so the page is read back from it.
 	await page.evaluate(() => {
-		const code = [...document.querySelectorAll<TiptapEditorHTMLElement>('.tiptap')].find((el) =>
-			el.checkVisibility(),
-		)!.editor!
+		const code = [
+			...document.querySelectorAll<TiptapEditorHTMLElement>('.tiptap.page-document'),
+		].find((el) => el.checkVisibility())!.editor!
 		code.commands.insertContentAt(
 			code.state.doc.content.size - 1,
 			'\n<p>Written in the code view</p>',
@@ -3855,7 +3924,9 @@ test('undo in the code view undoes only the code', async ({ page }) => {
 test('looking at the code and back leaves the page and its undo as they were', async ({ page }) => {
 	const opened = await pageContent(page)
 	await page.evaluate(() =>
-		document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.commands.focus('end'),
+		document
+			.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
+			.editor!.commands.focus('end'),
 	)
 	await page.keyboard.type('x')
 	const typed = await pageContent(page)
@@ -3871,7 +3942,7 @@ test('changed code goes into the page as one change, which Undo takes back', asy
 	await switchView(page, true)
 	await replaceCode(page, '<p>From the code.</p>')
 	await switchView(page, false)
-	await expect(page.locator('.tiptap p')).toHaveText(['From the code.'])
+	await expect(page.locator('.tiptap.page-document p')).toHaveText(['From the code.'])
 	await undo(page)
 	expect(await pageContent(page)).toBe(opened)
 })
@@ -3896,7 +3967,7 @@ test("the code block's keys stay in the code", async ({ page }) => {
 	await switchView(page, true)
 	const code = await shownCode(page)
 	await page.evaluate(() =>
-		[...document.querySelectorAll<TiptapEditorHTMLElement>('.tiptap')]
+		[...document.querySelectorAll<TiptapEditorHTMLElement>('.tiptap.page-document')]
 			.find((el) => el.checkVisibility())!
 			.editor!.commands.focus('end'),
 	)
@@ -3916,7 +3987,7 @@ test('a table written with a head and foot comes back with all its rows', async 
 		'<table><thead><tr><th>Head</th></tr></thead><tbody><tr><td>Body</td></tr></tbody><tfoot><tr><td>Foot</td></tr></tfoot></table>',
 	)
 	await switchView(page, false)
-	await expect(page.locator('.tiptap tr')).toHaveText(['Head', 'Body', 'Foot'])
+	await expect(page.locator('.tiptap.page-document tr')).toHaveText(['Head', 'Body', 'Foot'])
 })
 
 // Tables from elsewhere give their columns widths in the table's column list: the page keeps them,
@@ -3928,7 +3999,7 @@ test('a table written with column widths keeps them', async ({ page }) => {
 		'<table><colgroup><col width="900"><col width="900"></colgroup><tbody><tr><td>One</td><td>Two</td></tr></tbody></table>',
 	)
 	await switchView(page, false)
-	await expect(page.locator('.tiptap table td')).toHaveText(['One', 'Two'])
+	await expect(page.locator('.tiptap.page-document table td')).toHaveText(['One', 'Two'])
 	expect((await pageContent(page)).match(/"colwidth":\[900\]/g), 'the widths kept').toHaveLength(
 		2,
 	)
@@ -3941,7 +4012,8 @@ test('a table written with column widths keeps them', async ({ page }) => {
  */
 const looks = (page: Page, id: string) =>
 	page.evaluate((id) => {
-		const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+		const editor =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 		const { doc } = editor.state
 		let looked: ProseMirrorNode | undefined
 		doc.descendants((node) => {
@@ -4030,7 +4102,7 @@ test("a block's own look is drawn, never saved, copied or written in the code vi
 	// at least those of the blocks and copies above, and any other on the page alike.
 	const drawnInside = async (selector: string, atLeast: number) => {
 		const found = await page
-			.locator(`.tiptap ${selector}`)
+			.locator(`.tiptap.page-document ${selector}`)
 			.evaluateAll((all) => all.map((el) => el.className))
 		return { found, wanted: Array(Math.max(found.length, atLeast)).fill('sf') }
 	}
@@ -4044,7 +4116,7 @@ test("a block's own look is drawn, never saved, copied or written in the code vi
 	}
 	// Each mark, in the paragraph and its copy.
 	const marks = await page
-		.locator('.tiptap p')
+		.locator('.tiptap.page-document p')
 		.evaluateAll((all) =>
 			all
 				.filter((p) => p.textContent === 'B I S U C L')
@@ -4102,9 +4174,9 @@ test("code the page can't read keeps the code view open, saying what", async ({ 
 // The code view's code replaced, as one edit.
 const writeCode = (page: Page, code: string) =>
 	page.evaluate((code) => {
-		const editor = [...document.querySelectorAll<TiptapEditorHTMLElement>('.tiptap')].find(
-			(el) => el.checkVisibility(),
-		)!.editor!
+		const editor = [
+			...document.querySelectorAll<TiptapEditorHTMLElement>('.tiptap.page-document'),
+		].find((el) => el.checkVisibility())!.editor!
 		editor.commands.setContent({
 			type: 'doc',
 			content: [{ type: 'codeBlock', content: [{ type: 'text', text: code }] }],
@@ -4382,7 +4454,8 @@ test("the page's own code for an aligned cell and a bold space goes back into th
 	page,
 }) => {
 	await page.evaluate(() => {
-		const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+		const editor =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 		const text = (text: string) => ({ type: 'paragraph', content: [{ type: 'text', text }] })
 		editor.commands.setContent({
 			type: 'doc',
@@ -4420,7 +4493,11 @@ test("the page's own code for an aligned cell and a bold space goes back into th
 
 for (const [name, seed, last] of [
 	['the test page', 'tests', '#align-cluster-x-end-last'],
-	['the demo page', 'true', '.tiptap.ProseMirror li:has-text("HTML source (code view) toggle")'],
+	[
+		'the demo page',
+		'true',
+		'.tiptap.page-document li:has-text("HTML source (code view) toggle")',
+	],
 ] as const) {
 	test(`${name}'s own code goes back into the page`, async ({ page, themeClass }) => {
 		await openSeeded(page, seed, last, themeClass)
@@ -4497,7 +4574,7 @@ test('the code view writes each block as the page does, and reads it back the sa
 	for (const [onThePage, code] of rows) {
 		await page.evaluate((html) => {
 			document
-				.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+				.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
 				.editor!.commands.setContent(html)
 		}, onThePage)
 		const before = await pageContent(page)
@@ -4508,7 +4585,7 @@ test('the code view writes each block as the page does, and reads it back the sa
 		await switchView(page, false)
 		const after = await page.evaluate(() => {
 			const json = document
-				.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+				.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
 				.editor!.getJSON()
 			json.content?.pop()
 			return JSON.stringify(json)
@@ -4550,7 +4627,7 @@ test('leaving the editor and coming back shows its content again, without a relo
 // The toolbar took its room off the page as it went, after the editor had closed.
 test('leaving the editor logs no errors', async ({ page }) => {
 	const errors = appMessages(page, ['error'])
-	const room = await page.locator('.tiptap').evaluate((page) => {
+	const room = await page.locator('.tiptap.page-document').evaluate((page) => {
 		const style = getComputedStyle(page)
 		return parseFloat(style.paddingTop) - parseFloat(style.getPropertyValue('--toolbar-height'))
 	})
@@ -4569,7 +4646,7 @@ test("using a block's own control leaves the cursor where it was", async ({ page
 	const selection = () =>
 		page.evaluate(() =>
 			document
-				.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+				.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
 				.editor!.state.selection.toJSON(),
 		)
 	const before = await selection()
@@ -4614,7 +4691,8 @@ test("the toolbar's Language picker sets a code block's language", async ({ page
 	await menu.getByRole('button', { name: 'Python', exact: true }).click()
 	await expect(code).toHaveClass(/(^|\s)language-python(\s|$)/)
 	const saved = await page.evaluate(() => {
-		const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+		const editor =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 		let language: string | undefined
 		editor.state.doc.descendants((node) => {
 			if (node.attrs?.['id'] === 'line-code-bleed') language = node.attrs['language']
@@ -4629,7 +4707,8 @@ test('a code block is coloured in its language, and plain with none or one not i
 	page,
 }) => {
 	await page.evaluate(() => {
-		const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+		const editor =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 		const block = (id: string, language: string) =>
 			`<pre id="${id}"><code${language && ` class="language-${language}"`}>const a = 1 // note</code></pre>`
 		editor.commands.setContent(
@@ -4652,7 +4731,7 @@ test('a code block is coloured in its language, and plain with none or one not i
 test("the bars' controls are big enough to hit, and the path has a row of its own", async ({
 	page,
 }) => {
-	await page.locator('.tiptap p').first().click()
+	await page.locator('.tiptap.page-document p').first().click()
 	for (const width of [1440, 390]) {
 		await page.setViewportSize({ width, height: 844 })
 		await settle(page)
@@ -4691,7 +4770,7 @@ const editorMenu = (page: Page) =>
 test('a narrow row moves the warnings and Code view into "⋯", which wears a badge', async ({
 	page,
 }) => {
-	await page.locator('.tiptap p').first().click()
+	await page.locator('.tiptap.page-document p').first().click()
 	const bars = page.locator('.editor-top-bar')
 	const menu = bars.getByRole('button', { name: 'Editor actions' })
 	const warnings = (where: Locator) => where.getByRole('button', { name: /go to the next/ })
@@ -4856,15 +4935,15 @@ test("a picker's rows stand apart, and pick by press or by Enter", async ({ page
 	const heading = menu.getByRole('button', { name: 'heading 1', exact: true })
 	await heading.click()
 	await expect(menu, 'the menu closed').toBeHidden()
-	await expect(page.locator('.tiptap'), 'the editor kept its focus').toBeFocused()
-	await expect(page.locator('.tiptap h1').first()).toBeVisible()
+	await expect(page.locator('.tiptap.page-document'), 'the editor kept its focus').toBeFocused()
+	await expect(page.locator('.tiptap.page-document h1').first()).toBeVisible()
 
 	await page.keyboard.press('ControlOrMeta+z')
 	const again = await openMenu(page, 'change_circle')
 	await again.getByRole('button', { name: 'heading 2', exact: true }).focus()
 	await page.keyboard.press('Enter')
 	await expect(again, 'the menu closed').toBeHidden()
-	await expect(page.locator('.tiptap h2').first()).toBeVisible()
+	await expect(page.locator('.tiptap.page-document h2').first()).toBeVisible()
 })
 
 // A panel taller than its limit scrolls, with the theme's fade where there's more, and its last
@@ -4914,8 +4993,8 @@ test('moving the cursor up keeps its line clear of the bars', async ({ page }) =
 		}
 	}
 	await page.evaluate(() => {
-		const { editor } = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!
-		const paragraph = document.querySelectorAll('.tiptap > p')[8]!
+		const { editor } = document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
+		const paragraph = document.querySelectorAll('.tiptap.page-document > p')[8]!
 		editor!.chain().focus().setTextSelection(editor!.view.posAtDOM(paragraph, 0)).run()
 	})
 	await settle(page)

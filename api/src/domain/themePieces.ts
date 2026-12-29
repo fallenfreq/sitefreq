@@ -31,6 +31,8 @@ export interface ThemeRecord {
 	parentVersions: string | null
 	version: string
 	sitefreqRange: string
+	/** The colour scheme of its code, by name: one this release has or not. */
+	codeColors: string | null
 	note: string | null
 }
 
@@ -247,6 +249,7 @@ export function themePieces(rows: ThemeRows, releaseIds: readonly string[]): The
 				parentVersions: release.parentVersions,
 				version: release.version,
 				sitefreqRange: release.sitefreqRange,
+				codeColors: release.codeColors,
 				note: release.note,
 			},
 			tokens,

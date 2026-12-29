@@ -297,7 +297,7 @@ export const VOCABULARY: readonly VocabularyClass[] = [
 		holdsBlocks: false,
 		description:
 			'A frame round something a person works in that takes focus inside itself; the frame stands for it, focus included',
-		examples: ['an embedded page'],
+		examples: ['an editor with a toolbar of its own', 'an embedded page'],
 	},
 
 	// Variants

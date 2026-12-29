@@ -20,7 +20,7 @@ const panel = (page: Page) => page.locator('.toolbar-panel:popover-open')
 const selectedId = (page: Page) =>
 	page.evaluate(() => {
 		const { selection } =
-			document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.state
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!.state
 		return 'node' in selection ? (selection.node as { attrs: { id?: string } }).attrs.id : null
 	})
 
@@ -92,11 +92,11 @@ test('the count selects the next block with a warning, then the first', async ({
 	await settle(page)
 	const first = await page.evaluate(
 		() =>
-			document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.state.selection
-				.from,
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!.state
+				.selection.from,
 	)
 	expect(first).toBeLessThan(await nodePosition(page, 'warned-stack'))
-	await expect(page.locator('.tiptap .ProseMirror-selectednode')).toHaveClass(
+	await expect(page.locator('.tiptap.page-document .ProseMirror-selectednode')).toHaveClass(
 		/\bsf-is-(error|warning)\b/,
 	)
 	await expect(attributes(page)).toHaveAccessibleName(/^Attributes: \d+ warnings?$/)
@@ -111,7 +111,7 @@ test("the count and the Attributes button take a problem's colour over a suggest
 	const setPage = (html: string) =>
 		page.evaluate((html) => {
 			document
-				.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+				.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
 				.editor!.commands.setContent(html)
 		}, html)
 	const count = page.locator('.editor-top-bar').getByRole('button', { name: /go to the next/ })
@@ -168,7 +168,7 @@ test("the count and the Attributes button take a problem's colour over a suggest
 test('a targeted line keeps what else is true of the block', async ({ page }) => {
 	await page.evaluate(() => {
 		document
-			.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+			.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
 			.editor!.commands.setContent(
 				'<p id="small" class="sl-stack sl-inset sf-size-xs">Two arrangements</p>'
 					+ '<p id="picked" class="sf-on-selected">Picked</p>'

@@ -16,6 +16,7 @@ import {
 import { byCodeUnit } from './codeUnits.js'
 import type { CollapseThreshold } from './collapseThresholds.js'
 import { blockSpacing } from './css/blockSpacing.js'
+import { CODE_COLOURS } from './css/codeColours.js'
 import { DOCUMENT_TEXT } from './css/documentText.js'
 import { elementDefaults } from './css/elementDefaults.js'
 import { EMBEDS } from './css/embeds.js'
@@ -66,6 +67,8 @@ export interface KeptDesign {
 	publishedThemes: PublishedThemes
 	tokens: readonly (readonly [string, string][])[]
 	themeWide: readonly (readonly [string, string][])[]
+	/** The colours of code, for a theme that names a scheme. */
+	codeColours: readonly (readonly [string, string][])[]
 	shapes: readonly (readonly ShapeCss[])[]
 	registrations: string
 	passedDown: readonly string[]
@@ -111,6 +114,7 @@ export function emitStylesheet(design: KeptDesign): string {
 		emitTokenBlocks(starts, design),
 		rich('sf-element'),
 		SF_FIXED,
+		CODE_COLOURS,
 		rich('sf-bundle'),
 		rich('sf-variant'),
 		rich('sf-context'),
@@ -209,6 +213,7 @@ function emitTokenBlocks({ scoped, tokensOn }: ThemeStarts, design: KeptDesign):
 	const declarations = design.themes.map((_, i) => [
 		...(design.tokens[i] ?? []),
 		...(design.themeWide[i] ?? []),
+		...(design.codeColours[i] ?? []),
 	])
 	const blocks: string[] = []
 	for (const [i, { scope }] of scoped.entries()) {

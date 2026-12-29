@@ -26,6 +26,7 @@ import { BuildRefusal, BuildStop } from './buildErrors.js'
 import { type Finding, type Severity, type StoredWarnings, warningsOf } from './buildWarnings.js'
 import { CLASS_AND_PART_NAME } from './classAndPartName.js'
 import { byCodeUnit } from './codeUnits.js'
+import { USUAL_CODE_COLOURS, codeColoursOf } from './css/codeColours.js'
 import { type PartsTheme, ThemePartsCss, type WrittenValue } from './css/themePartsCss.js'
 import { type ShapeCss, placeOfRule } from './css/themeShapesCss.js'
 import { byTokenName, whyNotOneShadow, writeToken } from './css/themeTokensCss.js'
@@ -495,6 +496,21 @@ export function stylesheetPass(
 		}
 	}
 
+	// The scheme each names for its code. The first, the main theme, always has one, as every other
+	// theme's area starts from it.
+	const codeColours = on.map(({ pieces: { record }, theme }, at) => {
+		const usual = at === 0 ? USUAL_CODE_COLOURS : []
+		if (record.codeColors === null) return usual
+		const colours = codeColoursOf(record.codeColors)
+		report(
+			theme,
+			'its code colours',
+			nameIssues('codeScheme', [record.codeColors]),
+			colours !== undefined,
+		)
+		return colours ?? usual
+	})
+
 	// Rules.
 	const rewriteForComponentBlocks = componentBlocksSelector(input.collapseThresholds)
 	const clashes = madeAndPlainClashes(
@@ -551,6 +567,7 @@ export function stylesheetPass(
 		publishedThemes,
 		tokens,
 		themeWide,
+		codeColours,
 		shapes,
 		registrations: partsCss.registrations(),
 		passedDown: partsCss.passedDown(),

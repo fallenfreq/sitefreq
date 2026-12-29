@@ -18,14 +18,14 @@ for (const widthName of ['wide', 'just below sm', 'just below xs'])
 		await openSeeded(
 			page,
 			'true',
-			'.tiptap.ProseMirror li:has-text("HTML source (code view) toggle")',
+			'.tiptap.page-document li:has-text("HTML source (code view) toggle")',
 			null,
 		)
 		await setShellWidth(page, shellWidths().find((w) => w.name === widthName)!.px)
 		const lines = await page.evaluate(() => {
 			for (const el of document.querySelectorAll('*'))
 				if (el.scrollTop || el.scrollLeft) el.scrollTo(0, 0)
-			const doc = document.querySelector('.tiptap.ProseMirror')!
+			const doc = document.querySelector('.tiptap.page-document')!
 			const origin = doc.getBoundingClientRect()
 			return [...doc.querySelectorAll('*')].map((el) => {
 				const r = el.getBoundingClientRect()

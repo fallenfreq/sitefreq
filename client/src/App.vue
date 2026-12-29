@@ -6,7 +6,6 @@ import PageMarks from '#/components/PageMarks'
 import SiteNav from '#/components/SiteNav.vue'
 import SfAnnouncer from '#/components/ui/SfAnnouncer.vue'
 import SfToasts from '#/components/ui/SfToasts.vue'
-import { useSyntaxHighlighting } from '#/composables/editor/syntaxHighlighting'
 import { useIsAdmin } from '#/composables/useIsAdmin'
 import { usePublicPageHead } from '#/composables/usePublicPageHead'
 import { useSiteData } from '#/siteData/siteData'
@@ -33,8 +32,6 @@ const ThemeDraftBar = defineAsyncComponent(
 // The site's title, on a page that says no more of itself (its views add theirs).
 usePublicPageHead({ route: 'other' })
 
-// Code block colours on every page, not only in the editor.
-useSyntaxHighlighting()
 // Every page's place is kept and put back (router/pagePlace.ts).
 useScrollRestoration()
 

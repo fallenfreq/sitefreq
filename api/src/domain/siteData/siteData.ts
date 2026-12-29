@@ -76,7 +76,8 @@ export async function saveEntry(
 ): Promise<Pick<EditedEntry, 'text' | 'version'>> {
 	const { editedAs } = siteDataEntries[id]
 	const taken = takenBy(id, value)
-	if ('refusal' in taken) throw new ValidationError(taken.refusal)
+	if ('refusals' in taken)
+		throw new ValidationError(taken.refusals.map(({ message }) => message).join('\n'))
 	const row = {
 		value: JSON.stringify(taken.value),
 		version: order.newVersion,

@@ -132,7 +132,7 @@ export const openTests = (page: Page, themeClass: string | null) =>
 export async function setShellWidth(page: Page, px: number | null): Promise<void> {
 	await page.evaluate((px) => {
 		const shell = document
-			.querySelector('.tiptap.ProseMirror')
+			.querySelector('.tiptap.page-document')
 			?.closest<HTMLElement>('.page-shell')
 		if (!shell) throw new Error('setShellWidth: the document is not in a page shell')
 		shell.style.maxWidth = px === null ? '' : `${px}px`
@@ -341,7 +341,7 @@ export const measuredBox = (target: Locator): Promise<{ name: string; width: num
 		const style = getComputedStyle(at)
 		const width =
 			at.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
-		const name = at.matches('.tiptap.ProseMirror')
+		const name = at.matches('.tiptap.page-document')
 			? 'page'
 			: at.id
 				? `#${at.id}`
@@ -393,7 +393,7 @@ export const taskItemLayout = (target: Locator) =>
 
 /** The width "hide below" and "show below" see in a document: the page's. */
 export const pageWidth = (page: Page): Promise<number> =>
-	page.locator('.tiptap.ProseMirror').evaluate((doc) => {
+	page.locator('.tiptap.page-document').evaluate((doc) => {
 		const style = getComputedStyle(doc)
 		const width = doc.getBoundingClientRect().width
 		return width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
@@ -404,7 +404,8 @@ export const pageWidth = (page: Page): Promise<number> =>
 /** The ProseMirror position of the node with this id, for selecting it. */
 export const nodePosition = (page: Page, id: string): Promise<number> =>
 	page.evaluate((id) => {
-		const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+		const editor =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 		let at = -1
 		editor.state.doc.descendants((node, pos) => {
 			if (node.attrs?.['id'] === id) at = pos
@@ -418,7 +419,8 @@ export const nodePosition = (page: Page, id: string): Promise<number> =>
  */
 export async function selectBlockAt(page: Page, at: number): Promise<void> {
 	await page.evaluate((at) => {
-		const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+		const editor =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 		editor.chain().focus().setNodeSelection(at).run()
 	}, at)
 	await page.locator('.node-path button').last().click()
@@ -426,7 +428,7 @@ export async function selectBlockAt(page: Page, at: number): Promise<void> {
 	// under the test theme); a person's click doesn't.
 	await page.evaluate((at) => {
 		const dom = document
-			.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+			.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
 			.editor!.view.nodeDOM(at)
 		if (dom instanceof Element) dom.scrollIntoView({ block: 'center' })
 	}, at)
@@ -535,11 +537,15 @@ export const holdClock = (page: Page) => page.clock.setFixedTime(Date.now())
  */
 export async function typeAtEnd(page: Page, text: string) {
 	await page.waitForFunction(
-		() => document.querySelector<TiptapEditorHTMLElement>('.tiptap')?.editor?.isInitialized,
+		() =>
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')?.editor
+				?.isInitialized,
 	)
 	await page.evaluate(() =>
-		document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.commands.focus('end'),
+		document
+			.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
+			.editor!.commands.focus('end'),
 	)
-	await expect(page.locator('.tiptap').first()).toBeFocused()
+	await expect(page.locator('.tiptap.page-document').first()).toBeFocused()
 	await page.keyboard.type(text)
 }

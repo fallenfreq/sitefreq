@@ -9,6 +9,7 @@
 	"version": "2.135.5",
 	"author": "sitefreq",
 	"note": "Sitefreq's own main theme: a soft lilac brand on a light grey page, with what's raised off it white and lifted by its shadow.",
+	"codeColors": "ros-pine-dawn",
 	"tokens": {
 		"--sf-alpha-1": {
 			"value": 0.1
@@ -7272,6 +7273,27 @@
 		},
 		{
 			"classes": [
+				"sf-content-frame",
+				"sf-is-error"
+			],
+			"properties": {
+				"border-bottom-color": {
+					"value": "transparent"
+				},
+				"border-left-color": {
+					"value": "transparent"
+				},
+				"border-right-color": {
+					"value": "transparent"
+				},
+				"border-top-color": {
+					"value": "transparent"
+				}
+			},
+			"note": "As a field's: the frame's own edge goes clear under the line, so the gaps are empty."
+		},
+		{
+			"classes": [
 				"sf-is-warning"
 			],
 			"parts": {
@@ -7477,6 +7499,27 @@
 				}
 			},
 			"note": "A field's own edge goes clear under the line, so the gaps between dashes are empty; it keeps its width, so nothing moves."
+		},
+		{
+			"classes": [
+				"sf-content-frame",
+				"sf-is-warning"
+			],
+			"properties": {
+				"border-bottom-color": {
+					"value": "transparent"
+				},
+				"border-left-color": {
+					"value": "transparent"
+				},
+				"border-right-color": {
+					"value": "transparent"
+				},
+				"border-top-color": {
+					"value": "transparent"
+				}
+			},
+			"note": "As a field's: the frame's own edge goes clear under the line, so the gaps are empty."
 		},
 		{
 			"classes": [
@@ -10881,12 +10924,12 @@
 				},
 				"border-bottom-left-radius": {
 					"value": {
-						"token": "--sf-radius-1"
+						"token": "--sf-radius-2"
 					}
 				},
 				"border-bottom-right-radius": {
 					"value": {
-						"token": "--sf-radius-1"
+						"token": "--sf-radius-2"
 					}
 				},
 				"border-bottom-style": {
@@ -10969,12 +11012,12 @@
 				},
 				"border-top-left-radius": {
 					"value": {
-						"token": "--sf-radius-1"
+						"token": "--sf-radius-2"
 					}
 				},
 				"border-top-right-radius": {
 					"value": {
-						"token": "--sf-radius-1"
+						"token": "--sf-radius-2"
 					}
 				},
 				"border-top-style": {
@@ -10986,7 +11029,7 @@
 					}
 				}
 			},
-			"note": "A frame round something a person works in: the text colour at 60%, as a field's edge, so it can be found (3:1)."
+			"note": "A frame round something a person works in: a field's edge and corners, so it can be found (3:1) and the two look alike in a form."
 		},
 		{
 			"classes": [
@@ -11015,7 +11058,7 @@
 					}
 				}
 			},
-			"note": "Focus inside it shows as an edge in the accent's ink: the frame isn't focusable itself."
+			"note": "Focus inside it shows as an edge in the accent's ink: the frame isn't focusable itself, and what is may show no cursor (a toolbar's button, an embedded page)."
 		},
 		{
 			"classes": [
@@ -11271,6 +11314,18 @@
 				}
 			},
 			"note": "A quiet field's text is at full strength while typed in, as it's what's being written."
+		},
+		{
+			"classes": [
+				"sf-code-block",
+				"sf-field"
+			],
+			"specParts": {
+				"--sfx-ring-alpha": {
+					"value": 0
+				}
+			},
+			"note": "A field for code is typed into, so it shows focus with its cursor, as a text area does."
 		},
 		{
 			"classes": [

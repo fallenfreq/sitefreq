@@ -13,6 +13,7 @@
 		"versions": "^2.135.3"
 	},
 	"note": "Root's dark version. Dark shows height by lighter surfaces, a step a depth up from the page, where light makes all that's raised white. A modal takes a menu's surface, not a step lighter: the scrim sets it apart, as do its shadow and edge, so the danger ink and red text keep their contrast on it. Its quiet text keeps light's 70%: 5.88:1 on its lightest surface, a menu or a modal.",
+	"codeColors": "ros-pine-moon",
 	"tokens": {
 		"--sf-border_alpha": {
 			"value": 0.12,

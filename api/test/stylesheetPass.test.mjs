@@ -295,6 +295,15 @@ const KIND_CASES = {
 		cause: hasNo('function', 'gone'),
 		shows: /--sfp-theme-trial_twice: gone\(var\(--sfp-theme-trial_glow, /,
 	},
+	codeScheme: {
+		outcome: 'leftOut',
+		async breakIt({ run }) {
+			await run(`UPDATE theme_releases SET code_colors = 'gone' WHERE theme_id = ?`, TRIAL)
+		},
+		piece: 'its code colours',
+		cause: hasNo('code colours', 'gone'),
+		shows: /gone/,
+	},
 	partType: {
 		outcome: 'kept',
 		async breakIt({ run }) {
@@ -331,6 +340,23 @@ for (const [kind, { outcome, breakIt, piece, cause, shows }] of Object.entries(K
 		else assert.doesNotMatch(built.css, shows)
 	})
 }
+
+// ─── Code's colours ──────────────────────────────────────────────────────
+
+test('code has the scheme its theme names, and a main theme with none the usual one', async () => {
+	const at = await site()
+	const backgrounds = async () =>
+		[...(await build(at.db)).css.matchAll(/--code-base00: ([^;]+);/g)].map(([, value]) => value)
+	const [light, moon] = ['#faf4ed', '#232136']
+	assert.deepEqual(await backgrounds(), [light, moon])
+	await at.run(`UPDATE theme_releases SET code_colors = 'nord' WHERE theme_id = ?`, TRIAL)
+	assert.deepEqual(await backgrounds(), [light, moon, '#2e3440'])
+	// An older Root, from before themes named one, under a Dark that does.
+	await at.run('UPDATE theme_releases SET code_colors = NULL WHERE theme_id = ?', root.id)
+	assert.deepEqual(await backgrounds(), [light, moon, '#2e3440'])
+	await at.run(`UPDATE theme_releases SET code_colors = 'gone' WHERE theme_id = ?`, root.id)
+	assert.deepEqual(await backgrounds(), [light, moon, '#2e3440'])
+})
 
 // ─── What's never written, and what goes with what ───────────────────────
 

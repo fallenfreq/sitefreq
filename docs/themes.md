@@ -47,6 +47,30 @@ parent's parts by their plain names. The underscore is there because neither a c
 name can hold one: with a hyphen, `theme-root` and `fill-alpha` would meet `theme-root-fill` and
 `alpha`.
 
+## Code's colours
+
+A theme names the colours of its code with `codeColors`, by the name of one of highlight.js's
+[base16](https://github.com/tinted-theming/home) schemes:
+
+```json
+"codeColors": "ros-pine-dawn"
+```
+
+A theme that leaves it out has its parent's, and a main theme `ros-pine-dawn`. It's Sitefreq's own
+setting, not the design system's.
+The published schema lists the names, so a code editor offers them.
+
+Each part has one job. highlight.js splits code into its kinds of word (a name, a number, a comment),
+each wearing a class of its own. The stylesheet holds one set of rules for those classes, each reading
+its colour by name. A theme's scheme gives the colours, wherever that theme starts, so code follows
+the light and dark themes as everything else does. They're in the layer above an element's own look
+(`sf-bundle`), so a theme's rule for a code block can't change its background or text colour, which the
+scheme gives; a variant, a state or a colour an author puts on the block does.
+
+**For maintainers.** The schemes are made from the installed highlight.js
+(`pnpm --filter @sitefreq/api code:schemes`), and a test says when an update changes them. Only the
+schemes that share its base16 rules are offered: each is 13 colours, not a stylesheet.
+
 ## A theme and its releases
 
 A theme file is one release of a theme. Four of its keys say which:
@@ -255,7 +279,8 @@ advise after a rollback.
 A piece this release doesn't support is kept as stored when Sitefreq can still write it, as a
 browser keeps the CSS it can read and drops the rest: a property, an element, a unit, a function or
 a colour space. It's left out when Sitefreq writes it from what the spec says of a name it no longer
-has: a class, a [token](glossary.md#token), a spec part, a decoration or a part of a composite token. A rule naming such
+has: a class, a [token](glossary.md#token), a spec part, a decoration, a part of a composite token or a scheme for
+code's colours. A rule naming such
 a class or decoration goes whole, never the class alone, which would widen it; a setting goes alone.
 A property set where a theme may not set it (docs/design-system/themes/README.md, "What a theme
 may write") is kept as stored, with a finding saying where it may be set. So is a property made

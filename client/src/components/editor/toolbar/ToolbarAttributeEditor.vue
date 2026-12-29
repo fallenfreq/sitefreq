@@ -32,7 +32,8 @@
 					Comes with this block: {{ ownClasses.join(' ') }}
 				</p>
 			</template>
-			<!-- Rows share one name column and one field column; when narrow, names go above. -->
+			<!-- Rows share one name column and one field column; when narrow, names go above. An
+			     attribute's row is its block's: another block's starts afresh, with an Undo of its own. -->
 			<div v-if="allRowCount" class="sl-split sl-align-y-start sl-collapse-xs sf-gap-xs">
 				<ToolbarAttrRow
 					v-for="row in classTokenRows"
@@ -48,7 +49,7 @@
 				/>
 				<ToolbarAttrRow
 					v-for="row in attrRows"
-					:key="row.key"
+					:key="`${blockPos} ${row.key}`"
 					:attr-key="row.key"
 					:value="row.value"
 					:spec-default="specAttrs[row.key]?.default ?? null"

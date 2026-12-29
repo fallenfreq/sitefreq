@@ -15,7 +15,7 @@ test.beforeEach(async ({ page, themeClass }) => {
 	await openSeeded(
 		page,
 		'true',
-		'.tiptap.ProseMirror li:has-text("HTML source (code view) toggle")',
+		'.tiptap.page-document li:has-text("HTML source (code view) toggle")',
 		themeClass,
 	)
 	await heading(page).scrollIntoViewIfNeeded()
@@ -24,27 +24,30 @@ test.beforeEach(async ({ page, themeClass }) => {
 })
 
 const heading = (page: Page) =>
-	page.locator('.tiptap h1', { hasText: 'Uneditable Heading' }).first()
+	page.locator('.tiptap.page-document h1', { hasText: 'Uneditable Heading' }).first()
 const intro = (page: Page) =>
-	page.locator('.tiptap p', { hasText: 'These sections are interactive' }).first()
+	page.locator('.tiptap.page-document p', { hasText: 'These sections are interactive' }).first()
 const SLOT_TEXT = 'This is the editable slot — select it, format it, or delete it.'
-const slotText = (page: Page) => page.locator('.tiptap p', { hasText: 'This is the editable slot' })
-const textAbove = (page: Page) => page.locator('.tiptap p', { hasText: 'Any Vue component can be' })
-const textBelow = (page: Page) => page.locator('.tiptap p', { hasText: 'The component above has' })
+const slotText = (page: Page) =>
+	page.locator('.tiptap.page-document p', { hasText: 'This is the editable slot' })
+const textAbove = (page: Page) =>
+	page.locator('.tiptap.page-document p', { hasText: 'Any Vue component can be' })
+const textBelow = (page: Page) =>
+	page.locator('.tiptap.page-document p', { hasText: 'The component above has' })
 
 /** The page's text, as saved. */
 const pageText = (page: Page): Promise<string> =>
 	page.evaluate(
 		() =>
-			document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.state.doc
-				.textContent,
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!.state
+				.doc.textContent,
 	)
 
 /** Where the editor's cursor is: the whole interactive block, or the text of the paragraph it's in. */
 const cursor = (page: Page) =>
 	page.evaluate((INTERACTIVE) => {
 		const { selection } =
-			document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.state
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!.state
 		if ('node' in selection)
 			return (selection as NodeSelection).node.type.name === INTERACTIVE
 				? 'the block'
@@ -76,7 +79,8 @@ test('typing after a click in the slot goes into the slot', async ({ page }) => 
 
 test('typing goes into the slot when the editor puts the cursor there', async ({ page }) => {
 	await page.evaluate(() => {
-		const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+		const editor =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 		editor.state.doc.descendants((node, pos) => {
 			if (node.textContent.startsWith('This is the editable slot') && node.isTextblock)
 				editor
@@ -97,8 +101,8 @@ test('after a second click on the same spot in the slot, the arrows and typing g
 	const offset = () =>
 		page.evaluate(
 			() =>
-				document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.state.selection
-					.$from.parentOffset,
+				document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
+					.state.selection.$from.parentOffset,
 		)
 	await slotText(page).click()
 	await settle(page)
@@ -172,7 +176,7 @@ test("text beside the slot acts as the block's own: copied when dragged, still a
 		slot.before(document.createTextNode('Loose words beside the slot'))
 	})
 	const loose = page
-		.locator('.tiptap [data-node-view-wrapper]', { hasText: 'Loose words' })
+		.locator('.tiptap.page-document [data-node-view-wrapper]', { hasText: 'Loose words' })
 		.first()
 	const at = await loose.evaluate((box) => {
 		const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT)
@@ -202,8 +206,10 @@ test("text beside the slot acts as the block's own: copied when dragged, still a
 
 test("the block's button works and leaves the page as it was", async ({ page }) => {
 	const before = await pageText(page)
-	await page.locator('.tiptap button', { hasText: 'Click me' }).first().click()
-	await expect(page.locator('.tiptap p', { hasText: 'Button clicked 1 times' })).toBeVisible()
+	await page.locator('.tiptap.page-document button', { hasText: 'Click me' }).first().click()
+	await expect(
+		page.locator('.tiptap.page-document p', { hasText: 'Button clicked 1 times' }),
+	).toBeVisible()
 	expect(await pageText(page)).toBe(before)
 })
 
@@ -220,9 +226,9 @@ test("after a click on the block's own text, a click in the slot types there", a
 test('the known-limit case is set up: text above, the block, text below', async ({ page }) => {
 	const order = await page.evaluate(() => {
 		const find = (text: string) =>
-			[...document.querySelectorAll('.tiptap p, .tiptap h1')].find((el) =>
-				el.textContent!.startsWith(text),
-			)!
+			[
+				...document.querySelectorAll('.tiptap.page-document p, .tiptap.page-document h1'),
+			].find((el) => el.textContent!.startsWith(text))!
 		const [above, block, below] = [
 			'Any Vue component can be',
 			'Uneditable Heading',
@@ -244,7 +250,8 @@ test('a drag from the text above to the text below takes the block whole', async
 
 test('an interactive block in the slot of another works the same', async ({ page }) => {
 	await page.evaluate((INTERACTIVE) => {
-		const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+		const editor =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 		let outer = -1
 		editor.state.doc.descendants((node, pos) => {
 			if (outer < 0 && node.type.name === INTERACTIVE) outer = pos
@@ -255,7 +262,7 @@ test('an interactive block in the slot of another works the same', async ({ page
 		})
 	}, INTERACTIVE)
 	await settle(page)
-	await page.locator('.tiptap p', { hasText: 'Inner slot text' }).click()
+	await page.locator('.tiptap.page-document p', { hasText: 'Inner slot text' }).click()
 	await settle(page)
 	await page.keyboard.type('X')
 	const text = await cursor(page)
@@ -263,7 +270,9 @@ test('an interactive block in the slot of another works the same', async ({ page
 	expect(text.replace('X', '')).toBe('Inner slot text')
 
 	const before = await pageText(page)
-	const innerHeading = page.locator('.tiptap h1', { hasText: 'Uneditable Heading' }).nth(1)
+	const innerHeading = page
+		.locator('.tiptap.page-document h1', { hasText: 'Uneditable Heading' })
+		.nth(1)
 	// Mid-screen, clear of the editor's bars and the block's toolbar, as a person sees it.
 	await innerHeading.evaluate((el) => el.scrollIntoView({ block: 'center' }))
 	await settle(page)
@@ -271,7 +280,7 @@ test('an interactive block in the slot of another works the same', async ({ page
 	await settle(page)
 	const selected = await page.evaluate(() => {
 		const { selection } =
-			document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.state
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!.state
 		return 'node' in selection ? (selection as NodeSelection).node.textContent : undefined
 	})
 	expect(selected).toMatch(/^Inner/)
@@ -281,7 +290,7 @@ test('an interactive block in the slot of another works the same', async ({ page
 
 // Every component block (layouts too): the click that ends a drag doesn't select the block.
 test("a drag in a Card that ends in the Card's padding keeps the highlight", async ({ page }) => {
-	const text = page.locator('.tiptap p', { hasText: 'Any blocks can go inside' })
+	const text = page.locator('.tiptap.page-document p', { hasText: 'Any blocks can go inside' })
 	await text.scrollIntoViewIfNeeded()
 	const card = (await text.evaluate((p) => {
 		const { right, top } = p.closest('.layout-card')!.getBoundingClientRect()
@@ -298,8 +307,8 @@ test("a drag in a Card that ends in the Card's padding keeps the highlight", asy
 })
 
 const leftCard = (page: Page) =>
-	page.locator('.tiptap .layout-card', { hasText: 'Any blocks can go inside' })
-const cardCount = (page: Page) => page.locator('.tiptap .layout-card').count()
+	page.locator('.tiptap.page-document .layout-card', { hasText: 'Any blocks can go inside' })
+const cardCount = (page: Page) => page.locator('.tiptap.page-document .layout-card').count()
 
 test('a layout block, which draws nothing of its own, stays as it was', async ({ page }) => {
 	await leftCard(page).scrollIntoViewIfNeeded()
@@ -323,7 +332,7 @@ test('a block whose component draws a part of its own later gets the same rules'
 	})
 	await settle(page)
 	const before = await pageText(page)
-	const title = page.locator('.tiptap h3', { hasText: 'Card title' })
+	const title = page.locator('.tiptap.page-document h3', { hasText: 'Card title' })
 	await title.click()
 	await settle(page)
 	expect(await cursor(page)).toBe('another block')
@@ -368,7 +377,7 @@ test("a press on the block's button, then typing, changes nothing", async ({ pag
 	await textBelow(page).click()
 	await settle(page)
 	const before = await pageText(page)
-	await page.locator('.tiptap button', { hasText: 'Click me' }).first().click()
+	await page.locator('.tiptap.page-document button', { hasText: 'Click me' }).first().click()
 	await settle(page)
 	await page.keyboard.type('Q')
 	expect(await pageText(page)).toBe(before)
@@ -385,7 +394,7 @@ test('a button of the block that removes itself selects its block; typing change
 	})
 	await settle(page)
 	const before = await pageText(page)
-	await page.locator('.tiptap button', { hasText: 'Dismiss' }).click()
+	await page.locator('.tiptap.page-document button', { hasText: 'Dismiss' }).click()
 	await settle(page)
 	expect(await cursor(page)).toBe('the block')
 	await page.keyboard.type('Q')

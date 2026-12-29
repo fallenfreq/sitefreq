@@ -252,7 +252,7 @@ test("a site's page component is offered, named and kept like the platform's", a
 		'<test-note tone="loud" class="sf-gap-sm" style="color: red" id="intro"><p>Inside.</p></test-note>'
 	const codeView = page.getByRole('button', { name: 'Code view' })
 	await codeView.click()
-	await page.locator('.tiptap:visible').click()
+	await page.locator('.tiptap.page-document:visible').click()
 	await page.keyboard.press('ControlOrMeta+a')
 	await page.keyboard.type(html)
 	await codeView.click()
@@ -280,7 +280,10 @@ test("a site's page component is offered, named and kept like the platform's", a
 	await codeView.click()
 	// The same block, its attributes in the order the editor writes them. An empty paragraph follows
 	// it: TipTap's trailing node, as the page ends with a block that isn't a paragraph.
-	await expect(page.locator('.tiptap:visible'), 'written back as HTML').toContainText(
+	await expect(
+		page.locator('.tiptap.page-document:visible'),
+		'written back as HTML',
+	).toContainText(
 		'<test-note class="sf-gap-sm" id="intro" tone="loud" style="color: red;"><p>Inside.</p></test-note>',
 	)
 	await open(saved, '/stored')
@@ -320,7 +323,7 @@ test("a site's keybinding runs in place of the platform's", async ({ page, theme
 
 	await page.keyboard.press('ControlOrMeta+Shift+Digit8')
 	await expect(page.getByText('Starred'), 'over Bullet list').toBeVisible()
-	await expect(page.locator('.tiptap ul')).toHaveCount(0)
+	await expect(page.locator('.tiptap.page-document ul')).toHaveCount(0)
 
 	await page.keyboard.down('Control')
 	await page.keyboard.down('s')
@@ -338,5 +341,5 @@ test("a site's keybinding runs in place of the platform's", async ({ page, theme
 	await page.keyboard.press('Meta+s')
 	await expect(page.getByRole('button', { name: 'Saved' })).toBeVisible()
 	expect(saves, 'only by Cmd+S').toBe(1)
-	await expect(page.locator('.tiptap p').first()).toHaveText('A paragraph. Typed.')
+	await expect(page.locator('.tiptap.page-document p').first()).toHaveText('A paragraph. Typed.')
 })

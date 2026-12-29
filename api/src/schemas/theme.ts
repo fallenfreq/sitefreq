@@ -59,6 +59,9 @@ export const themeReleases = sqliteTable(
 		// The Sitefreq versions it works on, as its file's `engines.sitefreq` states them: `>=` the
 		// version it was made on (T-206).
 		sitefreqRange: text('sitefreq_range', { length: 32 }).notNull(),
+		// The colour scheme of its code, by highlight.js's name. Blank: its parent's, or
+		// the usual one for a main theme.
+		codeColors: text('code_colors', { length: 64 }),
 		// Blank: no note.
 		note: text('note'),
 		createdAt: integer('created_at', { mode: 'timestamp' })

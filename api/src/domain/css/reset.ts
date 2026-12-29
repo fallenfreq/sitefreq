@@ -235,15 +235,18 @@ ${notInherited(SHADOW_PARTS)}
 		display: list-item;
 	}
 
-	/* Code keeps its lines: one that doesn't fit scrolls in its block. Its length isn't asked for as
-	   width (contain), or a box around the block, such as a card in a split, would grow to it and
+	/* Code keeps its lines: one that doesn't fit scrolls inside its block. Its length isn't asked for
+	   as width (contain), or a box around the block, such as a card in a split, would grow to it and
 	   push the page sideways. In a box as wide as what's in it (a table's cell) the block would be
-	   0 wide, so there its lines wrap. */
+	   0 wide, so there its lines wrap. A popover isn't laid out by the boxes round it. */
 	pre {
-		overflow-x: auto;
 		contain: inline-size;
 	}
-	pre:is(${CODE_WRAPS_IN}) {
+	pre > code {
+		display: block;
+		overflow-x: auto;
+	}
+	pre:is(${CODE_WRAPS_IN}):not([popover] *) {
 		contain: none;
 		white-space: pre-wrap;
 	}

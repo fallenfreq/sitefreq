@@ -59,26 +59,34 @@ export const siteDataEntryId = z.enum({
 	mainMenu: 'mainMenu',
 } satisfies { [Id in SiteDataEntryId]: Id })
 
-/** What a value that an entry doesn't take is refused with: each place and what's wrong there. */
-function refusalOf(id: SiteDataEntryId, { issues }: z.ZodError): string {
-	const { placeOf } = siteDataEntries[id]
-	return issues
-		.map((issue) => {
-			const said =
-				issue.code === 'unrecognized_keys'
-					? `has ${issue.keys.map((key) => `"${key}"`).join(' and ')}, which it doesn't take`
-					: issue.message
-			return `${placeOf(issue.path)} ${said}.`
-		})
-		.join('\n')
+/** What an entry doesn't take in a value: where, by the keys that lead there, and what, in words. */
+export interface EntryRefusal {
+	path: Path
+	/** It's the name there that's wrong, not what it holds. */
+	isName: boolean
+	message: string
 }
 
-/** A value as its entry takes it, tidied, or why it doesn't: to the Data page as it's written, and to a
- * save. */
+/** A value as its entry takes it, tidied, or all it doesn't take of it: to the Data page as it's
+ * written, and to a save. */
 export function takenBy(
 	id: SiteDataEntryId,
 	value: unknown,
-): { value: SiteData[SiteDataEntryId] } | { refusal: string } {
-	const read = siteDataEntries[id].takes.safeParse(value)
-	return read.success ? { value: read.data } : { refusal: refusalOf(id, read.error) }
+): { value: SiteData[SiteDataEntryId] } | { refusals: EntryRefusal[] } {
+	const { takes, placeOf } = siteDataEntries[id]
+	const read = takes.safeParse(value)
+	if (read.success) return { value: read.data }
+	return {
+		refusals: read.error.issues.flatMap((issue): EntryRefusal[] => {
+			const { path } = issue
+			const said = (what: string) => `${placeOf(path)} ${what}.`
+			return issue.code === 'unrecognized_keys'
+				? issue.keys.map((key) => ({
+						path: [...path, key],
+						isName: true,
+						message: said(`has "${key}", which it doesn't take`),
+					}))
+				: [{ path, isName: false, message: said(issue.message) }]
+		}),
+	}
 }

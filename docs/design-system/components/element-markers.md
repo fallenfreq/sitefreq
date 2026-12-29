@@ -61,7 +61,7 @@ sf-field           A control a person types in or picks from a list in
 sf-scrim           Covers the page behind a modal, which can't be used while the modal is open
 sf-content-frame   A frame round something a person works in that takes focus inside itself; the
                    frame stands for it, focus included
-                   e.g. an embedded page
+                   e.g. an editor with a toolbar of its own, an embedded page
 ```
 
 <!-- end class list -->
@@ -114,9 +114,10 @@ sf-content-frame   A frame round something a person works in that takes focus in
   variant for its kind. A drag handle wears `sf-depth-*` and `sf-is-overlay`.
 - A swatch's and an avatar's width and height are the component's. An avatar may wear a variant
   for its colour.
-- `sf-field` goes with `sf` on an `<input>`, `<select>` or `<textarea>`, and without it on the box of
-  an editor a person types in, such as one for code: the box is the field, and what takes focus is
-  inside it. A checkbox, radio or range wears `sf` alone.
+- `sf-field` goes with `sf` on an `<input>`, `<select>` or `<textarea>`, and without it on any other
+  element a person types in (`contenteditable`), such as a code editor's. A checkbox, radio or range wears `sf` alone.
+- `sf-content-frame` goes on the box round something with parts of its own, which keep their own
+  padding, and with `sf-on-focus-within`. A box that is itself typed in is a field (`sf-field`).
 - A scrim's place on the screen (fixed, over everything) is the component's.
 
 ## A marker on an element

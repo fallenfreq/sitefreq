@@ -13,7 +13,7 @@ test.beforeEach(async ({ page, themeClass }) => {
 
 const codeViewButton = (page: Page) => page.getByRole('button', { name: 'Code view' })
 // The editor on screen: in the code view, the page's is hidden.
-const shownEditor = (page: Page) => page.locator('.tiptap:visible')
+const shownEditor = (page: Page) => page.locator('.tiptap.page-document:visible')
 // Opening, the code view loads what reads the code on the way back (parse5, the first time): the
 // way back waits for none of it, and a person takes longer than its loading to come back.
 const switchView = async (page: Page, toCode: boolean) => {
@@ -26,7 +26,7 @@ const switchView = async (page: Page, toCode: boolean) => {
 	await codeViewButton(page).click()
 	await expect(codeViewButton(page)).toHaveAttribute('aria-pressed', String(toCode))
 	await expect(shownEditor(page)).toBeFocused()
-	await expect(page.locator('.tiptap')).toHaveCount(toCode ? 2 : 1)
+	await expect(page.locator('.tiptap.page-document')).toHaveCount(toCode ? 2 : 1)
 	page.off('request', onRequest)
 	await Promise.all(loading)
 	// Run, once arrived.
@@ -36,9 +36,9 @@ const switchView = async (page: Page, toCode: boolean) => {
 /** What's selected in the view on screen, or the text either side of its cursor, and its line's height. */
 const cursor = (page: Page) =>
 	page.evaluate(() => {
-		const editor = [...document.querySelectorAll<TiptapEditorHTMLElement>('.tiptap')].find(
-			(el) => el.checkVisibility(),
-		)!.editor!
+		const editor = [
+			...document.querySelectorAll<TiptapEditorHTMLElement>('.tiptap.page-document'),
+		].find((el) => el.checkVisibility())!.editor!
 		const { selection, doc } = editor.state
 		const top = Math.round(editor.view.coordsAtPos(selection.from).top)
 		if ('node' in selection) {
@@ -62,7 +62,8 @@ const cursor = (page: Page) =>
 const putOnPage = (page: Page, id: string, from: number, to = from) =>
 	page.evaluate(
 		({ id, from, to }) => {
-			const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+			const editor =
+				document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 			let start = -1
 			editor.state.doc.descendants((node, pos) => {
 				if (node.attrs['id'] === id) start = pos + 1
@@ -83,9 +84,9 @@ const putOnPage = (page: Page, id: string, from: number, to = from) =>
 const putInCode = (page: Page, find: string, plus = 0, length = 0) =>
 	page.evaluate(
 		({ find, plus, length }) => {
-			const code = [...document.querySelectorAll<TiptapEditorHTMLElement>('.tiptap')].find(
-				(el) => el.checkVisibility(),
-			)!.editor!
+			const code = [
+				...document.querySelectorAll<TiptapEditorHTMLElement>('.tiptap.page-document'),
+			].find((el) => el.checkVisibility())!.editor!
 			const at = code.getText().indexOf(find)
 			if (at < 0) throw new Error(`putInCode: no ${find}`)
 			// Its code starts after the code block's opening, at 1.
@@ -100,7 +101,8 @@ test('a cursor in text is at the same place in the code and back, its line where
 	await putOnPage(page, 'warned-stack-text', 3)
 	// Its line well inside the screen, 400px down.
 	await page.evaluate(() => {
-		const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+		const editor =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 		scrollBy({ top: editor.view.coordsAtPos(editor.state.selection.from).top - 400 })
 	})
 	await settle(page)
@@ -253,7 +255,7 @@ test('select all in the code view selects the whole page', async ({ page }) => {
 	await switchView(page, false)
 	const { selected, whole } = await page.evaluate(() => {
 		const { doc, selection } =
-			document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.state
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!.state
 		return {
 			selected: doc.textBetween(selection.from, selection.to),
 			whole: doc.textBetween(0, doc.content.size),
@@ -300,7 +302,8 @@ test("an icon font's character in the page stays, and the cursor goes where it w
 test("the end of a code block's last line comes back there", async ({ page }) => {
 	// A code block ending in a line break, as pasted code often does.
 	await page.evaluate(() => {
-		const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+		const editor =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 		editor.commands.insertContentAt(editor.state.doc.content.size, {
 			type: 'codeBlock',
 			content: [{ type: 'text', text: 'one\ntwo\n' }],
@@ -324,6 +327,54 @@ test('a cursor in a tag is placed in code only the page reads, as the page reads
 	await putInCode(page, 'sl-inset" id="warned-stack"', 3)
 	await switchView(page, false)
 	expect(await cursor(page)).toMatchObject({ before: '', after: 'Two arrangements' })
+})
+
+test("what the page can't keep is marked where it is in its code, with why", async ({ page }) => {
+	await switchView(page, true)
+	const marked = shownEditor(page).locator('.code-problem')
+	await settle(page)
+	await expect(marked, 'nothing in the page as it is written').toHaveCount(0)
+	const codeEditor = (change: 'in' | 'out') =>
+		page.evaluate((change) => {
+			const { editor } = [
+				...document.querySelectorAll<TiptapEditorHTMLElement>('.tiptap.page-document'),
+			].find((el) => el.checkVisibility())!
+			const added =
+				'<!-- a note --><p>A & <b>B</b> <font>C</font> <code class="mine">D</code></p>\n'
+			const { tr } = editor!.state
+			editor!.view.dispatch(
+				change === 'in' ? tr.insertText(added, 1) : tr.delete(1, 1 + added.length),
+			)
+		}, change)
+	await codeEditor('in')
+	await expect(marked.filter({ hasText: 'note' }).first()).toHaveAttribute(
+		'title',
+		"The page can't keep comments: <!-- a note -->.",
+	)
+	const words = (message: string) =>
+		shownEditor(page).locator(`.code-problem[title="${message}"]`).allTextContents()
+	expect((await words("The page can't keep <font> inside <p>.")).join('')).toBe('<font>')
+	expect((await words("The page can't keep the class mine on <code>.")).join('')).toBe(
+		'class="mine"',
+	)
+	await codeEditor('out')
+	await expect(marked).toHaveCount(0)
+})
+
+test("a setting's value the page can't take is marked, with what it takes", async ({ page }) => {
+	await switchView(page, true)
+	await page.evaluate(() => {
+		const { editor } = [
+			...document.querySelectorAll<TiptapEditorHTMLElement>('.tiptap.page-document'),
+		].find((el) => el.checkVisibility())!
+		const at = editor!.state.doc.textContent.indexOf('columns="3"') + 'columns="'.length + 1
+		editor!.view.dispatch(editor!.state.tr.insertText('9', at, at + 1))
+	})
+	const marked = shownEditor(page).locator('.code-problem')
+	await expect(marked.filter({ hasText: 'columns' }).first()).toHaveAttribute(
+		'title',
+		/^The page can't read this code: Expected one of 2, 3, 4/,
+	)
 })
 
 test("code the page can't read keeps the code view and its cursor", async ({ page }) => {

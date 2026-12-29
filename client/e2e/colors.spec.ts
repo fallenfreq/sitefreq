@@ -17,7 +17,7 @@ const panel = (page: Page) => page.locator('.toolbar-panel:popover-open')
 const setPage = (page: Page, html: string) =>
 	page.evaluate((html) => {
 		document
-			.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+			.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
 			.editor!.commands.setContent(html)
 	}, html)
 
@@ -25,7 +25,8 @@ const setPage = (page: Page, html: string) =>
 const selectWords = async (page: Page, id: string, words: string) => {
 	await page.evaluate(
 		({ id, words }) => {
-			const editor = document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!
+			const editor =
+				document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
 			editor.state.doc.descendants((node, pos) => {
 				if (node.attrs?.['id'] !== id) return
 				const from = pos + 1 + node.textContent.indexOf(words)
@@ -181,7 +182,7 @@ test('no shadow picked on a block with none changes nothing', async ({ page }) =
 	// Opened as the editor opens a page, outside the undo history.
 	await page.evaluate(() => {
 		document
-			.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+			.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
 			.editor!.chain()
 			.setMeta('addToHistory', false)
 			.setContent('<p id="block">A block</p>')

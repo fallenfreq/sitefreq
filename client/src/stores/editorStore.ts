@@ -5,6 +5,8 @@ import {
 	scrollLineTo,
 	type CodeCursor,
 } from '#/editor/codeViewCursor'
+import { cantKeepWords, cantReadWords } from '#/editor/codeViewProblems'
+import { CODE_START } from '#/editor/extensions/codeProblems'
 import { underEditorTopBar } from '#/editor/extensions/scrollClearOfEditorTopBar'
 import { newSaveKey, nextVersion, saveOver, type SaveKey } from '#/saving/saveOver'
 import { noAnswer, notifyError } from '#/services/errors'
@@ -125,7 +127,10 @@ export const useEditorStore = defineStore('editor', () => {
 			const [first] = lost
 			if (first) {
 				const more = lost.length - 1
-				return `The page can't keep ${first.what}${more ? ` (and ${more} more)` : ''}${first.advice}.`
+				return cantKeepWords({
+					...first,
+					what: `${first.what}${more ? ` (and ${more} more)` : ''}`,
+				})
 			}
 			into.commands.setContent(doc)
 		} catch (error) {
@@ -137,7 +142,7 @@ export const useEditorStore = defineStore('editor', () => {
 			const tag = cause.match(/<[^>]*>/)?.[0]
 			if (tag) return `The page can't read ${tag} in this code.`
 			return error instanceof Error
-				? `The page can't read this code: ${error.message.replace(/[^.!?]$/, '$&.')}`
+				? cantReadWords(error.message)
 				: "The page can't read this code."
 		}
 		pageCode.value = code.value
@@ -146,12 +151,10 @@ export const useEditorStore = defineStore('editor', () => {
 	const codeProblem = (message: string) => notify({ variant: 'danger', message })
 
 	// The code view's own editor while it shows, and where its cursor opens: its place in the code,
-	// and its line's height on the screen. In that editor the code starts after its code block's
-	// opening, at 1.
+	// and its line's height on the screen.
 	type CodeEditor = Pick<Editor, 'commands' | 'state' | 'view'>
 	let codeEditor: CodeEditor | null = null
 	let codeOpens: { cursor: CodeCursor | null; top: number } = { cursor: null, top: 0 }
-	const CODE_START = 1
 
 	/** The code view's editor, made (CodeView): its cursor goes where the page's was. */
 	const codeViewOpened = (opened: CodeEditor) => {

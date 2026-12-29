@@ -3,8 +3,10 @@
 </template>
 
 <script setup lang="ts">
+import type { ControlAttributes } from '#/components/input/controlAttributes'
 import { CodeBlockExtension } from '#/config/editor/codeBlockExtension'
 import type { languages } from '#/config/editor/lowlight'
+import { codeProblems, type CodeProblem } from '#/editor/extensions/codeProblems'
 import { CursorBeforeFocus } from '#/editor/extensions/cursorBeforeFocus'
 import { OwnLook } from '#/editor/extensions/ownLook'
 import { PressKeepsPage } from '#/editor/extensions/pressKeepsPage'
@@ -12,32 +14,32 @@ import type { Editor } from '@tiptap/core'
 import { Document } from '@tiptap/extension-document'
 import { Text } from '@tiptap/extension-text'
 import { UndoRedo } from '@tiptap/extensions'
-import { TextSelection } from '@tiptap/pm/state'
 import { EditorContent, useEditor, type Extensions } from '@tiptap/vue-3'
 import { watch } from 'vue'
 
-// Code to edit, coloured, with an undo of its own: the page editor's code view and the Data page's
-// JSON. Tab goes on to the next control; in Chrome, in the code view, by way of code that scrolls,
-// which it makes a stop for the arrow keys (typing there still goes in the code).
+// Code to edit, coloured, with an undo of its own: the page's code block, in an editor with nothing
+// else. The page editor's code view, and a field (CodeField.vue). Tab goes on to the next control, in
+// Chrome by way of code that scrolls, which it makes a stop for the arrow keys (typing there still
+// goes in the code).
 const code = defineModel<string>({ required: true })
 const {
 	language,
 	attributes,
 	isBare = false,
+	problemsIn,
 	extensions = [],
 } = defineProps<{
 	language: keyof typeof languages
 	/** The attributes of the part typed in, with what a screen reader calls it. */
-	attributes: Readonly<Record<string, string>>
-		& ({ 'aria-label': string } | { 'aria-labelledby': string })
-	/** The box round it has the look of code, so the code itself has none. */
+	attributes: ControlAttributes
+	/** The part typed in has the look of code, so the code block in it has none. */
 	isBare?: boolean
+	/** What's wrong in the code, marked where it is once typing stops. Taken as the box is made. */
+	problemsIn?: ((code: string) => readonly CodeProblem[]) | undefined
 	/** What the place it's in needs besides. */
 	extensions?: Extensions
 }>()
 const emit = defineEmits<{ created: [editor: Pick<Editor, 'commands' | 'state' | 'view'>] }>()
-
-const FADE_ROOM = 64 // px; Root's fade is 60
 
 const blockOf = (text: string) => ({
 	type: 'doc',
@@ -61,6 +63,7 @@ const editor = useEditor({
 		OwnLook,
 		CursorBeforeFocus,
 		PressKeepsPage,
+		...(problemsIn ? [codeProblems(problemsIn)] : []),
 		...extensions,
 	],
 	content: opensWith(),
@@ -68,9 +71,9 @@ const editor = useEditor({
 	injectCSS: false,
 	editorProps: {
 		attributes: () => ({ ...attributes, 'aria-multiline': 'true' }),
-		// The cursor stays clear of the sides of what scrolls the code, which a theme may fade.
-		scrollThreshold: { top: 0, right: FADE_ROOM, bottom: 0, left: FADE_ROOM },
-		scrollMargin: { top: 5, right: FADE_ROOM, bottom: 5, left: FADE_ROOM },
+		// Escape does nothing in code, so it's left to what the box is in, such as a panel it closes:
+		// ProseMirror would take it, and does nothing with a key said to be handled here.
+		handleDOMEvents: { keydown: (_, { key }) => key === 'Escape' },
 	},
 	onCreate: ({ editor }) => emit('created', editor),
 	onUpdate: ({ editor }) => {
@@ -87,19 +90,14 @@ watch(code, (text) => {
 	if (editor.value && text !== editor.value.getText())
 		editor.value.commands.setContent(blockOf(text), { emitUpdate: false })
 })
-
-type Place = Parameters<Editor['view']['posAtCoords']>[0]
-defineExpose({
-	/** Selects between two places on the screen, both on the code, and takes the keys. */
-	select(from: Place, to: Place) {
-		const view = editor.value?.view
-		const [anchor, head] = [from, to].map((place) => view?.posAtCoords(place)?.pos)
-		if (!view || anchor === undefined || head === undefined) return
-		const { doc, tr } = view.state
-		view.dispatch(
-			tr.setSelection(TextSelection.between(doc.resolve(anchor), doc.resolve(head))),
-		)
-		view.focus()
-	},
-})
+defineExpose({ focus: () => editor.value?.commands.focus() })
 </script>
+
+<style>
+@layer ui {
+	.code-problem {
+		text-decoration: underline wavy rgb(var(--sf-danger_ink));
+		text-underline-offset: 0.2em;
+	}
+}
+</style>

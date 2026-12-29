@@ -59,6 +59,15 @@ export type PieceReading = ParseOptions & {
 	ruleFromNode?: (node: Node) => Omit<TagParseRule, 'tag'> | null
 }
 
+/** A setting's value the page can't take, which stops the reading: whose it is, and why. */
+export class CantRead extends Error {
+	readonly about: Element
+	constructor(about: Element, cause: unknown) {
+		super(cause instanceof Error ? cause.message : String(cause), { cause })
+		this.about = about
+	}
+}
+
 const lostOf = (about: Element | Comment, what: string, advice = '', attribute?: string): Lost =>
 	attribute === undefined ? { what, advice, about } : { what, advice, about, attribute }
 
@@ -155,7 +164,19 @@ export const cantKeep = (
 	let reading: [Element, string][] | null = null
 	watch(elements, (el, read) => reading?.push([el, read]))
 
-	const traced = (rule: TagParseRule, as: { mark: boolean; name: string }): TagParseRule => ({
+	// Each value is tried as it's read, where its element is known: ProseMirror tries them only once
+	// the whole page is.
+	const tryValues = (settings: NodeSpec['attrs'], values: object | null | undefined) => {
+		for (const [name, value] of Object.entries(values ?? {})) {
+			const validate = settings?.[name]?.validate
+			if (typeof validate === 'function') validate(value)
+		}
+	}
+	const traced = (
+		rule: TagParseRule,
+		as: { mark: boolean; name: string },
+		settings: NodeSpec['attrs'],
+	): TagParseRule => ({
 		...rule,
 		getAttrs: (dom) => {
 			const seen: [Element, string][] = []
@@ -163,6 +184,9 @@ export const cantKeep = (
 			let attrs
 			try {
 				attrs = rule.getAttrs ? rule.getAttrs(dom) : (rule.attrs ?? null)
+				if (attrs) tryValues(settings, attrs)
+			} catch (cause) {
+				throw new CantRead(dom, cause)
 			} finally {
 				reading = null
 			}
@@ -184,7 +208,9 @@ export const cantKeep = (
 						...spec,
 						attrs: { ...spec.attrs, [FROM]: { default: null } },
 						...(parseDOM && {
-							parseDOM: parseDOM.map((rule) => traced(rule, { mark: false, name })),
+							parseDOM: parseDOM.map((rule) =>
+								traced(rule, { mark: false, name }, spec.attrs),
+							),
 						}),
 						...(toDOM && { toDOM: (node) => withFrom(toDOM(node), node.attrs[FROM]) }),
 					}
@@ -198,7 +224,7 @@ export const cantKeep = (
 			// A rule for a style (bold's `font-weight`) reads no element of its own.
 			...(parseDOM && {
 				parseDOM: parseDOM.map((rule) =>
-					rule.tag === undefined ? rule : traced(rule, { mark: true, name }),
+					rule.tag === undefined ? rule : traced(rule, { mark: true, name }, spec.attrs),
 				),
 			}),
 			...(toDOM && {

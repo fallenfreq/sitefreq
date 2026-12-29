@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { readJson } from '../src/siteData/readJson.ts'
+import { placeInJson, readJson } from '../src/siteData/readJson.ts'
 
 // JSON as an admin types it on the Data page (T-304): its value, or the line and why.
 
@@ -31,5 +31,25 @@ test('JSON gives its value, and a mistake its line and why', () => {
 		['[] []', 'Line 1: there is more after the end.'],
 	]
 	for (const [text, problem] of problems)
-		assert.deepEqual(readJson(text), { problem }, JSON.stringify(text))
+		assert.equal(readJson(text).problem?.message, problem, JSON.stringify(text))
+})
+
+test('a name written twice in one object is a mistake, and in two objects is not', () => {
+	const text = '[{ "a": 1 },\n{ "a": 1, "b": { "a": 2 }, "a": 3 }]'
+	const { problem } = readJson(text)
+	assert.equal(problem.message, 'Line 2: "a" is here twice.')
+	assert.equal(problem.from, text.lastIndexOf('"a"'))
+	assert.equal(text.slice(problem.from, problem.to), '"a"')
+})
+
+test('a place in JSON is a value, its name, or the start of what should hold it', () => {
+	const text = '[{ "titel": "A", "to": "b" }]'
+	const at = (path, isName = false) => {
+		const { from, to } = placeInJson(text, path, isName)
+		return text.slice(from, to)
+	}
+	assert.equal(at([0, 'to']), '"b"')
+	assert.equal(at([0, 'titel'], true), '"titel"')
+	assert.equal(at([0, 'title']), '{')
+	assert.equal(at([]), text)
 })

@@ -147,7 +147,7 @@ test('while writing, the page scrolls on until its last line sits under the bars
 		page.evaluate(() => {
 			const bars = document.querySelector('.editor-top-bar')!.getBoundingClientRect()
 			const last = document
-				.querySelector('.tiptap')!
+				.querySelector('.tiptap.page-document')!
 				.lastElementChild!.getBoundingClientRect()
 			return Math.round(last.top - bars.bottom)
 		})
@@ -585,13 +585,15 @@ test('undo goes back no further than a stored page as it opened in the editor', 
 	themeClass,
 }) => {
 	await openStored(page, themeClass, oneParagraph)
-	const text = page.locator('.tiptap p').first()
+	const text = page.locator('.tiptap.page-document p').first()
 	await expect(text).toHaveText('A paragraph.')
 	// The page shows before the editor puts its own cursor in, a moment later, here at the page's
 	// start (rememberCursor.ts): a cursor put in before then is moved. The editor has focus once it has.
-	await expect(page.locator('.tiptap').first()).toBeFocused()
+	await expect(page.locator('.tiptap.page-document').first()).toBeFocused()
 	await page.evaluate(() =>
-		document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.commands.focus('end'),
+		document
+			.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
+			.editor!.commands.focus('end'),
 	)
 	// A letter typed and undone, so Undo is known to reach the editor; then once more.
 	await page.keyboard.type('x')
@@ -623,7 +625,7 @@ test("a stored page that can't open says so, with no editor to save", async ({
 	for (const [name, stored, message] of cases) {
 		await openStored(page, themeClass, stored)
 		await expect(page.getByText(message), name).toBeVisible()
-		await expect(page.locator('.tiptap'), name).toHaveCount(0)
+		await expect(page.locator('.tiptap.page-document'), name).toHaveCount(0)
 		// Without the site's header, Exit is the way out.
 		await expect(page.getByRole('button', { name: 'Exit' }), name).toBeVisible()
 	}
@@ -632,14 +634,14 @@ test("a stored page that can't open says so, with no editor to save", async ({
 
 	// A page that opens, then fails to arrive when it's fetched again.
 	await openStored(page, themeClass, oneParagraph)
-	await expect(page.locator('.tiptap p').first()).toHaveText('A paragraph.')
+	await expect(page.locator('.tiptap.page-document p').first()).toHaveText('A paragraph.')
 	await page.route(
 		(url) => url.pathname.includes('adminPages.getBySlug'),
 		(route) => route.abort(),
 	)
 	await page.reload()
 	await expect(page.getByText("This page couldn't be loaded.")).toBeVisible()
-	await expect(page.locator('.tiptap')).toHaveCount(0)
+	await expect(page.locator('.tiptap.page-document')).toHaveCount(0)
 })
 
 // Save in the code view stored the code itself: the page became one code block.
@@ -648,7 +650,7 @@ test('Save in the code view saves the page, with the changes made to its code', 
 	themeClass,
 }) => {
 	await openStored(page, themeClass, oneParagraph)
-	await expect(page.locator('.tiptap p').first()).toHaveText('A paragraph.')
+	await expect(page.locator('.tiptap.page-document p').first()).toHaveText('A paragraph.')
 	let saved: JSONContent | null = null
 	await page.route(
 		(url) => url.pathname.includes('adminPages.save'),
@@ -661,7 +663,7 @@ test('Save in the code view saves the page, with the changes made to its code', 
 	await codeView.click()
 	await expect(codeView).toHaveAttribute('aria-pressed', 'true')
 	const writeCode = async (code: string) => {
-		await page.locator('.tiptap:visible').click()
+		await page.locator('.tiptap.page-document:visible').click()
 		await page.keyboard.press('ControlOrMeta+a')
 		await page.keyboard.type(code)
 	}
@@ -727,7 +729,7 @@ test('leaving a page with unsaved edits asks first, and Cancel keeps them', asyn
 	// A page of the app before it, for Back.
 	await moveTo(page, '/examples/code-page')
 	await moveTo(page, '/editor/stored')
-	const text = page.locator('.tiptap p').first()
+	const text = page.locator('.tiptap.page-document p').first()
 	await expect(text).toHaveText('A paragraph.')
 	await typeAtEnd(page, ' Typed.')
 	const question = leaveQuestion(page)
@@ -765,7 +767,7 @@ test('leaving a page with unsaved edits asks first, and Cancel keeps them', asyn
 	await moveTo(page, '/editor?seed=true')
 	await question.getByRole('button', { name: 'Leave' }).click()
 	await expect(page).toHaveURL(/\/editor\?seed=true$/)
-	const demo = page.locator('.tiptap').first()
+	const demo = page.locator('.tiptap.page-document').first()
 	await typeAtEnd(page, 'Typed in the demo.')
 	await expect(demo).toContainText('Typed in the demo.')
 	expect(await closingAsks(page), 'closing the tab').toBe(true)
@@ -775,9 +777,9 @@ test('leaving a page with unsaved edits asks first, and Cancel keeps them', asyn
 // Code typed in the code view goes into the page only on leaving the code view or on Save.
 test('leaving with code not yet put into the page asks first', async ({ page, themeClass }) => {
 	await openStored(page, themeClass, oneParagraph)
-	await expect(page.locator('.tiptap p').first()).toHaveText('A paragraph.')
+	await expect(page.locator('.tiptap.page-document p').first()).toHaveText('A paragraph.')
 	await page.getByRole('button', { name: 'Code view' }).click()
-	await page.locator('.tiptap:visible').click()
+	await page.locator('.tiptap.page-document:visible').click()
 	await page.keyboard.press('ControlOrMeta+a')
 	await page.keyboard.type('<p>From the code.</p>')
 	await expect(saysUnsaved(page)).toBeVisible()
@@ -820,7 +822,7 @@ test('leaving asks only about edits Save would keep', async ({ page, themeClass 
 		await expect(page, why).not.toHaveURL(/\/editor/)
 		await expect(leaveQuestion(page), why).toHaveCount(0)
 	}
-	const text = page.locator('.tiptap p').first()
+	const text = page.locator('.tiptap.page-document p').first()
 	await openStored(page, themeClass, oneParagraph)
 	await expect(text).toHaveText('A paragraph.')
 	await leavesFreely('as it opened')
@@ -885,7 +887,7 @@ test('leaving asks only about edits Save would keep', async ({ page, themeClass 
 	// A visitor, signed out, on the demo.
 	await page.unrouteAll()
 	await steadyRequests(page)
-	const demo = page.locator('.tiptap').first()
+	const demo = page.locator('.tiptap.page-document').first()
 	await page.goto('/editor?seed=true')
 	await typeAtEnd(page, 'Typed by a visitor.')
 	await expect(demo).toContainText('Typed by a visitor.')
@@ -903,7 +905,7 @@ test('an admin whose sign-in has ended is still asked before leaving', async ({
 	themeClass,
 }) => {
 	await openStored(page, themeClass, oneParagraph)
-	const text = page.locator('.tiptap p').first()
+	const text = page.locator('.tiptap.page-document p').first()
 	await expect(text).toHaveText('A paragraph.')
 	await page.route(
 		(url) => url.pathname.includes('adminPages.save'),
@@ -939,7 +941,7 @@ test('Exit goes back to the page the editor was opened from, or home', async ({
 	page,
 	themeClass,
 }) => {
-	const text = page.locator('.tiptap p').first()
+	const text = page.locator('.tiptap.page-document p').first()
 	await openStored(page, themeClass, oneParagraph)
 	await expect(text).toHaveText('A paragraph.')
 	await pressExit(page)
@@ -968,7 +970,7 @@ test('Save says whether the page is saved, and only whoever could save sees it',
 	page,
 	themeClass,
 }) => {
-	const text = page.locator('.tiptap p').first()
+	const text = page.locator('.tiptap.page-document p').first()
 	const saving = bars(page).getByRole('button', { name: 'Saving…' })
 	await openStored(page, themeClass, oneParagraph)
 	await expect(text).toHaveText('A paragraph.')
@@ -996,7 +998,7 @@ test('Save says whether the page is saved, and only whoever could save sees it',
 	await page.unrouteAll()
 	await steadyRequests(page)
 	await page.goto('/editor?seed=true')
-	await expect(page.locator('.tiptap').first()).toBeVisible()
+	await expect(page.locator('.tiptap.page-document').first()).toBeVisible()
 	await expect(bars(page).getByRole('button', { name: /^Sav/ }), 'a visitor').toHaveCount(0)
 })
 
@@ -1009,7 +1011,7 @@ test("a badge on the name says there are changes not yet saved, and Save's look 
 }) => {
 	await openStored(page, themeClass, oneParagraph)
 	await page.setViewportSize({ width: 1280, height: 700 })
-	await expect(page.locator('.tiptap p').first()).toHaveText('A paragraph.')
+	await expect(page.locator('.tiptap.page-document p').first()).toHaveText('A paragraph.')
 	const name = bars(page).getByRole('textbox')
 	const save = bars(page).getByRole('button', { name: /^Save/ })
 	const mark = bars(page).locator('.sf-badge')
@@ -1187,7 +1189,7 @@ test('a field clicked into shows no focus ring', async ({ page, themeClass }) =>
 // it saves once: a new page would otherwise be made twice.
 test('Cmd+S saves, as Save does, from the page and the name box', async ({ page, themeClass }) => {
 	await openStored(page, themeClass, oneParagraph)
-	await expect(page.locator('.tiptap p').first()).toHaveText('A paragraph.')
+	await expect(page.locator('.tiptap.page-document p').first()).toHaveText('A paragraph.')
 	let saves = 0
 	let letThrough = (): void => undefined
 	let held = Promise.resolve()
@@ -1266,7 +1268,7 @@ test('Back and Forward while leaving asks keep the address on the page shown', a
 	await moveTo(page, '/examples/code-page')
 	await page.goBack()
 	const question = leaveQuestion(page)
-	const text = page.locator('.tiptap p').first()
+	const text = page.locator('.tiptap.page-document p').first()
 	await expect(text).toHaveText('A paragraph.')
 	await typeAtEnd(page, ' Typed.')
 	await expect(text).toHaveText('A paragraph. Typed.')
@@ -1357,7 +1359,7 @@ test('a jump back over a # typed in the address bar keeps the address on the pag
 	await page.getByRole('link', { name: 'Further' }).click()
 	await moveTo(page, '/editor/stored')
 	const question = leaveQuestion(page)
-	const text = page.locator('.tiptap p').first()
+	const text = page.locator('.tiptap.page-document p').first()
 	await expect(text).toHaveText('A paragraph.')
 	await typeAtEnd(page, ' Typed.')
 	await expect(text).toHaveText('A paragraph. Typed.')
@@ -1605,7 +1607,7 @@ test('opening a page in a sheet, and Save naming a new page, keep the place', as
 	await page.evaluate(() => {
 		const more = { type: 'paragraph', content: [{ type: 'text', text: 'More.' }] }
 		document
-			.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+			.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
 			.editor!.commands.insertContent(Array(60).fill(more))
 	})
 	await settle(page)
@@ -1625,7 +1627,7 @@ test('opening a page in a sheet, and Save naming a new page, keep the place', as
 	await moveTo(page, '/examples/code-page')
 	await expect(page.locator('main h1')).toHaveText('A page in code')
 	await moveTo(page, '/editor')
-	await expect(page.locator('.tiptap').first(), 'the next new page').toBeFocused()
+	await expect(page.locator('.tiptap.page-document').first(), 'the next new page').toBeFocused()
 	expect(await scrolled(page), 'at its top').toBe(0)
 })
 
@@ -1649,14 +1651,15 @@ test('the editor opens a stored page where its cursor was left', async ({ page, 
 		pageId: 1,
 		...storedPage('stored', 'Stored', [picture, ...content]),
 	})
-	const editor = page.locator('.tiptap').first()
+	const editor = page.locator('.tiptap.page-document').first()
 	await expect(editor, 'none kept: the cursor in').toBeFocused()
 	expect(await scrolled(page), 'at its top').toBe(0)
-	const line = page.locator('.tiptap p', { hasText: /^Paragraph 50\.$/ })
+	const line = page.locator('.tiptap.page-document p', { hasText: /^Paragraph 50\.$/ })
 	const cursorIn = () =>
 		page.evaluate(() => {
 			const { $head } =
-				document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.state.selection
+				document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
+					.state.selection
 			return $head.parent.inlineContent ? $head.parent.textContent : null
 		})
 	const lineTop = () => line.evaluate((el) => Math.round(el.getBoundingClientRect().top))
@@ -1692,21 +1695,21 @@ test('the editor opens a stored page where its cursor was left', async ({ page, 
 	await expect.poll(underTheBar, 'its line just under the bar').toBe(true)
 	const before = await lineTop()
 	await page
-		.locator('.tiptap img')
+		.locator('.tiptap.page-document img')
 		.evaluateAll((pictures: HTMLImageElement[]) =>
 			Promise.all(pictures.map((picture) => picture.decode().catch(() => undefined))),
 		)
 	await settle(page)
 	expect(await lineTop(), 'still, once the pictures above it are in').toBe(before)
 
-	await page.locator('.tiptap img').nth(1).click()
+	await page.locator('.tiptap.page-document img').nth(1).click()
 	await expect
 		.poll(() =>
 			page.evaluate(
 				() =>
 					(
-						document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.state
-							.selection as {
+						document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
+							.editor!.state.selection as {
 							node?: { type: { name: string } }
 						}
 					).node?.type.name,
@@ -1721,7 +1724,7 @@ test('the editor opens a stored page where its cursor was left', async ({ page, 
 
 	await moveTo(page, '/editor?seed=tests')
 	await page.locator('#align-cluster-x-end-last').waitFor({ state: 'attached' })
-	await page.locator('.tiptap p').nth(40).click()
+	await page.locator('.tiptap.page-document p').nth(40).click()
 	await moveTo(page, '/examples/code-page')
 	await expect(page.locator('main h1')).toHaveText('A page in code')
 	await page.goBack()
@@ -1742,7 +1745,7 @@ test('leaving while a save is under way waits for it', async ({ page, themeClass
 	// A link out, as the site nav's are.
 	const about = { click: () => moveTo(page, '/examples/code-page') }
 	const question = leaveQuestion(page)
-	const text = page.locator('.tiptap p').first()
+	const text = page.locator('.tiptap.page-document p').first()
 	const name = page.getByRole('textbox', { name: 'Page name' })
 	const hold = (call: string, data: unknown) => holdReplies(page, call, data)
 	let creates = 0
@@ -1852,7 +1855,7 @@ test('leaving while a save is under way waits for it', async ({ page, themeClass
 // A call the server never answered never ended: Save stayed under way, a move away waited for it,
 // and "Loading editor…" stayed up. After 30 seconds it fails as a call with no answer does.
 test('a call the server never answers fails after 30 seconds', async ({ page, themeClass }) => {
-	const text = page.locator('.tiptap p').first()
+	const text = page.locator('.tiptap.page-document p').first()
 	const question = leaveQuestion(page)
 	const noAnswer = page
 		.getByRole('alert')
@@ -2082,7 +2085,7 @@ test('a sign-in check that fails is asked again by the next page that needs it',
 	// Once the server answers, the page opens.
 	answers = true
 	await moveTo(page, '/editor/stored')
-	await expect(page.locator('.tiptap p').first()).toHaveText('A paragraph.')
+	await expect(page.locator('.tiptap.page-document p').first()).toHaveText('A paragraph.')
 	expect(checks).toBe(3)
 })
 
@@ -2113,7 +2116,7 @@ test('a sign-in check whose connection dropped is asked again a second later', a
 
 	await page.goto('/editor/stored')
 	await useTheme(page, themeClass)
-	await expect(page.locator('.tiptap p').first()).toHaveText('A paragraph.')
+	await expect(page.locator('.tiptap.page-document p').first()).toHaveText('A paragraph.')
 	expect(checks).toBe(2)
 	await expect(
 		page.getByRole('alert').filter({ hasText: "Signing in isn't working" }),
@@ -2228,7 +2231,7 @@ test('a name typed as the editor opens stays in the name box', async ({ page, th
 		})
 	})
 	await moveTo(page, '/editor/stored')
-	const text = page.locator('.tiptap').first()
+	const text = page.locator('.tiptap.page-document').first()
 	await expect(text, 'the editor takes the keys').toBeFocused()
 	const name = bars(page).getByRole('textbox')
 	await name.fill('Fir')
@@ -2387,7 +2390,7 @@ test('a save refused as the page was saved elsewhere asks whether to save over i
 	themeClass,
 }) => {
 	await openStored(page, themeClass, oneParagraph)
-	const text = page.locator('.tiptap p').first()
+	const text = page.locator('.tiptap.page-document p').first()
 	await expect(text).toHaveText('A paragraph.')
 	// Each save's version and the one it makes; refused while `refuse`, else taken.
 	const saves: [number, number][] = []

@@ -50,7 +50,9 @@ async function seededContent(page: Page, seed: 'tests' | 'true', last: string): 
 	await openSeeded(page, seed, last, null)
 	return page.evaluate(() =>
 		JSON.stringify(
-			document.querySelector<TiptapEditorHTMLElement>('.tiptap')!.editor!.getJSON(),
+			document
+				.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
+				.editor!.getJSON(),
 		),
 	)
 }

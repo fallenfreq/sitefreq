@@ -139,6 +139,7 @@ export function themeFileOf(pieces: ThemePieces): ThemeFile {
 			? {}
 			: { parent: { id: record.parent, versions: record.parentVersions } }),
 		...withNote(record.note),
+		...(record.codeColors === null ? {} : { codeColors: record.codeColors }),
 		...(tokenMap === undefined ? {} : { tokens: tokenMap }),
 		...(partMap === undefined ? {} : { parts: partMap }),
 		...(parentPartMap === undefined ? {} : { parentParts: parentPartMap }),

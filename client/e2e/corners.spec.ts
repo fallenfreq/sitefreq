@@ -16,7 +16,7 @@ const panel = (page: Page) => page.locator('.toolbar-panel:popover-open')
 const setPage = (page: Page, html: string) =>
 	page.evaluate((html) => {
 		document
-			.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+			.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
 			.editor!.commands.setContent(html)
 	}, html)
 
@@ -119,7 +119,7 @@ test('the chosen size picked again changes nothing', async ({ page }) => {
 	// after another tool's pick: written again, it would be.
 	await page.evaluate(() => {
 		document
-			.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+			.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
 			.editor!.chain()
 			.setMeta('addToHistory', false)
 			.setContent('<p id="block" class="sf-radius-2 sf-shadow-md">A block</p>')

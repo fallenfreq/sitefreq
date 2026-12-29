@@ -34,6 +34,7 @@
 						v-model="entry.text"
 						language="json"
 						:control="control"
+						:problems-in="(text: string) => problemsIn({ ...entry, text })"
 						@update:model-value="onEdited(entry)"
 					/>
 				</FormField>
@@ -76,7 +77,7 @@ import FormField from '#/components/input/FormField.vue'
 import SfButton from '#/components/ui/SfButton.vue'
 import SfPageShell from '#/components/ui/SfPageShell.vue'
 import SfStatusDisplay from '#/components/ui/SfStatusDisplay.vue'
-import { useDataEntries } from '#/composables/useDataEntries'
+import { problemsIn, useDataEntries } from '#/composables/useDataEntries'
 
 // The site's saved data (T-304): an entry each, as the server lists them.
 const { entries, isPending, isLoadingError, isSaving, saveEntry, onEdited } = useDataEntries()

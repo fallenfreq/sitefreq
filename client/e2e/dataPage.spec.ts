@@ -89,8 +89,6 @@ async function openData(page: Page, themeClass: string | null) {
 	}
 }
 
-const menuBox = (page: Page) => page.getByRole('textbox', { name: 'Main menu' })
-
 test('a title saved shows in the tab, and Enter saves it', async ({ page, themeClass }) => {
 	const { title, sent, savedIn } = await openData(page, themeClass)
 	await title.fill('After')
@@ -132,8 +130,6 @@ test('what is wrong is said on a save, then as it changes, until it is right', a
 	themeClass,
 }) => {
 	const { title, menu, writeMenu, saveIn, problemIn, sent } = await openData(page, themeClass)
-	// The box is the field, round the part typed in, so it has the error's look.
-	const box = page.locator('.sf-field', { has: menuBox(page) })
 	const save = saveIn('Main menu')
 	const problem = problemIn('Main menu')
 	await writeMenu('[\n  { "title": "A" "to": "/a" }\n]')
@@ -145,16 +141,16 @@ test('what is wrong is said on a save, then as it changes, until it is right', a
 	await expect(menu).toHaveAttribute('aria-invalid', 'true')
 	await expect(menu).toHaveAccessibleDescription(/Line 2: a comma/)
 	await expect(page.locator('[aria-live]').getByText('Line 2: a comma')).toBeAttached()
-	await expect(box).toContainClass('sf-is-error')
+	await expect(menu).toContainClass('sf-is-error')
 	// Read, but not what a menu takes: still wrong, and it says so with no save.
 	await writeMenu('[{ "titel": "A", "to": "/a" }]')
 	await expect(problem).toContainText('Item 1 has "titel", which it doesn\'t take.')
 	await expect(menu).toHaveAttribute('aria-invalid', 'true')
-	await expect(box).toContainClass('sf-is-error')
+	await expect(menu).toContainClass('sf-is-error')
 	await writeMenu('[]')
 	await expect(problem, 'right').toHaveCount(0)
 	await expect(menu).not.toHaveAttribute('aria-invalid')
-	await expect(box).not.toContainClass('sf-is-error')
+	await expect(menu).not.toContainClass('sf-is-error')
 	expect(sent, 'nothing wrong was sent').toEqual([])
 	await save.click()
 	await expect.poll(() => sent).toEqual([{ id: 'mainMenu', value: [] }])
@@ -168,13 +164,32 @@ test('what is wrong is said on a save, then as it changes, until it is right', a
 	await expect(title).not.toHaveAttribute('aria-invalid')
 })
 
+test('a mistake is marked where it is as it is typed, with its words, until it is right', async ({
+	page,
+	themeClass,
+}) => {
+	const { menu, writeMenu, problemIn } = await openData(page, themeClass)
+	const marked = menu.locator('[title]')
+	await writeMenu('[{ "titel": "A", "to": "/a" }]')
+	const wrongName = marked.filter({ hasText: 'titel' })
+	await expect(wrongName).toHaveText('"titel"')
+	await expect(wrongName).toHaveAttribute('title', 'Item 1 has "titel", which it doesn\'t take.')
+	await expect(problemIn('Main menu'), 'said below only on a save').toHaveCount(0)
+	// Something missing has no place of its own, so what's before it is marked.
+	await writeMenu('[{ "title": "A", "to": "/a" }')
+	await expect(marked).toHaveText('}')
+	await expect(marked).toHaveAttribute('title', 'Line 1: a ] is missing.')
+	await writeMenu('[{ "title": "A", "to": "/a" }]')
+	await expect(marked).toHaveCount(0)
+})
+
 test('the code box is pressed and dragged from its padding, as an input is', async ({
 	page,
 	themeClass,
 }) => {
 	const { menu, writeMenu } = await openData(page, themeClass)
 	await writeMenu('[1,\n2,\n3]')
-	const box = (await page.locator('.sf-field', { has: menuBox(page) }).boundingBox())!
+	const box = (await menu.boundingBox())!
 	const second = (await menu.getByText('2').boundingBox())!
 	const third = (await menu.getByText('3').boundingBox())!
 	const edge = box.x + 3
@@ -195,13 +210,9 @@ test('a line too long for its box scrolls in it, and typing in it stays in sight
 	themeClass,
 }) => {
 	await page.setViewportSize({ width: 390, height: 800 })
-	const { writeMenu } = await openData(page, themeClass)
-	const area = page.locator('.sl-scroll-x', { has: menuBox(page) })
-	await writeMenu('[]')
-	await expect(area).not.toContainClass('sf-is-overflow-right')
+	const { menu, writeMenu } = await openData(page, themeClass)
+	const area = menu.locator('code')
 	await writeMenu(JSON.stringify([{ title: 'A long title '.repeat(12), to: '/a' }]))
-	await expect(area, 'more to the left').toContainClass('sf-is-overflow-left')
-	await expect(area, 'at its end').not.toContainClass('sf-is-overflow-right')
 	expect(
 		await page.evaluate(() => document.documentElement.scrollWidth),
 		'the page keeps its width',
@@ -209,14 +220,18 @@ test('a line too long for its box scrolls in it, and typing in it stays in sight
 
 	for (let i = 0; i < 60; i++) await page.keyboard.press('ArrowLeft')
 	await page.keyboard.type('typed in the middle of the line')
-	await expect(area).toContainClass('sf-is-overflow-right')
-	// How far the cursor is from each side of what shows, where the theme may fade the code.
-	const room = await area.evaluate((area) => {
+	// How far the cursor is inside what shows, at its nearer side.
+	const inside = await area.evaluate((area) => {
 		const cursor = getSelection()!.getRangeAt(0).getBoundingClientRect()
 		const { left, right } = area.getBoundingClientRect()
 		return Math.min(cursor.left - left, right - cursor.right)
 	})
-	expect(room).toBeGreaterThanOrEqual(60)
+	expect(inside).toBeGreaterThanOrEqual(0)
+	// Chrome makes code that scrolls a stop for the keyboard: pressed, it's still the box typed in.
+	await area.click({ position: { x: 100, y: 10 } })
+	await expect(menu).toBeFocused()
+	await page.keyboard.type('pressed')
+	await expect(menu).toContainText('pressed')
 })
 
 test('a title somebody else saved since is asked about, and Cancel keeps both', async ({

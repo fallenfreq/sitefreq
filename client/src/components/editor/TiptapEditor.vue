@@ -183,7 +183,7 @@ onBeforeUnmount(() => {
 	pointer-events: none;
 }
 
-.tiptap:focus {
+.tiptap.page-document:focus {
 	outline: none;
 }
 </style>
