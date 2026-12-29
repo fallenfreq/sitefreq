@@ -22,7 +22,7 @@
 			/>
 		</div>
 		<!-- Kept until closed, as nothing stores what an install said. -->
-		<div v-if="outcome" class="sf-depth-1 sl-stack sf-gap-sm" :class="outcome.context">
+		<div v-if="outcome" class="sf-depth-1 sl-stack sf-gap-sm" :class="outcome.boxClasses">
 			<div class="sl-split sl-align-y-center sf-gap-md" style="--sl-template: 1fr auto">
 				<p ref="said" tabindex="-1">{{ outcome.said }}</p>
 				<SfIconButton
@@ -92,15 +92,15 @@ const outcome = computed(() => {
 	if (added.state === 'refused')
 		return {
 			said: `${fileName.value} wasn't added.`,
-			context: 'sf-is-error',
+			boxClasses: 'sf-loudness-2 sf-variant-danger',
 			notes: added.reasons,
 		}
 	const { name, version, warnings } = added
 	return warnings.length === 0
-		? { said: `${name} ${version} added. Visitors see no change.`, context: '', notes: [] }
+		? { said: `${name} ${version} added. Visitors see no change.`, boxClasses: '', notes: [] }
 		: {
 				said: `${name} ${version} added, with ${warnings.length === 1 ? 'a warning' : 'warnings'}. Visitors see no change.`,
-				context: 'sf-is-warning',
+				boxClasses: 'sf-loudness-2 sf-variant-warning',
 				notes: warnings,
 			}
 })

@@ -23,6 +23,7 @@ related:
         T-226,
         T-227,
         T-238,
+        T-307,
     ]
 ---
 
@@ -228,8 +229,8 @@ sf-is-overlay` and the three `sf-is-edge-*` it touches. As the frame's last chil
   covering nothing (run in Chrome and WebKit). Toasts and the stored page's Edit button sit above it, by its
   height.
 - A card is `sf-depth-1` on an `<article>`, a version row `sl-split` with `--sl-template`, headings
-  `sf-heading-*`. A theme with warnings is `sf-is-warning`. Component CSS only where no class says it, in
-  `@layer ui`. No new class or token.
+  `sf-heading-*`. A theme's warnings are a box of messages, `sf-depth-1 sf-loudness-2 sf-variant-warning`
+  (T-307). Component CSS only where no class says it, in `@layer ui`. No new class or token.
 - Why a switch can't be moved is text beside it, tied to it with `aria-describedby`.
 
 ### Not here

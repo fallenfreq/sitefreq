@@ -24,7 +24,11 @@
 			<p role="status">Adding {{ adding.at }} of {{ adding.of }}…</p>
 			<SfProgressBar label="Adding the pictures" :value="progress" />
 		</div>
-		<div v-if="refused.length" class="sf-depth-1 sf-is-error sl-stack sf-gap-xs" role="alert">
+		<div
+			v-if="refused.length"
+			class="sf-depth-1 sf-loudness-2 sf-variant-danger sl-stack sf-gap-xs"
+			role="alert"
+		>
 			<p v-for="(words, at) in refused" :key="at">{{ words }}</p>
 			<div class="sl-cluster">
 				<SfButton :loudness="1" @click="refused = []">Close</SfButton>

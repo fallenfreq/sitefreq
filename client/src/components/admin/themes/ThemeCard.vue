@@ -59,7 +59,10 @@
 				>Update</SfButton
 			>
 		</div>
-		<details v-if="theme.warnings.length" class="sf sf-is-warning sf-text-sm">
+		<details
+			v-if="theme.warnings.length"
+			class="sf sf-depth-1 sf-loudness-2 sf-variant-warning sf-text-sm"
+		>
 			<summary class="sf sf-is-contained sf-on-hover sf-on-active">
 				{{ theme.warnings.length }}
 				{{ theme.warnings.length === 1 ? 'warning' : 'warnings' }}

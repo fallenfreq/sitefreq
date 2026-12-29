@@ -3,11 +3,11 @@ id: T-307
 name: A theme's warnings sit in a warning box on the Themes page
 epic: Editor
 type: feature
-state: unstarted
+state: done
 priority:
 created: 2026-12-28
-completed:
-related: [T-232]
+completed: 2026-12-29
+related: [T-232, T-320]
 ---
 
 ## Who it's for and the problem
@@ -29,3 +29,14 @@ Questions when picked up:
   so the theme draws the box from classes that exist, or it needs a new name, which goes to the
   owner first.
 - Whether a theme's warnings can be errors, so the box needs both meanings.
+
+## Done
+
+Decided (owner, 2026-12-29): a box of messages takes the variant for its role, not the context
+class, as the spec's examples have it (a message is `sf-variant-warning` or `sf-variant-danger`;
+`sf-is-warning` and `sf-is-error` are for a field or a block in that condition). The card's
+warnings, the box after adding a theme and the Pictures page's refusals are `sf-depth-1
+sf-loudness-2` with that variant, as the account page's email warning already was; the spec says
+so in context-and-states.md. This replaces T-232's "a theme with warnings is `sf-is-warning`".
+
+Some of a card's warnings are errors by the build's measure, but they're stored as warnings: T-320.

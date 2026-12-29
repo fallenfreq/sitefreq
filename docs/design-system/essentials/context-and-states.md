@@ -84,6 +84,10 @@ no change at all. Nothing adds it for you: whoever writes the element decides wh
 around it sets it apart. It goes on any element that would otherwise draw its own box: a toolbar's
 buttons, a menu's rows, a card-like `<div>` inside another.
 
+`sf-is-error` and `sf-is-warning` go on a thing in that condition, such as a field or a block. A
+message that reports a failure, or says something needs care, takes the variant for that role
+instead: `sf-variant-danger` or `sf-variant-warning` (boxes.md, "Variants").
+
 `sf-flush` drops any padding the theme gives a surface. It's worn with `sf-depth-*` when what's
 inside reaches the box's inner edge (a card whose picture runs to its edges, a toolbar's slots).
 
