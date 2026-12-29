@@ -7,7 +7,7 @@ state: unstarted
 priority:
 created: 2026-11-14
 completed:
-related: []
+related: [T-092, T-302]
 ---
 
 A chip's "chosen" shows only in its look (`SfChip`'s `selected`): a screen reader can't hear
@@ -20,7 +20,8 @@ a toggle chip (Somefreq's tag filters), no "chosen" of its own. The first try (c
 `role="radio"`, groups built by hand in three places, no arrow keys) is not merged.
 
 The colour picker's rows (families with "no colour" first, then shades) are pick-one rows too
-and use the same component, each option drawn as a swatch named by its colour. The block type
+and use the same component, each option drawn as a swatch named by its colour (T-092, closed into
+this one). The block type
 menu keeps `current`: it's a menu of commands that closes on a pick, where radios would change
 the block on every arrow key.
 
@@ -34,7 +35,10 @@ after the name. The look stays: the one line shown today.
 only by its look: the size tools (`ToolbarSizeChips`), the font tool's four rows (`FontPicker`),
 aspect ratio and image fill (`ToolbarAspectControl`), all with `SfChip`'s `selected`; and the
 colour picker's families and shades (`ColorPicker`), as swatch buttons wearing `sf-on-selected`.
-Nothing else uses `selected`; Somefreq's tag filters use `pressed`.
+Nothing else uses `selected`; Somefreq's tag filters use `pressed`. Since then (T-302, found
+2026-12-29), the pictures' grid uses `selected` with `aria-pressed` on its Used/Unused filter chips,
+and `aria-pressed` on its pictures, which are picked one at a time: whether those become radios too
+is to settle when this is picked up.
 
 **The row.** `ToolbarOptionRow`, in the editor's toolbar folder: a `fieldset` named by its
 `legend` (the group's name), its note as the description, and one option a label wearing the
