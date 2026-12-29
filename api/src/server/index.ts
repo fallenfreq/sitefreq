@@ -27,8 +27,6 @@ export interface ServerEnv {
 }
 
 export interface SiteServerSettings {
-	/** The site's title, as its pages' (`src/siteTitle.ts`): every page's title ends with it. */
-	title: string
 	/**
 	 * The site's own calls, made with the platform's `router` and procedures, joined to the
 	 * platform's at /trpc. A name the platform's calls already use stops the server starting.
@@ -42,7 +40,7 @@ export interface SiteServerSettings {
 	policySources?: { forEveryone?: PolicySources; forSignedIn?: PolicySources }
 }
 
-export function createSiteServer(settings: SiteServerSettings): ExportedHandler<ServerEnv> {
+export function createSiteServer(settings: SiteServerSettings = {}): ExportedHandler<ServerEnv> {
 	// tRPC refuses a name both lists use ("Duplicate key"), here, as the server starts.
 	const joinedCalls = settings.calls ? mergeRouters(appRouter, settings.calls) : appRouter
 	return {

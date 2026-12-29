@@ -16,7 +16,7 @@ export default {}
 
 <script setup lang="ts">
 defineProps<{
-	/** The site's name, in the copyright line: `useSiteSettings().title`. */
+	/** The site's name, in the copyright line: `useSiteData().siteTitle`. */
 	title: string
 }>()
 defineSlots<{

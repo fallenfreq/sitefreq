@@ -17,22 +17,21 @@
 			</SfTooltip>
 		</template>
 		<SfMenu>
-			<li v-for="child in item.children" :key="child.title">
+			<li v-for="(child, at) in item.children" :key="at">
 				<SiteNavMenuLink :item="child" />
 			</li>
 		</SfMenu>
 	</SfPopover>
 	<SfTooltip v-else :text="item.iconOnly ? item.title : ''" placement="bottom">
-		<RouterLink
+		<AppLink
 			v-if="item.to"
 			:to="item.to"
 			:class="[barClassOf(item), 'sf-button']"
-			exact-active-class="sf-on-current"
 			:aria-label="item.iconOnly ? item.title : undefined"
 		>
 			<NavIcon v-if="item.iconOnly" :icon="item.icon" />
 			<template v-else>{{ item.title }}</template>
-		</RouterLink>
+		</AppLink>
 		<button
 			v-else
 			type="button"
@@ -47,6 +46,7 @@
 </template>
 
 <script setup lang="ts">
+import AppLink from '#/components/AppLink.vue'
 import SfTooltip from '#/components/SfTooltip.vue'
 import SiteNavMenuLink from '#/components/SiteNavMenuLink.vue'
 import MaterialIcon from '#/components/ui/MaterialIcon.vue'

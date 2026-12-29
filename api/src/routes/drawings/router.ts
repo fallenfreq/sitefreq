@@ -43,7 +43,11 @@ const outcome = z.discriminatedUnion('kind', [
 		why: refusalRow.shape.why.min(1).max(2000),
 	}),
 ])
-const drawnWith = { publishedThemes, outcome }
+const drawnWith = {
+	publishedThemes,
+	siteDataFingerprint: createSelectSchema(pageDrawings).shape.siteDataFingerprint,
+	outcome,
+}
 
 export const drawingsRouter = router({
 	// What an admin's page draws: what has no outcome for what it'd be drawn from now, the release

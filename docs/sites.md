@@ -139,10 +139,9 @@ and depends on the platform's API package, `@sitefreq/api`:
 ```ts
 // server/index.ts
 import { createSiteServer } from '@sitefreq/api/server'
-import { siteTitle } from '../src/siteTitle.ts'
 import { testSiteCalls } from './calls.ts'
 
-export default createSiteServer({ title: siteTitle, calls: testSiteCalls })
+export default createSiteServer({ calls: testSiteCalls })
 ```
 
 Its `wrangler.toml` names that file as `main`, `dist/` as its static files (`[assets]`, bound as
@@ -150,8 +149,7 @@ Its `wrangler.toml` names that file as `main`, `dist/` as its static files (`[as
 it keeps the pictures people add, a KV namespace bound as `PICTURES` (docs/hosting.md, "Pictures").
 Cloudflare serves a file that's there without asking the server; any other address, and `/`,
 reaches the server, which answers the platform's own and gives the app's page for the rest
-(`/index.html` is sent to `/` by Cloudflare). The server includes `src/siteTitle.ts` in its
-`tsconfig`.
+(`/index.html` is sent to `/` by Cloudflare).
 
 Every page is the site's page with its title (`Page name · Site title`, the site's title alone at
 home) and a Content Security Policy: scripts run by the answer's nonce only, and what they start.
@@ -161,7 +159,6 @@ loads a page). Somefreq's map is one:
 
 ```ts
 createSiteServer({
-	title: siteTitle,
 	policySources: { forSignedIn: { 'script-src': ["'unsafe-eval'", 'blob:'] } },
 })
 ```
@@ -271,22 +268,49 @@ site's tests make an in-memory database from the same list (`siteMigrations` fro
 not Workers' `D1Database`, so a test in TypeScript that hands it to drizzle loads Node's types,
 not Workers'.
 
+## Its saved data
+
+What a site shows on every page and its admin changes without code: its title and its main menu. Each is
+an entry on the admin's Data page, saved as JSON in the database, and is plain data: what an entry's
+values mean is up to the component that's given them. The title is text; the menu is a list the nav
+takes as its links (a title, and an address or the links it opens; an icon if it likes).
+
+[`useSiteData()`](site-reference.md#usesitedata) gives every entry to any component of the site's, and
+follows changes, so a nav of the site's own shows the same menu its own way:
+
+```vue
+<script setup lang="ts">
+import { SiteNav, useSiteData } from '@sitefreq/client'
+
+const siteData = useSiteData()
+</script>
+
+<template>
+	<SiteNav :items="siteData.mainMenu">
+		<template #brand>{{ siteData.siteTitle }}</template>
+	</SiteNav>
+</template>
+```
+
+The server puts them in every page, so the first thing drawn has them; a tab already open shows a change
+once it's reloaded. Until an admin saves one, the title is "My site" and the menu is empty. A save is
+checked against what the entry takes, so a release that takes less brings a migration of what's saved.
+
+A header or footer draws from the site's code, its themes and its saved data, never from anything else
+in the database: pages drawn ahead of time ("Its server") are drawn again when those change, and
+wouldn't be for anything else.
+
 ## Its settings
 
-A site's settings are a plain object in `src/site.ts`, with nothing started, and its title in
-`src/siteTitle.ts`, a file with no imports, so it can be read without the site's pages. Its start
-hands them to the platform with `startSite`, from the start-up entry, `@sitefreq/client/start`,
-which shows the app in the page's `#app` once its first page is ready:
+A site's settings are a plain object in `src/site.ts`, with nothing started. Its title and menu aren't
+among them ("Its saved data"). Its start hands them to the platform with `startSite`, from the start-up
+entry, `@sitefreq/client/start`, which shows the app in the page's `#app` once its first page is ready:
 
 ```ts
-// src/siteTitle.ts
-export const siteTitle = 'My site'
-
 // src/site.ts
 import type { SiteSettings } from '@sitefreq/client'
-import { siteTitle } from './siteTitle'
 
-export const site: SiteSettings = { title: siteTitle, routes: [], components: [] }
+export const site: SiteSettings = { routes: [], components: [] }
 
 // src/main.ts
 import { startSite } from '@sitefreq/client/start'
@@ -305,9 +329,6 @@ builds it for Node with the site's own Vite config, then imports it. So it and w
 with no browser: no `window`, `document`, `self` or `location` until a component is used. A
 library it imports that imports a stylesheet fails there, as Node can't import one: the site lists
 it in its Vite config's `ssr.noExternal`, so it's built in, as the platform's own client is.
-
-Any component reads them with [`useSiteSettings()`](site-reference.md#usesitesettings): a site's
-footer names the site by `title` rather than writing it again.
 
 **A nav of the site's own.** A `navigation` built on [`SiteNav`](site-reference.md#sitenav) gets
 the account button with it. A nav the site writes itself gets none from the platform: it draws

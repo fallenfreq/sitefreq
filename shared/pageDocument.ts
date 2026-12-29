@@ -12,6 +12,10 @@ export const SERVER_DRAWN_ATTRIBUTE = 'data-server-drawn'
  * its reads under their query keys, and the themes it was drawn with. */
 export const PAGE_DATA_ID = 'sitefreq-page-data'
 
+/** The id of the `<script type="application/json">` holding the site's saved data (its title, its
+ * menu), in every page the server answers. */
+export const SITE_DATA_ID = 'sitefreq-site-data'
+
 /** The name of the `<meta>` holding the site's own address (`https://example.com`), which the app's
  * pages make their canonical addresses with, as the server's answer does: one address, whichever
  * one the page was opened at. */

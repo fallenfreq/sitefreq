@@ -10,13 +10,13 @@
 		<div><slot name="brand" /></div>
 
 		<ul v-if="inlineItems.length" class="nav-links sl-cluster sf-gap-2xs sl-hide-below-sm">
-			<li v-for="item in inlineItems" :key="item.title">
+			<li v-for="(item, at) in inlineItems" :key="at">
 				<SiteNavItem :item="item" />
 			</li>
 		</ul>
 
 		<ul v-if="alwaysShownItems.length" class="nav-links sl-cluster sf-gap-2xs">
-			<li v-for="item in alwaysShownItems" :key="item.title">
+			<li v-for="(item, at) in alwaysShownItems" :key="at">
 				<SiteNavItem :item="item" />
 			</li>
 		</ul>
@@ -38,7 +38,7 @@
 					</SfTooltip>
 				</template>
 				<SfMenu>
-					<li v-for="item in inlineItems" :key="item.title">
+					<li v-for="(item, at) in inlineItems" :key="at">
 						<details v-if="item.children" :open="isAncestor(item)">
 							<SfMenuItem
 								as="summary"
@@ -51,7 +51,7 @@
 								</template>
 							</SfMenuItem>
 							<SfMenu class="sf-is-nested">
-								<li v-for="child in item.children" :key="child.title">
+								<li v-for="(child, childAt) in item.children" :key="childAt">
 									<SiteNavMenuLink :item="child" />
 								</li>
 							</SfMenu>

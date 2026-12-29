@@ -12,14 +12,15 @@
 </template>
 
 <script setup lang="ts">
+import AppLink from '#/components/AppLink.vue'
 import { computed, type Component } from 'vue'
-import { RouterLink, type RouteLocationRaw } from 'vue-router'
+import type { RouteLocationRaw } from 'vue-router'
 import SfButton, { type ButtonProps } from './SfButton.vue'
 
 // One row of a menu (SfMenu), in its own <li>. Four kinds, each its own element; a mixture (a
 // link that's pressed, a label with a variant) is a type error:
 // - a command: a button (SfButton), with its variant, current, pressed and disabled;
-// - a link (`to`): current when it's the page;
+// - a link (`to`): current when it's the page; to another site, a plain one;
 // - a setting (`as="label"`): a label holding its control in `end`, so pressing anywhere on
 //   the row works the control;
 // - a group's heading (`as="summary"`), in the group's <details>.
@@ -56,12 +57,8 @@ const {
 const root = computed((): { is: Component | string; attrs: Record<string, unknown> } => {
 	if (to !== undefined)
 		return {
-			is: RouterLink,
-			attrs: {
-				to,
-				exactActiveClass: 'sf-on-current',
-				class: 'sf sf-button sf-on-hover sf-on-active',
-			},
+			is: AppLink,
+			attrs: { to, class: 'sf sf-button sf-on-hover sf-on-active' },
 		}
 	if (as === 'label') return { is: 'label', attrs: { class: 'sf-on-hover sf-on-active' } }
 	if (as === 'summary') return { is: 'summary', attrs: { class: 'sf sf-on-hover sf-on-active' } }

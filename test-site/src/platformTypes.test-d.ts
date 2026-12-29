@@ -6,8 +6,9 @@ import {
 	addKeybinding,
 	enumAttr,
 	trpc,
-	useSiteSettings,
+	useSiteData,
 	type ComponentData,
+	type NavItem,
 	type SiteSettings,
 } from '@sitefreq/client'
 import { startSite } from '@sitefreq/client/start'
@@ -18,8 +19,8 @@ import { trpc as siteTrpc } from './trpc'
 
 // @ts-expect-error A nav is a component.
 export const navigation: SiteSettings = { navigation: 42 }
-// @ts-expect-error A title is words.
-export const title: SiteSettings = { title: 1 }
+// @ts-expect-error The title is saved data, not a setting.
+export const title: SiteSettings = { title: 'Test site' }
 // @ts-expect-error A route has a path.
 export const routes: SiteSettings = { routes: [{ component: {} }] }
 export const component: ComponentData = {
@@ -41,7 +42,10 @@ addKeybinding(['Ctrl', 'S'], () => undefined)
 
 expectTypeOf(startSite).returns.not.toBeAny()
 expectTypeOf(enumAttr).returns.not.toBeAny()
-expectTypeOf(useSiteSettings).returns.not.toBeAny()
+expectTypeOf(useSiteData).returns.not.toBeAny()
+// The main menu goes to SiteNav as it is.
+expectTypeOf(useSiteData().mainMenu).toExtend<readonly NavItem[]>()
+expectTypeOf(useSiteData().mainMenu).items.not.toBeAny()
 expectTypeOf(trpc).not.toBeAny()
 expectTypeOf<Awaited<ReturnType<typeof trpc.session.get.query>>>().not.toBeAny()
 // The site's call helper names its own calls and the platform's, typed from its server's list.

@@ -6,8 +6,8 @@ import { siteTags } from './tag.js'
 // visitor sees them (T-279): each drawing cut into its frame, stored once for every drawing that
 // has it, and its part, what lay between the frame's marks (drawingCut.ts). Each outcome, a drawing
 // or why there's none, records what it was drawn from: the release that drew it, what the stylesheet
-// says about themes (the text `site_design.published_themes` holds) and the page's or collection's
-// own inputs. It counts only while they're unchanged. A page or collection has one outcome at most.
+// says about themes (the text `site_design.published_themes` holds), the site's saved data and the
+// page's or collection's own inputs. It counts only while they're unchanged. A page or collection has one outcome at most.
 
 // What a frame is drawn from: the release, the themes and its HTML, hashed into its key, so a frame
 // drawn the same by another release, or with other themes, is a row of its own.
@@ -32,6 +32,9 @@ export const DRAWING_REFUSALS = [
 const drawnWith = () => ({
 	releaseStamp: text('release_stamp').notNull(),
 	publishedThemes: text('published_themes').notNull(),
+	// The site's saved data, which the frame shows (its title, its menu), as its fingerprint
+	// (siteDataFingerprint). None for a drawing from before it was kept, so never current.
+	siteDataFingerprint: text('site_data_fingerprint', { length: 64 }).notNull().default(''),
 })
 
 // What a page's drawing is drawn from: the columns its route's read returns that the page draws or

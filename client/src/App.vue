@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BasicFooter from '#/components/BasicFooter.vue'
+import DarkModeSwitch from '#/components/DarkModeSwitch.vue'
 import PromptModal from '#/components/input/PromptModal.vue'
 import PageMarks from '#/components/PageMarks'
 import SiteNav from '#/components/SiteNav.vue'
@@ -8,16 +9,18 @@ import SfToasts from '#/components/ui/SfToasts.vue'
 import { useSyntaxHighlighting } from '#/composables/editor/syntaxHighlighting'
 import { useIsAdmin } from '#/composables/useIsAdmin'
 import { usePublicPageHead } from '#/composables/usePublicPageHead'
+import { useSiteData } from '#/siteData/siteData'
 import { useSiteSettings } from '#/siteSettings'
 import { useThemeDraftStore } from '#/stores/themeDraftStore'
 import { computed, defineAsyncComponent } from 'vue'
 import { RouterLink, RouterView, START_LOCATION, useRouter } from 'vue-router'
 import { useScrollRestoration } from 'vue-router/experimental'
 
-// The frame around every page, for now the only one, and the site's settings it draws: its nav
-// (else SiteNav with the brand), the brand in that SiteNav (else the title, linking home) and its
-// footer (else the plain footer with the title).
-const { title, navigation, brand, footer } = useSiteSettings()
+// The frame around every page, for now the only one, and the site's settings it draws: its nav (else
+// SiteNav with the main menu, the brand and the dark mode switch), the brand in that SiteNav (else the
+// site's title, linking home) and its footer (else the plain footer with the title).
+const { navigation, brand, footer } = useSiteSettings()
+const siteData = useSiteData()
 
 // An admin's unpublished theme changes, on every page but the editor, which works from what's
 // published. The bar draws the page with them, and visitors never download it.
@@ -50,10 +53,15 @@ const isEditor = computed(() => {
 	<div class="app-frame">
 		<header v-if="!isEditor" class="app-header sl-inset">
 			<component :is="navigation" v-if="navigation" />
-			<SiteNav v-else :items="[]">
+			<SiteNav v-else :items="siteData.mainMenu">
 				<template #brand>
 					<component :is="brand" v-if="brand" />
-					<RouterLink v-else to="/" class="sf-text-lg">{{ title }}</RouterLink>
+					<RouterLink v-else to="/" class="sf-text-lg">{{
+						siteData.siteTitle
+					}}</RouterLink>
+				</template>
+				<template #end>
+					<DarkModeSwitch />
 				</template>
 			</SiteNav>
 		</header>
@@ -62,10 +70,10 @@ const isEditor = computed(() => {
 			<PageMarks><RouterView /></PageMarks>
 		</main>
 
-		<div class="app-end">
+		<div class="app-end" :class="{ 'app-end--editor': isEditor }">
 			<template v-if="!isEditor">
 				<component :is="footer" v-if="footer" class="app-footer" />
-				<BasicFooter v-else :title class="app-footer" />
+				<BasicFooter v-else :title="siteData.siteTitle" class="app-footer" />
 			</template>
 		</div>
 		<ThemeDraftBar v-if="isAdmin && themeDraft.draft && !isEditor" />
@@ -93,10 +101,10 @@ const isEditor = computed(() => {
 		padding-block-start: var(--sf-spacing_page);
 	}
 
-	/* While writing, the page scrolls on past its end until its last line sits under the
+	/* While writing a page, it scrolls on past its end until its last line sits under the
 	   editor's top bar: room to bring the line being written up the screen, and for a panel to
 	   open below its button. */
-	.app-frame:has(.tiptap[contenteditable='true']) .app-end {
+	.app-frame:has(.tiptap[contenteditable='true']) .app-end--editor {
 		min-block-size: calc(
 			100dvh - var(--sf-spacing_page) - var(--editor-top-bar-height, 0px) - 1lh
 		);

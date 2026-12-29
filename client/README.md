@@ -32,6 +32,8 @@ floor rises: T-189.
 - `src/editor/extensions/`: what the editor (TipTap) adds to its blocks and marks.
 - `src/services/`: the API's data as the pages use it, who's signed in, toasts and prompts, and
   what an error says (`errors.ts`; how failures are worded and shown: `docs/errors.md`).
+- `src/siteData/`: the site's saved data in the app (docs/sites.md, "Its saved data");
+  `src/saving/`: leaving and saving ("Saving work").
 - `src/stores/`, `src/composables/`: shared state and behaviour.
 - `src/trpc.ts`: the API's client, typed from its router's built types (`@sitefreq/api/appRouter`).
   Writes go through `useMutation`, so one that fails says why, as a read through `useQuery` does
@@ -75,7 +77,8 @@ A page where something is edited and then saved uses `src/saving/`, so no page w
   reloading. It waits for a save under way, and keeps the address on the page shown while it asks.
   Lint refuses Vue Router's own leave guards anywhere else.
 - `saveOver` saves what someone else may have saved since it was opened: it asks before saving over
-  that, and a save sent again after a lost answer is taken. The server's half is `takesSave`
+  that, and a save sent again after a lost answer is taken. What's opened is read from the server
+  then, never from a kept copy (`gcTime: 0` on a query), or it would ask about your own last save. The server's half is `takesSave`
   (`api/src/domain/saveOrder.ts`), on a table with `version` and `saved_from`.
 
 A page gives them only what's its own: whether something is unsaved, how it saves, and its

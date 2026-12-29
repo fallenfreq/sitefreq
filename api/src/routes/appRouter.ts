@@ -5,6 +5,7 @@ import { drawingsRouter } from './drawings/router.js'
 import { adminPagesRouter, publicPagesRouter } from './pages/router.js'
 import { adminPicturesRouter } from './pictures/router.js'
 import { sessionRouter } from './session/router.js'
+import { adminSiteDataRouter, publicSiteDataRouter } from './siteData/router.js'
 import { siteDesignRouter } from './siteDesign/router.js'
 import { adminTagsRouter, publicTagsRouter } from './tags/router.js'
 import { themesRouter } from './themes/router.js'
@@ -24,6 +25,10 @@ const appRouter = router({
 
 	adminTags: adminTagsRouter,
 
+	publicSiteData: publicSiteDataRouter,
+
+	adminSiteData: adminSiteDataRouter,
+
 	themes: themesRouter,
 
 	siteDesign: siteDesignRouter,
@@ -42,3 +47,4 @@ export type JoinedCalls<SiteCalls extends AnyRouter> = ReturnType<
 // The interfaces among the answers, which the client's types must name: it can import only this
 // module.
 export type { AccountProfile } from '../auth/provider.js'
+export type { SiteData } from '../domain/siteData/entries.js'

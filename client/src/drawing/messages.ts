@@ -1,5 +1,5 @@
 // What an admin's tab and the drawing realm (realm.ts) send each other: a page or collection to draw,
-// with the themes on, and what came of it.
+// with the themes on and the site's saved data, and what came of it.
 import type { AppRouter } from '@sitefreq/api/appRouter'
 import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server'
 
@@ -19,6 +19,7 @@ export type DrawingJob =
 export interface DrawingAsked {
 	job: DrawingJob
 	themes: DrawnThemes
+	siteData: NotCurrent['siteData']
 }
 
 /** What came of a drawing: an outcome to store, with what it was drawn from; or nothing to store,

@@ -1,5 +1,6 @@
 import type { Page, TestInfo } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -118,6 +119,14 @@ function dropRows(stored: Stored): void {
 const field = (value: Json | undefined, name: string): Json | undefined =>
 	value !== null && typeof value === 'object' && !Array.isArray(value) ? value[name] : undefined
 
+// JSON with its names in order, as the server fingerprints it (RFC 8785, for plain text).
+const inOneForm = (value: Json): string =>
+	JSON.stringify(value, (_name, part: Json) =>
+		part && typeof part === 'object' && !Array.isArray(part)
+			? Object.fromEntries(Object.entries(part).sort(([a], [b]) => (a < b ? -1 : 1)))
+			: part,
+	)
+
 /**
  * Draws these pages and collections on an admin's page, as its server would list them, and stores
  * each drawing in the database as the store call would: its frame, and its part with what it was
@@ -128,6 +137,9 @@ async function drawAndStore(page: Page, slugs: { pages: string[]; collections: s
 	const themesText = textOf(design, 'published_themes')
 	const publishedThemes: Json = JSON.parse(themesText)
 	const releaseStamp = await (await page.request.get('/sitefreq-stamp.txt')).text()
+	const read: Json = await (await page.request.get('/trpc/publicSiteData.get')).json()
+	const siteData = field(field(field(read, 'result'), 'data'), 'json') ?? null
+	const siteDataFingerprint = createHash('sha256').update(inOneForm(siteData)).digest('hex')
 	const ids = (table: string, id: string, list: string[]) =>
 		rows(
 			sql(
@@ -144,6 +156,8 @@ async function drawAndStore(page: Page, slugs: { pages: string[]; collections: s
 		'drawings.notCurrent': {
 			releaseStamp,
 			publishedThemes,
+			siteData,
+			siteDataFingerprint,
 			pages: ids('site_pages', 'page_id', slugs.pages),
 			collections: ids('site_tags', 'tag_id', slugs.collections),
 		},
@@ -169,18 +183,18 @@ async function drawAndStore(page: Page, slugs: { pages: string[]; collections: s
 			throw new Error(`Not drawn: ${JSON.stringify(outcome)}`)
 		const key = `${Date.now().toString(16)}${n}`.padEnd(64, '0')
 		const frameRow = `INSERT OR IGNORE INTO site_frames (frame_key, html) VALUES (${quoted(key)}, ${quoted(frame)});`
-		const drawnWith = `${quoted(releaseStamp)}, ${quoted(themesText)}`
+		const drawnWith = `${quoted(releaseStamp)}, ${quoted(themesText)}, ${quoted(siteDataFingerprint)}`
 		if (kind === 'page') {
 			const pageId = Number(field(input, 'pageId'))
 			return `${frameRow}
-INSERT OR REPLACE INTO page_drawings (page_id, frame_key, part, version, slug, name, image_url, release_stamp, published_themes)
+INSERT OR REPLACE INTO page_drawings (page_id, frame_key, part, version, slug, name, image_url, release_stamp, published_themes, site_data_fingerprint)
 SELECT page_id, ${quoted(key)}, ${quoted(part)}, version, slug, name, image_url, ${drawnWith} FROM site_pages WHERE page_id = ${pageId};`
 		}
 		const tagId = Number(field(input, 'tagId'))
 		const fingerprint = field(input, 'fingerprint')
 		if (typeof fingerprint !== 'string') throw new Error('No fingerprint')
 		return `${frameRow}
-INSERT OR REPLACE INTO collection_drawings (tag_id, frame_key, part, fingerprint, release_stamp, published_themes)
+INSERT OR REPLACE INTO collection_drawings (tag_id, frame_key, part, fingerprint, release_stamp, published_themes, site_data_fingerprint)
 VALUES (${tagId}, ${quoted(key)}, ${quoted(part)}, ${quoted(fingerprint)}, ${drawnWith});`
 	})
 	sql(statements.join('\n'))
@@ -354,6 +368,29 @@ test('a renamed page is answered as before until it is drawn again, then with it
 	await drawAndStore(page, { pages: [stored.renamed], collections: [] })
 	const after = await fetched(page, `/${stored.renamed}`)
 	await expect(after.view.getByText('A page to rename')).toBeVisible()
+})
+
+// Its header would show the old title and menu.
+test("a page drawn with a title or menu that isn't the site's now is answered without its drawing", async ({
+	page,
+}) => {
+	const { view: before } = await fetched(page, `/${stored.renamed}`)
+	// In the bar, and in the menu of a narrow one.
+	await expect(before.locator('#app nav').getByText('A page in code').first()).toBeAttached()
+	sql(
+		`UPDATE page_drawings SET site_data_fingerprint = 'another' WHERE slug = ${quoted(stored.renamed)};`,
+	)
+	const { view, status } = await fetched(page, `/${stored.renamed}`)
+	expect(status).toBe(200)
+	await expect(view.locator('#app nav')).toHaveCount(0)
+	expect(await view.title()).toContain(TITLE)
+	await page.goto(`/${stored.renamed}`)
+	await expect(
+		page
+			.getByRole('navigation', { name: 'Main' })
+			.getByRole('link', { name: 'A page in code' }),
+	).toBeVisible()
+	await drawAndStore(page, { pages: [stored.renamed], collections: [] })
 })
 
 test('the sitemap lists what is published, at the site’s own address', async ({ page }) => {

@@ -13,6 +13,12 @@ import { fakeReplies, openSeeded, Refusal, steadyRequests, type Json, type Reply
 const admin = { name: 'Admin', email: 'admin@example.test', roles: ['admin'] }
 const THEMES = { on: ['theme-root', 'theme-dark'], light: 'theme-root', dark: 'theme-dark' }
 
+// The site's saved data as the server lists it, not as the page drawing them has it.
+const SITE_DATA = {
+	siteData: { siteTitle: 'Drawn title', mainMenu: [{ title: 'Drawn link', to: '/' }] },
+	siteDataFingerprint: 'as listed',
+}
+
 // The stamp of the test site's build, as its server reads it.
 const buildStamp = async (page: Page) => (await page.request.get('/sitefreq-stamp.txt')).text()
 
@@ -97,6 +103,7 @@ async function drawAsAdmin(
 		'drawings.notCurrent': {
 			releaseStamp: stamp,
 			publishedThemes: THEMES,
+			...SITE_DATA,
 			pages: pages.map(({ slug }, at) => ({ pageId: at + 1, slug })),
 			collections: collection ? [{ tagId: 1, slug: collection.slug }] : [],
 		},
@@ -166,7 +173,8 @@ test("an admin's page draws what isn't current as a signed-out visitor sees it, 
 		const view = await drawn(slug)
 		// The frame, signed out though the tab is an admin's.
 		const nav = view.getByRole('navigation', { name: 'Main' })
-		await expect(nav.getByRole('link', { name: 'A page in code' })).toBeAttached()
+		await expect(nav.getByRole('link', { name: 'Drawn title' })).toBeAttached()
+		await expect(nav.getByRole('link', { name: 'Drawn link' })).toBeAttached()
 		await expect(nav.getByRole('button', { name: 'Log in' })).toBeAttached()
 		await expect(view.getByRole('link', { name: 'Edit' })).toHaveCount(0)
 		await view.close()
@@ -201,6 +209,7 @@ test('a page drawn first and again after the rest of the batch comes out the sam
 			'drawings.notCurrent': {
 				releaseStamp: stamp,
 				publishedThemes: THEMES,
+				...SITE_DATA,
 				pages: [
 					{ pageId: 1, slug: 'tests' },
 					{ pageId: 2, slug: 'demo' },

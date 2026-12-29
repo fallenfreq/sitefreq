@@ -79,13 +79,30 @@ test('a setting the platform refuses stops startup, saying why', async ({ page }
 	}
 })
 
-// A site that gives nothing gets every default: the title "My site", the platform's nav with it
-// as the brand, its plain footer, and the platform's own pages. With no home page, the home page
+/** Takes the site's saved data out of each page the server answers, as when it couldn't read it. */
+const withoutSavedData = (page: Page) =>
+	page.route('**/*', async (route) => {
+		if (route.request().resourceType() !== 'document') return route.fallback()
+		const answer = await route.fetch()
+		const body = (await answer.text()).replace(
+			/<script[^>]*id="sitefreq-site-data"[^>]*>.*?<\/script>/s,
+			'',
+		)
+		return route.fulfill({ response: answer, body })
+	})
+
+// A new site that gives nothing gets every default: the title "My site", the platform's nav with it
+// as the brand and no links, its plain footer, and the platform's own pages. A page that came without
+// the site's saved data asks for it. With no home page, the home page
 // says so, and an admin is offered one (docs/editor.md, "The home page").
 test('a site with empty settings starts with the defaults', async ({ page, themeClass }) => {
 	await steadyRequests(page)
 	// No home page, whatever the test database holds.
-	await fakeReplies(page, { 'Pages.getBySlug': null })
+	await fakeReplies(page, {
+		'Pages.getBySlug': null,
+		'publicSiteData.get': { siteTitle: 'My site', mainMenu: [] },
+	})
+	await withoutSavedData(page)
 	await openWith(page, 'empty', '/', themeClass)
 	await expect(page).toHaveTitle('My site')
 	const nav = page.locator('.app-header nav')

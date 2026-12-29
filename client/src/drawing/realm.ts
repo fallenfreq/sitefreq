@@ -20,9 +20,11 @@ import { site } from 'virtual:sitefreq/site'
 import { createSSRApp } from 'vue'
 import { createMemoryHistory, type RouteLocationRaw } from 'vue-router'
 import { renderToString } from 'vue/server-renderer'
-import type { DrawingAnswer, DrawingAsked, DrawingJob, DrawnThemes } from './messages'
+import type { DrawingAnswer, DrawingAsked } from './messages'
 import { refuseCalls, trpc } from './realmCalls'
 
+// What every page is drawn with.
+type DrawnWith = Omit<DrawingAsked, 'job'>
 type Outcome = Extract<DrawingAnswer, { kind: 'page' }>['store']['outcome']
 type Nothing = Extract<DrawingAnswer, { kind: 'nothing' }>
 
@@ -46,7 +48,7 @@ const drawingQueryClient = () =>
 async function drawAt(
 	to: RouteLocationRaw,
 	queryClient: QueryClient,
-	themes: DrawnThemes,
+	{ themes, siteData }: DrawnWith,
 ): Promise<Outcome> {
 	let refusedContent: InvalidContent | undefined
 	const { app, router, pinia } = createSiteApp(site, {
@@ -59,6 +61,7 @@ async function drawAt(
 		// so any address does.
 		head: createHead(),
 		siteOrigin: location.origin,
+		siteData,
 		onContentRefused: (refusal) => void (refusedContent ??= refusal),
 	})
 	const { on, light, dark } = themes
@@ -114,7 +117,7 @@ async function drawAt(
 }
 
 // Each route's reads, fetched first, then its drawing, with what it was drawn from.
-async function draw(job: DrawingJob, themes: DrawnThemes): Promise<DrawingAnswer> {
+async function draw({ job, ...drawnWith }: DrawingAsked): Promise<DrawingAnswer> {
 	const queryClient = drawingQueryClient()
 	const { slug } = job
 	try {
@@ -128,7 +131,7 @@ async function draw(job: DrawingJob, themes: DrawnThemes): Promise<DrawingAnswer
 			const outcome = await drawAt(
 				slug === HOME_SLUG ? { name: 'home' } : { name: 'page', params: { slug } },
 				queryClient,
-				themes,
+				drawnWith,
 			)
 			const { pageId, version, name, imageUrl } = page
 			return {
@@ -155,7 +158,7 @@ async function draw(job: DrawingJob, themes: DrawnThemes): Promise<DrawingAnswer
 		const outcome = await drawAt(
 			{ name: 'collection', params: { collectionSlug: slug } },
 			queryClient,
-			themes,
+			drawnWith,
 		)
 		return {
 			kind: 'collection',
@@ -168,5 +171,5 @@ async function draw(job: DrawingJob, themes: DrawnThemes): Promise<DrawingAnswer
 }
 
 addEventListener('message', async ({ data }: MessageEvent<DrawingAsked>) => {
-	postMessage(await draw(data.job, data.themes))
+	postMessage(await draw(data))
 })

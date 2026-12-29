@@ -167,7 +167,7 @@ Its words. Always required: an icon-only item uses them as its name and tooltip.
 to?: string;
 ```
 
-The address it goes to: a link.
+The address it goes to, a page's (`/about`) or another site's: a link.
 
 ###### Inherited from
 
@@ -220,7 +220,7 @@ Its words. Always required: an icon-only item uses them as its name and tooltip.
 to?: string;
 ```
 
-The address it goes to: a link.
+The address it goes to, a page's (`/about`) or another site's: a link.
 
 ---
 
@@ -267,6 +267,67 @@ Throws for a value it doesn't take, so the editor refuses a block holding one.
 
 ---
 
+### SiteData
+
+The site's saved data, which an admin changes on the Data page: each entry's value, by its id.
+
+#### Properties
+
+##### mainMenu
+
+```ts
+mainMenu: {
+  children?: {
+     icon?: string;
+     title: string;
+     to: string;
+  }[];
+  icon?: string;
+  title: string;
+  to?: string;
+}[];
+```
+
+The main menu's links and groups, in order, as SiteNav takes them.
+
+###### children?
+
+```ts
+children?: {
+  icon?: string;
+  title: string;
+  to: string;
+}[];
+```
+
+###### icon?
+
+```ts
+icon?: string;
+```
+
+###### title
+
+```ts
+title: string
+```
+
+###### to?
+
+```ts
+to?: string;
+```
+
+##### siteTitle
+
+```ts
+siteTitle: string
+```
+
+The site's title.
+
+---
+
 ### SiteSettings
 
 What a site hands the platform at startup. Each is optional; a change needs a rebuild.
@@ -279,7 +340,7 @@ What a site hands the platform at startup. Each is optional; a change needs a re
 brand?: Component;
 ```
 
-The brand in the nav the platform draws when the site gives none. Without it, the title,
+The brand in the nav the platform draws when the site gives none. Without it, the site's title,
 linking home.
 
 ##### components?
@@ -305,8 +366,8 @@ navigation?: Component;
 ```
 
 The site's nav, in the header. SiteNav draws the account button; a nav of the site's own draws
-accountLinks its own way. Without it, a SiteNav with no links, only the brand and the account
-button.
+accountLinks its own way. Without it, a SiteNav with the main menu (useSiteData), the brand, the
+account button and the dark mode switch.
 
 ##### routes?
 
@@ -318,15 +379,6 @@ The site's own pages and redirects. Their addresses can't start with a first par
 platform's pages use, nor one the server answers itself (`/trpc`, `/auth`…). One wins over a
 made page at the same address. The site's build reads them in Node (docs/sites.md, "Its
 settings"). Without it, the platform's only.
-
-##### title?
-
-```ts
-title?: string;
-```
-
-The browser tab's title, and the site's name. Pages don't set their own. Without it,
-"My site".
 
 ## Type Aliases
 
@@ -398,21 +450,6 @@ path: `/${string}`
 ```
 
 Its address, starting with `/`.
-
----
-
-### StartedSiteSettings
-
-```ts
-type StartedSiteSettings = Readonly<
-	SiteSettings & {
-		title: string
-	}
->
-```
-
-The settings the site started with, the title filled in when it gave none. Fixed once the app
-starts, as they come from the site's code, so not reactive.
 
 ## Variables
 
@@ -881,18 +918,19 @@ Signs out here and at the provider, then home. A form, so it's a page load our s
 
 ---
 
-### useSiteSettings()
+### useSiteData()
 
 ```ts
-function useSiteSettings(): StartedSiteSettings
+function useSiteData(): Readonly<SiteData>
 ```
 
-The site's settings, in a component's setup: the page frame's, or a site's own (its footer
-names the site by the title).
+The site's saved data, which an admin changes on the Data page (docs/sites.md, "Its saved data"),
+in a component's setup. It follows changes, so read it where it's used: `siteData.siteTitle` in a
+template or a computed.
 
 #### Returns
 
-[`StartedSiteSettings`](#startedsitesettings)
+`Readonly`\<[`SiteData`](#sitedata)\>
 
 ---
 
@@ -921,7 +959,7 @@ A plain footer: the site's copyright line, then what the site puts in it.
 
 **Props**
 
-- `title` (`string`, required): The site's name, in the copyright line: `useSiteSettings().title`.
+- `title` (`string`, required): The site's name, in the copyright line: `useSiteData().siteTitle`.
 
 **Slots**
 

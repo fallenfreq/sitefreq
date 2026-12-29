@@ -28,8 +28,10 @@ built pages beside it.
       way. `publicPageHead.ts` (`@sitefreq/api/publicPageHead`) makes a public page's head from
       them, for the server's answer and the app alike. `drawings/` lists the published pages and
       collections not drawn ahead of time for what they are now, and stores what an admin's
-      browser drew (T-279).
+      browser drew (T-279). `siteData/` reads and saves the site's saved data.
     - `domain/`: the design system: themes, tokens, rules, the stylesheet and the seed.
+      `domain/siteData/` is the site's saved data (docs/sites.md, "Its saved data"): `entries.ts` has
+      each entry, what it takes and what it starts with.
       `domain/stylesheetBuilder.ts` (`@sitefreq/api/stylesheetBuilder`) builds the stylesheet with
       no database, so an admin's browser runs it to rebuild it after an update (T-201). So do
       `drawingCut.ts` (`@sitefreq/api/drawingCut`), which cuts a drawing into its frame and part and

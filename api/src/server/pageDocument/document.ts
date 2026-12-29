@@ -6,8 +6,11 @@ import {
 	NONCE_PLACEHOLDER,
 	PAGE_DATA_ID,
 	SERVER_DRAWN_ATTRIBUTE,
+	SITE_DATA_ID,
 } from '@sitefreq/shared/pageDocument'
+import superjson from 'superjson'
 import { DRAWING_END_MARK } from '../../domain/drawingCut.js'
+import type { SiteData } from '../../domain/siteData/entries.js'
 import type { PublicPageHead } from '../../routes/publicPageHead.js'
 import { headTags, siteOriginTag } from './headTags.js'
 
@@ -28,6 +31,9 @@ export interface PageDocumentParts {
 	head: PublicPageHead
 	/** The site's own address (`https://example.com`). */
 	siteOrigin: string
+	/** The site's saved data, which the header and footer show; none if it couldn't be read, and the
+	 * app then asks for it. */
+	siteData: SiteData | null
 	/** 404 where the address names nothing published. */
 	status: 200 | 404
 	drawn?: DrawnPage
@@ -40,10 +46,15 @@ export function newNonce(): string {
 	return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))))
 }
 
+// JSON for the app to read as it starts. In the head, so a drawing that went wrong can't swallow it.
+// `<` escaped, so nothing in it can end the script.
+const dataScript = (id: string, json: string) =>
+	`<script type="application/json" id="${id}">${json.replaceAll('<', '\\u003c')}</script>`
+
 /** The page document. Never cached unchecked: each answer has its own nonce, and its page data
  * changes with the rows. `no-cache`, not `no-store`, so Back and Forward can keep the page. */
 export function pageDocument(shell: string, parts: PageDocumentParts): Response {
-	const { nonce, drawn } = parts
+	const { nonce, siteData, drawn } = parts
 	const rewriter = new HTMLRewriter()
 		.on('[nonce]', {
 			element(element) {
@@ -60,13 +71,11 @@ export function pageDocument(shell: string, parts: PageDocumentParts): Response 
 		.on('head', {
 			element(head) {
 				head.append(headTags(parts.head) + siteOriginTag(parts.siteOrigin), { html: true })
-				// In the head, so a drawing that went wrong can't swallow it. `<` escaped, so nothing in
-				// it can end the script.
-				if (drawn)
-					head.append(
-						`<script type="application/json" id="${PAGE_DATA_ID}">${drawn.pageData.replaceAll('<', '\\u003c')}</script>`,
-						{ html: true },
-					)
+				if (siteData)
+					head.append(dataScript(SITE_DATA_ID, superjson.stringify(siteData)), {
+						html: true,
+					})
+				if (drawn) head.append(dataScript(PAGE_DATA_ID, drawn.pageData), { html: true })
 			},
 		})
 	if (drawn)

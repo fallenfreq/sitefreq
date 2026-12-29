@@ -14,15 +14,17 @@ import { hasRole, holdSignInUntil, whenSignInKnown } from '#/services/session'
 import { rebuildStylesheetIfDue } from '#/services/stylesheetRebuild'
 import { notify } from '#/services/toast'
 import { createSiteApp } from '#/siteApp'
+import { siteDataInPage, startingSiteData } from '#/siteData/siteData'
 import type { SiteSettings } from '#/siteSettings'
 import { useDarkModeStore } from '#/stores/darkModeStore'
 import { usePageThemesStore } from '#/stores/pageThemesStore'
 import { useThemeTokensStore } from '#/stores/themeTokensStore'
 import { takeOverDrawnPage } from '#/takeOver/drawnPage'
 import { hydrateFreshData } from '#/takeOver/freshData'
+import { trpc } from '#/trpc'
 import { SITE_ORIGIN_META_NAME } from '@sitefreq/shared/pageDocument'
 import { createHead } from '@unhead/vue/client'
-import { createApp, createSSRApp } from 'vue'
+import { createApp, createSSRApp, shallowReactive } from 'vue'
 import { isNavigationFailure, NavigationFailureType } from 'vue-router'
 
 /**
@@ -36,6 +38,15 @@ export function startSite(site: SiteSettings): void {
 	const drawnPage = takeOverDrawnPage(document.getElementById('app'))
 	const queryClient = createQueryClient()
 	if (drawnPage) hydrateFreshData(queryClient, drawnPage.queries)
+	// As the server wrote it in the page, or asked for while the first page gets ready. The app is made
+	// without waiting for it, so a mistake in the site's settings still stops its start.
+	const written = siteDataInPage()
+	const siteData = shallowReactive(written ?? startingSiteData())
+	const siteDataKnown = written
+		? Promise.resolve()
+		: trpc.publicSiteData.get
+				.query()
+				.then((read) => void Object.assign(siteData, read), console.error)
 	const { app, router, pinia } = createSiteApp(site, {
 		createApp: drawnPage ? createSSRApp : createApp,
 		history: createNumberedWebHistory(import.meta.env.BASE_URL),
@@ -47,6 +58,7 @@ export function startSite(site: SiteSettings): void {
 		siteOrigin:
 			document.querySelector<HTMLMetaElement>(`meta[name="${SITE_ORIGIN_META_NAME}"]`)
 				?.content ?? location.origin,
+		siteData,
 	})
 
 	// What a component's code didn't catch (its handlers, hooks, watchers, render) says so, as a
@@ -127,7 +139,9 @@ export function startSite(site: SiteSettings): void {
 		if (drawnPage) useDarkModeStore(pinia).start()
 		mounted.resolve(undefined)
 	}
-	void router.isReady().then(mount, (failure: unknown) => {
-		if (!isNavigationFailure(failure, NavigationFailureType.aborted)) mount()
+	void Promise.all([router.isReady(), siteDataKnown]).then(mount, async (failure: unknown) => {
+		if (isNavigationFailure(failure, NavigationFailureType.aborted)) return
+		await siteDataKnown
+		mount()
 	})
 }

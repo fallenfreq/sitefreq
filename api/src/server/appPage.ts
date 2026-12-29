@@ -2,16 +2,19 @@
 // this answer's nonce, title and security policy. A signed-out request for a public page (home, a
 // page, a collection) also gets its head and status from its route's reads, and its drawing made
 // ahead of time, with the data it was drawn from, while the drawing is current. Signed in, the app
-// as it always was.
+// as it always was. Every answer has the site's saved data, which its header and footer show.
+import { STARTING_SITE_DATA } from '@sitefreq/shared/siteData'
 import { slugCase } from '@sitefreq/shared/slug'
 import { dehydrate, QueryClient } from '@tanstack/query-core'
 import { drizzle } from 'drizzle-orm/d1'
 import superjson from 'superjson'
 import { authFromEnv, type RequestSession } from '../auth/index.js'
 import type { Context } from '../config/trpc.js'
+import type { Db } from '../db.js'
 import { collectionFingerprint } from '../domain/collectionFingerprint.js'
 import { collectionServing, pageServing } from '../domain/drawings.js'
 import type { PublishedThemes } from '../domain/publishedThemes.js'
+import { readSiteData, siteDataFingerprint } from '../domain/siteData/siteData.js'
 import { createPublicPageCaller } from '../routes/publicPageCalls.js'
 import { publicPageHead, type PublicPageHeadReads } from '../routes/publicPageHead.js'
 import { HOME_SLUG, type PublicPageData, publicPageReads } from '../routes/publicPageReads.js'
@@ -38,7 +41,7 @@ interface PublicPageAnswer {
 	status: 200 | 404
 	head: PublicPageHeadReads
 	/** Its drawing and the data it was drawn from, while it's current. */
-	drawn?: DrawnPage
+	drawn?: DrawnPage & { siteDataFingerprint: string }
 }
 
 /** The app's page for this request. */
@@ -53,10 +56,21 @@ export async function appPage(
 	const signedIn = auth.cookies.session.read(request.headers.get('Cookie')) !== null
 	const { policySources = {} } = settings
 	const nonce = newNonce()
-	const [shell, answer] = await Promise.all([
+	const db = drizzle(env.DB)
+	const [shell, siteData, answer] = await Promise.all([
 		readShell(env.ASSETS),
-		signedIn ? null : publicPageAnswer(new URL(request.url), env).catch(answerOnFailedReads),
+		readSiteData(db).catch(noneOnFailedRead),
+		signedIn
+			? null
+			: publicPageAnswer(new URL(request.url), env, db).catch(answerOnFailedReads),
 	])
+	// A drawing shows the title and menu it was drawn with: current only while they're the site's.
+	const drawn =
+		answer?.drawn
+		&& siteData
+		&& answer.drawn.siteDataFingerprint === (await siteDataFingerprint(siteData))
+			? answer.drawn
+			: null
 	const origin = siteOrigin(auth.appOrigins, request)
 	return pageDocument(shell, {
 		nonce,
@@ -67,15 +81,22 @@ export async function appPage(
 			signedIn ? (policySources.forSignedIn ?? {}) : {},
 		),
 		head: publicPageHead(answer?.head ?? { route: 'other' }, {
-			title: settings.title,
+			title: (siteData ?? STARTING_SITE_DATA).siteTitle,
 			origin,
 			addresses: publicPageAddresses,
 		}),
 		siteOrigin: origin,
+		siteData,
 		status: answer?.status ?? 200,
-		...(answer?.drawn ? { drawn: answer.drawn } : {}),
+		...(drawn ? { drawn } : {}),
 		headersOnly: request.method === 'HEAD',
 	})
+}
+
+// The page is answered without it, titled as a new site's, and the app asks for it again.
+function noneOnFailedRead(error: unknown): null {
+	console.error("The site's saved data couldn't be read:", error)
+	return null
 }
 
 // A public page whose reads failed is answered as any other address: the app reads again, and says
@@ -99,10 +120,13 @@ function signOutSources(env: ServerEnv) {
 }
 
 // A public page's status, head and drawing, from its route's reads; none for any other address.
-async function publicPageAnswer(url: URL, env: ServerEnv): Promise<PublicPageAnswer | null> {
+async function publicPageAnswer(
+	url: URL,
+	env: ServerEnv,
+	db: Db,
+): Promise<PublicPageAnswer | null> {
 	// What the address is, as the app would show it (appAddresses.ts).
 	const address = (await readAppAddresses(env.ASSETS)).resolve(url.pathname)
-	const db = drizzle(env.DB)
 	const buildStamp = () => serverStamp(env.ASSETS)
 	const context: Context = {
 		db,
@@ -142,6 +166,7 @@ async function publicPageAnswer(url: URL, env: ServerEnv): Promise<PublicPageAns
 					? {
 							drawn: {
 								html: drawing.html,
+								siteDataFingerprint: drawing.siteDataFingerprint,
 								pageData: pageData(
 									[[publicPageReads.page.queryKey({ slug }), page]],
 									serving.publishedThemes,
@@ -177,6 +202,7 @@ async function publicPageAnswer(url: URL, env: ServerEnv): Promise<PublicPageAns
 					? {
 							drawn: {
 								html: drawing.html,
+								siteDataFingerprint: drawing.siteDataFingerprint,
 								pageData: pageData(
 									[
 										[publicPageReads.collection.queryKey({ slug }), collection],

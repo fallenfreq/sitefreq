@@ -1,0 +1,74 @@
+// The site's saved data: each entry the platform has, what it takes and what it starts with. A new
+// one is added here, and the type check names the other places that list them; the Data page and every
+// page's copy follow.
+import { STARTING_SITE_DATA } from '@sitefreq/shared/siteData'
+import { z } from 'zod'
+import { type Menu, menu } from './menu.js'
+
+/** The site's saved data, which an admin changes on the Data page: each entry's value, by its id. */
+export interface SiteData {
+	/** The site's title. */
+	siteTitle: string
+	/** The main menu's links and groups, in order, as SiteNav takes them. */
+	mainMenu: Menu
+}
+export type SiteDataEntryId = keyof SiteData
+
+type Path = readonly PropertyKey[]
+
+export interface Entry<Value> {
+	/** Its name on the Data page. */
+	label: string
+	/** What it's for and how it's written, under its name there. */
+	help: string
+	/** How it's edited: one line of text, or JSON. */
+	editedAs: 'text' | 'json'
+	takes: z.ZodType<Value>
+	/** Its value until one is saved. */
+	startsAs: Value
+	/** The place in it a refusal is about, in its own words, which starts the sentence. */
+	placeOf: (path: Path) => string
+}
+const isIndex = (step: PropertyKey) => typeof step === 'number'
+
+export const siteDataEntries = {
+	siteTitle: {
+		label: 'Site title',
+		help: "Shown in the browser's tab, in search results, and in the header and footer. A header or footer made in the site's code decides for itself.",
+		editedAs: 'text',
+		takes: z.string({ error: "isn't text" }).trim().min(1, 'is empty'),
+		startsAs: STARTING_SITE_DATA.siteTitle,
+		placeOf: () => 'The title',
+	},
+	mainMenu: {
+		label: 'Main menu',
+		help: 'A list of items. Each has a title and an address, such as { "title": "About", "to": "/about" }, or a title and "children": the list of links it opens. An "icon" is optional. A header made in the site\'s code decides whether it shows this.',
+		editedAs: 'json',
+		takes: menu,
+		startsAs: STARTING_SITE_DATA.mainMenu,
+		placeOf: (path) => {
+			const [item, link] = path.filter(isIndex).map((index) => Number(index) + 1)
+			if (item === undefined) return 'The menu'
+			return link === undefined ? `Item ${item}` : `Item ${item}, link ${link}`
+		},
+	},
+} satisfies { [Id in SiteDataEntryId]: Entry<SiteData[Id]> }
+
+export const siteDataEntryId = z.enum({
+	siteTitle: 'siteTitle',
+	mainMenu: 'mainMenu',
+} satisfies { [Id in SiteDataEntryId]: Id })
+
+/** What a value that an entry doesn't take is refused with: each place and what's wrong there. */
+export function refusalOf(id: SiteDataEntryId, { issues }: z.ZodError): string {
+	const { placeOf } = siteDataEntries[id]
+	return issues
+		.map((issue) => {
+			const said =
+				issue.code === 'unrecognized_keys'
+					? `has ${issue.keys.map((key) => `"${key}"`).join(' and ')}, which it doesn't take`
+					: issue.message
+			return `${placeOf(issue.path)} ${said}.`
+		})
+		.join('\n')
+}

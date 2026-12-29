@@ -23,6 +23,8 @@ import { hexDigest } from './digest.js'
 import { DRAWING_END_MARK, joinDrawing } from './drawingCut.js'
 import { ConflictError } from './errors.js'
 import { type PublishedThemes, publishedThemes } from './publishedThemes.js'
+import type { SiteData } from './siteData/entries.js'
+import { readSiteData, siteDataFingerprint } from './siteData/siteData.js'
 
 /** Why there's no drawing (schemas/drawing.ts). */
 export type DrawingRefusal = (typeof DRAWING_REFUSALS)[number]
@@ -33,11 +35,13 @@ export type DrawingOutcome =
 	| { kind: 'refusal'; reason: DrawingRefusal; why: string }
 
 /** What an admin's page draws: the published pages and collections with no outcome for what they'd
- * be drawn from now, the release they're drawn by and the themes they're drawn with. None while the
+ * be drawn from now, the release they're drawn by, and the themes and saved data they're drawn with. None while the
  * stylesheet doesn't say which themes are on: until it does, nothing is drawn. */
 export interface NotCurrent {
 	releaseStamp: string
 	publishedThemes: PublishedThemes | null
+	siteData: SiteData
+	siteDataFingerprint: string
 	pages: { pageId: number; slug: string }[]
 	collections: { tagId: number; slug: string }[]
 }
@@ -48,7 +52,8 @@ export type ReadCollection = (slug: string) => Promise<CollectionReads>
 const themesIn = (stored: string | null | undefined): PublishedThemes | null =>
 	stored ? (publishedThemes.safeParse(JSON.parse(stored)).data ?? null) : null
 
-// An outcome's columns that say it was drawn by this release with the themes on now.
+// An outcome's columns that say it was drawn by this release with the themes on now. Whether it was
+// drawn with the site's saved data as it is now is asked beside it, by its fingerprint.
 const drawnNow = (
 	outcome: { releaseStamp: SQLiteColumn; publishedThemes: SQLiteColumn },
 	releaseStamp: string,
@@ -62,8 +67,10 @@ const drawnNow = (
 const ofThePageNow = (
 	outcome: typeof pageDrawings | typeof pageDrawingRefusals,
 	releaseStamp: string,
+	dataFingerprint: string,
 ) =>
 	and(
+		eq(outcome.siteDataFingerprint, dataFingerprint),
 		eq(outcome.pageId, sitePages.pageId),
 		eq(outcome.version, sitePages.version),
 		eq(outcome.slug, sitePages.slug),
@@ -82,14 +89,20 @@ export async function listNotCurrent(
 	releaseStamp: string,
 	readCollection: ReadCollection,
 ): Promise<NotCurrent> {
+	const siteData = await readSiteData(db)
+	const dataFingerprint = await siteDataFingerprint(siteData)
+	const drawnWith = { releaseStamp, siteData, siteDataFingerprint: dataFingerprint }
 	const [designs, pages, collections, collectionOutcomes, collectionRefusals] = await db.batch([
 		db.select({ publishedThemes: siteDesign.publishedThemes }).from(siteDesign),
 		db
 			.select({ pageId: sitePages.pageId, slug: sitePages.slug })
 			.from(sitePages)
 			.crossJoin(siteDesign)
-			.leftJoin(pageDrawings, ofThePageNow(pageDrawings, releaseStamp))
-			.leftJoin(pageDrawingRefusals, ofThePageNow(pageDrawingRefusals, releaseStamp))
+			.leftJoin(pageDrawings, ofThePageNow(pageDrawings, releaseStamp, dataFingerprint))
+			.leftJoin(
+				pageDrawingRefusals,
+				ofThePageNow(pageDrawingRefusals, releaseStamp, dataFingerprint),
+			)
 			.where(
 				and(
 					eq(sitePages.published, true),
@@ -107,17 +120,19 @@ export async function listNotCurrent(
 				fingerprint: collectionDrawings.fingerprint,
 			})
 			.from(collectionDrawings)
-			.innerJoin(siteDesign, drawnNow(collectionDrawings, releaseStamp)),
+			.innerJoin(siteDesign, drawnNow(collectionDrawings, releaseStamp))
+			.where(eq(collectionDrawings.siteDataFingerprint, dataFingerprint)),
 		db
 			.select({
 				tagId: collectionDrawingRefusals.tagId,
 				fingerprint: collectionDrawingRefusals.fingerprint,
 			})
 			.from(collectionDrawingRefusals)
-			.innerJoin(siteDesign, drawnNow(collectionDrawingRefusals, releaseStamp)),
+			.innerJoin(siteDesign, drawnNow(collectionDrawingRefusals, releaseStamp))
+			.where(eq(collectionDrawingRefusals.siteDataFingerprint, dataFingerprint)),
 	])
 	const themes = themesIn(designs[0]?.publishedThemes)
-	if (!themes) return { releaseStamp, publishedThemes: null, pages: [], collections: [] }
+	if (!themes) return { ...drawnWith, publishedThemes: null, pages: [], collections: [] }
 	const drawnFrom = new Map(
 		[...collectionOutcomes, ...collectionRefusals].map((row) => [row.tagId, row.fingerprint]),
 	)
@@ -130,7 +145,7 @@ export async function listNotCurrent(
 		)
 			notCurrent.push(collection)
 	}
-	return { releaseStamp, publishedThemes: themes, pages, collections: notCurrent }
+	return { ...drawnWith, publishedThemes: themes, pages, collections: notCurrent }
 }
 
 /** What every outcome says it was drawn from besides its own inputs. */
@@ -138,6 +153,7 @@ interface DrawnWith {
 	/** The release that drew it, which the call is from. */
 	releaseStamp: string
 	publishedThemes: PublishedThemes
+	siteDataFingerprint: string
 	outcome: DrawingOutcome
 }
 
@@ -294,6 +310,7 @@ export async function storePageOutcome(
 	const drawnWith = {
 		releaseStamp: save.releaseStamp,
 		publishedThemes: await storedThemesIfSame(db, save.publishedThemes),
+		siteDataFingerprint: save.siteDataFingerprint,
 	}
 	const outcome = await checkedOutcome(save.outcome, bodyContentFault)
 	const row = { pageId, ...page, ...drawnWith }
@@ -343,6 +360,7 @@ export async function storeCollectionOutcome(
 	const drawnWith = {
 		releaseStamp: save.releaseStamp,
 		publishedThemes: await storedThemesIfSame(db, save.publishedThemes),
+		siteDataFingerprint: save.siteDataFingerprint,
 	}
 	const outcome = await checkedOutcome(save.outcome, bodyContentFault)
 	const row = { tagId, fingerprint, ...drawnWith }
@@ -376,6 +394,9 @@ export async function storeCollectionOutcome(
 interface ServedDrawing {
 	/** The drawing, joined. */
 	html: string
+	/** The fingerprint of the site's saved data it was drawn with: current only while that's the
+	 * data now, which the server reads for every page. */
+	siteDataFingerprint: string
 }
 
 /** What a page is answered with: the themes on, and its drawing by this release with them, if it
@@ -407,6 +428,7 @@ export async function pageServing(
 			publishedThemes: siteDesign.publishedThemes,
 			frame: siteFrames.html,
 			part: pageDrawings.part,
+			siteDataFingerprint: pageDrawings.siteDataFingerprint,
 			version: pageDrawings.version,
 			slug: pageDrawings.slug,
 			name: pageDrawings.name,
@@ -424,9 +446,15 @@ export async function pageServing(
 	return {
 		publishedThemes: themesIn(row?.publishedThemes),
 		drawing:
-			row && html !== null && row.version !== null && row.slug !== null && row.name !== null
+			row
+			&& html !== null
+			&& row.siteDataFingerprint !== null
+			&& row.version !== null
+			&& row.slug !== null
+			&& row.name !== null
 				? {
 						html,
+						siteDataFingerprint: row.siteDataFingerprint,
 						page: {
 							version: row.version,
 							slug: row.slug,
@@ -450,6 +478,7 @@ export async function collectionServing(
 			publishedThemes: siteDesign.publishedThemes,
 			frame: siteFrames.html,
 			part: collectionDrawings.part,
+			siteDataFingerprint: collectionDrawings.siteDataFingerprint,
 			fingerprint: collectionDrawings.fingerprint,
 		})
 		.from(siteDesign)
@@ -467,8 +496,12 @@ export async function collectionServing(
 	return {
 		publishedThemes: themesIn(row?.publishedThemes),
 		drawing:
-			row && html !== null && row.fingerprint !== null
-				? { html, fingerprint: row.fingerprint }
+			row && html !== null && row.fingerprint !== null && row.siteDataFingerprint !== null
+				? {
+						html,
+						fingerprint: row.fingerprint,
+						siteDataFingerprint: row.siteDataFingerprint,
+					}
 				: null,
 	}
 }

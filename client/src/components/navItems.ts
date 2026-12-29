@@ -10,7 +10,7 @@ export interface NavLink {
 	 * whether you're signed in). Wrap a component in `markRaw`.
 	 */
 	icon?: string | Component
-	/** The address it goes to: a link. */
+	/** The address it goes to, a page's (`/about`) or another site's: a link. */
 	to?: string
 	/** What it does when chosen: a command. */
 	action?: () => void

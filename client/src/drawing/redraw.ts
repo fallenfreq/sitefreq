@@ -51,8 +51,12 @@ function nextAnswer(realm: Worker, asked: DrawingAsked): Promise<DrawingAnswer> 
 
 // An outcome stored, and the admin told when there's no drawing. One the server refuses changed
 // while it was drawn, and is listed again.
-async function store(drawn: Exclude<DrawingAnswer, { kind: 'nothing' }>, asked: DrawingAsked) {
-	const sent = { stamp: pageStamp(), publishedThemes: asked.themes }
+async function store(
+	drawn: Exclude<DrawingAnswer, { kind: 'nothing' }>,
+	asked: DrawingAsked,
+	siteDataFingerprint: string,
+) {
+	const sent = { stamp: pageStamp(), publishedThemes: asked.themes, siteDataFingerprint }
 	try {
 		const stored =
 			drawn.kind === 'page'
@@ -91,7 +95,7 @@ async function redrawNotCurrent(): Promise<void> {
 	try {
 		for (const job of jobs) {
 			realm ??= startedRealm()
-			const asked = { job, themes }
+			const asked = { job, themes, siteData: answer.siteData }
 			let drawn: DrawingAnswer
 			try {
 				drawn = await nextAnswer(realm, asked)
@@ -102,7 +106,7 @@ async function redrawNotCurrent(): Promise<void> {
 				continue
 			}
 			if (drawn.kind === 'nothing') console.warn(`${job.slug} wasn't drawn: ${drawn.why}`)
-			else await store(drawn, asked)
+			else await store(drawn, asked, answer.siteDataFingerprint)
 		}
 	} finally {
 		realm?.terminate()

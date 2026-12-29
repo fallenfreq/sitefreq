@@ -1,4 +1,4 @@
-import { useSiteSettings } from '#/siteSettings'
+import { useSiteData } from '#/siteData/siteData'
 import {
 	publicPageHead,
 	type PublicPageAddresses,
@@ -15,7 +15,7 @@ export const siteOriginKey: InjectionKey<string> = Symbol('siteOrigin')
 /** Keeps the page's head (its title and tags) in step with what it shows, as the server's answer
  * wrote it for its first page (T-279): one function makes both. */
 export function usePublicPageHead(reads: MaybeRefOrGetter<PublicPageHeadReads>): void {
-	const { title } = useSiteSettings()
+	const siteData = useSiteData()
 	const origin = inject(siteOriginKey)
 	if (origin === undefined) throw new Error("The app was started without the site's address")
 	const router = useRouter()
@@ -25,5 +25,9 @@ export function usePublicPageHead(reads: MaybeRefOrGetter<PublicPageHeadReads>):
 		collection: (collectionSlug) =>
 			router.resolve({ name: 'collection', params: { collectionSlug } }).path,
 	}
-	useHead(computed(() => publicPageHead(toValue(reads), { title, origin, addresses })))
+	useHead(
+		computed(() =>
+			publicPageHead(toValue(reads), { title: siteData.siteTitle, origin, addresses }),
+		),
+	)
 }

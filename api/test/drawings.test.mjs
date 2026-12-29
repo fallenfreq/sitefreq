@@ -12,6 +12,7 @@ import {
 	PAGE_END_MARK,
 	PAGE_START_MARK,
 } from '../dist/domain/drawingCut.js'
+import { siteDataFingerprint } from '../dist/domain/siteData/siteData.js'
 import { createMemoryD1 } from '../dist/node/d1Memory.js'
 import { appRouter } from '../dist/routes/appRouter.js'
 import {
@@ -32,6 +33,8 @@ const BUILD = '1797689406521'
 const THEMES = { on: ['theme-root', 'theme-dark'], light: 'theme-root', dark: 'theme-dark' }
 const start = `<!--${PAGE_START_MARK}-->`
 const end = `<!--${PAGE_END_MARK}-->`
+// A new site's title and menu.
+const SITE_DATA = await siteDataFingerprint({ siteTitle: 'My site', mainMenu: [] })
 const drawing = (frameWords, part) => ({
 	kind: 'drawing',
 	frame: `<nav>${frameWords}</nav><main>${start}${end}</main>`,
@@ -103,6 +106,7 @@ async function site({ stamp = BUILD, fault = null } = {}) {
 			stamp: BUILD,
 			...(await readPage(slug)),
 			publishedThemes: THEMES,
+			siteDataFingerprint: SITE_DATA,
 			outcome,
 			...extra,
 		})
@@ -170,6 +174,8 @@ test('nothing is listed while the stylesheet says nothing of the themes', async 
 	assert.deepEqual(await notCurrent(), {
 		releaseStamp: BUILD,
 		publishedThemes: null,
+		siteData: { siteTitle: 'My site', mainMenu: [] },
+		siteDataFingerprint: SITE_DATA,
 		pages: [],
 		collections: [],
 	})
@@ -239,6 +245,7 @@ test("a collection's outcome holds until its reads change: a page added, renamed
 			tagId,
 			fingerprint: await readCollection(slug),
 			publishedThemes: THEMES,
+			siteDataFingerprint: SITE_DATA,
 			outcome: drawing('Home', '<ul></ul>'),
 		})
 	await store('news')
@@ -257,6 +264,27 @@ test("a collection's outcome holds until its reads change: a page added, renamed
 	assert.deepEqual((await listed()).collections, [])
 })
 
+test("the site's title or menu changed lists everything again, and what was drawn with the old still is", async () => {
+	const { caller, page, storePage, notCurrent, listed } = await site()
+	await page('About')
+	await storePage('about', drawing('Home', '<p>About</p>'))
+	assert.deepEqual((await listed()).pages, [])
+	await caller.adminSiteData.save({
+		id: 'siteTitle',
+		value: 'Ada',
+		version: 0,
+		newVersion: 1,
+		savedFrom: randomUUID(),
+	})
+	assert.deepEqual((await listed()).pages, ['about'])
+	await storePage('about', drawing('Home', '<p>About</p>'))
+	assert.deepEqual((await listed()).pages, ['about'])
+	const { siteData, siteDataFingerprint } = await notCurrent()
+	assert.equal(siteData.siteTitle, 'Ada')
+	await storePage('about', drawing('Ada', '<p>About</p>'), { siteDataFingerprint })
+	assert.deepEqual((await listed()).pages, [])
+})
+
 // ─── Storing ─────────────────────────────────────────────────────────────
 
 test('a store from a page that changed, or with themes no longer on, is refused and stores nothing', async () => {
@@ -269,6 +297,7 @@ test('a store from a page that changed, or with themes no longer on, is refused 
 			stamp: BUILD,
 			...read,
 			publishedThemes: THEMES,
+			siteDataFingerprint: SITE_DATA,
 			outcome: drawing('Home', '<p>About</p>'),
 		}),
 		changed,
@@ -286,6 +315,7 @@ test('a store from a page that changed, or with themes no longer on, is refused 
 			stamp: BUILD,
 			...renamed,
 			publishedThemes: THEMES,
+			siteDataFingerprint: SITE_DATA,
 			outcome: drawing('Home', '<p>About</p>'),
 		}),
 		changed,
@@ -402,6 +432,7 @@ test('a page or collection deleted takes its outcome with it', async () => {
 		tagId,
 		fingerprint: await readCollection('news'),
 		publishedThemes: THEMES,
+		siteDataFingerprint: SITE_DATA,
 		outcome: drawing('Home', '<ul></ul>'),
 	})
 	await caller.adminPages.delete({ pageId })

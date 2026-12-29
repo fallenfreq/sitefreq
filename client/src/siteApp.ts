@@ -8,6 +8,7 @@ import { contentDocumentKey, contentRefusedKey } from '#/editor/publishedPage'
 import { createSiteRouter } from '#/router/index'
 import { pagePlace } from '#/router/pagePlace'
 import { joinRoutes } from '#/router/routes'
+import { siteDataKey, type SiteData } from '#/siteData/siteData'
 import { siteSettingsKey, type SiteSettings } from '#/siteSettings'
 import { VueQueryPlugin, type QueryClient } from '@tanstack/vue-query'
 import { createPinia, type Pinia } from 'pinia'
@@ -36,6 +37,9 @@ export function createSiteApp(
 		/** The site's own address (`https://example.com`), which its pages' heads are made with: the
 		 * one its server names, whichever address the page was opened at. */
 		siteOrigin: string
+		/** The site's saved data: reactive in a browser, where it's filled in and changed; as it was read
+		 * where a page is drawn ahead of time. */
+		siteData: SiteData
 		/** Told when a page's content can't be drawn, which the page then says; where a page is drawn
 		 * ahead of time, so the admin is told. */
 		onContentRefused?: (refusal: InvalidContent) => void
@@ -48,7 +52,8 @@ export function createSiteApp(
 	// The one list the editor and the pages build their blocks from.
 	app.provide(pageComponentsKey, pageComponents)
 	// Frozen: what the site gave is what every component reads (siteSettings.ts).
-	app.provide(siteSettingsKey, Object.freeze({ ...settings, title: settings.title ?? 'My site' }))
+	app.provide(siteSettingsKey, Object.freeze({ ...settings }))
+	app.provide(siteDataKey, environment.siteData)
 	app.provide(contentDocumentKey, environment.contentDocument)
 	app.provide(siteOriginKey, environment.siteOrigin)
 	if (environment.onContentRefused) app.provide(contentRefusedKey, environment.onContentRefused)
