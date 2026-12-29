@@ -22,4 +22,4 @@ pointer is doing.
 The handle stays while the pointer is moving towards it, and goes as soon as it moves elsewhere,
 with no fixed wait. This is the "menu aim" pattern (a safe triangle between the pointer and the
 target, as in mega menus and nested menus): look up how others do it and prefer a known way or
-library before writing our own. Its fade-out, once it goes, is the theme's (T-016).
+library before writing our own. Its fade-out once it goes, and its fade-in when it appears or comes back, are the theme's (T-016).

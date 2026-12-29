@@ -28,7 +28,9 @@ Components say what's happening; the theme draws it; code owns only the timing.
   (as Vue's `<Transition>` waits), never after a fixed time.
 - **Entering**: the look an element starts from when it first appears, which CSS writes as
   `@starting-style`; a theme rule of that kind, so entering needs no class or code.
-- Then the drag handle, the scroll hint, sheets and the knob drop their own motion.
+- Then the drag handle, the scroll hint, sheets and the knob drop their own motion. The drag handle
+  fades in again, both when it first appears and when it comes back, with no wait: before T-174 it
+  faded back in after a second's wait, and it has shown at once since.
 
 Questions first: the leaving class's name, whether `@starting-style` fits the theme format as a
 rule kind, and how a component's own behaviour timing (T-327's drag handle) meets the theme's.
