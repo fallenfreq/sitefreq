@@ -8,6 +8,7 @@ import {
 	type ComponentData,
 	type SiteSettings,
 } from '@sitefreq/client'
+import IconNav from './components/IconNav.vue'
 import OwnNav from './components/OwnNav.vue'
 import TestNote from './components/TestNote.vue'
 import { site } from './site'
@@ -23,6 +24,8 @@ const settingsByName = new Map<string, SiteSettings>([
 	['empty', {}],
 	// A nav of the site's own, drawing the account links its own way.
 	['own-nav', { navigation: OwnNav }],
+	// A nav of the site's own built on SiteNav, a link's icon a component of the site's.
+	['nav-icon', { navigation: IconNav }],
 	// A page component of the site's own, with a setting of its own.
 	[
 		'own-component',

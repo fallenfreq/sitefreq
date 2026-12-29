@@ -204,6 +204,19 @@ test("a site's own nav shows the account links for who's signed in, and doesn't 
 	await expect(page, 'signed in, not an admin, at /admin').toHaveURL(/\/no-access$/)
 })
 
+// An icon of the site's own that doesn't hide itself is hidden by the nav: a screen reader hears
+// the link's title alone, not the count twice (navItems.ts, NavLink's icon).
+test("a nav icon of the site's own isn't part of its link's name", async ({ page, themeClass }) => {
+	await steadyRequests(page)
+	await openWith(page, 'nav-icon', '/', themeClass)
+	await page.getByRole('button', { name: 'Shop', exact: true }).click()
+	const basket = page
+		.getByRole('navigation')
+		.getByRole('link', { name: 'Basket, 3 items', exact: true })
+	await expect(basket).toBeVisible()
+	await expect(basket, 'the icon is drawn').toContainText('3')
+})
+
 // A site's page component is a block like the platform's: the slash menu offers it and the
 // breadcrumbs name it by its tag, and its setting, class, style and id are kept through a save,
 // reopened from the saved JSON in the editor and on the page, and written back as the same HTML.

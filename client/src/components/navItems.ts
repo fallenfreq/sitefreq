@@ -7,7 +7,10 @@ export interface NavLink {
 	title: string
 	/**
 	 * A Material Symbols name, or a component that draws the icon itself (e.g. one that shows
-	 * whether you're signed in). Wrap a component in `markRaw`.
+	 * whether you're signed in). Wrap a component in `markRaw`. For sight only: a screen reader
+	 * hears the title alone, so what the icon shows, such as a basket's count, goes in the title
+	 * too. A component is hidden by passing it `aria-hidden`, so it needs a single root element,
+	 * with Vue's fallthrough attributes left on, as they are by default.
 	 */
 	icon?: string | Component
 	/** The address it goes to, a page's (`/about`) or another site's: a link. */
