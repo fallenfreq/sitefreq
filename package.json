@@ -1,6 +1,6 @@
 {
 	"name": "sitefreq",
-	"version": "0.4.0-rc.6",
+	"version": "0.4.0",
 	"license": "FSL-1.1-MIT",
 	"private": true,
 	"type": "module",
