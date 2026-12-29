@@ -483,9 +483,9 @@ test('an SVG over the limit, or not one at all, is refused in words', async ({ p
 	await choose(page, {
 		name: 'logo.svg',
 		mimeType: 'image/svg+xml',
-		buffer: Buffer.alloc(5_000_001, ' '),
+		buffer: Buffer.alloc(3_000_001, ' '),
 	})
-	await expect(onItsWay(page).getByRole('alert')).toHaveText('logo.svg is over 5 MB')
+	await expect(onItsWay(page).getByRole('alert')).toHaveText('logo.svg is over 3 MB')
 	await onItsWay(page).getByRole('button', { name: 'Remove' }).click()
 	await page.locator('.tiptap.page-document:focus').waitFor()
 	await page.keyboard.type('/image')
@@ -522,10 +522,10 @@ test('what a browser cannot use is said with the file it is', async ({ page }) =
 	await choose(page, {
 		name: 'party.gif',
 		mimeType: 'image/gif',
-		buffer: Buffer.concat([gif, Buffer.alloc(5_000_001)]),
+		buffer: Buffer.concat([gif, Buffer.alloc(3_000_001)]),
 	})
 	await expect(onItsWay(page).getByRole('alert')).toHaveText(
-		"party.gif moves, so it can't be made smaller, and it's over 5 MB",
+		"party.gif moves, so it can't be made smaller, and it's over 3 MB",
 	)
 })
 

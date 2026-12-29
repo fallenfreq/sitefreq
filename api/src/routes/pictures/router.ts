@@ -1,4 +1,4 @@
-import { MAX_PICTURE_BYTES } from '@sitefreq/shared/uploads'
+import { MAX_PICTURE_BYTES, MAX_PICTURE_SIZE_IN_WORDS } from '@sitefreq/shared/uploads'
 import { TRPCError } from '@trpc/server'
 import { eq } from 'drizzle-orm'
 import { createSelectSchema } from 'drizzle-orm/zod'
@@ -93,7 +93,7 @@ export const adminPicturesRouter = router({
 		const storage = storageOf(ctx.env)
 		const { file, ...said } = input
 		if (file.size > MAX_PICTURE_BYTES)
-			throw new ValidationError('A picture can be at most 5 MB')
+			throw new ValidationError(`A picture can be at most ${MAX_PICTURE_SIZE_IN_WORDS}`)
 		const bytes = await file.arrayBuffer()
 		const contentType = pictureTypeOf(new Uint8Array(bytes))
 		if (!contentType)

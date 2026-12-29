@@ -30,5 +30,11 @@ export const PICTURE_TYPES = [
 ] as const
 export type PictureType = (typeof PICTURE_TYPES)[number]
 
-/** The most bytes one may have: reading it takes the server's time, which the free plan caps. */
-export const MAX_PICTURE_BYTES = 5_000_000
+/**
+ * The most bytes one may have: reading it takes the server's time, which the free plan caps at 10 ms a
+ * request. Measured on live (T-310): 2.5 MB took 7 ms and 4.9 MB 12 ms, so 3 MB stays under it.
+ */
+export const MAX_PICTURE_BYTES = 3_000_000
+
+/** The most a picture may be, as it's said to people. */
+export const MAX_PICTURE_SIZE_IN_WORDS = `${MAX_PICTURE_BYTES / 1_000_000} MB`

@@ -132,9 +132,9 @@ test('a file made to look like the start of an SVG for ever is refused at once',
 
 test('one too large, with no size or with no name is refused, and nothing is stored', async () => {
 	const { calls, kept } = site()
-	const large = [...WEBP, ...new Array(5_000_000).fill(0)]
+	const large = [...WEBP, ...new Array(3_000_000).fill(0)]
 	await assert.rejects(calls.adminPictures.add(form({ bytes: large })), {
-		message: 'A picture can be at most 5 MB',
+		message: 'A picture can be at most 3 MB',
 	})
 	for (const said of [{ width: '' }, { height: '0' }, { width: 'wide' }, { name: ' ' }])
 		await assert.rejects(calls.adminPictures.add(form(said)), { code: 'BAD_REQUEST' })

@@ -14,9 +14,10 @@ Once Somefreq runs the first release with T-302 (0.3.1). A site adds the storage
 first (docs/hosting.md, "Pictures"), and its admin takes Root's update on the themes page, for the
 progress bar's round ends.
 
-- **Measure an upload's CPU at once**, near the 5 MB limit too (Workers Logs, `$workers.cpuTimeMs`): the
-  free plan gives a request 10 ms. Over it, the limit comes down. On the owner's Mac the whole local
-  server took about 1.5 ms for 400 KB and 10.5 ms for 10 MB.
+- ~~**Measure an upload's CPU at once**~~, done 2026-12-28 (Workers Logs, `$workers.cpuTimeMs`): a
+  12-megapixel photo, sent as 236 KB, 5 ms; 1 MB 5 ms; 2.5 MB 7 ms; 4.9 MB 12 ms twice, over the free
+  plan's 10 ms though answered. The limit came down from 5 MB to 3 MB (2026-12-29). Only a GIF or an
+  SVG gets near it: a photo is made smaller first.
 - **A photo from a phone**, taken sideways and with its location on: the right way up, and the location
   gone.
 - **Real Safari**, on a Mac and an iPhone: choosing, dropping, pasting, and an iPhone's HEIC photo.

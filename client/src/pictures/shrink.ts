@@ -1,4 +1,4 @@
-import { MAX_PICTURE_BYTES } from '@sitefreq/shared/uploads'
+import { MAX_PICTURE_BYTES, MAX_PICTURE_SIZE_IN_WORDS } from '@sitefreq/shared/uploads'
 import type { Refusal, ShrinkAnswer, ShrunkPicture } from './messages'
 import { pictureSizeAt } from './pictureSize'
 
@@ -14,8 +14,8 @@ const nameOf = (file: File) => file.name || 'This file'
 const isSvg = ({ type }: File) => type === 'image/svg+xml'
 const tooLarge = (file: File) =>
 	isSvg(file)
-		? `${nameOf(file)} is over 5 MB`
-		: `${nameOf(file)} moves, so it can't be made smaller, and it's over 5 MB`
+		? `${nameOf(file)} is over ${MAX_PICTURE_SIZE_IN_WORDS}`
+		: `${nameOf(file)} moves, so it can't be made smaller, and it's over ${MAX_PICTURE_SIZE_IN_WORDS}`
 // An iPhone's own kind of photo, which only Safari opens.
 const isHeic = ({ name, type }: File) => /^image\/hei[cf]/.test(type) || /\.hei[cf]$/i.test(name)
 const unreadable = (file: File) =>
