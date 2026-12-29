@@ -4,19 +4,28 @@
 // lists from them (`pnpm docs:lists`).
 
 // What a value is, so a tool knows how to edit it.
-export const TOKEN_KINDS = ['color-triplet', 'length', 'number', 'text', 'shadow'] as const
+export const TOKEN_KINDS = [
+	'color-triplet',
+	'length',
+	'number',
+	'text',
+	'shadow',
+	'duration',
+] as const
 export type TokenKind = (typeof TOKEN_KINDS)[number]
 
 // What a token of each kind holds, in CSS's value definition syntax, as its value and every read
 // of it are checked against. A colour token is read where a colour goes; a text token is a font
 // list, which `<'font-family'>#` is by CSS's own definition (one item of the property, as a list);
-// a shadow token is one shadow or several, as the W3C design tokens format has it.
+// a shadow token is one shadow or several, and a duration token a length of time, as the W3C design
+// tokens format has them.
 export const TOKEN_KIND_TYPES = {
 	'color-triplet': '<color>',
 	length: '<length>',
 	number: '<number>',
 	text: "<'font-family'>#",
 	shadow: '<shadow>#',
+	duration: '<time>',
 } as const satisfies Record<TokenKind, string>
 
 // A composite token's parts, by the kind of token that holds it: the W3C design tokens format's
@@ -416,6 +425,11 @@ export const SEMANTIC_TOKENS = {
 		description: 'How big an icon is, as a multiple of the size of the text it sits with',
 		makes: [],
 	},
+	'--sf-fade_duration': {
+		kind: 'duration',
+		description: 'How long a change of colour takes to show',
+		makes: [],
+	},
 } as const satisfies Record<`--sf-${string}`, Semantic>
 
 type Ranges = typeof TOKEN_RANGES
@@ -630,4 +644,6 @@ export const TOKEN_DEFAULTS: Readonly<Partial<Record<TokenName, JsonValue>>> = {
 	'--sf-accent': { token: '--sf-primary' },
 	'--sf-accent_ink': { token: '--sf-primary_ink' },
 	'--sf-fg_on_accent': { token: '--sf-fg_on_primary' },
+	// Nothing fades unless a theme says how long.
+	'--sf-fade_duration': { value: 0, unit: 's' },
 }

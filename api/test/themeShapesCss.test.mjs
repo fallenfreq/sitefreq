@@ -40,6 +40,19 @@ test('the selector: element, classes by kind then name, states, focus, relation,
 	)
 })
 
+test("in any state, the styled element's states are left out; the other element's stay", () => {
+	assert.equal(
+		shapeOf({ classes: ['sf-on-hover', 'sf-chip'], inAnyState: true, ...one }).selector,
+		'.sf-chip.sf-on-hover',
+	)
+	assert.equal(
+		shapeOf({ classes: ['sf-on-active'], inAnyState: true, inside: ['sf-on-hover'], ...one })
+			.selector,
+		'.sf-on-hover:hover .sf-on-active',
+	)
+	assert.equal(shapeOf({ classes: ['sf-on-hover'], inAnyState: true, ...one }).layer, 'sf-state')
+})
+
 test("the layer is the highest class's over both elements, sl- classes not counting", () => {
 	assert.equal(
 		shapeOf({ classes: ['sf-chip'], inside: ['sf-depth-1'], ...one }).layer,

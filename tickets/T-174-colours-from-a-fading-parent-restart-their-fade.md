@@ -42,14 +42,20 @@ per element: they repeat every frame until the fades end.
 
 ## Done
 
-The fade on every element is gone. Fades are the theme's (the format already takes `transition-*`):
-Root fades `button.sf` and `a.sf` over 0.5 s, and what sits in them follows their colour. A change of
-the page's theme (the light/dark switch, an own theme, an admin's preview) cross-fades the whole page
-in one go over 0.5 s, a view transition; the first, as the app starts, is at once, as it is in a
-browser without view transitions. Measured after, on a switch: only buttons and links fade, once
-each (16 fades in Chrome, 14 in WebKit, against 2,658 before), and the switch's knob slides.
+The fade on every element is gone; fades are the theme's. The SF system gained a rule on a state
+class in any state (`.sf-on-hover` without `:hover`, the file's `"inAnyState": true`), as a fade
+into a state and back out needs, and a token for how long a change of colour takes
+(`--sf-fade_duration`, a new `duration` kind, 0 s by default). Root fades the colours of what has a
+hover or pressed look over 0.5 s; what sits in it follows its colour. A change of the page's theme
+cross-fades the whole page in one go over the same length (a view transition); the first, as the app
+starts, is at once, as it is in a browser without view transitions. A check counts each element's
+fades on a change of theme and on hovering the editor menu's Dark mode row (a switch in a hoverable
+row): each colour once, in Chrome and WebKit (with the old fade on every element it found 30 and 288).
 
-Limits: a stateful control that isn't a button or link (a menu's label row, a `summary`,
-an option list's row, the switch's knob) changes at once; something in a button with a colour rule
-of its own (the warning count's number) changes at once while the button fades; in Chrome the page
-takes no pointer during the 0.5 s cross-fade, so a second press of the switch then is lost.
+Limits: what only becomes current or selected (an option list's highlighted row, the switch's knob
+fill) changes at once; something in a control with a colour rule of its own (the warning count's
+number) changes at once while the control fades; Chrome sends the pointer nowhere during the page's
+cross-fade, so a second press of the switch then is lost. The drag handle's fade-out is an animation
+of its own until components' motion moves to the theme (T-016); it now shows at once when the
+pointer comes back, and when it moves to the selected block's place in the toolbar (it faded in after
+a second's wait).

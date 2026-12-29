@@ -84,6 +84,13 @@
 				"alpha": 1
 			}
 		},
+		"--sf-fade_duration": {
+			"value": {
+				"value": 0.5,
+				"unit": "s"
+			},
+			"note": "A hover tint and its text fade together; long enough to see, short enough not to wait for."
+		},
 		"--sf-fg_inverted": {
 			"value": {
 				"colorSpace": "srgb",
@@ -1922,19 +1929,6 @@
 			"properties": {
 				"text-decoration-line": {
 					"value": "underline"
-				},
-				"transition-duration": {
-					"value": {
-						"value": 0.5,
-						"unit": "s"
-					}
-				},
-				"transition-property": {
-					"value": [
-						"background-color",
-						",",
-						"color"
-					]
 				}
 			},
 			"makes": [
@@ -2278,19 +2272,6 @@
 				},
 				"font-weight": {
 					"value": "inherit"
-				},
-				"transition-duration": {
-					"value": {
-						"value": 0.5,
-						"unit": "s"
-					}
-				},
-				"transition-property": {
-					"value": [
-						"background-color",
-						",",
-						"color"
-					]
 				}
 			},
 			"makes": [
@@ -6612,6 +6593,48 @@
 				"background-color",
 				"color"
 			]
+		},
+		{
+			"classes": [
+				"sf-on-hover"
+			],
+			"inAnyState": true,
+			"properties": {
+				"transition-duration": {
+					"value": {
+						"token": "--sf-fade_duration"
+					}
+				},
+				"transition-property": {
+					"value": [
+						"background-color",
+						",",
+						"color"
+					]
+				}
+			},
+			"note": "What has a hover look fades its colours into it and back out, so its tint and its text change together. Only it fades: what sits in it follows its colour."
+		},
+		{
+			"classes": [
+				"sf-on-active"
+			],
+			"inAnyState": true,
+			"properties": {
+				"transition-duration": {
+					"value": {
+						"token": "--sf-fade_duration"
+					}
+				},
+				"transition-property": {
+					"value": [
+						"background-color",
+						",",
+						"color"
+					]
+				}
+			},
+			"note": "The same for what has a pressed look."
 		},
 		{
 			"classes": [

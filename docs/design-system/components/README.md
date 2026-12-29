@@ -84,6 +84,10 @@ rules keep the system's layout working around and inside it.
   without it has none (page-format.md, "Blocks"). To win over the theme's
   [bundles](../../glossary.md#bundle) and [variants](../../glossary.md#variant), set the property
   with a class instead (the next section).
+- **Don't set a transition on an element wearing a state class.** A theme may set its transitions
+  (docs/design-system/themes/README.md), and each setting it gives (which properties, how long)
+  wins over yours one by one, so the two mix and neither works as written. Your own motion goes on
+  an element of its own, or is an animation.
 - **Put `<slot />` directly in the root** when the [blocks](../../glossary.md#block) should be your
   layout's items. Anything in between makes them that box's items instead.
 - **Don't give the root a height of its own to fill a row** (`height: 100%`). In a row it

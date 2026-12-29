@@ -52,6 +52,23 @@ test('a theme file both accept', () => {
 	assert.deepEqual(verdicts(sample()), { schema: true, published: true })
 })
 
+test('a rule in any state naming a state class for a browser state, both accept', () => {
+	const file = sample()
+	file.rules[0].classes = ['sf-chip', 'sf-on-hover']
+	file.rules[0].inAnyState = true
+	assert.deepEqual(verdicts(file), { schema: true, published: true })
+})
+
+// The published schema names no classes, so this one is the file schema's alone.
+test('a rule in any state naming no state class for a browser state is refused, saying which', () => {
+	const file = sample()
+	file.rules[0].classes = ['sf-chip', 'sf-on-current']
+	file.rules[0].inAnyState = true
+	const result = themeFile.safeParse(file)
+	assert.equal(result.success, false)
+	assert.match(result.error.issues[0].message, /^A rule in any state names one of sf-on-hover, /)
+})
+
 test('a theme made on a Sitefreq 0.x, before its 1.0.0, both accept', () => {
 	for (const sitefreq of ['>=0.1.0', '>=0.0.0'])
 		assert.deepEqual(verdicts({ ...sample(), engines: { sitefreq } }), {

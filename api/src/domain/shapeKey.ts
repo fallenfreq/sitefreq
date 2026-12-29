@@ -13,6 +13,8 @@ export interface Shape {
 	element: string | null
 	decoration: string | null
 	keyboardFocus: boolean
+	// Its styled element's state classes apply whether or not their browser states do.
+	inAnyState: boolean
 	relation: (typeof SHAPE_RELATIONS)[number] | null
 	// The classes the styled element wears, and those the element its relation names wears.
 	styled: readonly string[]
@@ -29,6 +31,7 @@ export function shapeOfRule(rule: FileRule): Shape {
 		element: rule.element ?? null,
 		decoration: rule.decoration ?? null,
 		keyboardFocus: rule.keyboardFocus ?? false,
+		inAnyState: rule.inAnyState ?? false,
 		relation: related?.relation ?? null,
 		styled: rule.classes,
 		related: related?.classes ?? [],
@@ -45,6 +48,7 @@ export function shapeKey(shape: Shape): string {
 		...(shape.element === null ? {} : { element: shape.element }),
 		...(shape.decoration === null ? {} : { decoration: shape.decoration }),
 		...(shape.keyboardFocus ? { keyboardFocus: true } : {}),
+		...(shape.inAnyState ? { inAnyState: true } : {}),
 		...(shape.relation === null ? {} : { relation: shape.relation }),
 		styled: [...shape.styled].sort(byCodeUnit),
 		...(shape.related.length === 0 ? {} : { related: [...shape.related].sort(byCodeUnit) }),
@@ -57,11 +61,12 @@ export function ruleLabel({
 	styled,
 	decoration,
 	keyboardFocus,
+	inAnyState,
 	relation,
 	related,
 }: Shape) {
 	const classes = (names: readonly string[]) => names.map((name) => `.${name}`).join('')
 	const own = `${element ?? ''}${classes(styled)}${keyboardFocus ? ':focus-visible' : ''}${decoration === null ? '' : `::${decoration}`}`
 	const words = { inside: 'inside', hasChild: 'with a child', has: 'with' } as const
-	return `the rule for ${own}${relation === null ? '' : ` ${words[relation]} ${classes(related)}`}`
+	return `the rule for ${own}${inAnyState ? ' in any state' : ''}${relation === null ? '' : ` ${words[relation]} ${classes(related)}`}`
 }

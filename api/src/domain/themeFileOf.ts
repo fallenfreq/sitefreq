@@ -1,7 +1,7 @@
 // The theme file made from a release's pieces (themePieces.ts): what a draft patches, an export
 // gives and the file hash is taken from (T-224). The rows keep no order of rules or classes and
 // fill defaults, so the file has one form: rules in shape-key order, classes and made properties
-// sorted, defaults left out (`keyboardFocus: false` is written as no key).
+// sorted, defaults left out (`keyboardFocus: false` and `inAnyState: false` are written as no key).
 //
 // Plain code, so an admin's browser runs it too.
 import type { StoredValueRead } from './storedValue.js'
@@ -98,6 +98,7 @@ export function themeFileOf(pieces: ThemePieces): ThemeFile {
 			...(shape.element === null ? {} : { element: shape.element }),
 			...(shape.decoration === null ? {} : { decoration: shape.decoration }),
 			...(shape.keyboardFocus ? { keyboardFocus: true } : {}),
+			...(shape.inAnyState ? { inAnyState: true } : {}),
 			...(shape.relation === 'inside' ? { inside: [...shape.related] } : {}),
 			...(shape.relation === 'hasChild' ? { hasChild: [...shape.related] } : {}),
 			...(shape.relation === 'has' ? { has: [...shape.related] } : {}),

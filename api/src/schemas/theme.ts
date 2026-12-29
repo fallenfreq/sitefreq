@@ -197,6 +197,9 @@ export const themeRules = sqliteTable(
 		// name one this release hasn't (T-206).
 		decoration: text('decoration'),
 		keyboardFocus: integer('keyboard_focus', { mode: 'boolean' }).notNull(),
+		// Its state classes apply whether or not their browser states do (`.sf-on-hover`, not
+		// `.sf-on-hover:hover`). Rules stored before it had none, so it defaults to false.
+		inAnyState: integer('in_any_state', { mode: 'boolean' }).notNull().default(false),
 		// Blank: no other element.
 		relation: text('relation', { enum: SHAPE_RELATIONS }),
 		shapeKey: text('shape_key', { length: 2048 }).notNull(),

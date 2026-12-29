@@ -119,6 +119,7 @@ export async function storedThemeFaults(db: Db): Promise<string[]> {
 			element: rule.element,
 			decoration: rule.decoration,
 			keyboardFocus: rule.keyboardFocus,
+			inAnyState: rule.inAnyState,
 			relation: rule.relation,
 			styled: classes
 				.filter(({ wornBy }) => wornBy === 'styled')

@@ -197,10 +197,10 @@ border, as the box they sit in already sets them apart, but never a
 [targeted](../../../glossary.md#targeted) draws the line (parts.md, "Line parts"), so an element can
 show both.
 
-**Fades**: a button or link (`button.sf`, `a.sf`) fades its background and text colours over 0.5 s
-as its state changes, so a hover's tint and its text change together. Only the control fades: what
-sits in it follows its colour rather than fading on its own, which would restart every frame and
-lag behind. Everything else changes at once.
+**Fades**: what has a hover or pressed look (`sf-on-hover`, `sf-on-active`, in any state) fades its
+background and text colours over the fade length, 0.5 s, so a hover's tint and its text change
+together. Only it fades: what sits in it follows its colour, as one fading on its own would restart
+every frame and lag behind. What only becomes current or selected changes at once.
 
 ## Scroll areas
 
@@ -372,6 +372,7 @@ Token                  Light                                                    
 --sf-spacing_page      var(--sf-spacing-lg)
 --sf-width_page        80rem
 --sf-icon_scale        1.5
+--sf-fade_duration     0.5s
 ```
 
 <!-- end token values -->

@@ -34,6 +34,14 @@ test('what a shape has not is left out of its key', () => {
 	)
 })
 
+test('a rule in any state is another shape, and one not in any state keeps the key it had', () => {
+	assert.equal(
+		keyOf({ classes: ['sf-on-hover'], inAnyState: true }),
+		'{"inAnyState":true,"styled":["sf-on-hover"]}',
+	)
+	assert.equal(keyOf({ classes: ['sf-on-hover'] }), '{"styled":["sf-on-hover"]}')
+})
+
 test('the same classes under another relation, or worn by the other element, are another shape', () => {
 	const keys = [
 		keyOf({ classes: ['sf-field'], inside: ['sf-icon'] }),

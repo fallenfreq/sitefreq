@@ -29,6 +29,10 @@ Either can also style the element's `::before`, `::after` or `::placeholder` in 
 element, and apply only while the element has keyboard focus (docs/design-system/themes/README.md,
 "What a rule styles").
 
+A rule in any state (`"inAnyState": true` in its file) applies whether or not its classes' browser
+states do (`.sf-on-hover`, not `.sf-on-hover:hover`); its other element's classes keep theirs. It
+names one of the [state classes](glossary.md#state-class) for a browser state among its own classes, or it's refused.
+
 Only one other element: the spec lets a rule name several (`.sf-depth-1 .sf-boundary th.sf`), and
 Sitefreq holds none of those.
 
@@ -220,6 +224,11 @@ never the same theme.
 
 When one of them can't be any longer (it's turned off, or another theme is made the main one), light goes back
 to the main theme and dark to none, and the bar says so.
+
+A change of the page's theme (the switch, a person's own theme, an admin's preview) cross-fades the whole page in one
+go, over the theme's fade length (`--sf-fade_duration`), so every colour changes together. The theme the page starts
+in shows at once, and so does a change in a browser without view transitions. Chrome sends the pointer nowhere while
+the page cross-fades, so a click then is lost.
 
 ### A person's own themes
 

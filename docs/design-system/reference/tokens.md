@@ -124,5 +124,6 @@ of a range has its own line, with the range's meaning.
 - **`--sf-spacing_page`**: The room between the screen's edges and the page's content (side-margins.md)
 - **`--sf-width_page`**: The widest the page's content gets (side-margins.md)
 - **`--sf-icon_scale`**: How big an icon is, as a multiple of the size of the text it sits with (text.md)
+- **`--sf-fade_duration`**: How long a change of colour takes to show. Default: `0s` (context-and-states.md, "State classes")
 
 <!-- end token index -->

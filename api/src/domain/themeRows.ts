@@ -219,6 +219,7 @@ export function themeRowsOf(file: ThemeFile): { rows: ThemeRows } | { findings: 
 			element: shape.element,
 			decoration: shape.decoration,
 			keyboardFocus: shape.keyboardFocus,
+			inAnyState: shape.inAnyState,
 			relation: shape.relation,
 			shapeKey: key,
 			note: rule.note ?? null,

@@ -15,10 +15,10 @@
    it. The page's colours and type come from its body rule. */
 
 @layer reset {
-	/* A light/dark switch cross-fades the whole page in one go (darkModeStore.ts), over the time a
-	   control's own fade takes. */
+	/* A change of the page's theme cross-fades the whole page in one go (darkModeStore.ts), over
+	   the theme's fade length, as long as its controls' fades. */
 	::view-transition-old(root),
 	::view-transition-new(root) {
-		animation-duration: 0.5s;
+		animation-duration: var(--sf-fade_duration);
 	}
 }

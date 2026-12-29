@@ -3,6 +3,7 @@
 // (T-180): references that resolve, each value against its property's grammar, types that match,
 // the same shape twice. The published JSON Schema and the code's types are made from it.
 import { COMPOSITE_PARTS, findToken } from '@sitefreq/design-system/tokens'
+import { VOCABULARY } from '@sitefreq/design-system/vocabulary'
 import { z } from 'zod'
 import { CLASS_AND_PART_NAME as NAME } from './classAndPartName.js'
 import {
@@ -25,6 +26,12 @@ import {
 	THEME_KEYWORDS,
 	namesInCssType,
 } from './themeValues.js'
+
+// The state classes an element wears all the time, whose browser state says when they apply: the
+// only ones a rule in any state changes.
+const ALWAYS_WORN_STATES = VOCABULARY.filter((entry) => entry.pseudo !== undefined).map(
+	({ name }) => name,
+)
 
 // ─── Checks JSON Schema can say too ──────────────────────────────────────
 // Each carries JSON Schema's words for it, so the published schema refuses what this does and a
@@ -828,6 +835,12 @@ export const themeFileSchemaFor = (names: Readonly<Record<NameKind, readonly str
 				.literal(true)
 				.optional()
 				.meta({ description: 'Only while it has focus from the keyboard' }),
+			inAnyState: z
+				.literal(true)
+				.optional()
+				.meta({
+					description: `Its classes for a browser state (${ALWAYS_WORN_STATES.join(', ')}) apply whether or not the state does`,
+				}),
 			inside: classList
 				.optional()
 				.meta({ description: 'Only inside an element wearing these' }),
@@ -860,6 +873,18 @@ export const themeFileSchemaFor = (names: Readonly<Record<NameKind, readonly str
 			),
 		],
 	)
+		// Not said in the published schema, which names no classes: they're a release's.
+		.superRefine((written, context) => {
+			if (
+				written.inAnyState
+				&& !written.classes.some((name) => ALWAYS_WORN_STATES.includes(name))
+			)
+				context.addIssue({
+					code: 'custom',
+					message: `A rule in any state names one of ${ALWAYS_WORN_STATES.join(', ')} in its classes; leave inAnyState out otherwise`,
+					path: ['classes'],
+				})
+		})
 
 	// ─── The theme ───────────────────────────────────────────────────────────
 

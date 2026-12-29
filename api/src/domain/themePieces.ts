@@ -228,6 +228,7 @@ export function themePieces(rows: ThemeRows, releaseIds: readonly string[]): The
 						element: rule.element,
 						decoration: rule.decoration,
 						keyboardFocus: rule.keyboardFocus,
+						inAnyState: rule.inAnyState,
 						relation: rule.relation,
 						styled: worn('styled'),
 						related: worn('related'),

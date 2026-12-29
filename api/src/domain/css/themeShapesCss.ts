@@ -80,12 +80,12 @@ const byKindThenName = (
 	KIND_SORT_ORDER[a.kind] - KIND_SORT_ORDER[b.kind]
 	|| (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)
 
-// An element's classes, then their states' pseudo-classes.
-function compound(worn: readonly ({ name: string } & ClassFacts)[]): string {
+// An element's classes, then their states' pseudo-classes, unless it's in any state.
+function compound(worn: readonly ({ name: string } & ClassFacts)[], inAnyState = false): string {
 	const sorted = worn.toSorted(byKindThenName)
 	return (
 		sorted.map(({ name }) => `.${name}`).join('')
-		+ sorted.flatMap(({ pseudoClasses }) => pseudoClasses).join('')
+		+ (inAnyState ? '' : sorted.flatMap(({ pseudoClasses }) => pseudoClasses).join(''))
 	)
 }
 
@@ -95,7 +95,7 @@ function boxSelector(
 	styled: readonly ({ name: string } & ClassFacts)[],
 	related: readonly ({ name: string } & ClassFacts)[],
 ): string {
-	const own = `${shape.element ?? ''}${compound(styled)}${shape.keyboardFocus ? ':focus-visible' : ''}`
+	const own = `${shape.element ?? ''}${compound(styled, shape.inAnyState)}${shape.keyboardFocus ? ':focus-visible' : ''}`
 	if (shape.relation === 'inside') return `${compound(related)} ${own}`
 	if (shape.relation === 'hasChild') return `${own}:has(> ${compound(related)})`
 	if (shape.relation === 'has') return `${own}:has(${compound(related)})`

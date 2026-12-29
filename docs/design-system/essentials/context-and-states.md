@@ -135,6 +135,18 @@ sf-on-dragging       It's being dragged
 
 <!-- end class list -->
 
+A [theme](../../glossary.md#theme) may style an element wearing one of the four for a browser state
+whether or not the state applies (docs/design-system/themes/README.md), so it can fade a change of colour into the
+state and back out. How long that takes is a [token](../../glossary.md#token):
+
+<!-- begin token list: --sf-fade_duration -->
+
+```text
+--sf-fade_duration   How long a change of colour takes to show
+```
+
+<!-- end token list -->
+
 To choose between `sf-on-selected` and `sf-on-targeted`, ask whether the element is a setting's
 value ([selected](../../glossary.md#selected)) or one of the things gathered to act on
 ([targeted](../../glossary.md#targeted)). Either can be one element or several, and an element can

@@ -169,16 +169,22 @@ const onDragend = () => {
 		user-select: none;
 		box-sizing: border-box;
 		transform: translateY(-100%);
-		opacity: 1;
-		transition: opacity 1s ease 1s;
 	}
 
 	.floating-drag-handle-wrapper.sf-on-dragging {
 		cursor: grabbing;
 	}
 
+	/* An animation, not a transition: the theme sets the transitions of what wears a state class
+	   (sf-on-hover), and would replace it. The wait lets the pointer reach it (T-327). It moves to the
+	   theme with the rest of components' motion (T-016). */
 	.floating-drag-handle-wrapper.is-fading {
-		opacity: 0;
+		animation: drag-handle-fade-out 1s ease 1s forwards;
+	}
+	@keyframes drag-handle-fade-out {
+		to {
+			opacity: 0;
+		}
 	}
 
 	.floating-drag-handle-wrapper.sf-is-contained {

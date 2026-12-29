@@ -389,7 +389,8 @@
 					"--sf-fg_on_accent",
 					"--sf-spacing_page",
 					"--sf-width_page",
-					"--sf-icon_scale"
+					"--sf-icon_scale",
+					"--sf-fade_duration"
 				]
 			},
 			"additionalProperties": {
@@ -1123,6 +1124,11 @@
 					},
 					"keyboardFocus": {
 						"description": "Only while it has focus from the keyboard",
+						"type": "boolean",
+						"const": true
+					},
+					"inAnyState": {
+						"description": "Its classes for a browser state (sf-on-hover, sf-on-focus-within, sf-on-active, sf-on-disabled) apply whether or not the state does",
 						"type": "boolean",
 						"const": true
 					},
@@ -3352,7 +3358,8 @@
 								"--sf-fg_on_accent",
 								"--sf-spacing_page",
 								"--sf-width_page",
-								"--sf-icon_scale"
+								"--sf-icon_scale",
+								"--sf-fade_duration"
 							],
 							"description": "Reads one of the spec's tokens"
 						},

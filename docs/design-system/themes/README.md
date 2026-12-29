@@ -165,6 +165,13 @@ keyboard focus (`:focus-visible`), which has no class (context-and-states.md, "W
 element shows"); such a rule goes in `sf-state` (cascade-layers.md, "A rule naming several
 classes").
 
+A rule may also name a state class for a browser state (context-and-states.md, "State classes")
+without its state: written `.sf-on-hover`, it applies to an element wearing the class whether or not
+the state does. A fade into and out of a state's look goes in such a rule.
+
+Why: an element takes its transition from the state it's going into, so a transition set only with
+the state fades into it and not back out.
+
 A theme's rule never styles an element wearing no vocabulary class (`h2`).
 
 Its selectors may name `sl-` classes, to style a [pinned](../../glossary.md#pinned) element or a
