@@ -2,29 +2,17 @@
 import EditorExitButton from '#/components/editor/EditorExitButton.vue'
 import TiptapEditor from '#/components/editor/TiptapEditor.vue'
 import SfStatusDisplay from '#/components/ui/SfStatusDisplay.vue'
+import { useLeaveGuard } from '#/saving/leaveGuard'
 import { notifyError } from '#/services/errors'
-import { cancelModal, showConfirm } from '#/services/promptModal'
 import { useEditorStore } from '#/stores/editorStore'
 import { paramString } from '#/utils/router'
 import type { Content, Editor } from '@tiptap/vue-3'
-import { onBeforeUnmount, ref, shallowRef, watch } from 'vue'
-import {
-	onBeforeRouteLeave,
-	onBeforeRouteUpdate,
-	useRoute,
-	useRouter,
-	type RouteLocationNormalized,
-} from 'vue-router'
+import { ref, shallowRef, watch } from 'vue'
+import { useRoute, type RouteLocationNormalized } from 'vue-router'
 import initialContent from '../config/editor/initialContent.html?raw'
 
 const route = useRoute()
-const router = useRouter()
-// Where the browser's history is, which vue-router follows.
-const routerHistory = router.options.history
 const store = useEditorStore()
-// Ends what the view listens for when it closes.
-const closed = new AbortController()
-onBeforeUnmount(() => closed.abort())
 
 // The view stays while its address changes (Back or Forward to another page in the editor), so
 // each address opens in a new editor, as arriving does: undo and Save can't reach the page before.
@@ -44,85 +32,16 @@ watch(
 	},
 )
 
-// Leaving the page on screen with edits Save would keep asks first.
-const mayLoseEdits = () => store.hasUnsavedChanges
-
-// A move away that must wait for a save or ask is refused at once, so the address stays on the
-// page shown (vue-router takes a Back or Forward back), and held: only the newest, which Leave
-// makes again. `at` is a Back or Forward's place in the history.
-let held: { to: string; at: number | null } | null = null
-onBeforeUnmount(() => (held = null))
-// The held move's question is on screen.
-let asking = false
-// The held move being made again, which goes.
-let goingAgain: string | null = null
-
-function mayLeave(to: RouteLocationNormalized, from: RouteLocationNormalized) {
-	const again = to.fullPath === goingAgain
-	goingAgain = null
-	// A place on the page shown is newer than a held move, which it drops: the page stays.
-	if (to.meta.editor && opens(to) === opens(from)) {
-		held = null
-		if (asking) cancelModal()
-		return true
-	}
-	if (again || (to.meta.editor && isOpenPage(to))) return true
-	if (!store.saveUnderWay() && !mayLoseEdits()) return true
-	const deciding = held !== null
-	// Back and Forward have moved the history to `to` already; a link hasn't.
-	held = { to: to.fullPath, at: routerHistory.location === to.fullPath ? historyPlace() : null }
-	if (!deciding) void decide()
-	return false
-}
-
-async function decide() {
-	// A save under way finishes first, so what it stores isn't asked about.
-	await store.saveUnderWay()
-	if (held && mayLoseEdits()) {
-		asking = true
-		const leave = await showConfirm('Leave without saving your changes?', { okText: 'Leave' })
-		asking = false
-		if (!leave) held = null
-	}
-	const move = held
-	held = null
-	if (!move) return
-	// A Back or Forward is made again once the step taken back has landed (made meanwhile, it was
-	// lost in Chrome and went a page too far in WebKit). A move held meanwhile is newer: it decides.
-	if (move.at !== null) await historyOnPage()
-	if (held) return
-	const here = historyPlace()
-	goingAgain = move.to
-	if (move.at === null || here === null) router.push(move.to)
-	else if (move.at !== here) router.go(move.at - here)
-}
-
-// Where the history is, by vue-router's count of its entries.
-const historyPlace = () => {
-	const { position } = routerHistory.state
-	return typeof position === 'number' ? position : null
-}
-// Finishes once the history is on the page shown, unless the view closes first.
-const historyOnPage = () =>
-	new Promise<void>((done) => {
-		const check = () => {
-			if (routerHistory.location !== route.fullPath) return
-			window.removeEventListener('popstate', check)
-			done()
-		}
-		window.addEventListener('popstate', check, { signal: closed.signal })
-		check()
-	})
-onBeforeRouteLeave(mayLeave)
-onBeforeRouteUpdate(mayLeave)
-// Closing the tab or reloading: the browser asks, in its own words.
-window.addEventListener(
-	'beforeunload',
-	(event) => {
-		if (mayLoseEdits()) event.preventDefault()
+// A new page's first save gives it an address: a move waiting for that save still waits.
+useLeaveGuard({
+	hasUnsaved: () => store.hasUnsavedChanges,
+	saveUnderWay: store.saveUnderWay,
+	question: 'Leave without saving your changes?',
+	addresses: {
+		isPlaceOnShown: (to, from) => to.meta.editor === true && opens(to) === opens(from),
+		isShown: (to) => to.meta.editor === true && isOpenPage(to),
 	},
-	{ signal: closed.signal },
-)
+})
 
 interface Opening {
 	content: Content

@@ -2925,6 +2925,82 @@ test('saving the account sends only the fields changed', async ({ page, themeCla
 	await expect.poll(() => sent).toEqual([{ nickname: 'Countess' }])
 })
 
+// Leaving the account page dropped what was typed, without a word.
+test('leaving the account with unsaved changes asks first, and not once they are saved', async ({
+	page,
+	themeClass,
+}) => {
+	await steadyRequests(page)
+	let nickname = ''
+	let readFails = false
+	await fakeReplies(page, {
+		'session.get': { name: 'Ada', email: 'ada@example.test', roles: [] },
+		'account.profile': () =>
+			readFails
+				? new Refusal('INTERNAL_SERVER_ERROR', 'Internal Server Error')
+				: {
+						userId: 'ada',
+						username: 'ada',
+						firstName: 'Ada',
+						lastName: 'Lovelace',
+						displayName: 'Ada L',
+						nickname,
+						language: '',
+						gender: null,
+						email: 'ada@example.test',
+						emailVerified: true,
+					},
+	})
+	await page.route(
+		(url) => url.pathname.includes('account.updateProfile'),
+		(route) => {
+			// As the server keeps it: without the spaces round it.
+			nickname = route.request().postDataJSON()[0].json.nickname.trim()
+			return route.fulfill({ json: [{ result: { data: { json: null } } }] })
+		},
+	)
+	await page.goto('/examples/code-page')
+	await useTheme(page, themeClass)
+	await moveTo(page, '/account')
+	const field = page.getByLabel('Nickname')
+	await expect(field).toHaveValue('')
+	const question = leaveQuestion(page)
+	await page.goBack()
+	await expect(page, 'nothing typed').toHaveURL(/\/examples\/code-page$/)
+	await page.goForward()
+
+	await field.fill('Countess ')
+	await page.goBack()
+	await expect(question).toBeVisible()
+	await settle(page)
+	await expect(page, 'asked').toHaveURL(/\/account$/)
+	await question.getByRole('button', { name: 'Cancel' }).click()
+	await expect(field).toHaveValue('Countess ')
+
+	await page.getByRole('button', { name: 'Save' }).click()
+	await expect(page.getByText('Saved successfully')).toBeVisible()
+	await expect(field, 'as the server keeps it').toHaveValue('Countess')
+	await page.goBack()
+	await expect(page, 'saved').toHaveURL(/\/examples\/code-page$/)
+	await expect(question, 'saved').toHaveCount(0)
+
+	// Saved, but reading it back fails: what was typed stays, and there's nothing to ask about.
+	await page.goForward()
+	await field.fill('Ada')
+	readFails = true
+	await page.getByRole('button', { name: 'Save' }).click()
+	await expect(page.getByText('Something went wrong on our side')).toBeVisible()
+	await expect(field, 'not read back').toHaveValue('Ada')
+	await expect(page.getByText('Saved successfully')).toBeVisible()
+	await page.goBack()
+	await expect(page, 'saved, not read back').toHaveURL(/\/examples\/code-page$/)
+
+	readFails = false
+	await page.goForward()
+	await field.fill('Lovelace')
+	expect(await closingAsks(page), 'closing the tab').toBe(true)
+})
+
 // A reload of the profile (on coming back to the tab, or after a save) put every field back as
 // loaded, wiping what was being typed.
 test('a profile reload keeps what is being typed, and shows the rest as saved', async ({

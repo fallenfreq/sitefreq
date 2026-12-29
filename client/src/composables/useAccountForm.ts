@@ -1,4 +1,5 @@
 import { accountProfileKey, type AccountProfile } from '#/composables/useAccountProfile'
+import { useLeaveGuard } from '#/saving/leaveGuard'
 import { errorMessage } from '#/services/errors'
 import { trpc } from '#/trpc'
 import { genderOptions, knownLanguage } from '#/utils/accountOptions'
@@ -26,28 +27,33 @@ const asForm = (saved: AccountProfile): AccountForm => ({
 	gender: saved.gender ?? '',
 })
 
-// Each field still as it was loaded takes the newly loaded value.
-function takeUnedited<T extends object>(form: T, loaded: T, reloaded: T) {
-	for (const field in reloaded) if (form[field] === loaded[field]) form[field] = reloaded[field]
+// Each field still as it was known takes the newly loaded value.
+function takeUnedited<T extends object>(form: T, known: T, reloaded: T) {
+	for (const field in reloaded) if (form[field] === known[field]) form[field] = reloaded[field]
 }
 
 export function useAccountForm(profile: Ref<AccountProfile>) {
 	const form = reactive(asForm(profile.value))
+	// What the server is known to have: as last read, or as saved since.
+	let known = asForm(profile.value)
 	// A reload changes only the fields not being edited: what's typed meanwhile stays.
-	watch(profile, (saved, before) => takeUnedited(form, asForm(before), asForm(saved)))
+	watch(profile, (saved) => {
+		const read = asForm(saved)
+		takeUnedited(form, known, read)
+		known = read
+	})
 
 	// Only the fields changed, so a form open from before doesn't put back what was changed elsewhere
 	// since, nor clear a language it doesn't offer (docs/database.md, "A write sends only what
 	// changed").
 	const changes = (): ProfileChanges => {
-		const loaded = asForm(profile.value)
 		const changed: ProfileChanges = {}
-		if (form.firstName !== loaded.firstName) changed.firstName = form.firstName
-		if (form.lastName !== loaded.lastName) changed.lastName = form.lastName
-		if (form.displayName !== loaded.displayName) changed.displayName = form.displayName
-		if (form.nickname !== loaded.nickname) changed.nickname = form.nickname
-		if (form.language !== loaded.language) changed.language = form.language
-		if (form.gender !== loaded.gender) changed.gender = form.gender || null
+		if (form.firstName !== known.firstName) changed.firstName = form.firstName
+		if (form.lastName !== known.lastName) changed.lastName = form.lastName
+		if (form.displayName !== known.displayName) changed.displayName = form.displayName
+		if (form.nickname !== known.nickname) changed.nickname = form.nickname
+		if (form.language !== known.language) changed.language = form.language
+		if (form.gender !== known.gender) changed.gender = form.gender || null
 		return changed
 	}
 
@@ -56,28 +62,47 @@ export function useAccountForm(profile: Ref<AccountProfile>) {
 	const update = useMutation({
 		mutationFn: (changed: ProfileChanges) => trpc.account.updateProfile.mutate(changed),
 		meta: { showsOwnError: true },
-		onSuccess: () => queryClient.invalidateQueries({ queryKey: accountProfileKey }),
 	})
 
 	const saveSuccess = ref(false)
 	const saveError = ref<string | null>(null)
 
 	watch(form, () => {
-		saveSuccess.value = false
 		saveError.value = null
+		// Not by a reload, which leaves nothing to save.
+		if (hasChanges()) saveSuccess.value = false
 	})
 
-	async function saveAccount() {
+	async function saveNow() {
 		saveSuccess.value = false
 		saveError.value = null
+		const sent = { ...form }
 		try {
 			await update.mutateAsync(changes())
-			saveSuccess.value = true
+			known = sent
+			// Not beside what's typed since.
+			saveSuccess.value = !hasChanges()
+			// As the server has it now (without spaces round a name). Not part of the save: it's saved
+			// whether or not this arrives.
+			void queryClient.invalidateQueries({ queryKey: accountProfileKey })
 		} catch (error) {
 			console.error('Profile save failed', error)
 			saveError.value = errorMessage(error)
 		}
 	}
+
+	const hasChanges = () => Object.keys(changes()).length > 0
+	let underWay: Promise<void> | null = null
+	const saveAccount = async () => {
+		underWay = saveNow()
+		await underWay
+		underWay = null
+	}
+	useLeaveGuard({
+		hasUnsaved: hasChanges,
+		saveUnderWay: () => underWay,
+		question: 'Leave without saving your changes?',
+	})
 
 	return { form, saving: update.isPending, saveSuccess, saveError, saveAccount }
 }

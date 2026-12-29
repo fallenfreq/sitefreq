@@ -3,10 +3,10 @@ id: T-317
 name: 'One way to save work that can be lost'
 epic: Editor
 type: chore
-state: unstarted
+state: done
 priority:
 created: 2026-12-29
-completed:
+completed: 2026-12-29
 related: [T-304, T-315]
 ---
 

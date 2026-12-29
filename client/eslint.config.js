@@ -60,19 +60,26 @@ export default defineConfig([
 		rules: { '@typescript-eslint/triple-slash-reference': ['error', { path: 'always' }] },
 	},
 	{
-		// highlight.js with its languages tells TipTap's code block it knows them all, and it then
-		// asks ours to colour one it can't, which refuses the code.
+		// Imports that have one place.
 		files: ['**/*.{ts,vue}'],
 		rules: {
 			'no-restricted-imports': [
 				'error',
 				{
 					paths: [
+						// With its languages, it tells TipTap's code block it knows them all, which then asks
+						// ours to colour one it can't, and it refuses the code.
 						...['highlight.js', 'highlight.js/lib/common'].map((name) => ({
 							name,
 							message:
 								"Each language's rules are imported in lowlight.ts (highlight.js/lib/languages/…).",
 						})),
+						{
+							name: 'vue-router',
+							importNames: ['onBeforeRouteLeave', 'onBeforeRouteUpdate'],
+							message:
+								'A page asks before it is left with useLeaveGuard (saving/leaveGuard.ts).',
+						},
 					],
 				},
 			],

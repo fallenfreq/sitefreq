@@ -1,7 +1,7 @@
 import type { Page, Route } from '@playwright/test'
 import type { TiptapEditorHTMLElement } from '@tiptap/core'
 import { expect, test } from './fixtures'
-import { fakeReplies, storedPage } from './helpers'
+import { fakeReplies, moveTo, settle, storedPage } from './helpers'
 
 // Adding a picture from your own device (T-302), as an admin does. No check can sign in, so the
 // admin's session and the server's answers are faked; api/test/pictures.test.mjs has the server's.
@@ -986,4 +986,30 @@ test('pictures dropped on the Pictures page are added, and leaving before they a
 	await expect(page.getByText(/^Adding \d/)).toBeHidden()
 	await page.getByRole('link', { name: 'Tags' }).click()
 	await expect(page).toHaveURL(/\/admin\/collections$/)
+})
+
+// The address went to the page before as the question showed, and a second Back went past it.
+test('Back while the Pictures page asks keeps the address, and Leave goes one page back', async ({
+	page,
+}) => {
+	await openPictures(page)
+	await moveTo(page, '/examples/code-page')
+	await moveTo(page, '/admin/pictures')
+	const { ready, arrive } = held()
+	await takePictures(page, { ready })
+	const buffer = await pictureFile(page)
+	const picker = page.waitForEvent('filechooser')
+	await page.getByRole('button', { name: 'Add pictures' }).click()
+	await (await picker).setFiles([{ name: 'one.jpg', mimeType: 'image/jpeg', buffer }])
+	await expect(page.getByText('Adding 1 of 1…')).toBeVisible()
+	const question = page.getByRole('dialog', { name: /Leave before/ })
+	for (const why of ['Back, asked', 'Back twice, asked']) {
+		await page.goBack()
+		await expect(question, why).toBeVisible()
+		await settle(page)
+		await expect(page, why).toHaveURL(/\/admin\/pictures$/)
+	}
+	await question.getByRole('button', { name: 'Leave' }).click()
+	await expect(page, 'one page back').toHaveURL(/\/examples\/code-page$/)
+	arrive()
 })

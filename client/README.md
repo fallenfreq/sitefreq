@@ -67,6 +67,20 @@ editor's "Loading editor…"); later pages keep the one before until the next is
 Router does. With the app's or a page's code held, Playwright's WebKit drew none of it until the
 code arrived, where Chrome drew it (measured 2026-12-27).
 
+## Saving work
+
+A page where something is edited and then saved uses `src/saving/`, so no page works these out again:
+
+- `useLeaveGuard` asks before unsaved work is lost: by a link, Back or Forward, closing the tab or
+  reloading. It waits for a save under way, and keeps the address on the page shown while it asks.
+  Lint refuses Vue Router's own leave guards anywhere else.
+- `saveOver` saves what someone else may have saved since it was opened: it asks before saving over
+  that, and a save sent again after a lost answer is taken. The server's half is `takesSave`
+  (`api/src/domain/saveOrder.ts`), on a table with `version` and `saved_from`.
+
+A page gives them only what's its own: whether something is unsaved, how it saves, and its
+questions' words. A form that sends only the fields changed (the account's) needs no `saveOver`.
+
 ## New versions
 
 A tab runs the version it opened. Each page's code is a file of its own, loaded when the page is

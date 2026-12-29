@@ -1,5 +1,5 @@
 import { uploadsIn } from '@sitefreq/shared/uploads'
-import { and, desc, eq, inArray, lt, ne, or, type SQLWrapper } from 'drizzle-orm'
+import { and, desc, eq, inArray, lt, ne, type SQLWrapper } from 'drizzle-orm'
 import type { BatchItem } from 'drizzle-orm/batch'
 import { createSelectSchema } from 'drizzle-orm/zod'
 import { z } from 'zod'
@@ -7,6 +7,7 @@ import { adminProcedure, publicProcedure, router } from '../../config/trpc.js'
 import { type Db, writeTogether } from '../../db.js'
 import { ConflictError, NotFoundError, ValidationError } from '../../domain/errors.js'
 import { recordPicturesUsed } from '../../domain/pictures.js'
+import { makesNewer, takesSave } from '../../domain/saveOrder.js'
 import {
 	addressOf,
 	conflictIfSlugTaken,
@@ -277,20 +278,10 @@ export const adminPagesRouter = router({
 			pageInput
 				.pick({ pageId: true, contentJson: true, version: true })
 				.extend(saveInput)
-				.refine((save) => save.newVersion > save.version, {
-					error: 'Must be above the version the save was made from',
-					path: ['newVersion'],
-				}),
+				.refine(...makesNewer),
 		)
 		.mutation(async ({ input, ctx }) => {
 			const { pageId, contentJson, version, newVersion, savedFrom } = input
-			// Taken if the page is still at the version the save was made from (nobody saved since),
-			// or if this editor saved it last and the page is below the version this save makes: every
-			// version since is this editor's own (saves whose answer was lost), and this one is newer.
-			// The version alone would refuse a save sent again after a lost answer, as its first try
-			// moved the page on; the key alone can't tell whether someone else saved since. An
-			// editor's own older save arriving late is refused, as it makes a lower version than the
-			// page has. The rule is in the write, so nothing can save in between.
 			const [, [saved]] = await ctx.db.batch([
 				// The key goes with the save, as one page has it: another page has it only if a new
 				// page's try made that page after this one moved on (create), and this editor makes no
@@ -305,13 +296,7 @@ export const adminPagesRouter = router({
 					.where(
 						and(
 							eq(sitePages.pageId, pageId),
-							or(
-								eq(sitePages.version, version),
-								and(
-									eq(sitePages.savedFrom, savedFrom),
-									lt(sitePages.version, newVersion),
-								),
-							),
+							takesSave(sitePages, { version, newVersion, savedFrom }),
 						),
 					)
 					.returning({ version: sitePages.version }),

@@ -66,13 +66,12 @@ import SfProgressBar from '#/components/ui/SfProgressBar.vue'
 import { takeFilesDropped } from '#/pictures/filesDropped'
 import { PictureRefused, shrinkPicture } from '#/pictures/shrink'
 import { sendPicture } from '#/pictures/upload'
+import { useLeaveGuard } from '#/saving/leaveGuard'
 import { errorMessage } from '#/services/errors'
 import { picturesKey, useSpaceUsed, type Picture } from '#/services/pictures'
-import { showConfirm } from '#/services/promptModal'
 import { sizeInWords } from '#/utils/sizeInWords'
 import { useQueryClient } from '@tanstack/vue-query'
 import { computed, onBeforeUnmount, reactive, ref, useTemplateRef } from 'vue'
-import { onBeforeRouteLeave } from 'vue-router'
 
 const queryClient = useQueryClient()
 const { data: space } = useSpaceUsed()
@@ -100,21 +99,12 @@ onBeforeUnmount(() => left.abort())
 const stopTaking = takeFilesDropped((files) => void add(files))
 onBeforeUnmount(stopTaking)
 
-// Leaving stops the ones not added yet, so it asks.
-onBeforeRouteLeave(
-	() =>
-		!isAdding.value
-		|| showConfirm("Leave before all the pictures are added? The rest won't be.", {
-			okText: 'Leave',
-		}),
-)
-window.addEventListener(
-	'beforeunload',
-	(event) => {
-		if (isAdding.value) event.preventDefault()
-	},
-	{ signal: left.signal },
-)
+// Leaving stops the ones not added yet, so it asks rather than waits.
+useLeaveGuard({
+	hasUnsaved: () => isAdding.value,
+	saveUnderWay: () => null,
+	question: "Leave before all the pictures are added? The rest won't be.",
+})
 
 // Its card is gone, and the keys with it: they go back to looking for pictures.
 const grid = useTemplateRef<InstanceType<typeof PictureGrid>>('grid')

@@ -6,8 +6,9 @@ import {
 	type CodeCursor,
 } from '#/editor/codeViewCursor'
 import { underEditorTopBar } from '#/editor/extensions/scrollClearOfEditorTopBar'
+import { newSaveKey, nextVersion, saveOver, type SaveKey } from '#/saving/saveOver'
 import { noAnswer, notifyError } from '#/services/errors'
-import { showConfirm, showPrompt } from '#/services/promptModal'
+import { showPrompt } from '#/services/promptModal'
 import { hasRole } from '#/services/session'
 import { notify } from '#/services/toast'
 import { useDragHandleStore } from '#/stores/dragHandleStore'
@@ -17,7 +18,6 @@ import { useMutation } from '@tanstack/vue-query'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import { NodeSelection, Selection } from '@tiptap/pm/state'
 import { createDocument, elementFromString, type Editor } from '@tiptap/vue-3'
-import { TRPCClientError } from '@trpc/client'
 import { defineStore } from 'pinia'
 import { computed, nextTick, ref, shallowReactive, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -30,7 +30,7 @@ type StoredPage = NonNullable<Awaited<ReturnType<typeof trpc.adminPages.getBySlu
  * The page open in the editor: made as its editor opens, replaced by the next. A save keeps the
  * page it started on and writes its answer there, so one opened meanwhile is left alone.
  */
-export interface OpenPage {
+export interface OpenPage extends SaveKey {
 	editor: Editor
 	// A new page has none of these until its first save.
 	pageId: number | null
@@ -51,13 +51,6 @@ export interface OpenPage {
 	// Closes the message that a refused save wasn't saved over, which the next save or leaving the
 	// page makes untrue.
 	closeNotSaved: (() => void) | null
-	// What a save is taken by (the pages router's `save`): a key made as the page opens, the
-	// version the server last confirmed (0 before a new page's first save), and the last one sent.
-	// The key is the editor's, not each save's: a save sent again after more typing is a new save
-	// and must still be taken.
-	savedFrom: string
-	version: number
-	sentVersion: number
 }
 
 export const useEditorStore = defineStore('editor', () => {
@@ -99,9 +92,7 @@ export const useEditorStore = defineStore('editor', () => {
 			saveStatus: 'idle',
 			saving: null,
 			closeNotSaved: null,
-			savedFrom: crypto.randomUUID(),
-			version: stored?.version ?? 0,
-			sentVersion: 0,
+			...newSaveKey(stored?.version ?? 0),
 		})
 		opened.on('transaction', ({ editor: changed }) => {
 			open.doc = changed.state.doc
@@ -254,64 +245,33 @@ export const useEditorStore = defineStore('editor', () => {
 		meta: { showsOwnError: true },
 	})
 
-	// The version a save makes: above the one it's made from and every one sent for the page, so a
-	// save sent again after one with no answer is taken, and that one arriving late isn't.
-	const nextVersion = (open: OpenPage, madeFrom: number) => {
-		open.sentVersion = Math.max(madeFrom, open.sentVersion) + 1
-		return open.sentVersion
-	}
-
-	const savedElsewhere = (error: unknown) =>
-		error instanceof TRPCClientError && error.data?.code === 'CONFLICT'
-
-	// Saves a stored page's content; false if it isn't saved, and the author has been told. Refused
-	// as the page was saved elsewhere after the version it opened or last saved, it asks whether to
-	// save over that: from the page's version now, read first, so a save in between is refused too,
-	// and asked about again.
+	// Saves a stored page's content; false if it isn't saved, and the author has been told.
 	const saveStored = async (open: OpenPage, pageId: number, contentJson: string) => {
-		const { slug } = open
-		let madeFrom = open.version
-		for (;;) {
-			try {
-				const saved = await saveContent.mutateAsync({
-					pageId,
-					contentJson,
-					version: madeFrom,
-					newVersion: nextVersion(open, madeFrom),
-					savedFrom: open.savedFrom,
-				})
-				open.version = saved.version
-				return true
-			} catch (error) {
-				if (!savedElsewhere(error)) throw error
-			}
-			const over = await showConfirm(
+		const outcome = await saveOver(open, {
+			send: (order) => saveContent.mutateAsync({ pageId, contentJson, ...order }),
+			versionNow: async () =>
+				(await trpc.adminPages.getWithTags.query({ pageId }))?.version ?? null,
+			question:
 				'This page was saved somewhere else after you opened it. Save over that version with yours?',
-				{ okText: 'Save over it' },
-			)
-			if (!over) {
-				// The page at its own address, read-only, so the page isn't edited in a third place.
-				const other = slug && router.resolve({ name: 'page', params: { slug } }).href
-				open.closeNotSaved = notify({
-					variant: 'warning',
-					message: 'Not saved. Your edits are still here.',
-					duration: 0,
-					action: other
-						? {
-								label: 'Open the other version',
-								onClick: () => window.open(other, '_blank'),
-							}
-						: undefined,
-				})
-				return false
-			}
-			const now = await trpc.adminPages.getWithTags.query({ pageId })
-			if (!now) {
-				notify({ variant: 'danger', message: 'This page has been deleted' })
-				return false
-			}
-			madeFrom = now.version
+		})
+		if (outcome === 'gone') notify({ variant: 'danger', message: 'This page has been deleted' })
+		if (outcome === 'not-over') {
+			// The page at its own address, read-only, so the page isn't edited in a third place.
+			const other =
+				open.slug && router.resolve({ name: 'page', params: { slug: open.slug } }).href
+			open.closeNotSaved = notify({
+				variant: 'warning',
+				message: 'Not saved. Your edits are still here.',
+				duration: 0,
+				action: other
+					? {
+							label: 'Open the other version',
+							onClick: () => window.open(other, '_blank'),
+						}
+					: undefined,
+			})
 		}
+		return outcome === 'saved'
 	}
 
 	/** The save under way for the page open, its name question included, or null: leaving waits for it. */
