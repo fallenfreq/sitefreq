@@ -1,44 +1,35 @@
 ---
 id: T-306
-name: The largest page drawn ahead of time is a setting an admin can change
+name: A drawn page costs the same CPU whatever its size, with no size setting needed
 epic: Editor
 type: feature
-state: unstarted
+state: started
 priority:
 created: 2026-12-28
 completed:
-related: [T-279]
+related: [T-279, T-326]
 ---
 
 ## Who it's for and the problem
 
-Since T-279, a published page is drawn ahead of time in an admin's browser and stored. The Worker
-joins the stored drawing into each visitor's page. A page whose drawing is over a size limit isn't
-drawn: visitors get the page as before T-279, built in their browser, and search engines see less
-of it. The limit is fixed in code at 1,000,000 bytes (`MAX_DRAWING_BYTES`), and admins don't know
-it exists.
+Since T-279, a published page is drawn ahead of time in an admin's browser and stored, and the
+Worker joins the stored drawing into each visitor's page. The Worker's CPU time per request grew
+with the page's size, and Cloudflare's free plan allows 10 ms; a Worker that goes over consistently
+is cut off with error 1102. Measured on live, 2026-12-28: a 30 KB page 4–5 ms, a page with 990 KB of
+content 18 ms, every visit over 10. The ticket first asked for an admin setting for the largest page
+drawn, about 300 KB by default.
 
-The Worker's CPU time per request grows with the drawing's size, and Cloudflare's free plan allows
-10 ms. Occasional overruns are allowed; a Worker that goes over consistently is cut off with error
-1102 ("Worker exceeded resource limits"). Measured on live, 2026-12-28 (Cloudflare's per-request
-CPU time, 20 requests each):
+## What was done instead
 
-| Page                             | Middle | Highest | Over 10 ms |
-| -------------------------------- | ------ | ------- | ---------- |
-| About 30 KB (Somefreq's own)     | 4–5 ms | 16 ms   | 1 in 10    |
-| 990 KB of content (947 KB drawn) | 18 ms  | 58 ms   | every one  |
-| A missing page, nothing drawn    | 3–4 ms |         |            |
+Measured where the time went, then fixed the cause, so no limit or setting is needed:
 
-So a page costs about 4 ms plus about 1.4 ms per 100 KB, reaching 10 ms at about 400 KB. A paid
-plan, or a site whose pages are all small, can afford a higher limit than a free one with long
-pages.
+- **0.4.0:** a page's stored content is sent as stored, not encoded again on each visit, at its own
+  address (`/page-content/<slug>`). The content read went from 12 to 5 ms a MB; a drawn 1 MB page
+  still cost 17 ms.
+- **0.5.0:** the rest was D1 handing the drawing and the content to the Worker as text. Drawings and
+  page content are now kept in Workers KV (`DRAWINGS`) and streamed into the answer unread. On
+  staging, a drawn 985 KB page: 7 ms (was 17), a small one 6 ms. An admin's background save of a
+  near-1 MB page takes 11–14 ms, and succeeds; one refused would be drawn again on the next admin
+  visit. The free plan's KV allowances: docs/hosting.md, "Drawings". A page to show them: T-326.
 
-## What it should do
-
-- An admin page shows the limit as a setting, with why it's there: above it, pages aren't drawn
-  ahead of time and visitors get them built in their own browser, as before. If Cloudflare starts
-  refusing visits for using too much CPU, lower the setting or make the pages smaller.
-- The default suits the free plan (about 300 KB, from the numbers above).
-- A change applies at the next redraw: pages over a lowered limit lose their drawing, and pages
-  under a raised one are drawn.
-- The setting says which pages are over it, so an admin can see what a lower one would cost.
+The 1 MB save limit (`MAX_DRAWING_BYTES`) stays as it was.
