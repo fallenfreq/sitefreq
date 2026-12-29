@@ -20,16 +20,19 @@
 					v-if="entry.editedAs === 'text'"
 					v-model="entry.text"
 					class="sf sf-field"
+					:class="{ 'sf-is-error': entry.isRefused }"
+					:aria-invalid="entry.isRefused"
 					:aria-labelledby="`${entry.id}-label`"
 					:aria-describedby="`${entry.id}-help`"
 					@input="onEdited(entry)"
 				/>
-				<CodeBox
+				<CodeField
 					v-else
 					v-model="entry.text"
 					language="json"
 					:label="entry.label"
 					:described-by="`${entry.id}-help`"
+					:has-error="entry.isRefused"
 					@update:model-value="onEdited(entry)"
 				/>
 				<!-- pre-line: a refusal can be several lines, one for each place. -->
@@ -66,7 +69,7 @@
 </template>
 
 <script setup lang="ts">
-import CodeBox from '#/components/editor/CodeBox.vue'
+import CodeField from '#/components/editor/CodeField.vue'
 import SfButton from '#/components/ui/SfButton.vue'
 import SfPageShell from '#/components/ui/SfPageShell.vue'
 import SfStatusDisplay from '#/components/ui/SfStatusDisplay.vue'

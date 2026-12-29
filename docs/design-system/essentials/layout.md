@@ -73,7 +73,9 @@ in them, and `sl-grid`'s columns can too, though never narrower than their minim
 wider spills out of its column, or, in a [scroll area](../../glossary.md#scroll-area), scrolls
 there. Other columns, such as `sl-split`'s sides side by side and the Columns and Split blocks'
 columns, widen to fit what's in them, which can widen the page; a scroll area placed directly in
-one of them doesn't widen it. In `--sl-cols` and `--sl-template`, a column written `1fr` widens to
+one of them doesn't widen it. A code block never widens a column: a line too long for it scrolls in
+the block, or wraps where the box is as wide as what's in it (a table's cell, a cluster's item). In
+`--sl-cols` and `--sl-template`, a column written `1fr` widens to
 fit what's in it, and one written `minmax(0, 1fr)` can get narrower.
 
 **One arrangement per box.** A box takes one of the classes that arrange what's inside it: a

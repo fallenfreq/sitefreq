@@ -91,6 +91,8 @@ async function openData(page: Page, themeClass: string | null) {
 	}
 }
 
+const menuBox = (page: Page) => page.getByRole('textbox', { name: 'Main menu' })
+
 test('a title saved shows in the tab, and Enter saves it', async ({ page, themeClass }) => {
 	const { title, sent, savedIn } = await openData(page, themeClass)
 	await title.fill('After')
@@ -131,7 +133,9 @@ test('a menu that cannot be read, or that the server refuses, says where and cha
 	page,
 	themeClass,
 }) => {
-	const { writeMenu, saveIn, problemIn, sent } = await openData(page, themeClass)
+	const { menu, writeMenu, saveIn, problemIn, sent } = await openData(page, themeClass)
+	// The code's frame stands for it, so the frame has the error's look.
+	const frame = page.locator('.sf-content-frame', { has: menuBox(page) })
 	const nav = page.getByRole('navigation', { name: 'Main' })
 	const save = saveIn('Main menu')
 	const problem = problemIn('Main menu')
@@ -140,16 +144,51 @@ test('a menu that cannot be read, or that the server refuses, says where and cha
 	await expect(problem).toHaveText(
 		'Line 2: a comma, or a closing } or ], is missing before this.',
 	)
+	await expect(menu).toHaveAttribute('aria-invalid', 'true')
+	await expect(frame).toContainClass('sf-is-error')
 	expect(sent).toEqual([])
 	await writeMenu('[{ "titel": "A", "to": "/a" }]')
 	await expect(problem, 'edited since').toHaveCount(0)
+	await expect(menu).not.toHaveAttribute('aria-invalid')
+	await expect(frame).not.toContainClass('sf-is-error')
 	await save.click()
 	await expect(problem).toHaveText('Item 1 has "titel", which it doesn\'t take.')
+	await expect(menu).toHaveAttribute('aria-invalid', 'true')
+	await expect(frame).toContainClass('sf-is-error')
 	await expect(nav.getByRole('link', { name: 'A', exact: true })).toHaveCount(0)
 	// Still there to put right.
 	await writeMenu('[]')
 	await save.click()
 	await expect.poll(() => sent).toEqual([{ id: 'mainMenu', value: [] }])
+})
+
+test('a line too long for its box scrolls in it, and typing in it stays in sight', async ({
+	page,
+	themeClass,
+}) => {
+	await page.setViewportSize({ width: 390, height: 800 })
+	const { writeMenu } = await openData(page, themeClass)
+	const area = page.locator('.sl-scroll-x', { has: menuBox(page) })
+	await writeMenu('[]')
+	await expect(area).not.toContainClass('sf-is-overflow-right')
+	await writeMenu(JSON.stringify([{ title: 'A long title '.repeat(12), to: '/a' }]))
+	await expect(area, 'more to the left').toContainClass('sf-is-overflow-left')
+	await expect(area, 'at its end').not.toContainClass('sf-is-overflow-right')
+	expect(
+		await page.evaluate(() => document.documentElement.scrollWidth),
+		'the page keeps its width',
+	).toBe(390)
+
+	for (let i = 0; i < 60; i++) await page.keyboard.press('ArrowLeft')
+	await page.keyboard.type('typed in the middle of the line')
+	await expect(area).toContainClass('sf-is-overflow-right')
+	// How far the cursor is from each side of what shows, where the theme may fade the code.
+	const room = await area.evaluate((area) => {
+		const cursor = getSelection()!.getRangeAt(0).getBoundingClientRect()
+		const { left, right } = area.getBoundingClientRect()
+		return Math.min(cursor.left - left, right - cursor.right)
+	})
+	expect(room).toBeGreaterThanOrEqual(60)
 })
 
 test('a title somebody else saved since is asked about, and Cancel keeps both', async ({
@@ -170,6 +209,7 @@ test('a title somebody else saved since is asked about, and Cancel keeps both', 
 	await saveIn('Site title').click()
 	await question.getByRole('button', { name: 'Cancel' }).click()
 	await expect(problemIn('Site title')).toHaveText('Not saved. Your changes are still here.')
+	await expect(title, 'nothing wrong with what it says').toHaveAttribute('aria-invalid', 'false')
 	await expect(title).toHaveValue('Mine')
 	expect(sent).toEqual([])
 	await saveIn('Site title').click()

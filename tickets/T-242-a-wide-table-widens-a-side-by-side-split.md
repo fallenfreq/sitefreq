@@ -10,7 +10,7 @@ completed: 2026-12-29
 related: [T-236]
 ---
 
-**Who it's for and the problem.** Page authors. Something wide (a table, a code block's long line) in a
+**Who it's for and the problem.** Page authors. Something wide (a table) in a
 scroll area, with another box around that, in one side of a side-by-side Split or Columns block pushes
 the page sideways instead of scrolling: the blocks' columns are `1fr`, which can't get narrower than
 what's in them. Measured in Chrome on 2026-12-26, in a 1280px page: a half-and-half Split block with a

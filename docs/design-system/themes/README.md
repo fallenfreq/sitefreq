@@ -357,6 +357,8 @@ based on what the classes mean:
   [current](../../glossary.md#current) (a switch that is on), it sits on the selection fill, so it
   takes the selection colours the other way round, its icon in `Highlight`: a switch that is on
   looks different from one that is off, and its icon shows.
+- An `sf-content-frame` with focus inside it shows a ring in the text colour, as it stands for what's
+  in it. With a line round it (`sf-is-error`, `sf-is-warning`, `sf-on-targeted`), only the line shows.
 - What's in an `sf-track`, its filled part, is drawn in the text colour too, so how full it is shows.
 - `sf-swatch` keeps its colour, as the colour is its content. Its border and focus outline take
   the text colour; its focus outline keeps its [outline offset](../../glossary.md#outline-offset)

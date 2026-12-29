@@ -151,6 +151,63 @@ const translated = [
 	paragraph(text('A second paragraph')),
 ]
 
+// A long line of code ran off the page, or wrapped, which changes how it reads.
+const codeBlock = `<pre class="sf hljs"><code>a { ${'color: red; '.repeat(60)}}</code></pre>`
+const card = `<div class="sf-depth-1"><p>Words</p>${codeBlock}</div>`
+const scrollsIn = {
+	'the page': codeBlock,
+	'a card': card,
+	'a stack': `<div class="sl-stack">${card}</div>`,
+	'a list': `<ul class="sf"><li class="sf">${codeBlock}</li></ul>`,
+	columns: `<div class="sl-columns"><div>${card}</div><div>${card}</div></div>`,
+	'columns with widths': `<div class="sl-columns" style="--sl-cols: 1fr 1fr"><div>${card}</div><div>${card}</div></div>`,
+	"a split's second side": `<div class="sl-split"><p>Words</p><div>${card}</div></div>`,
+	'a split with widths': `<div class="sl-split" style="--sl-template: 1fr 1fr"><div>${card}</div><div>${card}</div></div>`,
+}
+const wrapsIn = {
+	"a table's cell": `<table class="sf"><tbody><tr><td class="sf">${codeBlock}</td><td class="sf">Beside</td></tr></tbody></table>`,
+	"a cluster's item": `<div class="sl-cluster"><div>${card}</div></div>`,
+	'a stack aligned sideways': `<div class="sl-stack sl-align-x-center"><div>${card}</div></div>`,
+	"a split's first side": `<div class="sl-split"><div>${card}</div><p>Words</p></div>`,
+	'a box placed over another': `<div class="sl-stack"><p>Words</p><div class="sl-over sl-align-x-end">${card}</div></div>`,
+}
+for (const width of [390, 1280])
+	test(`at ${width}px a long line of code scrolls in its block, or wraps in a box as wide as what is in it`, async ({
+		page,
+		themeClass,
+	}) => {
+		await page.setViewportSize({ width, height: 800 })
+		await steadyRequests(page)
+		await fakeReplies(page, {
+			'Pages.getBySlug': storedPage('code', 'Code', [paragraph(text('Words'))]),
+		})
+		await page.goto('/code')
+		await useTheme(page, themeClass)
+		await expect(page.getByText('Words')).toBeVisible()
+		const drawn = (html: string) =>
+			page.evaluate((html) => {
+				document.querySelector('.page-document')!.innerHTML = html
+				return {
+					page: document.documentElement.scrollWidth,
+					code: [...document.querySelectorAll('pre')].map((pre) => ({
+						scrolls: pre.scrollWidth > pre.clientWidth,
+						// Two columns side by side on a phone are narrow, not nothing.
+						isReadable: pre.clientWidth > 40,
+					})),
+				}
+			}, html)
+		for (const [cases, scrolls] of [
+			[scrollsIn, true],
+			[wrapsIn, false],
+		] as const)
+			for (const [where, html] of Object.entries(cases)) {
+				const { page: pageWidth, code } = await drawn(html)
+				expect.soft(pageWidth, `${where}: the page keeps its width`).toBe(width)
+				for (const block of code)
+					expect.soft(block, where).toEqual({ scrolls, isReadable: true })
+			}
+	})
+
 // The words a translation would change: the text not marked to be left (`translate`, inherited).
 const translatable = (page: Page) =>
 	page.evaluate(() => {

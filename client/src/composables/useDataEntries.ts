@@ -1,6 +1,6 @@
 import { useLeaveGuard } from '#/saving/leaveGuard'
 import { newSaveKey, saveOver, type SaveKey } from '#/saving/saveOver'
-import { errorMessage } from '#/services/errors'
+import { errorMessage, refusedInput } from '#/services/errors'
 import { readJson } from '#/siteData/readJson'
 import { siteDataKey } from '#/siteData/siteData'
 import { trpc } from '#/trpc'
@@ -19,6 +19,8 @@ export interface OpenEntry extends SaveKey, Omit<StoredEntry, 'version'> {
 	state: 'idle' | 'saving' | 'saved'
 	/** Why it wasn't saved; none when it was, or once it's edited again. */
 	problem: string | null
+	/** The problem is in what's written, not in saving it. */
+	isRefused: boolean
 }
 
 const opened = ({ version, ...stored }: StoredEntry): OpenEntry => ({
@@ -27,6 +29,7 @@ const opened = ({ version, ...stored }: StoredEntry): OpenEntry => ({
 	savedText: stored.text,
 	state: 'idle',
 	problem: null,
+	isRefused: false,
 })
 
 /** The site's saved data to edit, each entry saved by itself. Leaving with one unsaved asks. */
@@ -68,10 +71,12 @@ export function useDataEntries() {
 		const read = entry.editedAs === 'json' ? readJson(sent) : { value: sent }
 		if ('problem' in read) {
 			entry.problem = read.problem
+			entry.isRefused = true
 			return
 		}
 		const { id } = entry
 		entry.problem = null
+		entry.isRefused = false
 		entry.state = 'saving'
 		let tidied = sent
 		try {
@@ -105,6 +110,7 @@ export function useDataEntries() {
 			console.error(error)
 			entry.state = 'idle'
 			entry.problem = errorMessage(error)
+			entry.isRefused = refusedInput(error)
 		}
 	}
 
@@ -119,6 +125,7 @@ export function useDataEntries() {
 	/** An entry's text changed: what was said of its last save no longer holds. */
 	function onEdited(entry: OpenEntry) {
 		entry.problem = null
+		entry.isRefused = false
 		if (entry.state === 'saved') entry.state = 'idle'
 	}
 

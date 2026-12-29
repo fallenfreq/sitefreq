@@ -4,6 +4,7 @@
 // first layer declared).
 import { CHANNELS } from '@sitefreq/design-system/layouts'
 import { CLASS_FAMILIES } from '@sitefreq/design-system/tokens'
+import { IN_BOX_SIZED_BY_CONTENT, PLACED_SIDEWAYS, SIZED_BY_CONTENT_SELECTOR } from './slLayout.js'
 
 // The spec's parts a theme sets on a box for that box alone, so nothing inside takes them on.
 // Registered as not passing down; a box's decorations take them (generateCss.ts, emitThemeReset).
@@ -38,6 +39,9 @@ const notInherited = (names: readonly string[]) =>
 }`,
 		)
 		.join('\n')
+
+// Where a box's width comes from what's in it, so a code block has no width to scroll in.
+const CODE_WRAPS_IN = `${SIZED_BY_CONTENT_SELECTOR}, ${IN_BOX_SIZED_BY_CONTENT}, ${PLACED_SIDEWAYS}, :is(${PLACED_SIDEWAYS}) *`
 
 export const RESET = `/* Spacing classes (sf-gap-*, sf-padding-*, sf-size-*, a surface's own
    padding) apply to the element that wears them: nothing inside takes them on. Every reader gives
@@ -229,6 +233,19 @@ ${notInherited(SHADOW_PARTS)}
 	}
 	summary {
 		display: list-item;
+	}
+
+	/* Code keeps its lines: one that doesn't fit scrolls in its block. Its length isn't asked for as
+	   width (contain), or a box around the block, such as a card in a split, would grow to it and
+	   push the page sideways. In a box as wide as what's in it (a table's cell) the block would be
+	   0 wide, so there its lines wrap. */
+	pre {
+		overflow-x: auto;
+		contain: inline-size;
+	}
+	pre:is(${CODE_WRAPS_IN}) {
+		contain: none;
+		white-space: pre-wrap;
 	}
 
 	/* Images and embeds sit on their own line and never overflow their container. */

@@ -212,7 +212,8 @@ export const shownIn = (band: WidthBand): string =>
 // its content, so one in here would be 0 wide. Nothing in here becomes one; what it holds
 // queries the next box out (the collapse layer). Documents only: app screens put popovers and
 // menus inside rows, where what's inside an element isn't laid out by it.
-// Anything inside those boxes but the split's column, on any screen (slCombined.ts reads it too).
+// Anything inside those boxes but the split's column, on any screen (slCombined.ts and reset.ts
+// read it too).
 export const IN_BOX_SIZED_BY_CONTENT = `:is(td, th, .sl-cluster, .sl-cover, ${ALIGNED_SIDEWAYS}) *`
 const AUTO_SPLIT_COLUMN = forBlocks('.sl-split:not([style*="--sl-template"]) > :first-child')
 export const SIZED_BY_CONTENT_SELECTOR = [
