@@ -1,6 +1,6 @@
 {
-	"platform": "0.4.0",
-	"spec": "0.2.2",
+	"platform": "0.4.1",
+	"spec": "0.2.3",
 	"lastChangeForThemes": "0.2.0",
 	"names": {
 		"class": [
@@ -147,6 +147,7 @@
 			"--sf-border_color",
 			"--sf-danger",
 			"--sf-danger_ink",
+			"--sf-fade_duration",
 			"--sf-fg_inverted",
 			"--sf-fg_on_accent",
 			"--sf-fg_on_danger",
@@ -2816,6 +2817,7 @@
 		"--sfx-line-width": "<length>",
 		"--sfx-ring-alpha": "<number [0,1]>",
 		"color-triplet": "<color>",
+		"duration": "<time>",
 		"length": "<length>",
 		"number": "<number>",
 		"shadow": "<shadow>#",
@@ -2830,6 +2832,7 @@
 	"tokenDefaults": [
 		"--sf-accent",
 		"--sf-accent_ink",
+		"--sf-fade_duration",
 		"--sf-fg_on_accent"
 	],
 	"places": {
@@ -3112,12 +3115,12 @@
 		"word-wrap": "anyRule",
 		"z-index": "decorations"
 	},
-	"themeFileFormatHash": "3b665e8d2291e2b01f4071f641fc1d493269c9837e4b0416342936474a3a6929",
-	"specPackageHash": "54cfcd9192801482e94ba1f258862ee8376a9c1423c2e12ebeca19b503ef3ca3",
+	"themeFileFormatHash": "9e476030504ccefbb8545a0af0422fc2920e63e5c65f748fe2dc98eaf962752f",
+	"specPackageHash": "2a53112f594f063d29f82f9752c0b6ddf505ce4f16d4acf6b9cd722d7b12ac65",
 	"platformThemes": {
 		"01000000-0000-7000-8000-000000000000": {
-			"version": "2.135.6",
-			"fileHash": "2b8f138be274cc7a0f99444554f0f53e9bcc197f01520ddcc290c8331bd48550",
+			"version": "2.135.7",
+			"fileHash": "025cb3797cdab1065af6bba415c5ae9060018bd09e2caed8e50c052540478136",
 			"interface": {
 				"class": "theme-root",
 				"parts": {
