@@ -37,20 +37,40 @@ database and settings are in its repo's README (`fallenfreq/somefreq`).
 
 ## Staging
 
-A site tries a pre-release on a staging copy before it goes on the live site: a Cloudflare Worker
-Preview with its own data, at `https://rc-<Worker's name>.<account's subdomain>.workers.dev`.
+A site's staging copy (`docs/sites.md`, "A staging copy") is, on Cloudflare, a Worker Preview
+named `staging`, with its own data, at
+`https://staging-<Worker's name>.<account's subdomain>.workers.dev`.
 
-- **One branch, `rc`:** made from `main` with the pre-release installed by its exact version, its
-  migrations applied to staging's D1, then pushed. Cloudflare builds a preview for every branch
-  that isn't production, with no way to choose which, so the preview command (in the Worker's build
-  settings, which require it to contain `wrangler preview`) deploys only when `WORKERS_CI_BRANCH` is
-  `rc`.
+- **Built from Renovate's branch only:** Cloudflare builds a preview for every branch that isn't
+  production, with no way to choose which. The preview command in the Worker's build settings,
+  `pnpm cloudflare:preview`, runs the site's script of that name: on `renovate/sitefreq` it applies
+  staging's migrations, then `wrangler preview --name staging`, so the address stays the same
+  whatever the branch is called; on any other branch it does nothing. In the site's
+  `package.json`:
+
+    ```json
+    "migrate:push:staging": "sitefreq-migrations && wrangler d1 migrations apply DB --remote --config wrangler.preview-migrations.toml",
+    "cloudflare:preview": "if [ \"$WORKERS_CI_BRANCH\" = renovate/sitefreq ]; then pnpm migrate:push:staging && wrangler preview --name staging; else echo 'Only renovate/sitefreq has a preview'; fi"
+    ```
+
+    It's built alongside the site's checks, not after them, so a version that fails them still
+    reaches staging.
+
 - **Its own data:** a preview takes none of the top-level bindings or variables, so its
-  `wrangler.toml` has a `previews` block with its own D1, KV and variables, the D1 and KV filled
-  from a copy of live's (the sign-in sessions left out). It never touches live's. Wrangler's
-  migrations command doesn't read the `previews` block, so staging's migrations are applied through
-  a config of their own naming staging's database (Cloudflare's way:
+  `wrangler.toml` has a `previews` block with its own D1, KV and variables. It never touches
+  live's. Wrangler's migrations command doesn't read the `previews` block, so staging's migrations
+  are applied through a config of their own (Cloudflare's way:
   `wrangler.preview-migrations.toml`).
+- **The build's key:** applying staging's migrations needs D1 Edit on Workers Builds' key (My
+  Profile, API Tokens), which a key Cloudflare makes now has; an older one gets it added there. It
+  covers every database in the account, live's too; the build can already put up code bound to
+  live's data.
+- **Filling it:** once, from a copy of live (the sign-in sessions left out), by hand for now
+  (T-319). Every row copied is a row written, and each index entry another. On the free plan all
+  the account's databases share one daily allowance of rows written (100,000, reset at 00:00 UTC),
+  and past it every database refuses queries, live's included, until the reset; a small site's
+  copy can use most of it. So staging is refilled rarely, and just after midnight UTC. The paid plan
+  has no daily allowance.
 - **Signing in:** through the site's dev project, with the staging address registered there
   (docs/auth.md, "Zitadel (the current provider)").
 - **Secrets:** staging's are set for previews only (`wrangler preview base-config secret put`),

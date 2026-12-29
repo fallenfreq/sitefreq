@@ -406,16 +406,64 @@ it, rather than a page that silently does the wrong thing.
 
 ## Updating Sitefreq
 
-Updating from the admin screens is planned (T-162); until then a site is updated in its code, from
-its folder:
+Updating from the admin screens is planned (T-162); until then a site is updated in its code.
+Renovate does step 1 on the branch the staging copy is built from ("A staging copy"). By hand,
+from the site's folder:
 
 1. Set every `@sitefreq/…` package in `package.json` to the new version, exactly (no range), and
    run `pnpm install`. A version under a day old installs too: pnpm adds it to
    `minimumReleaseAgeExclude` in `pnpm-workspace.yaml` itself (the older version's lines can go).
-   A pre-release (`0.4.0-rc.1`), to try a change before its real release, is installed the same way.
+   A pre-release (`0.4.0-rc.1`) is tried on the staging copy, never put on live.
 2. Run the site's checks.
 3. If the new version changes the database, apply its migrations on live, timed with the deploy
    (docs/database.md, "Applying a migration on live").
 4. Deploy (docs/hosting.md, "The Worker").
 5. Straight after, an admin opens the site, which rebuilds its stylesheet for the new version. A
    newer Root or Dark is offered on the themes page (docs/themes.md, "Managing a site's themes").
+
+## A staging copy
+
+A site tries each new Sitefreq version on a copy of itself, with its own data, before it goes on
+the live site. Renovate keeps one branch, `renovate/sitefreq`, at the site's newest `main` plus the
+highest Sitefreq version published, pre-release or real, and the host builds that branch at a fixed
+address of its own (Cloudflare: `docs/hosting.md`, "Staging"). Nobody runs anything: a new version
+is tried by opening the address.
+
+- **Setting it up:** Renovate's app on the site's repo, and a `renovate.json` that extends
+  Sitefreq's preset, `github>fallenfreq/sitefreq//renovate/site` (`renovate/site.json`, followed on
+  Sitefreq's `main`). The preset sets only Sitefreq's packages; whatever else Renovate updates is
+  the site's choice. A site that sets its own `branchPrefix` gets another branch name, which
+  the site's staging build then names (on Cloudflare, its `cloudflare:preview`). `renovate.json`
+  goes on `main` before the app is installed, or the app opens a pull request with its own
+  suggested settings instead.
+- **Going live:** once the branch holds a real release, it goes live as "Updating Sitefreq" says
+  from step 2, pushed to `main` as any change is. The site's checks have a job of their own, "Ready
+  for live", that fails while any `@sitefreq/…` package is a pre-release, and the site's `main`
+  requires it. In its GitHub workflow, beside the other checks:
+
+    ```yaml
+    ready-for-live:
+        name: Ready for live
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+            - run: |
+                  node -e '
+                  const p = require("./package.json")
+                  const pre = Object.entries({ ...p.dependencies, ...p.devDependencies })
+                      .filter(([name, version]) => name.startsWith("@sitefreq/") && version.includes("-"))
+                  if (pre.length) {
+                      console.error("A pre-release is for staging: " + pre.map((e) => e.join("@")).join(", "))
+                      process.exit(1)
+                  }'
+    ```
+
+- **A change Sitefreq needs in the site's own code** (a major release's): commits pushed onto
+  Renovate's branch. Renovate then leaves the branch as it is, so no newer version reaches staging,
+  until it's merged, or its rebase box is ticked, which drops those commits.
+- **Holding a version:** Renovate's own `allowedVersions` for `@sitefreq/*`, in the site's
+  `renovate.json`.
+- **Limits:** with no update waiting there's no branch, and staging stays on its last build.
+  Renovate sees a new version on its next run, not at once (its dependency dashboard, if the site
+  turns it on, has a box to run it now). One branch holds the highest version, so a real release overtaken by a newer
+  pre-release before it went live is installed on `main` by hand.

@@ -7,7 +7,7 @@ state: started
 priority:
 created: 2026-12-28
 completed:
-related: [T-299, T-303, T-310, T-311, T-312, T-314]
+related: [T-163, T-299, T-303, T-310, T-311, T-312, T-314, T-319]
 ---
 
 ## Who it's for and the problem
@@ -21,16 +21,33 @@ there first, by a simple convention that's written down.
 
 - **Cloudflare's Worker Previews,** not its older version addresses, which run on the live site's
   own database. A preview has settings of its own (a `previews` block in `wrangler.toml`).
-- **One fixed branch, `rc`,** in a site's repo: one staging address, so signing in is set up once.
-  A pre-release is tried by installing its exact version on `rc` and pushing; once the real release
-  is out, that's installed on `main`. A newer pre-release holds the older one's change, so `rc`
-  always runs the newest; the landing queue (T-312) takes turns on it
-  (install, apply its migrations to staging's database, push).
+- **One fixed branch, kept by Renovate** (owner, 2026-12-29, replacing a hand-made `rc` branch
+  that the landing queue (T-312) would have rebuilt): `renovate/sitefreq`, at the site's newest
+  `main` plus the highest Sitefreq published, pre-release or real (Renovate's
+  `ignoreUnstable: false`, `respectLatest: false`, not its `followTag`, which stays on the `rc`
+  tag after a real release). Nobody runs anything, and it works for sites by people the owner
+  doesn't know, on their own machines; Renovate's app pushes with its own token, so the site's
+  GitHub checks run on its branch with no workaround. Sitefreq publishes the preset
+  (`renovate/site.json`); a site's `renovate.json` extends it. Staging is one preview named
+  `staging` whatever the branch is called, so signing in is set up once. Going live is that branch
+  once it holds a real release; a "Ready for live" job in the site's checks fails on a Sitefreq
+  pre-release, and the site's `main` requires it.
+- **Migrations in Cloudflare's preview build** (owner, 2026-12-29), not on start-up (a Worker has
+  no single start, and live's are applied by hand, with checks, on purpose) and not from GitHub (no
+  Cloudflare key there). The build's key gets D1 Edit: D1's permission can't be limited to one
+  database, and the build can already put up code bound to live's data.
+- **Provider-neutral where it can be** (owner, 2026-12-29: change providers later without hunting):
+  Renovate, the pre-release check and pnpm's settings know no host; Cloudflare's parts are the
+  site's wrangler configs, the scripts that call wrangler, `cloudflare:preview` and the build
+  settings, and Sitefreq's `docs/hosting.md`. Making the platform itself host-neutral is T-163's.
+- **No second Cloudflare account** for staging (owner, 2026-12-29): staging is in live's account,
+  sharing its daily D1 allowance, so it's filled rarely and just after midnight UTC.
 - **Staging never uses the live site's data stores:** a database and pictures storage of its own,
   filled from a copy of live, so a pre-release is tried on real pages and its migrations never
   touch live.
 - **The convention is Sitefreq's,** written beside pre-releases for every site
-  (`CONTRIBUTING.md`, "Publishing", and `docs/hosting.md`); Somefreq's own setup in its README.
+  (`docs/sites.md`, "A staging copy", and `docs/hosting.md`, "Staging"); Somefreq's own setup in
+  its README.
 - First for Somefreq, with 0.4.0-rc.1 (T-303), and 0.4.0-rc.2 (SVG pictures) if the owner sends
   it, before either goes on somefreq.com. T-310's checks left for the owner (a sideways phone photo,
   Safari on a Mac and an iPhone) can be done there.
@@ -69,6 +86,29 @@ there first, by a simple convention that's written down.
 - **Contact, a made page on live (2026-12-28):** saved unpublished, slug `contact`, the code page's
   words and links; without its `<address>`, which the editor refuses ("can't read <address>").
   Published once 0.4.0 is on live and Somefreq's code page is removed.
-- **Left:** the owner's own look at staging, and T-310's Safari checks; then the real 0.4.0 on
-  `main`. Later pre-releases go through `pnpm land`'s `rc`
-  lane (T-312), which runs `pnpm migrate:push:staging` before `rc` moves.
+- **The copy's cost (2026-12-28):** about 89,000 rows written, live about 19,000 that day: 90% of
+  the free plan's daily allowance, which all the account's databases share (past it, live's
+  refuses queries too). Refilling is T-319.
+- **Built (2026-12-29), reviewed by a separate agent, its findings fixed** (two taken back as
+  guarding nothing: naming staging's database in its migrate commands, as wrangler already refuses a
+  missing config; and leaving Sitefreq out of pnpm's minimum release age, as pnpm already installs a
+  young version without asking and notes it, and Renovate passes it no age): Sitefreq's preset and
+  docs; Somefreq's `renovate.json` (Sitefreq's packages only), `cloudflare:preview`, the "Ready for
+  live" job, the new address. The job is a few lines in the site's workflow, given in Sitefreq's
+  docs, not a command Sitefreq ships: a site could only run that once it's on a release that has it,
+  and Somefreq's `main` (0.3.1) would then fail it on every push until 0.4.0. Somefreq's build key
+  already had D1 Edit (Cloudflare's own docs list a build key without it). Cloudflare's form takes
+  `pnpm cloudflare:preview` as the preview command without complaint; whether saving does is seen at
+  the switch, and if not, the `if … fi` stays in the dashboard with the migrations inside.
+- **Left, in this order** (each step that touches live with the owner's go-ahead):
+    1. Sitefreq's preset and docs on its `main` (`pnpm land`): Renovate reads the preset from there.
+    2. Somefreq's changes on `main` (a deploy, no change to what visitors see).
+    3. The preview command switched to `pnpm cloudflare:preview`; staging's new address
+       (`https://staging-somefreq.somefreq.workers.dev`) added in the dev sign-in project.
+    4. Renovate's app installed on Somefreq (the owner), after `renovate.json` is on `main`, or it
+       opens a pull request of its own suggested settings; it then makes `renovate/sitefreq`, and
+       Cloudflare builds staging.
+    5. "Ready for live" required by `main`'s ruleset.
+    6. The old `rc` preview and branch removed, and `rc`'s addresses taken out of the sign-in
+       project.
+    7. The owner's own look at staging, and T-310's Safari checks; then the real 0.4.0 on `main`.

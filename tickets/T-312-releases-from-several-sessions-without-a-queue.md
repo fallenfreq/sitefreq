@@ -7,7 +7,7 @@ state: done
 priority:
 created: 2026-12-28
 completed: 2026-12-28
-related: [T-206, T-274, T-299]
+related: [T-206, T-274, T-299, T-313]
 ---
 
 Several Claude sessions work on Sitefreq at once, but only one can release at a time. A release is a
@@ -45,7 +45,8 @@ How others handle it, to weigh when this is picked up:
   GitHub's merge queue needs an organisation's repo, and releases would still clash there.
 - **Our own tool, generic**: `@sitefreq/land`, so Somefreq's `rc` branch (its staging ticket, 2026-12-28) is a second kind of
   lane, rebuilt from its `main` with the pre-release installed; `rc` always runs the newest one.
-  Somefreq's side is that ticket's.
+  Somefreq's side is that ticket's. Changed (T-313, 2026-12-29): a site's staging follows Sitefreq
+  through Renovate instead, so the replace lane has no user; keeping it is the owner's call.
 - **Its first version comes in a pre-release**, though npm then makes that its `latest` until the
   real release: nobody installs it without a version (owner).
 - The plan and its review: `~/cfp-stack-parked/t312-plan.md`.

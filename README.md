@@ -21,6 +21,8 @@ and styled by themes kept in the database. It runs on Cloudflare Workers, and be
   (`eslint-config/README.md`).
 - **`tsconfig/`**: the type settings the platform's packages and a site share
   (`tsconfig/README.md`).
+- **`renovate/`**: the Renovate preset a site extends for its staging copy (`docs/sites.md`, "A
+  staging copy").
 - **`docs/`**: how things work, and where to find the rest (`docs/README.md`).
 
 ## Who it's for

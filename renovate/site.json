@@ -1,0 +1,15 @@
+{
+	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
+	"description": "A site's staging copy (Sitefreq's docs/sites.md, \"A staging copy\"): Sitefreq's packages on one branch, renovate/sitefreq, at the highest version published, pre-release or not, kept on the site's newest main. Sets nothing for any other package.",
+	"packageRules": [
+		{
+			"matchPackageNames": ["@sitefreq/*"],
+			"groupName": "sitefreq",
+			"separateMajorMinor": false,
+			"ignoreUnstable": false,
+			"respectLatest": false,
+			"rebaseWhen": "behind-base-branch",
+			"automerge": false
+		}
+	]
+}
