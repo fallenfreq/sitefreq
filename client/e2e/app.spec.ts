@@ -1983,7 +1983,7 @@ test("a read that fails says what couldn't be loaded, never that it isn't there"
 
 	await moveTo(page, '/c/failing')
 	await expect(page.getByText("This collection couldn't be loaded.")).toBeVisible()
-	await expect(page.getByText('This collection does not exist.')).toHaveCount(0)
+	await expect(page.getByText('Page not found.')).toHaveCount(0)
 
 	await moveTo(page, '/c/test?open=stored')
 	await expect(page.locator('.sheet').getByText("This page couldn't be loaded.")).toBeVisible()

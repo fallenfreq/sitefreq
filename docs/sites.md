@@ -175,8 +175,8 @@ which the site's build writes among its files, so it ranks it as the app does: a
 over a page at the same address, and a page can't be given an address a route has (the pages list
 says so of one whose address a route added since takes). A site's own files are served before the
 server is asked, so a file or folder at the top of the site's public files with no dot in its name
-(a page's slug can't hold one) takes that address from a page of the same slug. Any other address of one segment that no
-published page has answers 404, `/favicon.ico` among them: a site names its icon in its page's head
+(a page's slug can't hold one) takes that address from a page of the same slug. Any other address that no
+route or published page has answers 404, `/favicon.ico` among them: a site names its icon in its page's head
 (`<link rel="icon">`), or a browser asks for that one.
 
 The site's dev server is `wrangler dev`, which reloads when the site or the platform's server is

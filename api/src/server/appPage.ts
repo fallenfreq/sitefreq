@@ -119,7 +119,8 @@ function signOutSources(env: ServerEnv) {
 	}
 }
 
-// A public page's status, head and drawing, from its route's reads; none for any other address.
+// A public page's status, head and drawing, from its route's reads; 404 where no page is; none for
+// any other address.
 async function publicPageAnswer(
 	url: URL,
 	env: ServerEnv,
@@ -220,7 +221,9 @@ async function publicPageAnswer(
 					: {}),
 			}
 		}
-		default:
+		case 'none':
+			return { status: 404, head: { route: 'other' } }
+		case 'app':
 			return null
 	}
 }

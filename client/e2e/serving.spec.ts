@@ -317,6 +317,10 @@ test('an address naming nothing published answers 404; any other address, the ap
 		`/${'a'.repeat(300)}`,
 		'/caf%E0',
 		'/c/%E0%A4%A',
+		// No route matches them.
+		'/foo/bar',
+		'/admin/nope',
+		'/preview/about',
 	])
 		expect((await page.request.get(address, { maxRedirects: 0 })).status(), address).toBe(404)
 	expect((await page.request.get('/examples/code-page', { maxRedirects: 0 })).status()).toBe(200)
@@ -325,12 +329,15 @@ test('an address naming nothing published answers 404; any other address, the ap
 	expect(index.headers()['location']).toMatch(/^(http:\/\/localhost:8789)?\/$/)
 })
 
-// An old site's address (`/about.html`) can't be a slug: the app says the page isn't there, as the
-// server does, rather than that it failed to load it.
+// An old site's address (`/about.html`) can't be a slug, no route matches `/foo/bar`, and no
+// collection is at `/c/no-such-collection`: the app says the page isn't there, as the server does,
+// rather than that it failed to load it.
 test("an address that can't be a page's says the page isn't there", async ({ page }) => {
-	await page.goto('/about.html')
-	await expect(page.getByText('Page not found.')).toBeVisible()
-	await expect(page.getByRole('alert')).toHaveCount(0)
+	for (const address of ['/about.html', '/foo/bar', '/c/no-such-collection']) {
+		await page.goto(address)
+		await expect(page.getByText('Page not found.'), address).toBeVisible()
+		await expect(page.getByRole('alert'), address).toHaveCount(0)
+	}
 })
 
 test("the app's own addresses, the platform's and the site's, are never read as pages", async ({

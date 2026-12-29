@@ -1,5 +1,6 @@
 // The app's routes as a site's build writes them (T-303): the platform's, and a site's own, for
 // the tests whose calls read what an address is (`appAddresses` in their context).
+import { NOT_FOUND_PATH } from '@sitefreq/shared/appRoutes'
 import { appAddresses } from '../dist/server/appAddresses.js'
 
 const platform = (path, more = {}) => ({ path, owner: 'platform', ...more })
@@ -13,6 +14,7 @@ export const appRoutes = [
 	platform('/c/:collectionSlug'),
 	platform('/editor'),
 	platform('/:slug'),
+	platform(NOT_FOUND_PATH),
 	site('/contact'),
 	site('/blog/:page?'),
 	site('/shop', { end: false }),
@@ -21,9 +23,12 @@ export const appRoutes = [
 ]
 
 /** The platform's first parts, as the app's build writes them: each of its routes' but a made
- * page's. These routes start with a plain word, so their first segment is the part. */
+ * page's and the not-found route's. These routes start with a plain word, so their first segment is
+ * the part. */
 export const platformParts = appRoutes
-	.filter(({ owner, path }) => owner === 'platform' && path !== '/:slug')
+	.filter(
+		({ owner, path }) => owner === 'platform' && path !== '/:slug' && path !== NOT_FOUND_PATH,
+	)
 	.map(({ path }) => path.split('/')[1])
 
 /** What a test's context gives its calls. */

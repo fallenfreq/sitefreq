@@ -5,11 +5,7 @@
 		state="error"
 		message="This collection couldn't be loaded."
 	/>
-	<SfStatusDisplay
-		v-else-if="!tag || (!tag.published && !isAdmin)"
-		state="error"
-		message="This collection does not exist."
-	/>
+	<NotFoundView v-else-if="!tag || (!tag.published && !isAdmin)" />
 	<SfPageShell v-else :title="tag.name">
 		<template v-if="isAdmin" #actions>
 			<div class="sl-cluster sf-gap-xs">
@@ -74,6 +70,7 @@ import { usePagesByCollection } from '#/services/pages'
 import { trpc } from '#/trpc'
 import type { GridItem } from '#/utils/collectionPlaceholders'
 import { paramString } from '#/utils/router'
+import NotFoundView from '#/views/NotFoundView.vue'
 import { publicPageReads, type PublicPageReadOutputs } from '@sitefreq/api/publicPageReads'
 import { useQuery } from '@tanstack/vue-query'
 import { computed, ref, watch } from 'vue'

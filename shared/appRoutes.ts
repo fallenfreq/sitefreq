@@ -15,6 +15,10 @@ export const SERVER_WORDS = {
 	uploads: 'uploads',
 } as const
 
+/** The app's route for an address no other route matches, which shows "Page not found.": Vue
+ * Router ranks it below every other. */
+export const NOT_FOUND_PATH = '/:pathMatch(.*)*'
+
 /** The file the build writes, among the site's built files. */
 export const APP_ROUTES_FILE = 'sitefreq-routes.json'
 

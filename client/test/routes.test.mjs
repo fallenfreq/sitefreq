@@ -1,4 +1,5 @@
 // From client/: pnpm test.
+import { NOT_FOUND_PATH } from '@sitefreq/shared/appRoutes'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { joinRoutes, platformRoutes } from '../src/router/routes.ts'
@@ -115,7 +116,8 @@ test("a route under one of the server's own first segments is refused", () => {
 	assert.throws(() => joinRoutes([{ path: '/Trpc/x', component: {} }]), /starts with \/trpc/)
 })
 
-test("a made page's address is the platform's one route with no first word of its own", () => {
-	const page = joinRoutes().find(({ name }) => name === 'page')
-	assert.equal(page?.path, '/:slug')
+test("a made page's address and the not-found route are the platform's routes with no first word of their own", () => {
+	const routes = joinRoutes()
+	assert.equal(routes.find(({ name }) => name === 'page')?.path, '/:slug')
+	assert.equal(routes.find(({ name }) => name === 'not-found')?.path, NOT_FOUND_PATH)
 })

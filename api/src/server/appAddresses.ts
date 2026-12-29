@@ -7,6 +7,7 @@ import {
 	APP_ROUTES_FILE,
 	type AppRouteRecord,
 	type AppRoutesFileContent,
+	NOT_FOUND_PATH,
 	SERVER_WORDS,
 } from '@sitefreq/shared/appRoutes'
 import { slugCase } from '@sitefreq/shared/slug'
@@ -25,8 +26,10 @@ type Owner = AppRouteRecord['owner']
 export type AppAddress =
 	| { kind: 'home' }
 	| { kind: 'page' | 'collection'; slug: string }
-	/** Any other page of the app's, the platform's or the site's, or none (`owner` absent). */
-	| { kind: 'app'; owner?: Owner }
+	/** Any other page of the app's, the platform's or the site's. */
+	| { kind: 'app'; owner: Owner }
+	/** No page: the app's not-found route is all that matches it. */
+	| { kind: 'none' }
 
 /** An address a slug can't have, and whose it is. */
 export interface TakenAddress {
@@ -87,7 +90,8 @@ function routeOf({
 export function appAddresses({ platformParts, routes }: AppRoutesFileContent): AppAddresses {
 	const router = createRouter({
 		history: createMemoryHistory(),
-		routes: [...routes.map(routeOf), { path: '/:pathMatch(.*)*', component: {} }],
+		// The app's not-found route among them matches whatever the others don't.
+		routes: routes.map(routeOf),
 	})
 	// The platform owns every address under its routes' first parts (T-154), and the server's.
 	const platformWords = new Set([
@@ -100,7 +104,7 @@ export function appAddresses({ platformParts, routes }: AppRoutesFileContent): A
 		const { matched, params } = router.resolve(pathname)
 		const top = matched[0]
 		const owner = top?.meta['owner']
-		if (!isOwner(owner)) return { kind: 'app' }
+		if (!isOwner(owner)) return { kind: 'none' }
 		if (owner === 'platform')
 			switch (top?.path) {
 				case publicPagePaths.home:
@@ -109,6 +113,8 @@ export function appAddresses({ platformParts, routes }: AppRoutesFileContent): A
 					return { kind: 'page', slug: slugOf(params['slug']) }
 				case publicPagePaths.collection:
 					return { kind: 'collection', slug: slugOf(params['collectionSlug']) }
+				case NOT_FOUND_PATH:
+					return { kind: 'none' }
 			}
 		return { kind: 'app', owner }
 	}
@@ -120,11 +126,8 @@ export function appAddresses({ platformParts, routes }: AppRoutesFileContent): A
 		if (word === HOME_SLUG) return undefined
 		// As a browser sends it: encoded, as the app writes a page's address.
 		const found = resolve(publicPageAddresses.page(word))
-		if (found.kind === 'page' || (found.kind === 'app' && !found.owner)) return undefined
-		return {
-			address: `/${word}`,
-			owner: found.kind === 'app' && found.owner ? found.owner : 'platform',
-		}
+		if (found.kind === 'page' || found.kind === 'none') return undefined
+		return { address: `/${word}`, owner: found.kind === 'app' ? found.owner : 'platform' }
 	}
 
 	return { resolve, takenBy }

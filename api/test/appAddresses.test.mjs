@@ -20,14 +20,24 @@ test('an address is what the app would show there, matched without a warning', (
 	assert.deepEqual(kind('/c/work'), { kind: 'collection', slug: 'work' })
 	// No address is kept for a page's address before T-303: /preview is free.
 	assert.deepEqual(kind('/preview'), { kind: 'page', slug: 'preview' })
-	assert.deepEqual(kind('/preview/about'), { kind: 'app' })
+	// What no route matches has no page: the app's not-found route takes it.
+	for (const pathname of ['/preview/about', '/a/b/c', '/admin/nope'])
+		assert.deepEqual(kind(pathname), { kind: 'none' }, pathname)
 	for (const pathname of ['/glossary', '/Glossary', '/admin/pages', '/docs/a/b', '/editor'])
 		assert.deepEqual(kind(pathname), { kind: 'app', owner: 'platform' }, pathname)
-	// A site's code page wins over a made page at its address, as in the app.
-	for (const pathname of ['/contact', '/blog', '/blog/2', '/shopping', '/Notes', '/demo/map'])
+	// A site's code page wins over a made page at its address, as in the app, and over the
+	// not-found route written before it.
+	for (const pathname of [
+		'/contact',
+		'/blog',
+		'/blog/2',
+		'/shopping',
+		'/shop/a/b',
+		'/Notes',
+		'/demo/map',
+	])
 		assert.deepEqual(kind(pathname), { kind: 'app', owner: 'site' }, pathname)
 	assert.deepEqual(kind('/notes'), { kind: 'page', slug: 'notes' })
-	assert.deepEqual(kind('/a/b/c'), { kind: 'app' })
 	assert.deepEqual(warnings, [])
 })
 

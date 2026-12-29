@@ -1,5 +1,5 @@
 <template>
-	<SfStatusDisplay v-if="notFound" state="error" message="Page not found." />
+	<NotFoundView v-if="notFound" />
 	<SfStatusDisplay v-else-if="loadFailed" state="error" message="This page couldn't be loaded." />
 	<SfStatusDisplay v-else-if="!page" state="loading" />
 	<template v-else>
@@ -24,6 +24,7 @@ import { useIsAdmin } from '#/composables/useIsAdmin'
 import { usePage } from '#/composables/usePage'
 import { usePublicPageHead } from '#/composables/usePublicPageHead'
 import { paramString } from '#/utils/router'
+import NotFoundView from '#/views/NotFoundView.vue'
 import { useRoute } from 'vue-router'
 
 const route = useRoute()

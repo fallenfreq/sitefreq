@@ -1,5 +1,5 @@
 import { publicPagePaths } from '@sitefreq/api/publicPageReads'
-import { SERVER_WORDS } from '@sitefreq/shared/appRoutes'
+import { NOT_FOUND_PATH, SERVER_WORDS } from '@sitefreq/shared/appRoutes'
 import {
 	createRouterMatcher,
 	type RouteRecordRaw,
@@ -7,6 +7,7 @@ import {
 	type RouteRecordSingleView,
 } from 'vue-router'
 import HomeView from '../views/HomeView.vue'
+import NotFoundView from '../views/NotFoundView.vue'
 
 /**
  * A site's own page or redirect: a Vue Router route record, with one component (`component`) or a
@@ -117,6 +118,12 @@ export const platformRoutes: readonly RouteRecordRaw[] = [
 		name: 'no-access',
 		component: () => import('../views/NoAccess.vue'),
 	},
+	{
+		// Any address no other route matches, as a page or collection that isn't there shows.
+		path: NOT_FOUND_PATH,
+		name: 'not-found',
+		component: NotFoundView,
+	},
 ]
 
 // An address's first part, as written (a site's address has no empty parts). Compared without
@@ -142,8 +149,8 @@ const serverParts: ReadonlySet<string> = new Set(Object.values(SERVER_WORDS))
 
 /**
  * The first part of each of the platform's addresses, and the route it names, as Vue Router reads
- * them (`''` for `/`): the platform owns every address under one (T-154). A made page's route has
- * none of its own. The site's build writes them for the server too (appRoutesFile.ts).
+ * them (`''` for `/`): the platform owns every address under one (T-154). A made page's route and
+ * the not-found route have none of their own. The site's build writes them for the server too (appRoutesFile.ts).
  */
 export function platformParts(): ReadonlyMap<string, string> {
 	// Every platform route, nested ones included, with its full address. They come ranked, not in
@@ -151,7 +158,7 @@ export function platformParts(): ReadonlyMap<string, string> {
 	const byPart = new Map<string, string>()
 	for (const { record, parent } of createRouterMatcher(platformRoutes, {}).getRoutes()) {
 		const { path } = record
-		if (path === publicPagePaths.page) continue
+		if (path === publicPagePaths.page || path === NOT_FOUND_PATH) continue
 		const part = firstPart(path)
 		if (!isFixed(part))
 			throw new Error(`The platform's route ${path} must start with a fixed word`)

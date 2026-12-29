@@ -29,7 +29,7 @@ test("the platform's first parts, as the app reads them, are written with them",
 	const { platformParts } = JSON.parse(appRoutesFile({ routes: [] }))
 	for (const part of ['', 'admin', 'c', 'docs', 'editor', 'glossary'])
 		assert.ok(platformParts.includes(part), part)
-	// A made page's route has no first part of the platform's.
+	// A made page's route and the not-found route have no first part of the platform's.
 	assert.ok(!platformParts.some((part) => part.startsWith(':')))
 })
 
