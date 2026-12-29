@@ -5,6 +5,8 @@ import { createSelectSchema } from 'drizzle-orm/zod'
 import { z } from 'zod'
 import { adminProcedure, publicProcedure, router } from '../../config/trpc.js'
 import { type Db, writeTogether } from '../../db.js'
+import { pagePrefix } from '../../domain/drawingKeys.js'
+import { forgetDrawings } from '../../domain/drawings.js'
 import { ConflictError, NotFoundError, ValidationError } from '../../domain/errors.js'
 import { recordPicturesUsed } from '../../domain/pictures.js'
 import { makesNewer, takesSave } from '../../domain/saveOrder.js'
@@ -21,6 +23,7 @@ import { sitePages } from '../../schemas/page.js'
 import { sitePageTags } from '../../schemas/pageTag.js'
 import { siteTags } from '../../schemas/tag.js'
 import { addressTakenMessage } from '../../server/appAddresses.js'
+import { drawingKeeping } from '../drawingKeeping.js'
 import { siteTagInput } from '../tags/router.js'
 
 const isJson = (text: string) => {
@@ -383,6 +386,8 @@ export const adminPagesRouter = router({
 				.returning({ pageId: sitePages.pageId })
 				.get()
 			if (!deleted) throw new NotFoundError('Page not found')
+			const kept = drawingKeeping(ctx)
+			if (kept) forgetDrawings(kept, pagePrefix(deleted.pageId))
 			return deleted
 		}),
 })

@@ -2,13 +2,17 @@
 // this answer's nonce, title and security policy. A signed-out request for a public page (home, a
 // page, a collection) also gets its head and status from its route's reads, and its drawing made
 // ahead of time, with the data it was drawn from, while the drawing is current. Signed in, the app
-// as it always was. Every answer has the site's saved data, which its header and footer show.
+// as it always was. Every answer has the site's saved data, which its header and footer show. A
+// drawing's stored pieces are streamed in from the site's drawing storage (T-306), asked for only
+// once it's current; one it can't give leaves the page answered undrawn.
 import { STARTING_SITE_DATA } from '@sitefreq/shared/siteData'
 import { slugCase } from '@sitefreq/shared/slug'
 import { dehydrate, QueryClient } from '@tanstack/query-core'
 import { drizzle } from 'drizzle-orm/d1'
 import superjson from 'superjson'
 import { authFromEnv, type RequestSession } from '../auth/index.js'
+import type { WaitUntil } from '../auth/sessions.js'
+import { drawingStorage } from '../config/envs.js'
 import type { Context } from '../config/trpc.js'
 import type { Db } from '../db.js'
 import { collectionFingerprint } from '../domain/collectionFingerprint.js'
@@ -25,14 +29,16 @@ import {
 } from '../routes/publicPageReads.js'
 import { readAppAddresses } from './appAddresses.js'
 import { bodyContentFault } from './bodyContent.js'
+import { type CurrentDrawing, withStoredPieces } from './drawnPieces.js'
 import type { ServerEnv, SiteServerSettings } from './index.js'
-import { type DrawnPage, newNonce, pageDocument } from './pageDocument/document.js'
+import { newNonce, pageDocument } from './pageDocument/document.js'
 import { securityPolicy } from './pageDocument/policy.js'
 import { readShell } from './pageDocument/shell.js'
 import { publicPageAddresses, siteOrigin } from './siteAddresses.js'
 import { serverStamp } from './stamp.js'
 import { superjsonWithStoredJson } from './storedJson.js'
 import { dropCachedStylesheet } from './stylesheet.js'
+import { newMarker } from './textWithStreams.js'
 
 // Read as a signed-out visitor reads them.
 const signedOut: RequestSession = {
@@ -47,7 +53,7 @@ interface PublicPageAnswer {
 	status: 200 | 404
 	head: PublicPageHeadReads
 	/** Its drawing and the data it was drawn from, while it's current. */
-	drawn?: DrawnPage & { siteDataFingerprint: string }
+	drawn?: CurrentDrawing
 }
 
 /** The app's page for this request. */
@@ -55,6 +61,7 @@ export async function appPage(
 	request: Request,
 	env: ServerEnv,
 	settings: SiteServerSettings,
+	waitUntil: WaitUntil,
 ): Promise<Response> {
 	if (request.method !== 'GET' && request.method !== 'HEAD')
 		return new Response('Method Not Allowed', { status: 405, headers: { Allow: 'GET, HEAD' } })
@@ -68,35 +75,42 @@ export async function appPage(
 		readSiteData(db).catch(noneOnFailedRead),
 		signedIn
 			? null
-			: publicPageAnswer(new URL(request.url), env, db).catch(answerOnFailedReads),
+			: publicPageAnswer(new URL(request.url), env, db, waitUntil).catch(answerOnFailedReads),
 	])
-	// A drawing shows the title and menu it was drawn with: current only while they're the site's.
-	const drawn =
+	// A drawing shows the title and menu it was drawn with: current only while they're the site's. A
+	// HEAD answer has no body, so nothing stored is asked for.
+	const current =
 		answer?.drawn
 		&& siteData
+		&& request.method !== 'HEAD'
 		&& answer.drawn.siteDataFingerprint === (await siteDataFingerprint(siteData))
 			? answer.drawn
 			: null
+	const drawn = current ? await withStoredPieces(drawingStorage(env), current) : null
 	const origin = siteOrigin(auth.appOrigins, request)
-	return pageDocument(shell, {
-		nonce,
-		policy: securityPolicy(
+	return pageDocument(
+		shell,
+		{
 			nonce,
-			signOutSources(env),
-			policySources.forEveryone ?? {},
-			signedIn ? (policySources.forSignedIn ?? {}) : {},
-		),
-		head: publicPageHead(answer?.head ?? { route: 'other' }, {
-			title: (siteData ?? STARTING_SITE_DATA).siteTitle,
-			origin,
-			addresses: publicPageAddresses,
-		}),
-		siteOrigin: origin,
-		siteData,
-		status: answer?.status ?? 200,
-		...(drawn ? { drawn } : {}),
-		headersOnly: request.method === 'HEAD',
-	})
+			policy: securityPolicy(
+				nonce,
+				signOutSources(env),
+				policySources.forEveryone ?? {},
+				signedIn ? (policySources.forSignedIn ?? {}) : {},
+			),
+			head: publicPageHead(answer?.head ?? { route: 'other' }, {
+				title: (siteData ?? STARTING_SITE_DATA).siteTitle,
+				origin,
+				addresses: publicPageAddresses,
+			}),
+			siteOrigin: origin,
+			siteData,
+			status: answer?.status ?? 200,
+			...(drawn ? { drawn } : {}),
+			headersOnly: request.method === 'HEAD',
+		},
+		waitUntil,
+	)
 }
 
 // The page is answered without it, titled as a new site's, and the app asks for it again.
@@ -131,6 +145,7 @@ async function publicPageAnswer(
 	url: URL,
 	env: ServerEnv,
 	db: Db,
+	waitUntil: WaitUntil,
 ): Promise<PublicPageAnswer | null> {
 	// What the address is, as the app would show it (appAddresses.ts).
 	const address = (await readAppAddresses(env.ASSETS)).resolve(url.pathname)
@@ -143,6 +158,7 @@ async function publicPageAnswer(
 		appAddresses: () => readAppAddresses(env.ASSETS),
 		dropCachedStylesheet: () => dropCachedStylesheet(url.href),
 		bodyContentFault,
+		waitUntil,
 	}
 	const calls = createPublicPageCaller(context)
 	switch (address.kind) {
@@ -168,28 +184,38 @@ async function publicPageAnswer(
 				&& drawing.page.name === page.name
 				&& drawing.page.imageUrl === page.imageUrl
 			const themes = serving?.publishedThemes
+			// Where the content, as stored, is streamed in.
+			const marker = newMarker()
 			return {
 				status: page === null && address.kind === 'page' ? 404 : 200,
 				head: { route: 'page', page },
 				...(current && themes
 					? {
 							drawn: {
-								html: drawing.html,
+								frame: drawing.frame,
+								partKey: drawing.partKey,
 								siteDataFingerprint: drawing.siteDataFingerprint,
-								// The page as the browser reads it (PublishedPage), its content as stored.
-								pageData: superjsonWithStoredJson(
-									(content) =>
-										pageData(
-											[
+								// The page as the browser reads it (PublishedPage), the marker where its
+								// content goes.
+								pageData: {
+									text: superjsonWithStoredJson(
+										(content) =>
+											pageData(
 												[
-													publicPageReads.page.queryKey({ slug }),
-													{ ...page, content } satisfies PublishedPage,
+													[
+														publicPageReads.page.queryKey({ slug }),
+														{
+															...page,
+															content,
+														} satisfies PublishedPage,
+													],
 												],
-											],
-											themes,
-										),
-									drawing.storedContent,
-								),
+												themes,
+											),
+										marker,
+									),
+									stored: { key: drawing.contentKey, marker },
+								},
 							},
 						}
 					: {}),
@@ -220,25 +246,28 @@ async function publicPageAnswer(
 				...(current && serving.publishedThemes
 					? {
 							drawn: {
-								html: drawing.html,
+								frame: drawing.frame,
+								partKey: drawing.partKey,
 								siteDataFingerprint: drawing.siteDataFingerprint,
-								pageData: superjson.stringify(
-									pageData(
-										[
+								pageData: {
+									text: superjson.stringify(
+										pageData(
 											[
-												publicPageReads.collection.queryKey({ slug }),
-												collection,
+												[
+													publicPageReads.collection.queryKey({ slug }),
+													collection,
+												],
+												[
+													publicPageReads.collectionPages.queryKey({
+														collectionSlug: slug,
+													}),
+													collectionPages,
+												],
 											],
-											[
-												publicPageReads.collectionPages.queryKey({
-													collectionSlug: slug,
-												}),
-												collectionPages,
-											],
-										],
-										serving.publishedThemes,
+											serving.publishedThemes,
+										),
 									),
-								),
+								},
 							},
 						}
 					: {}),

@@ -19,3 +19,8 @@ const kvNamespaceSchema = z.custom<KVNamespace>(
 // set it up, keeps working without it.
 export const pictureStorage = (env: Readonly<Record<string, unknown>>): KVNamespace | undefined =>
 	kvNamespaceSchema.safeParse(env['PICTURES']).data
+
+// Where drawings made ahead of time are kept (T-306), or none: without it nothing is drawn ahead of
+// time, and pages are answered undrawn.
+export const drawingStorage = (env: Readonly<Record<string, unknown>>): KVNamespace | undefined =>
+	kvNamespaceSchema.safeParse(env['DRAWINGS']).data

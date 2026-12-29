@@ -4,7 +4,8 @@ import { siteTags } from './tag.js'
 
 // Published pages and collections drawn ahead of time in an admin's browser, as a signed-out
 // visitor sees them (T-279): each drawing cut into its frame, stored once for every drawing that
-// has it, and its part, what lay between the frame's marks (drawingCut.ts). Each outcome, a drawing
+// has it, and its part, what lay between the frame's marks (drawingCut.ts), kept in the site's
+// drawing storage (T-306, domain/drawingKeys.ts), which its row names. Each outcome, a drawing
 // or why there's none, records what it was drawn from: the release that drew it, what the stylesheet
 // says about themes (the text `site_design.published_themes` holds), the site's saved data and the
 // page's or collection's own inputs. It counts only while they're unchanged. A page or collection has one outcome at most.
@@ -37,6 +38,9 @@ const drawnWith = () => ({
 	siteDataFingerprint: text('site_data_fingerprint', { length: 64 }).notNull().default(''),
 })
 
+// Where a drawing's part is: its key in the drawing storage, written once (drawingKeys.ts).
+const storedPart = () => ({ partKey: text('part_key').notNull() })
+
 // What a page's drawing is drawn from: the columns its route's read returns that the page draws or
 // is answered by (its content by its version), so the "not current" check reads no content.
 const pageInputs = () => ({
@@ -56,7 +60,7 @@ export const pageDrawings = sqliteTable(
 		frameKey: text('frame_key', { length: 64 })
 			.notNull()
 			.references(() => siteFrames.frameKey),
-		part: text('part').notNull(),
+		...storedPart(),
 		...pageInputs(),
 		...drawnWith(),
 	},
@@ -84,7 +88,7 @@ export const collectionDrawings = sqliteTable(
 		frameKey: text('frame_key', { length: 64 })
 			.notNull()
 			.references(() => siteFrames.frameKey),
-		part: text('part').notNull(),
+		...storedPart(),
 		fingerprint: text('fingerprint', { length: 64 }).notNull(),
 		...drawnWith(),
 	},

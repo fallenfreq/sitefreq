@@ -1,11 +1,14 @@
 // Published pages and collections drawn ahead of time in an admin's browser (T-279): which have no
 // known outcome for what they'd be drawn from now, and storing one. An outcome records what it was
 // drawn from, so one stored from inputs that changed meanwhile is simply not current: nothing stale
-// is ever taken for current.
+// is ever taken for current. A drawing's part, and a page's content, are kept in the site's drawing
+// storage (T-306), streamed into a visitor's answer: read from D1 they cost Cloudflare's CPU by
+// their size. D1 says what's current; the storage only holds the bytes its rows name.
 import canonicalize from 'canonicalize'
-import { and, eq, isNull, notInArray, or } from 'drizzle-orm'
+import { and, eq, isNull, ne, notInArray, or } from 'drizzle-orm'
 import type { BatchItem } from 'drizzle-orm/batch'
 import { alias, type SQLiteColumn } from 'drizzle-orm/sqlite-core'
+import type { WaitUntil } from '../auth/sessions.js'
 import { type Db, writeTogether } from '../db.js'
 import {
 	collectionDrawingRefusals,
@@ -21,6 +24,13 @@ import { siteTags } from '../schemas/tag.js'
 import { collectionFingerprint, type CollectionReads } from './collectionFingerprint.js'
 import { hexDigest } from './digest.js'
 import { DRAWING_END_MARK, joinDrawing } from './drawingCut.js'
+import {
+	collectionPrefix,
+	contentKey,
+	newPartKey,
+	pagePrefix,
+	scriptSafeJson,
+} from './drawingKeys.js'
 import { ConflictError } from './errors.js'
 import { type PublishedThemes, publishedThemes } from './publishedThemes.js'
 import type { SiteData } from './siteData/entries.js'
@@ -83,11 +93,13 @@ const ofThePageNow = (
 	)
 
 /** What has no outcome for what it'd be drawn from now. Pages are compared by their columns; each
- * published collection's reads are made and fingerprinted. */
+ * published collection's reads are made and fingerprinted. Nothing, on a site with no drawing
+ * storage: nothing can be stored. */
 export async function listNotCurrent(
 	db: Db,
 	releaseStamp: string,
 	readCollection: ReadCollection,
+	storage: KVNamespace | undefined,
 ): Promise<NotCurrent> {
 	const siteData = await readSiteData(db)
 	const dataFingerprint = await siteDataFingerprint(siteData)
@@ -133,6 +145,7 @@ export async function listNotCurrent(
 	])
 	const themes = themesIn(designs[0]?.publishedThemes)
 	if (!themes) return { ...drawnWith, publishedThemes: null, pages: [], collections: [] }
+	if (!storage) return { ...drawnWith, publishedThemes: themes, pages: [], collections: [] }
 	const drawnFrom = new Map(
 		[...collectionOutcomes, ...collectionRefusals].map((row) => [row.tagId, row.fingerprint]),
 	)
@@ -257,9 +270,10 @@ const unusedFramesDeleted = (db: Db) =>
 async function outcomeWrites(
 	db: Db,
 	outcome: DrawingOutcome,
+	partKey: string,
 	drawnWith: { releaseStamp: string; publishedThemes: string },
 	writes: {
-		drawing: (frameKey: string, part: string) => BatchItem<'sqlite'>
+		drawing: (frameKey: string, partKey: string) => BatchItem<'sqlite'>
 		refusal: (reason: DrawingRefusal, why: string) => BatchItem<'sqlite'>
 		dropDrawing: BatchItem<'sqlite'>
 		dropRefusal: BatchItem<'sqlite'>
@@ -278,7 +292,7 @@ async function outcomeWrites(
 	)
 	return [
 		db.insert(siteFrames).values({ frameKey, html: outcome.frame }).onConflictDoNothing(),
-		writes.drawing(frameKey, outcome.part),
+		writes.drawing(frameKey, partKey),
 		writes.dropRefusal,
 		unusedFramesDeleted(db),
 	]
@@ -289,39 +303,83 @@ const storedAs = (outcome: DrawingOutcome): StoredOutcome =>
 		? { kind: 'drawing' }
 		: { kind: 'refusal', reason: outcome.reason, why: outcome.why }
 
-/** Stores a page's outcome, if the page and the themes on are still what it was drawn from. */
+/** Where outcomes' pieces are kept, and how their old ones are deleted after the answer. */
+export interface DrawingKeeping {
+	storage: KVNamespace
+	waitUntil: WaitUntil
+}
+
+// Deletes these keys after the answer: one that stays only takes room, so a failure is logged.
+function deletedLater({ storage, waitUntil }: DrawingKeeping, keys: readonly string[]) {
+	if (keys.length === 0) return
+	waitUntil(
+		Promise.all(keys.map((key) => storage.delete(key))).catch((error: unknown) => {
+			console.error("A drawing's old copies couldn't be deleted:", error)
+		}),
+	)
+}
+
+/** Stores a page's outcome, if the page and the themes on are still what it was drawn from: a
+ * drawing's part, and the page's content where its version has no copy yet, in the storage first,
+ * then the row naming them. */
 export async function storePageOutcome(
 	db: Db,
+	keeping: DrawingKeeping,
 	save: PageOutcomeSave,
 	bodyContentFault: FindBodyContentFault,
 ): Promise<StoredOutcome> {
 	const { pageId, page } = save
+	// The page's last stored drawing, and the page's content, read with the page it's checked
+	// against, so it's that version's: only where the last drawing is of another version (one of
+	// this version had its copy written before its row). A refusal reads it too, then, unused: one
+	// query.
+	const contentToCopy = alias(sitePages, 'content_to_copy')
 	const now = await db
 		.select({
 			version: sitePages.version,
 			slug: sitePages.slug,
 			name: sitePages.name,
 			imageUrl: sitePages.imageUrl,
+			lastVersion: pageDrawings.version,
+			lastPartKey: pageDrawings.partKey,
+			content: contentToCopy.contentJson,
 		})
 		.from(sitePages)
+		.leftJoin(pageDrawings, eq(pageDrawings.pageId, sitePages.pageId))
+		.leftJoin(
+			contentToCopy,
+			and(
+				eq(contentToCopy.pageId, sitePages.pageId),
+				or(isNull(pageDrawings.version), ne(pageDrawings.version, sitePages.version)),
+			),
+		)
 		.where(and(eq(sitePages.pageId, pageId), eq(sitePages.published, true)))
 		.get()
-	if (!now || canonicalize(now) !== canonicalize(page)) throw new ConflictError(CHANGED)
+	const { lastVersion, lastPartKey, content, ...inputs } = now ?? {}
+	if (!now || canonicalize(inputs) !== canonicalize(page)) throw new ConflictError(CHANGED)
 	const drawnWith = {
 		releaseStamp: save.releaseStamp,
 		publishedThemes: await storedThemesIfSame(db, save.publishedThemes),
 		siteDataFingerprint: save.siteDataFingerprint,
 	}
 	const outcome = await checkedOutcome(save.outcome, bodyContentFault)
+	const partKey = newPartKey(pagePrefix(pageId))
+	if (outcome.kind === 'drawing')
+		await Promise.all([
+			keeping.storage.put(partKey, outcome.part),
+			content == null
+				? null
+				: keeping.storage.put(contentKey(pageId, page.version), scriptSafeJson(content)),
+		])
 	const row = { pageId, ...page, ...drawnWith }
-	const writes = await outcomeWrites(db, outcome, drawnWith, {
-		drawing: (frameKey, part) =>
+	const writes = await outcomeWrites(db, outcome, partKey, drawnWith, {
+		drawing: (frameKey, partKey) =>
 			db
 				.insert(pageDrawings)
-				.values({ ...row, frameKey, part })
+				.values({ ...row, frameKey, partKey })
 				.onConflictDoUpdate({
 					target: pageDrawings.pageId,
-					set: { ...row, frameKey, part },
+					set: { ...row, frameKey, partKey },
 				}),
 		refusal: (reason, why) =>
 			db
@@ -335,21 +393,32 @@ export async function storePageOutcome(
 		dropRefusal: db.delete(pageDrawingRefusals).where(eq(pageDrawingRefusals.pageId, pageId)),
 	})
 	await writeTogether(db, writes)
+	// What the replaced drawing had: its part, and its version's content once the page is past it
+	// (a drawing at the same version may still name it). The one read at the start is the only one
+	// that can be known: one stored in between leaves copies that only take room.
+	deletedLater(keeping, [
+		...(lastPartKey ? [lastPartKey] : []),
+		...(lastVersion != null && lastVersion < page.version
+			? [contentKey(pageId, lastVersion)]
+			: []),
+	])
 	return storedAs(outcome)
 }
 
 /** Stores a collection's outcome, if its reads and the themes on are still what it was drawn
- * from. */
+ * from: a drawing's part in the storage first, then the row naming it. */
 export async function storeCollectionOutcome(
 	db: Db,
+	keeping: DrawingKeeping,
 	save: CollectionOutcomeSave,
 	readCollection: ReadCollection,
 	bodyContentFault: FindBodyContentFault,
 ): Promise<StoredOutcome> {
 	const { tagId, fingerprint } = save
 	const collection = await db
-		.select({ slug: siteTags.slug })
+		.select({ slug: siteTags.slug, lastPartKey: collectionDrawings.partKey })
 		.from(siteTags)
+		.leftJoin(collectionDrawings, eq(collectionDrawings.tagId, siteTags.tagId))
 		.where(and(eq(siteTags.tagId, tagId), eq(siteTags.published, true)))
 		.get()
 	if (
@@ -363,15 +432,17 @@ export async function storeCollectionOutcome(
 		siteDataFingerprint: save.siteDataFingerprint,
 	}
 	const outcome = await checkedOutcome(save.outcome, bodyContentFault)
+	const partKey = newPartKey(collectionPrefix(tagId))
+	if (outcome.kind === 'drawing') await keeping.storage.put(partKey, outcome.part)
 	const row = { tagId, fingerprint, ...drawnWith }
-	const writes = await outcomeWrites(db, outcome, drawnWith, {
-		drawing: (frameKey, part) =>
+	const writes = await outcomeWrites(db, outcome, partKey, drawnWith, {
+		drawing: (frameKey, partKey) =>
 			db
 				.insert(collectionDrawings)
-				.values({ ...row, frameKey, part })
+				.values({ ...row, frameKey, partKey })
 				.onConflictDoUpdate({
 					target: collectionDrawings.tagId,
-					set: { ...row, frameKey, part },
+					set: { ...row, frameKey, partKey },
 				}),
 		refusal: (reason, why) =>
 			db
@@ -387,24 +458,41 @@ export async function storeCollectionOutcome(
 			.where(eq(collectionDrawingRefusals.tagId, tagId)),
 	})
 	await writeTogether(db, writes)
+	deletedLater(keeping, collection.lastPartKey ? [collection.lastPartKey] : [])
 	return storedAs(outcome)
 }
 
-/** A drawing joined back from its frame and part (drawingCut.ts), as it's served. */
+/** Deletes everything a page or collection kept in the drawing storage, after the answer: under its
+ * prefix, so copies no row names go too (a failed write's, a race's). A list gives up to 1,000 keys,
+ * far more than one page keeps. */
+export function forgetDrawings(keeping: DrawingKeeping, prefix: string) {
+	keeping.waitUntil(
+		(async () => {
+			const { keys } = await keeping.storage.list({ prefix })
+			await Promise.all(keys.map(({ name }) => keeping.storage.delete(name)))
+		})().catch((error: unknown) => {
+			console.error(`Drawings under ${prefix} couldn't be deleted:`, error)
+		}),
+	)
+}
+
+/** A stored drawing, as it's served: its frame, and where its part is. */
 interface ServedDrawing {
-	/** The drawing, joined. */
-	html: string
+	/** The frame, with nothing between its marks (drawingCut.ts). */
+	frame: string
+	/** The part's key in the drawing storage. */
+	partKey: string
 	/** The fingerprint of the site's saved data it was drawn with: current only while that's the
 	 * data now, which the server reads for every page. */
 	siteDataFingerprint: string
 }
 
 /** What a page is answered with: the themes on, and its drawing by this release with them, if it
- * has one, with the page as it was drawn and its content as stored, which the drawing was drawn
- * from. */
+ * has one, with the page as it was drawn and where its content is, which the drawing was drawn
+ * from (stored for a script: drawingKeys.ts). */
 export interface PageServing {
 	publishedThemes: PublishedThemes | null
-	drawing: (ServedDrawing & { page: PageOutcomeSave['page']; storedContent: string }) | null
+	drawing: (ServedDrawing & { page: PageOutcomeSave['page']; contentKey: string }) | null
 }
 
 /** What a collection is answered with: the themes on, and its drawing by this release with them, if
@@ -414,15 +502,9 @@ export interface CollectionServing {
 	drawing: (ServedDrawing & { fingerprint: string }) | null
 }
 
-const joinedOrNone = (frame: string | null, part: string | null) =>
-	frame === null || part === null ? null : joinDrawing({ frame, part })
-
-// The page whose drawing is served.
-const drawnPage = alias(sitePages, 'drawn_page')
-
-/** The published page with this slug's drawing by this release with the themes on now, of the
- * page's content as it is now, and those themes: one read, by the page's slug and its drawing's and
- * frame's keys. The content is read only with a drawing, which takes it over in the browser. */
+/** The published page with this slug's stored drawing by this release with the themes on now, of the
+ * page's version now, and those themes: one read, by the page's slug and its drawing's and frame's
+ * keys. */
 export async function pageServing(
 	db: Db,
 	slug: string,
@@ -432,13 +514,13 @@ export async function pageServing(
 		.select({
 			publishedThemes: siteDesign.publishedThemes,
 			frame: siteFrames.html,
-			part: pageDrawings.part,
+			pageId: pageDrawings.pageId,
+			partKey: pageDrawings.partKey,
 			siteDataFingerprint: pageDrawings.siteDataFingerprint,
 			version: pageDrawings.version,
 			slug: pageDrawings.slug,
 			name: pageDrawings.name,
 			imageUrl: pageDrawings.imageUrl,
-			storedContent: drawnPage.contentJson,
 		})
 		.from(siteDesign)
 		.leftJoin(sitePages, and(eq(sitePages.slug, slug), eq(sitePages.published, true)))
@@ -452,22 +534,21 @@ export async function pageServing(
 			),
 		)
 		.leftJoin(siteFrames, eq(siteFrames.frameKey, pageDrawings.frameKey))
-		// The page again, joined only by its drawing, so its content is read only with one.
-		.leftJoin(drawnPage, eq(drawnPage.pageId, pageDrawings.pageId))
 		.get()
-	const html = row ? joinedOrNone(row.frame, row.part) : null
 	return {
 		publishedThemes: themesIn(row?.publishedThemes),
 		drawing:
 			row
-			&& html !== null
+			&& row.frame !== null
+			&& row.pageId !== null
+			&& row.partKey !== null
 			&& row.siteDataFingerprint !== null
 			&& row.version !== null
 			&& row.slug !== null
 			&& row.name !== null
-			&& row.storedContent !== null
 				? {
-						html,
+						frame: row.frame,
+						partKey: row.partKey,
 						siteDataFingerprint: row.siteDataFingerprint,
 						page: {
 							version: row.version,
@@ -475,14 +556,14 @@ export async function pageServing(
 							name: row.name,
 							imageUrl: row.imageUrl,
 						},
-						storedContent: row.storedContent,
+						contentKey: contentKey(row.pageId, row.version),
 					}
 				: null,
 	}
 }
 
-/** The published collection with this slug's drawing by this release with the themes on now, and
- * those themes: one read, by the collection's slug and its drawing's and frame's keys. */
+/** The published collection with this slug's stored drawing by this release with the themes on now,
+ * and those themes: one read, by the collection's slug and its drawing's and frame's keys. */
 export async function collectionServing(
 	db: Db,
 	slug: string,
@@ -492,7 +573,7 @@ export async function collectionServing(
 		.select({
 			publishedThemes: siteDesign.publishedThemes,
 			frame: siteFrames.html,
-			part: collectionDrawings.part,
+			partKey: collectionDrawings.partKey,
 			siteDataFingerprint: collectionDrawings.siteDataFingerprint,
 			fingerprint: collectionDrawings.fingerprint,
 		})
@@ -507,13 +588,17 @@ export async function collectionServing(
 		)
 		.leftJoin(siteFrames, eq(siteFrames.frameKey, collectionDrawings.frameKey))
 		.get()
-	const html = row ? joinedOrNone(row.frame, row.part) : null
 	return {
 		publishedThemes: themesIn(row?.publishedThemes),
 		drawing:
-			row && html !== null && row.fingerprint !== null && row.siteDataFingerprint !== null
+			row
+			&& row.frame !== null
+			&& row.partKey !== null
+			&& row.fingerprint !== null
+			&& row.siteDataFingerprint !== null
 				? {
-						html,
+						frame: row.frame,
+						partKey: row.partKey,
 						fingerprint: row.fingerprint,
 						siteDataFingerprint: row.siteDataFingerprint,
 					}

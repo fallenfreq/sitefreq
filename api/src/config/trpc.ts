@@ -2,7 +2,7 @@ import { TRPCError, initTRPC } from '@trpc/server'
 import superjson from 'superjson'
 import { z } from 'zod'
 import type { RequestSession } from '../auth/index.js'
-import { SessionUnavailable } from '../auth/sessions.js'
+import { SessionUnavailable, type WaitUntil } from '../auth/sessions.js'
 import type { Db } from '../db.js'
 import type { FindBodyContentFault } from '../domain/drawings.js'
 import { ConflictError, NotFoundError, ValidationError } from '../domain/errors.js'
@@ -22,6 +22,8 @@ interface Context {
 	/** Why a drawing, as served, isn't body content only, or none (server/bodyContent.ts): only a
 	 * Worker has the reader it takes. */
 	bodyContentFault: FindBodyContentFault
+	/** Keeps the request's work going after its answer is sent (a Worker's `waitUntil`). */
+	waitUntil: WaitUntil
 }
 
 const t = initTRPC.context<Context>().create({

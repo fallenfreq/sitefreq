@@ -24,6 +24,8 @@ export interface ServerEnv {
 	ASSETS: Fetcher
 	/** Where uploaded pictures are kept; without it, none can be added. */
 	PICTURES?: KVNamespace
+	/** Where pages drawn ahead of time are kept; without it, none are. */
+	DRAWINGS?: KVNamespace
 	readonly [setting: string]: unknown
 }
 
@@ -74,7 +76,7 @@ export function createSiteServer(settings: SiteServerSettings = {}): ExportedHan
 			}
 			// Any other address: the app's page, which shows the page at that address or says there's
 			// none.
-			return appPage(request, env, settings)
+			return appPage(request, env, settings, waitUntil)
 		},
 	}
 }

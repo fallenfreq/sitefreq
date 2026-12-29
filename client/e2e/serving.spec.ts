@@ -1,6 +1,6 @@
 import type { Page, TestInfo } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -9,32 +9,59 @@ import { fakeReplies, steadyRequests, type Json } from './helpers'
 
 // Pages answered with their drawing made ahead of time (T-279), from the test site's own server and
 // database: pages and a collection are stored in it, drawn by an admin's page (its sign-in and the
-// store call faked, its reads the server's own), and each drawing stored as the store call would.
+// store call faked, its reads the server's own), and each drawing stored as the store call would, its
+// pieces in the site's drawing storage (T-306).
 // Then the pages are asked for as a visitor, a crawler and a signed-in person.
 
 const SITE = new URL('../../test-site', import.meta.url).pathname
 const TITLE = 'Test site'
 
-// The test site's database, as its server reads it (one statement or many, in a file). Asked again
-// a moment later while another browser's checks hold it.
-function sql(statements: string): Json {
-	const file = join(mkdtempSync(join(tmpdir(), 'serving-')), 'run.sql')
-	writeFileSync(file, statements)
+// Wrangler's local commands on the test site's data, as its server reads it: asked again a moment
+// later while another browser's checks hold it.
+function wrangler(args: string[]): string {
 	for (let tries = 1; ; tries++)
 		try {
-			const out = execFileSync(
-				'pnpm',
-				['exec', 'wrangler', 'd1', 'execute', 'DB', '--local', '--json', '--file', file],
-				{ cwd: SITE, encoding: 'utf8', stdio: 'pipe' },
-			)
-			const answer: Json = JSON.parse(out)
-			return answer
+			return execFileSync('pnpm', ['exec', 'wrangler', ...args, '--local'], {
+				cwd: SITE,
+				encoding: 'utf8',
+				stdio: 'pipe',
+			})
 		} catch (error) {
 			if (tries === 10) throw error
 			Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 300 + Math.random() * 700)
 		}
 }
+// A file of this text, for a command to read.
+function inFile(name: string, text: string): string {
+	const file = join(mkdtempSync(join(tmpdir(), 'serving-')), name)
+	writeFileSync(file, text)
+	return file
+}
+
+// The test site's database (one statement or many).
+function sql(statements: string): Json {
+	const answer: Json = JSON.parse(
+		wrangler(['d1', 'execute', 'DB', '--json', '--file', inFile('run.sql', statements)]),
+	)
+	return answer
+}
 const quoted = (text: string) => `'${text.replaceAll("'", "''")}'`
+
+// A key's value in the test site's drawing storage.
+const readFromStorage = (key: string): string =>
+	wrangler(['kv', 'key', 'get', '--binding', 'DRAWINGS', key])
+
+// Writes these keys to the test site's drawing storage.
+function putInStorage(entries: { key: string; value: string }[]): void {
+	wrangler([
+		'kv',
+		'bulk',
+		'put',
+		'--binding',
+		'DRAWINGS',
+		inFile('drawings.json', JSON.stringify(entries)),
+	])
+}
 const rows = (answer: Json): Json[] => {
 	const last = Array.isArray(answer) ? answer.at(-1) : null
 	const results =
@@ -129,8 +156,9 @@ const inOneForm = (value: Json): string =>
 
 /**
  * Draws these pages and collections on an admin's page, as its server would list them, and stores
- * each drawing in the database as the store call would: its frame, and its part with what it was
- * drawn from.
+ * each drawing as the store call would: its frame in the database, its part, and a page's content
+ * at the version drawn, in the drawing storage, and the row naming them with what it was drawn
+ * from.
  */
 async function drawAndStore(page: Page, slugs: { pages: string[]; collections: string[] }) {
 	const [design] = rows(sql('SELECT published_themes FROM site_design;'))
@@ -175,6 +203,17 @@ async function drawAndStore(page: Page, slugs: { pages: string[]; collections: s
 	await expect.poll(() => drawn.length, { timeout: 30_000 }).toBe(count)
 	await page.unrouteAll({ behavior: 'ignoreErrors' })
 
+	const pages = new Map(
+		rows(
+			sql(
+				`SELECT page_id, version, content_json FROM site_pages WHERE slug IN (${slugs.pages.map(quoted).join(', ') || "''"});`,
+			),
+		).map((row) => [
+			Number(textOf(row, 'page_id')),
+			{ version: textOf(row, 'version'), content: textOf(row, 'content_json') },
+		]),
+	)
+	const pieces: { key: string; value: string }[] = []
 	const statements = drawn.map(({ kind, input }, n) => {
 		const outcome = field(input, 'outcome')
 		const frame = field(outcome, 'frame')
@@ -186,17 +225,31 @@ async function drawAndStore(page: Page, slugs: { pages: string[]; collections: s
 		const drawnWith = `${quoted(releaseStamp)}, ${quoted(themesText)}, ${quoted(siteDataFingerprint)}`
 		if (kind === 'page') {
 			const pageId = Number(field(input, 'pageId'))
+			const stored = pages.get(pageId)
+			if (!stored) throw new Error(`No page ${pageId}`)
+			const partKey = `page/${pageId}/part/${randomUUID()}`
+			pieces.push(
+				{ key: partKey, value: part },
+				// Safe for a script, as the store keeps it.
+				{
+					key: `page/${pageId}/content/${stored.version}`,
+					value: stored.content.replaceAll('<', '\\u003c'),
+				},
+			)
 			return `${frameRow}
-INSERT OR REPLACE INTO page_drawings (page_id, frame_key, part, version, slug, name, image_url, release_stamp, published_themes, site_data_fingerprint)
-SELECT page_id, ${quoted(key)}, ${quoted(part)}, version, slug, name, image_url, ${drawnWith} FROM site_pages WHERE page_id = ${pageId};`
+INSERT OR REPLACE INTO page_drawings (page_id, frame_key, part_key, version, slug, name, image_url, release_stamp, published_themes, site_data_fingerprint)
+SELECT page_id, ${quoted(key)}, ${quoted(partKey)}, version, slug, name, image_url, ${drawnWith} FROM site_pages WHERE page_id = ${pageId};`
 		}
 		const tagId = Number(field(input, 'tagId'))
 		const fingerprint = field(input, 'fingerprint')
 		if (typeof fingerprint !== 'string') throw new Error('No fingerprint')
+		const partKey = `collection/${tagId}/part/${randomUUID()}`
+		pieces.push({ key: partKey, value: part })
 		return `${frameRow}
-INSERT OR REPLACE INTO collection_drawings (tag_id, frame_key, part, fingerprint, release_stamp, published_themes, site_data_fingerprint)
-VALUES (${tagId}, ${quoted(key)}, ${quoted(part)}, ${quoted(fingerprint)}, ${drawnWith});`
+INSERT OR REPLACE INTO collection_drawings (tag_id, frame_key, part_key, fingerprint, release_stamp, published_themes, site_data_fingerprint)
+VALUES (${tagId}, ${quoted(key)}, ${quoted(partKey)}, ${quoted(fingerprint)}, ${drawnWith});`
 	})
+	putInStorage(pieces)
 	sql(statements.join('\n'))
 }
 
@@ -529,9 +582,11 @@ test('the data of a drawn page the browser kept is read again as the app takes i
 
 test('a stray closing tag in a drawing leaves nothing outside the app', async ({ page }) => {
 	// A part that closes the app's element early, as content gone wrong could.
-	sql(
-		`UPDATE page_drawings SET part = part || '</div></div><p>Outside the app</p>' WHERE slug = ${quoted(stored.cards[0] ?? '')};`,
+	const [drawing] = rows(
+		sql(`SELECT part_key FROM page_drawings WHERE slug = ${quoted(stored.cards[0] ?? '')};`),
 	)
+	const key = textOf(drawing, 'part_key')
+	putInStorage([{ key, value: `${readFromStorage(key)}</div></div><p>Outside the app</p>` }])
 	await page.goto(`/${stored.cards[0]}`)
 	await expect.poll(() => appStarted(page)).toBe(true)
 	await expect(page.getByText('Outside the app')).toHaveCount(0)

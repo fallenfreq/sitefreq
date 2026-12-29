@@ -12,6 +12,8 @@ const admin = appRouter.createCaller({
 	db: drizzle(d1),
 	session: { checkedUser: async () => ({ roles: ['admin'] }) },
 	appAddresses: readTestAddresses,
+	// No drawing storage.
+	env: {},
 })
 const content = (text) =>
 	JSON.stringify({

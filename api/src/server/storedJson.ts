@@ -7,7 +7,8 @@
 import superjson from 'superjson'
 
 /** The value `make` makes, as superjson text, with the stored JSON text where it put the placeholder
- * it was given. The stored text must be valid JSON: it isn't parsed, so it isn't checked. */
+ * it was given. The stored text must be valid JSON: it isn't parsed, so it isn't checked. It may
+ * instead be a marker that the stored JSON is streamed in place of (textWithStreams.ts). */
 export function superjsonWithStoredJson(
 	make: (placeholder: string) => unknown,
 	storedJson: string,

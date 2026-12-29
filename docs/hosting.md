@@ -16,7 +16,7 @@ database and settings are in its repo's README (`fallenfreq/somefreq`).
   for the rest,
   which shows the page at that address or says there's none, drawn ahead of time where it can be
   (docs/sites.md, "Its server").
-- **From the site's `wrangler.toml`:** the bindings (D1, and KV for pictures), the variables and the
+- **From the site's `wrangler.toml`:** the bindings (D1, and KV for pictures and drawings), the variables and the
   runtime (compatibility date and flags). Secrets are kept in Cloudflare ("Settings").
 - **Logs:** `pnpm exec wrangler tail` follows the Worker's. Workers Logs keeps them in the
   dashboard (the Worker's Observability, with `[observability]` on in `wrangler.toml`), each
@@ -114,7 +114,8 @@ the site rebuilds it.
 
 Pictures people add are kept in Workers KV, bound as `PICTURES`, each under its ID, with a row in D1
 (`site_pictures`) saying what it is. The server answers them at `/uploads/<id>`. The free plan keeps
-1 GB in KV for the whole Cloudflare account, and takes 1,000 new pictures a day.
+1 GB in KV for the whole Cloudflare account, and takes 1,000 writes a day, which drawings share
+("Drawings").
 
 A site has it by this in its `wrangler.toml`, which needs no ID: `wrangler deploy` makes the namespace
 the first time, and `wrangler dev` keeps its own on the machine. An environment (`[env.dev]`) needs its
@@ -127,6 +128,39 @@ binding = "PICTURES"
 
 A restore of D1 to an earlier moment doesn't bring back a picture deleted since, and leaves the files
 of pictures added since with no row, unused.
+
+## Drawings
+
+Pages and collections drawn ahead of time (docs/sites.md, "Its server") are kept in Workers KV,
+bound as `DRAWINGS`: each drawing's page part, and each page's content at the version drawn, under
+its page's or collection's own prefix. Their rows in D1 say which is current. A visit streams them
+into its answer: read from D1 instead, a large page costs more of Cloudflare's CPU than the free
+plan's 10 ms. A site has it as it has `PICTURES` ("Pictures"); without it nothing is drawn ahead
+of time, and pages are drawn in the visitor's browser.
+
+```toml
+[[kv_namespaces]]
+binding = "DRAWINGS"
+```
+
+On the free plan, the account's KV allowances are shared with pictures and with staging:
+
+- **Reads, 100,000 a day:** a drawn visit reads two (one for a collection), and each picture on the
+  page one more, so a page with five pictures takes about 14,000 visits a day. Once they're used up,
+  pages are answered undrawn until 00:00 UTC.
+- **Writes and deletes, 1,000 a day each:** a drawing stored writes one or two, and deletes the ones
+  it replaces; a release draws every page and collection again, on staging too. Once writes are used
+  up, drawings aren't stored (and pictures can't be added) until 00:00 UTC, and pages are answered
+  undrawn; deletes used up leave old copies, which only take room.
+- **Seen everywhere within about a minute:** until a new drawing's copy is, a visit elsewhere may
+  get the page undrawn.
+
+A restore of D1 to an earlier moment leaves its drawing rows naming copies deleted since, and page
+numbers and versions used since are used again: delete the drawing rows after it
+(`DELETE FROM page_drawings` and `DELETE FROM collection_drawings`), and the next admin visit draws
+everything again, writing each page's content afresh. Until a rewritten copy is seen everywhere, a
+visit elsewhere may get its old one, for about a minute. Copies no row names stay until their page
+or collection is deleted.
 
 ## Settings
 

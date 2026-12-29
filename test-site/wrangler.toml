@@ -33,6 +33,10 @@ migrations_pattern = "gathered/**/migration.sql"
 [[kv_namespaces]]
 binding = "PICTURES"
 
+# Where pages drawn ahead of time are kept (docs/hosting.md, "Drawings").
+[[kv_namespaces]]
+binding = "DRAWINGS"
+
 # The checks fake who is signed in, so signing in needs no provider or secrets.
 [vars]
 APP_ORIGINS = "http://localhost:8789"
@@ -57,6 +61,9 @@ migrations_pattern = "gathered/**/migration.sql"
 
 [[env.dev.kv_namespaces]]
 binding = "PICTURES"
+
+[[env.dev.kv_namespaces]]
+binding = "DRAWINGS"
 
 # Signing in (docs/auth.md, "Settings"), through the dev project's Web app.
 [env.dev.vars]

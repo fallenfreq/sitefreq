@@ -11,9 +11,10 @@ import { siteDesign } from '../dist/schemas/siteDesign.js'
 import { publishedPage } from '../dist/server/publishedPage.js'
 import { superjsonWithStoredJson } from '../dist/server/storedJson.js'
 import { readTestAddresses } from './appRoutes.mjs'
+import { memoryKv } from './memoryKv.mjs'
 
 // A published page read with its content as stored (T-306): the splice, the page's own address, and
-// the content a drawing is served with.
+// the content a drawing is served with, kept in the drawing storage.
 
 const BUILD = '1797689406521'
 const THEMES = { on: ['theme-root'], light: 'theme-root', dark: 'theme-root' }
@@ -31,11 +32,14 @@ const content = (words) => ({
 async function site() {
 	const binding = createMemoryD1()
 	const db = drizzle(binding)
+	const { kv, waitUntil } = memoryKv()
 	const caller = appRouter.createCaller({
 		db,
 		session: { checkedUser: async () => ({ roles: ['admin'] }) },
 		buildStamp: async () => BUILD,
 		appAddresses: readTestAddresses,
+		env: { DRAWINGS: kv },
+		waitUntil,
 		bodyContentFault: async () => null,
 	})
 	const page = async (name, words, published = true) => {
@@ -56,7 +60,7 @@ async function site() {
 			},
 			address,
 		)
-	return { db, caller, page, ask }
+	return { db, caller, kv, page, ask }
 }
 
 test('the splice puts the stored JSON where the placeholder was, read back as the value it is', () => {
@@ -121,7 +125,7 @@ test('an unpublished, missing or impossible page is none, not a fault, and a HEA
 })
 
 test("a page's drawing is served with the content it was drawn from, and not once the content is saved again", async () => {
-	const { db, caller, page } = await site()
+	const { db, caller, kv, page } = await site()
 	// The stylesheet stored, saying these themes are on, as a design save.
 	const { version } = await db.select({ version: siteDesign.version }).from(siteDesign).get()
 	await db.update(siteDesign).set({
@@ -144,7 +148,12 @@ test("a page's drawing is served with the content it was drawn from, and not onc
 		},
 	})
 	const served = (await pageServing(db, 'about', BUILD)).drawing
-	assert.equal(served?.storedContent, JSON.stringify(content('Drawn')))
+	assert.ok(served)
+	assert.equal(kv.values.get(served.partKey), '<p>Drawn</p>')
+	// Safe for a script, and the same JSON.
+	const kept = kv.values.get(served.contentKey)
+	assert.ok(!kept.includes('<'))
+	assert.deepEqual(JSON.parse(kept), content('Drawn'))
 
 	await caller.adminPages.save({
 		pageId,

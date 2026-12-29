@@ -2,6 +2,8 @@ import { count, eq } from 'drizzle-orm'
 import { createSelectSchema } from 'drizzle-orm/zod'
 import { z } from 'zod'
 import { adminProcedure, publicProcedure, router } from '../../config/trpc.js'
+import { collectionPrefix } from '../../domain/drawingKeys.js'
+import { forgetDrawings } from '../../domain/drawings.js'
 import { NotFoundError } from '../../domain/errors.js'
 import {
 	addressOf,
@@ -13,6 +15,7 @@ import {
 } from '../../lib/index.js'
 import { sitePageTags } from '../../schemas/pageTag.js'
 import { siteTags } from '../../schemas/tag.js'
+import { drawingKeeping } from '../drawingKeeping.js'
 
 // What a collection's columns accept: their types and lengths from the table, and what the app
 // adds. Each input picks the columns it takes.
@@ -99,6 +102,8 @@ export const adminTagsRouter = router({
 				.returning({ tagId: siteTags.tagId })
 				.get()
 			if (!deleted) throw new NotFoundError('Collection not found')
+			const kept = drawingKeeping(ctx)
+			if (kept) forgetDrawings(kept, collectionPrefix(deleted.tagId))
 			return deleted
 		}),
 })

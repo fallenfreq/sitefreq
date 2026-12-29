@@ -41,6 +41,7 @@ export async function calls(
 					appAddresses: () => readAppAddresses(env.ASSETS),
 					dropCachedStylesheet: () => dropCachedStylesheet(request.url),
 					bodyContentFault,
+					waitUntil,
 				}
 			},
 			// An answer that depends on who's signed in is never kept by a cache.
