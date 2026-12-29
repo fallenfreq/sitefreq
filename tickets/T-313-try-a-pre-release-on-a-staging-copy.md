@@ -3,10 +3,10 @@ id: T-313
 name: 'Try a pre-release on a staging copy of a site'
 epic: 'Split: updating a site'
 type: feature
-state: started
+state: done
 priority:
 created: 2026-12-28
-completed:
+completed: 2026-12-29
 related: [T-163, T-299, T-303, T-304, T-310, T-311, T-312, T-314, T-319]
 ---
 
@@ -104,15 +104,15 @@ there first, by a simple convention that's written down.
   through by noting it, but Renovate's lockfile doesn't, so its branch's first frozen install, in
   the checks and Cloudflare's build, refused 0.4.0-rc.4 at 3 hours old. Now part of setting up "A
   staging copy" (docs/sites.md); a young dependency of a new version is an accepted limit there.
-- **Done (2026-12-29):** Sitefreq's preset and docs on `main`; Somefreq's changes on `main`;
-  staging's address in the dev sign-in project; "Ready for live" required by `main`'s ruleset;
-  Renovate's app on Somefreq only, which made `renovate/sitefreq` with 0.4.0-rc.4. Until `rc`
-  goes, the preview command builds `rc` the old way and every other branch with
-  `pnpm run --if-present cloudflare:preview`, so `rc` keeps building while it's tried.
-- **Left, in this order** (each step that touches live with the owner's go-ahead):
-    1. Somefreq exempts Sitefreq's packages from pnpm's release age, on `main`; Renovate's branch
-       takes it at its next rebase, and the T-304 session's site changes for rc.4 go on top.
-    2. Staging built and signed in to at its address.
-    3. The old `rc` preview and branch removed, `rc`'s addresses taken out of the sign-in project,
-       and the preview command cut to `pnpm cloudflare:preview`.
-    4. The owner's own look at staging, and T-310's Safari checks; then the real 0.4.0 on `main`.
+- **Done (2026-12-29):** Sitefreq's preset and docs on `main`; Somefreq's changes on `main`,
+  with Sitefreq's packages exempt from pnpm's release age; staging's address in the dev sign-in
+  project; "Ready for live" required by `main`'s ruleset; Renovate's app on Somefreq only, which
+  made `renovate/sitefreq` with 0.4.0-rc.4. T-304's site changes for rc.4 pushed onto that branch;
+  staging built at `https://staging-somefreq.somefreq.workers.dev`, drawn, signed in to. The old
+  `rc` preview and branch deleted, its addresses out of the sign-in project, the preview command
+  `pnpm cloudflare:preview`.
+- **Accepted (owner, 2026-12-29):** once the branch holds the site's own commits, Renovate leaves
+  it until its rebase box drops them; no second branch or other step for agents to know (docs say
+  what to do; mostly ends after 1.0, when a release keeps the old way working for a while).
+- **Not this ticket's:** the owner's look at staging and T-310's Safari checks come before the
+  real 0.4.0.
