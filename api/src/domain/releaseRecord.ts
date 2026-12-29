@@ -41,7 +41,13 @@ import { releaseLevel, themeInterface, themeInterfaceOf } from './themeInterface
 import { themeReleaseOf } from './themeRelease.js'
 import { themeGrammar } from './themeValues.js'
 
-const namesByKind = z.record(z.enum(NAME_KINDS), z.array(z.string()).readonly())
+// A record made before a kind of name existed has none of it.
+const NO_NAMES = Object.fromEntries(NAME_KINDS.map((kind) => [kind, []]))
+const names = z.array(z.string()).readonly()
+const namesByKind = z
+	.record(z.string(), names)
+	.transform((byKind) => ({ ...NO_NAMES, ...byKind }))
+	.pipe(z.record(z.enum(NAME_KINDS), names))
 
 export const releaseRecord = z.strictObject({
 	platform: sitefreqVersion,

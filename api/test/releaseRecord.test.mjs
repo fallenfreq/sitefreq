@@ -66,6 +66,19 @@ test('the last release is this release: a change to what themes can use is made 
 	assert.deepEqual(now, lastLessPackage)
 })
 
+test('a record made before a kind of name existed has none of it, so its names are added', () => {
+	const record = JSON.parse(readFileSync(RECORD, 'utf8'))
+	delete record.names.codeScheme
+	delete record.deprecated.codeScheme
+	const last = releaseRecord.parse(record)
+	assert.deepEqual(last.names.codeScheme, [])
+	const now = { ...last, names: { ...last.names, codeScheme: ['nord'] } }
+	assert.deepEqual(changesForThemes(last, now).added, { codeScheme: ['nord'] })
+	// A record that's damaged is still refused.
+	for (const names of [undefined, null, [], { ...record.names, gone: [] }])
+		assert.throws(() => releaseRecord.parse({ ...record, names }))
+})
+
 test('every deprecated name is one this release has', () => {
 	for (const kind of NAME_KINDS)
 		for (const name of DEPRECATED_NAMES[kind])
