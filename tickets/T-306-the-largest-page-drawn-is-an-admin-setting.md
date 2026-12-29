@@ -3,10 +3,10 @@ id: T-306
 name: A drawn page costs the same CPU whatever its size, with no size setting needed
 epic: Editor
 type: feature
-state: started
+state: done
 priority:
 created: 2026-12-28
-completed:
+completed: 2026-12-29
 related: [T-279, T-326]
 ---
 
@@ -32,4 +32,4 @@ Measured where the time went, then fixed the cause, so no limit or setting is ne
   near-1 MB page takes 11–14 ms, and succeeds; one refused would be drawn again on the next admin
   visit. The free plan's KV allowances: docs/hosting.md, "Drawings". A page to show them: T-326.
 
-The 1 MB save limit (`MAX_DRAWING_BYTES`) stays as it was.
+The 1 MB save limit (`MAX_DRAWING_BYTES`) stays as it was. Live on Somefreq with 0.5.0, 2026-12-29.
