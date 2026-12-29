@@ -435,7 +435,11 @@ is tried by opening the address.
   the site's choice. A site that sets its own `branchPrefix` gets another branch name, which
   the site's staging build then names (on Cloudflare, its `cloudflare:preview`). `renovate.json`
   goes on `main` before the app is installed, or the app opens a pull request with its own
-  suggested settings instead.
+  suggested settings instead. pnpm (11 and later) holds back a release under a day old, its
+  `minimumReleaseAge`; by hand `pnpm install` exempts each one itself, but Renovate's lockfile
+  doesn't, so the site exempts Sitefreq's packages in `pnpm-workspace.yaml`,
+  `minimumReleaseAgeExclude: ['@sitefreq/*']`, or the branch fails the frozen install its checks
+  and the host's build run.
 - **Going live:** once the branch holds a real release, it goes live as "Updating Sitefreq" says
   from step 2, pushed to `main` as any change is. The site's checks have a job of their own, "Ready
   for live", that fails while any `@sitefreq/…` package is a pre-release, and the site's `main`
@@ -466,4 +470,6 @@ is tried by opening the address.
 - **Limits:** with no update waiting there's no branch, and staging stays on its last build.
   Renovate sees a new version on its next run, not at once (its dependency dashboard, if the site
   turns it on, has a box to run it now). One branch holds the highest version, so a real release overtaken by a newer
-  pre-release before it went live is installed on `main` by hand.
+  pre-release before it went live is installed on `main` by hand. A version that brings in a
+  dependency under a day old fails staging's install until that dependency is a day old; retrying
+  the build then passes.

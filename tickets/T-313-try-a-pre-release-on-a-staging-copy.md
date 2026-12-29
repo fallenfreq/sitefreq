@@ -7,7 +7,7 @@ state: started
 priority:
 created: 2026-12-28
 completed:
-related: [T-163, T-299, T-303, T-310, T-311, T-312, T-314, T-319]
+related: [T-163, T-299, T-303, T-304, T-310, T-311, T-312, T-314, T-319]
 ---
 
 ## Who it's for and the problem
@@ -89,10 +89,9 @@ there first, by a simple convention that's written down.
 - **The copy's cost (2026-12-28):** about 89,000 rows written, live about 19,000 that day: 90% of
   the free plan's daily allowance, which all the account's databases share (past it, live's
   refuses queries too). Refilling is T-319.
-- **Built (2026-12-29), reviewed by a separate agent, its findings fixed** (two taken back as
+- **Built (2026-12-29), reviewed by a separate agent, its findings fixed** (one taken back as
   guarding nothing: naming staging's database in its migrate commands, as wrangler already refuses a
-  missing config; and leaving Sitefreq out of pnpm's minimum release age, as pnpm already installs a
-  young version without asking and notes it, and Renovate passes it no age): Sitefreq's preset and
+  missing config): Sitefreq's preset and
   docs; Somefreq's `renovate.json` (Sitefreq's packages only), `cloudflare:preview`, the "Ready for
   live" job, the new address. The job is a few lines in the site's workflow, given in Sitefreq's
   docs, not a command Sitefreq ships: a site could only run that once it's on a release that has it,
@@ -100,15 +99,20 @@ there first, by a simple convention that's written down.
   already had D1 Edit (Cloudflare's own docs list a build key without it). Cloudflare's form takes
   `pnpm cloudflare:preview` as the preview command without complaint; whether saving does is seen at
   the switch, and if not, the `if … fi` stays in the dashboard with the migrations inside.
+- **Release age (2026-12-29):** a second finding, exempting Sitefreq's packages from pnpm's
+  minimum release age, was taken back too, and was wrong: `pnpm install` lets a young version
+  through by noting it, but Renovate's lockfile doesn't, so its branch's first frozen install, in
+  the checks and Cloudflare's build, refused 0.4.0-rc.4 at 3 hours old. Now part of setting up "A
+  staging copy" (docs/sites.md); a young dependency of a new version is an accepted limit there.
+- **Done (2026-12-29):** Sitefreq's preset and docs on `main`; Somefreq's changes on `main`;
+  staging's address in the dev sign-in project; "Ready for live" required by `main`'s ruleset;
+  Renovate's app on Somefreq only, which made `renovate/sitefreq` with 0.4.0-rc.4. Until `rc`
+  goes, the preview command builds `rc` the old way and every other branch with
+  `pnpm run --if-present cloudflare:preview`, so `rc` keeps building while it's tried.
 - **Left, in this order** (each step that touches live with the owner's go-ahead):
-    1. Sitefreq's preset and docs on its `main` (`pnpm land`): Renovate reads the preset from there.
-    2. Somefreq's changes on `main` (a deploy, no change to what visitors see).
-    3. The preview command switched to `pnpm cloudflare:preview`; staging's new address
-       (`https://staging-somefreq.somefreq.workers.dev`) added in the dev sign-in project.
-    4. Renovate's app installed on Somefreq (the owner), after `renovate.json` is on `main`, or it
-       opens a pull request of its own suggested settings; it then makes `renovate/sitefreq`, and
-       Cloudflare builds staging.
-    5. "Ready for live" required by `main`'s ruleset.
-    6. The old `rc` preview and branch removed, and `rc`'s addresses taken out of the sign-in
-       project.
-    7. The owner's own look at staging, and T-310's Safari checks; then the real 0.4.0 on `main`.
+    1. Somefreq exempts Sitefreq's packages from pnpm's release age, on `main`; Renovate's branch
+       takes it at its next rebase, and the T-304 session's site changes for rc.4 go on top.
+    2. Staging built and signed in to at its address.
+    3. The old `rc` preview and branch removed, `rc`'s addresses taken out of the sign-in project,
+       and the preview command cut to `pnpm cloudflare:preview`.
+    4. The owner's own look at staging, and T-310's Safari checks; then the real 0.4.0 on `main`.
