@@ -23,6 +23,8 @@ related:
         T-237,
         T-302,
         T-303,
+        T-306,
+        T-326,
     ]
 ---
 
@@ -69,9 +71,16 @@ themes, the logs), which docs/hosting.md, "Setting a site up", and docs/database
 migration on live", expect a site to have; Somefreq's are one set. Nor do the docs give the steps
 for starting a new site from the template.
 
-It has the setting for keeping uploaded pictures in its `wrangler.toml` (T-302; docs/hosting.md,
-"Pictures"), so a new site has it without its owner knowing. What the template gains later has to reach
-the sites already made from it (T-162).
+It has the settings for keeping uploaded pictures and pages drawn ahead of time in its
+`wrangler.toml` (T-302, T-306; docs/hosting.md, "Pictures", "Drawings"), so a new site has them
+without its owner knowing. What the template gains later has to reach the sites already made from it
+(T-162).
+
+R2, for more room than KV's 1 GB, comes with this setup, as connecting it needs a deploy (T-302's
+plan, part 3; a mock is the "Picture storage" artboard of T-302's design). Decided (owner,
+2026-12-29): a site that connects R2 keeps pictures and drawings there together, with one bucket
+and one setting; what's already in KV stays there and keeps working. The page that offers it is
+T-326's.
 
 From T-303: test-site's About was a code page, for the checks (a page of the site's own that needs
 no database); it's now `/examples/code-page`, with `/about` sent on to it. Whether the template

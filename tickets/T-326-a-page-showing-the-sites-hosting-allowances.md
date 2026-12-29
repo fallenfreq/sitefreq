@@ -7,7 +7,7 @@ state: unstarted
 priority:
 created: 2026-12-29
 completed:
-related: [T-163, T-306]
+related: [T-163, T-302, T-306]
 ---
 
 ## Who it's for and the problem
@@ -28,3 +28,5 @@ how close a site is.
   token.
 - To find out first: which numbers that API gives for a free account, how fresh they are, and the
   token's least permissions.
+- One page with T-302's planned storage page (the "Picture storage" artboard of T-302's design): the
+  room pictures and drawings use, and connecting R2 for more, which holds both (T-163).
