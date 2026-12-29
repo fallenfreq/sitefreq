@@ -3,10 +3,10 @@ id: T-303
 name: A published page has its own address
 epic: 'Split: site from platform'
 type: feature
-state: started
+state: done
 priority:
 created: 2026-12-28
-completed:
+completed: 2026-12-29
 related: [T-154, T-162, T-163, T-241, T-279, T-308, T-309]
 ---
 

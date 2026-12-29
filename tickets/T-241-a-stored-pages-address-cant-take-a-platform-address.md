@@ -3,10 +3,10 @@ id: T-241
 name: "A stored page's address can't take a platform address"
 epic: 'Split: site from platform'
 type: feature
-state: started
+state: done
 priority:
 created: 2026-12-26
-completed:
+completed: 2026-12-29
 related: [T-230, T-303]
 ---
 
