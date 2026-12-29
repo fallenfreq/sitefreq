@@ -3,10 +3,10 @@ id: T-304
 name: "The menu and the site's title are set without code"
 epic: 'Split: setting up a site'
 type: feature
-state: started
+state: done
 priority:
 created: 2026-12-28
-completed:
+completed: 2026-12-29
 related: [T-155, T-163, T-279, T-300, T-315, T-316, T-317]
 ---
 
