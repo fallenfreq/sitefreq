@@ -1922,6 +1922,19 @@
 			"properties": {
 				"text-decoration-line": {
 					"value": "underline"
+				},
+				"transition-duration": {
+					"value": {
+						"value": 0.5,
+						"unit": "s"
+					}
+				},
+				"transition-property": {
+					"value": [
+						"background-color",
+						",",
+						"color"
+					]
 				}
 			},
 			"makes": [
@@ -2265,6 +2278,19 @@
 				},
 				"font-weight": {
 					"value": "inherit"
+				},
+				"transition-duration": {
+					"value": {
+						"value": 0.5,
+						"unit": "s"
+					}
+				},
+				"transition-property": {
+					"value": [
+						"background-color",
+						",",
+						"color"
+					]
 				}
 			},
 			"makes": [

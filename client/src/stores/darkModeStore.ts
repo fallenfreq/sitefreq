@@ -65,16 +65,23 @@ export const useDarkModeStore = defineStore('darkMode', () => {
 		ownPicks.value = { light: kept.ownLight, dark: kept.ownDark }
 		asked.value = matchMedia('(prefers-color-scheme: dark)').matches
 		// The page wears one of the two, never both: on one element, the stylesheet's order would say
-		// which wins. The main theme needs no class.
+		// which wins. The main theme needs no class. A change cross-fades the whole page in one go, so
+		// every colour changes together; the first, as the app starts, is at once.
+		let isStarted = false
 		watch(
 			() => {
 				const theme = isDarkMode.value ? themes.value.dark : themes.value.light
 				return theme === pageThemes.drawn?.on[0] ? undefined : theme
 			},
 			(worn, before) => {
-				const { classList } = document.documentElement
-				if (before !== undefined) classList.remove(before)
-				if (worn !== undefined) classList.add(worn)
+				const wear = () => {
+					const { classList } = document.documentElement
+					if (before !== undefined) classList.remove(before)
+					if (worn !== undefined) classList.add(worn)
+				}
+				if (isStarted) crossFade(wear)
+				else wear()
+				isStarted = true
 			},
 			{ immediate: true, flush: 'sync' },
 		)
@@ -119,6 +126,12 @@ export const useDarkModeStore = defineStore('darkMode', () => {
 		start,
 	}
 })
+
+// A browser without view transitions changes at once.
+function crossFade(change: () => void): void {
+	if ('startViewTransition' in document) document.startViewTransition(change)
+	else change()
+}
 
 // A browser set to block site data throws on any use of its storage. Nothing is then remembered.
 function keep(darkMode: KeptDarkMode): void {

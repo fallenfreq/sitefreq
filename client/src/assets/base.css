@@ -1,11 +1,9 @@
 /*
 DESIGN SYSTEM TOKENS LIVE IN D1, served at runtime by /styles/sf-system.
-What remains here is app-level vars: timing, toolbar height, z-index layers.
+What remains here is app-level vars: toolbar height, z-index layers.
 */
 
 :root {
-	/* Text fades with its background, so a hover's tint and its text change together. */
-	--transition: background-color 0.5s ease, color 0.5s ease;
 	--toolbar-height: 44px;
 
 	/* Z-index scale — edit here, not per-component. */

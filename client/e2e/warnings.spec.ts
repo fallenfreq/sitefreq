@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import type { TiptapEditorHTMLElement } from '@tiptap/vue-3'
 import { expect, test } from './fixtures'
-import { inRgb, nodePosition, openTests, selectBlock, settle } from './helpers'
+import { finishFades, inRgb, nodePosition, openTests, selectBlock, settle } from './helpers'
 
 // Warnings on the blocks (pageWarnings.ts), on the test page's "Warnings" cases. Each block a rule
 // names is marked; its Attributes panel lists why; the breadcrumbs and the top bar's count find it,
@@ -118,8 +118,9 @@ test("the count and the Attributes button take a problem's colour over a suggest
 	const onMenu = page.locator('.editor-top-bar .sf-badge.sf-is-overlay')
 	const suggestion = '<p id="suggested" style="color: red">A suggestion</p>'
 
-	// The number in the count is the count's colour, quiet as it is.
+	// The number in the count is the count's colour, quiet as it is, once the count's fade ends.
 	const numberInCountColour = async () => {
+		await finishFades(page)
 		const [own, number] = await count.evaluate((button) => [
 			getComputedStyle(button).color,
 			getComputedStyle(button.querySelector('.sf-counter')!).color,

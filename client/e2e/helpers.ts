@@ -147,10 +147,12 @@ export async function settle(page: Page): Promise<void> {
 	)
 }
 
-// The theme fades colours; measure what they settle on. A colour that finishes fading is inherited
-// and starts its children's fades, so it goes on until none are left. One that never ends (a
-// spinner) can't be finished, so it's left running.
+// Colours fade (a control's, and the whole page's when its theme changes); measure what they settle
+// on. Finishing one can start another, so it goes on until none are left. One that never ends (a
+// spinner) can't be finished, so it's left running. A theme's change cross-fades from the next frame,
+// so it waits for that first.
 export const finishFades = async (page: Page) => {
+	await settle(page)
 	await page.evaluate(async () => {
 		const ending = () =>
 			document

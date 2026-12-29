@@ -15,10 +15,10 @@
    it. The page's colours and type come from its body rule. */
 
 @layer reset {
-	/* Colours fade with the site's colour changes (dark mode). */
-	*,
-	*::before,
-	*::after {
-		transition: var(--transition);
+	/* A light/dark switch cross-fades the whole page in one go (darkModeStore.ts), over the time a
+	   control's own fade takes. */
+	::view-transition-old(root),
+	::view-transition-new(root) {
+		animation-duration: 0.5s;
 	}
 }

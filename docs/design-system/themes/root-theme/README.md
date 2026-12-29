@@ -197,6 +197,11 @@ border, as the box they sit in already sets them apart, but never a
 [targeted](../../../glossary.md#targeted) draws the line (parts.md, "Line parts"), so an element can
 show both.
 
+**Fades**: a button or link (`button.sf`, `a.sf`) fades its background and text colours over 0.5 s
+as its state changes, so a hover's tint and its text change together. Only the control fades: what
+sits in it follows its colour rather than fading on its own, which would restart every frame and
+lag behind. Everything else changes at once.
+
 ## Scroll areas
 
 A side of a [scroll area](../../../glossary.md#scroll-area) with hidden content fades out over

@@ -1011,12 +1011,14 @@ test('with Dark off, a device asking for dark gets a light page: no switch for v
 	const at = await site(page)
 	await page.goto('/admin/themes')
 	await expect(darkSwitch(page)).toBeChecked()
-	expect(await htmlClass(page)).toContain(DARK)
+	await expect.poll(() => htmlClass(page)).toContain(DARK)
 
 	await themeSwitch(page, 'Dark').click()
 	await expect(darkSwitch(page)).toBeDisabled()
 	await expect(darkSwitch(page)).not.toBeChecked()
-	expect(await htmlClass(page)).not.toContain(DARK)
+	await expect.poll(() => htmlClass(page)).not.toContain(DARK)
+	// Chrome sends the pointer nowhere while the page cross-fades.
+	await finishFades(page)
 	await darkSwitch(page).hover({ force: true })
 	await expect(page.getByRole('tooltip')).toHaveText(/visitors don't see this switch/)
 	await expect(darkSwitch(page)).toHaveAccessibleDescription(/visitors don't see this switch/)
@@ -1024,7 +1026,7 @@ test('with Dark off, a device asking for dark gets a light page: no switch for v
 	// Back on, it's dark again at once, as the device asks.
 	await themeSwitch(page, 'Dark').click()
 	await expect(darkSwitch(page)).toBeChecked()
-	expect(await htmlClass(page)).toContain(DARK)
+	await expect.poll(() => htmlClass(page)).toContain(DARK)
 
 	await themeSwitch(page, 'Dark').click()
 	await publish(page).click()
@@ -1036,7 +1038,7 @@ test('with Dark off, a device asking for dark gets a light page: no switch for v
 	await page.goto('/glossary')
 	await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 	await expect(darkSwitch(page)).toHaveCount(0)
-	expect(await htmlClass(page)).not.toContain(DARK)
+	await expect.poll(() => htmlClass(page)).not.toContain(DARK)
 	expect(at.on).toHaveLength(2)
 	// The editor's menu has no row for it either.
 	await page.goto('/editor')
@@ -1062,7 +1064,7 @@ test('an admin picks the light and the dark theme: for them alone, then for ever
 	// Never both: the dark one's list leaves out the light one.
 	await expect(picker(page, 'Dark')).toHaveText(/^\s*None\s*Dark\s*Test\s*$/)
 	await expect(picker(page, 'Dark').locator('option:checked')).toHaveText('Dark')
-	expect(await htmlClass(page)).toBe('')
+	await expect.poll(() => htmlClass(page)).toBe('')
 
 	// The list of themes on is as it was: a pick alone is a change.
 	await picker(page, 'Dark').selectOption('Test')
@@ -1087,11 +1089,11 @@ test('an admin picks the light and the dark theme: for them alone, then for ever
 	await fakeReplies(page, { 'session.get': null })
 	await page.goto('/glossary')
 	await expect(darkSwitch(page)).not.toBeChecked()
-	expect(await htmlClass(page)).toBe(PAIR.light)
+	await expect.poll(() => htmlClass(page)).toBe(PAIR.light)
 	await darkSwitch(page).click()
-	expect(await htmlClass(page)).toBe(PAIR.dark)
+	await expect.poll(() => htmlClass(page)).toBe(PAIR.dark)
 	await darkSwitch(page).click()
-	expect(await htmlClass(page)).toBe(PAIR.light)
+	await expect.poll(() => htmlClass(page)).toBe(PAIR.light)
 })
 
 test('with no dark theme the site is never dark, whatever was asked for or chosen before', async ({
@@ -1103,7 +1105,7 @@ test('with no dark theme the site is never dark, whatever was asked for or chose
 	// Chosen, as well as asked for.
 	await darkSwitch(page).click()
 	await darkSwitch(page).click()
-	expect(await htmlClass(page)).toBe(DARK)
+	await expect.poll(() => htmlClass(page)).toBe(DARK)
 	await picker(page, 'Light').selectOption('Test')
 	await picker(page, 'Dark').selectOption('None')
 	await expect(bar(page)).toContainText('Test the light theme, no dark theme')
@@ -1117,13 +1119,13 @@ test('with no dark theme the site is never dark, whatever was asked for or chose
 	await page.goto('/glossary')
 	await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 	await expect(darkSwitch(page)).toHaveCount(0)
-	expect(await htmlClass(page)).toBe('theme-test')
+	await expect.poll(() => htmlClass(page)).toBe('theme-test')
 
 	// With one again, it's dark, as was chosen.
 	at.drawnIn({ light: 'Test', dark: 'Dark' })
 	await page.reload()
 	await expect(darkSwitch(page)).toBeChecked()
-	expect(await htmlClass(page)).toBe(DARK)
+	await expect.poll(() => htmlClass(page)).toBe(DARK)
 })
 
 test('a picked theme turned off goes back to the main theme, or to none, and on again is picked still', async ({
@@ -1166,11 +1168,11 @@ test("the editor's switch changes between the site's two, by its address too", a
 		await page.getByRole('button', { name: 'Editor actions' }).click()
 		await darkSwitch(page).click()
 	}
-	expect(await htmlClass(page)).toBe(PAIR.light)
+	await expect.poll(() => htmlClass(page)).toBe(PAIR.light)
 	await press()
-	expect(await htmlClass(page)).toBe(PAIR.dark)
+	await expect.poll(() => htmlClass(page)).toBe(PAIR.dark)
 	await press()
-	expect(await htmlClass(page)).toBe(PAIR.light)
+	await expect.poll(() => htmlClass(page)).toBe(PAIR.light)
 })
 
 test("a page is in the site's light or dark theme before the app is, as asked or as last chosen", async ({
@@ -1192,12 +1194,12 @@ test("a page is in the site's light or dark theme before the app is, as asked or
 	const opensIn = async (themeClass: string, isDark: boolean) => {
 		isAppOff.now = true
 		await page.goto('/glossary')
-		expect(await htmlClass(page)).toBe(themeClass)
+		await expect.poll(() => htmlClass(page)).toBe(themeClass)
 		await expect(darkSwitch(page)).toHaveCount(0)
 		isAppOff.now = false
 		await page.goto('/glossary')
 		await expect(darkSwitch(page)).toBeChecked({ checked: isDark })
-		expect(await htmlClass(page)).toBe(themeClass)
+		await expect.poll(() => htmlClass(page)).toBe(themeClass)
 	}
 	await opensIn(PAIR.light, false)
 	await page.emulateMedia({ colorScheme: 'dark' })
@@ -1247,7 +1249,7 @@ test("a person's own light theme is theirs alone, and doesn't hide what an admin
 	await page.addInitScript(() => localStorage.setItem('darkMode', '{"ownLight":"theme-test"}'))
 	const at = await site(page)
 	await page.goto('/admin/themes')
-	expect(await htmlClass(page)).toBe('theme-test')
+	await expect.poll(() => htmlClass(page)).toBe('theme-test')
 	await picker(page, 'Light').selectOption('Dark')
 	await expect.poll(() => htmlClass(page)).toBe(DARK)
 	await bar(page).getByRole('button', { name: 'Discard' }).click()
@@ -1257,12 +1259,12 @@ test("a person's own light theme is theirs alone, and doesn't hide what an admin
 	at.drawnIn({ light: 'Dark', dark: 'Test' })
 	await page.goto('/glossary')
 	await expect(darkSwitch(page)).not.toBeChecked()
-	expect(await htmlClass(page)).toBe(DARK)
+	await expect.poll(() => htmlClass(page)).toBe(DARK)
 	at.css = at.css.replace(/(--sitefreq-themes-on: [^;]*) theme-test/, '$1')
 	at.drawnIn({ light: 'Root', dark: 'Dark' })
 	await page.reload()
 	await expect(darkSwitch(page)).not.toBeChecked()
-	expect(await htmlClass(page)).toBe('')
+	await expect.poll(() => htmlClass(page)).toBe('')
 })
 
 test('a right click on the dark mode switch lets anyone pick their own light and dark themes', async ({
@@ -1279,7 +1281,7 @@ test('a right click on the dark mode switch lets anyone pick their own light and
 	await expect(darkSwitch(page)).not.toBeChecked()
 
 	await picker(page, 'Light').selectOption('Test')
-	expect(await htmlClass(page)).toBe('theme-test')
+	await expect.poll(() => htmlClass(page)).toBe('theme-test')
 	await expect(picker(page, 'Light')).toBeVisible()
 	await page.keyboard.press('Escape')
 	await expect(picker(page, 'Light')).toBeHidden()
@@ -1293,15 +1295,15 @@ test('a right click on the dark mode switch lets anyone pick their own light and
 
 	// A plain press switches, and opens nothing.
 	await darkSwitch(page).click()
-	expect(await htmlClass(page)).toBe(DARK)
+	await expect.poll(() => htmlClass(page)).toBe(DARK)
 	await expect(picker(page, 'Light')).toBeHidden()
 	await darkSwitch(page).click()
-	expect(await htmlClass(page)).toBe('theme-test')
+	await expect.poll(() => htmlClass(page)).toBe('theme-test')
 
 	// Remembered, and theirs alone.
 	await page.goto('/glossary')
 	await expect(darkSwitch(page)).not.toBeChecked()
-	expect(await htmlClass(page)).toBe('theme-test')
+	await expect.poll(() => htmlClass(page)).toBe('theme-test')
 	expect(at.saves).toEqual([])
 
 	await darkSwitch(page).click({ button: 'right' })
@@ -1315,7 +1317,7 @@ test('a right click on the dark mode switch lets anyone pick their own light and
 	await expect(picker(page, 'Light')).toBeHidden()
 	await page.goto('/glossary')
 	await expect(darkSwitch(page)).not.toBeChecked()
-	expect(await htmlClass(page)).toBe('')
+	await expect.poll(() => htmlClass(page)).toBe('')
 })
 
 test('the same choices are on the Account page, where a dark theme of their own gives a dark mode', async ({
@@ -1344,13 +1346,13 @@ test('the same choices are on the Account page, where a dark theme of their own 
 	await picker(page, 'Dark').selectOption('Test')
 	await expect(darkSwitch(page)).not.toBeChecked()
 	await darkSwitch(page).click()
-	expect(await htmlClass(page)).toBe('theme-test')
+	await expect.poll(() => htmlClass(page)).toBe('theme-test')
 	await page.reload()
 	await expect(darkSwitch(page)).toBeChecked()
-	expect(await htmlClass(page)).toBe('theme-test')
+	await expect.poll(() => htmlClass(page)).toBe('theme-test')
 	await picker(page, 'Dark').selectOption("The site's (none)")
 	await expect(darkSwitch(page)).toHaveCount(0)
-	expect(await htmlClass(page)).toBe('')
+	await expect.poll(() => htmlClass(page)).toBe('')
 })
 
 test("a person's own theme gives way where the site has it as the other one", async ({ page }) => {
@@ -1361,7 +1363,7 @@ test("a person's own theme gives way where the site has it as the other one", as
 	at.drawnIn({ light: 'Root', dark: 'Test' })
 	await page.goto('/glossary')
 	await expect(darkSwitch(page)).not.toBeChecked()
-	expect(await htmlClass(page)).toBe('')
+	await expect.poll(() => htmlClass(page)).toBe('')
 	await darkSwitch(page).click({ button: 'right' })
 	const shown = (mode: 'Light' | 'Dark') => picker(page, mode).locator('option:checked')
 	await expect(shown('Light')).toHaveText("The site's (Root)")
@@ -1369,7 +1371,7 @@ test("a person's own theme gives way where the site has it as the other one", as
 	// It doesn't come back with a pick for the other.
 	await picker(page, 'Dark').selectOption('Dark')
 	await expect(shown('Light')).toHaveText("The site's (Root)")
-	expect(await htmlClass(page)).toBe('')
+	await expect.poll(() => htmlClass(page)).toBe('')
 })
 
 test("going back to a site's having no dark theme takes the switch away, and its list", async ({
@@ -1431,7 +1433,7 @@ test("a theme picked in one tab is another's too, and is kept when that one swit
 	await darkSwitch(second).click()
 	await second.reload()
 	await second.waitForLoadState('networkidle')
-	expect(await htmlClass(second)).toBe('theme-test')
+	await expect.poll(() => htmlClass(second)).toBe('theme-test')
 })
 
 test('where the browser blocks storage, the switch works and nothing is remembered', async ({
@@ -1450,7 +1452,7 @@ test('where the browser blocks storage, the switch works and nothing is remember
 	await expect(darkSwitch(page)).toBeChecked()
 	await darkSwitch(page).click()
 	await expect(darkSwitch(page)).not.toBeChecked()
-	expect(await htmlClass(page)).toBe('')
+	await expect.poll(() => htmlClass(page)).toBe('')
 })
 
 test('with its stylesheet not loading, the page still opens', async ({ page }) => {
@@ -1472,7 +1474,7 @@ test("a stylesheet from before it said the light and the dark theme has Dark, wh
 		await page.goto('/glossary')
 		await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 		await expect(darkSwitch(page)).toHaveCount(isDark ? 1 : 0)
-		expect(await htmlClass(page)).toBe(isDark ? DARK : '')
+		await expect.poll(() => htmlClass(page)).toBe(isDark ? DARK : '')
 	}
 	await opensWith(':root { --sitefreq-themes-on: theme-root theme-dark; }', true)
 	await opensWith(':root { --sitefreq-themes-on: theme-root; }', false)
@@ -1523,9 +1525,9 @@ test('the page stays dark while the stylesheet just published loads, and if it n
 	await expect.poll(() => asked).toBe(2)
 	await page.getByRole('button', { name: 'New page' }).click()
 	await expect(page.locator('.tiptap.page-document[contenteditable="true"]')).toBeVisible()
-	expect(await htmlClass(page)).toContain(DARK)
+	await expect.poll(() => htmlClass(page)).toContain(DARK)
 	await expect(page.getByRole('alert')).toContainText("The site's new look couldn't be loaded")
-	expect(await htmlClass(page)).toContain(DARK)
+	await expect.poll(() => htmlClass(page)).toContain(DARK)
 	expect(at.published).toHaveLength(1)
 })
 

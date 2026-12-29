@@ -85,7 +85,6 @@ const on = defineModel<boolean>({ default: false })
 		position: relative;
 		inset-inline-start: 0;
 		transition:
-			var(--transition),
 			inset-inline-start 0.2s ease,
 			translate 0.2s ease;
 	}
