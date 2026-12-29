@@ -1,0 +1,36 @@
+---
+id: T-315
+name: 'A form for saved data'
+epic: 'Split: setting up a site'
+type: feature
+state: unstarted
+priority:
+created: 2026-12-29
+completed:
+related: [T-003, T-304]
+---
+
+## Who it's for and the problem
+
+Site owners who don't write code. T-304 lets an admin change the site's menu, but as JSON, where one
+missing comma stops it saving. The root README, "Who it's for", says no part of running a site needs
+code, so this is for the MVP (T-304).
+
+## What it should do
+
+- The Data page shows an entry as a form, made from what its component says it takes. It isn't a menu
+  editor: it knows text, groups of fields, and lists you can add to, remove from, reorder and nest.
+- It handles lists one level deep (a menu's groups). Anything deeper opens as JSON, as some of VS Code's
+  settings are changed only in its JSON file.
+- JSON stays as another view of the same entry. What's saved doesn't change.
+- A field can carry a hint: an address offers the published pages and collections to pick from, and
+  still takes any address.
+- Everything works without dragging (Move up, Move down, "Put under Portfolio", "Move out", as the
+  themes page orders themes), so it works on a phone and by keyboard. Dragging can be added on top.
+- An address naming no published page is marked.
+
+## Questions when picked up
+
+- JSON Forms (https://jsonforms.io, it supports Vue) or a small form of our own. People report
+  problems with its lists inside lists; whether they're fixed wasn't checked. Its fields would have
+  to be drawn with the platform's own components.
