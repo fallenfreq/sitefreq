@@ -13,6 +13,7 @@ import { calls } from './calls.js'
 import { crawlerFile } from './crawlerFiles.js'
 import { maintainerDocs } from './maintainerDocs.js'
 import type { PolicySources } from './pageDocument/policy.js'
+import { publishedPage } from './publishedPage.js'
 import { signIn } from './signIn.js'
 import { stylesheet } from './stylesheet.js'
 import { upload } from './upload.js'
@@ -59,6 +60,9 @@ export function createSiteServer(settings: SiteServerSettings = {}): ExportedHan
 					break
 				case SERVER_WORDS.uploads:
 					if (rest.length === 1) return upload(request, env, waitUntil, rest[0] ?? '')
+					break
+				case SERVER_WORDS.publishedPage:
+					if (rest.length === 1) return publishedPage(request, env, rest[0] ?? '')
 					break
 				case SERVER_WORDS.maintainerDocs:
 					return maintainerDocs(request, env, waitUntil, rest.join('/'))

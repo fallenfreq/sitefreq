@@ -16,10 +16,10 @@ import { computed, type FunctionalComponent } from 'vue'
 // A page's content with no shell around it — the page route, a sheet or anything else
 // puts it where it wants.
 const props = defineProps<{
-	page: { contentJson: string }
+	page: { content: unknown }
 }>()
 
 const draw = usePublishedPage()
-const drawn = computed(() => draw(props.page.contentJson))
+const drawn = computed(() => draw(props.page.content))
 const DrawnPage: FunctionalComponent = () => drawn.value
 </script>

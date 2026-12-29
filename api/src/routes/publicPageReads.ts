@@ -1,8 +1,8 @@
 // The reads each public page makes, by their cache keys, defined once: the browser keeps them under
-// these keys, and a page drawn ahead brings its data under them. What each read returns is its
-// procedure's output (`PublicPageReadOutputs`), which every copy of the call is held to. The calls
-// themselves stay on their own side: the browser's through its tRPC client, the server's through
-// its own caller.
+// these keys, and a page drawn ahead brings its data under them. What each read returns
+// (`PublicPageReadOutputs`) is its procedure's output, or for a page, the server's own address for it
+// (`PublishedPage`), which every copy of the read is held to. The reads themselves stay on their own
+// side: the browser's through its calls file (trpc.ts), the server's through its own caller.
 import type { DehydratedState } from '@tanstack/query-core'
 import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server'
 import type { PublishedThemes } from '../domain/publishedThemes.js'
@@ -44,9 +44,15 @@ export const publicPageReads = {
 	},
 }
 
-/** What each read returns: its procedure's output. */
+/** A published page as a visitor's browser reads it, from the server's own address for it
+ * (server/publishedPage.ts): its details, as `publicPages.getBySlug` gives them, and its content
+ * as stored, parsed. Not typed further: the page's renderer checks it. */
+export type PublishedPage = NonNullable<Outputs['publicPages']['getBySlug']> & { content: unknown }
+
+/** What each read returns: a page, as its own address answers it; the rest, its procedure's
+ * output. */
 export interface PublicPageReadOutputs {
-	page: Outputs['publicPages']['getBySlug']
+	page: PublishedPage | null
 	collection: Outputs['publicTags']['getBySlug']
 	collectionPages: Outputs['publicPages']['listByCollection']
 }

@@ -1,4 +1,5 @@
 import { sendForm } from '#/pictures/sendForm'
+import { readPublishedPage as readPage } from '#/services/publishedPageRead'
 import { signedOut } from '#/services/session'
 import {
 	createTRPCClient,
@@ -12,6 +13,7 @@ import type { AnyRouter } from '@trpc/server'
 import { tap } from '@trpc/server/observable'
 
 import type { AppRouter, JoinedCalls } from '@sitefreq/api/appRouter'
+import type { PublicPageReadOutputs } from '@sitefreq/api/publicPageReads'
 import superjson from 'superjson'
 
 // An answer that you're not signed in means your session has ended (docs/auth.md, "Client").
@@ -89,4 +91,9 @@ function createSiteTrpcClient(): TRPCClient<AppRouter> {
 	return callsClient()
 }
 
-export { createSiteTrpcClient, trpc }
+/** A published page with its content, or null: not a call, but within a call's time limit
+ * (publishedPageRead.ts). */
+const readPublishedPage = (slug: string): Promise<PublicPageReadOutputs['page']> =>
+	readPage(slug, answerWithin)
+
+export { createSiteTrpcClient, readPublishedPage, trpc }

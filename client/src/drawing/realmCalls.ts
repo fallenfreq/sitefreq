@@ -3,7 +3,10 @@
 // exports the same. Its reads send no cookie, so they see only what a signed-out visitor sees. While
 // a page is drawn it refuses every call and notes it: a drawing reads only what its route's reads
 // fetched first (T-279).
+import { readPublishedPage as readPage } from '#/services/publishedPageRead'
 import type { AppRouter, JoinedCalls } from '@sitefreq/api/appRouter'
+import type { PublicPageReadOutputs } from '@sitefreq/api/publicPageReads'
+import { SERVER_WORDS } from '@sitefreq/shared/appRoutes'
 import {
 	createTRPCClient,
 	httpBatchLink,
@@ -61,6 +64,16 @@ function createSiteTrpcClient(): TRPCClient<AppRouter> {
 	return callsClient()
 }
 
+/** A published page with its content, or null, as trpc.ts's: refused while a page is drawn, as a
+ * call is. */
+function readPublishedPage(slug: string): Promise<PublicPageReadOutputs['page']> {
+	if (refused === null) return readPage(slug, ANSWER_WITHIN)
+	refused.push(SERVER_WORDS.publishedPage)
+	return Promise.reject(
+		new Error(`A drawing makes no calls: ${SERVER_WORDS.publishedPage} was asked for`),
+	)
+}
+
 /** Refuses every call until the returned function is called, which says which were asked for. */
 function refuseCalls(): () => string[] {
 	const asked: string[] = []
@@ -71,4 +84,4 @@ function refuseCalls(): () => string[] {
 	}
 }
 
-export { createSiteTrpcClient, refuseCalls, trpc }
+export { createSiteTrpcClient, readPublishedPage, refuseCalls, trpc }

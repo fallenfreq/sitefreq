@@ -5,7 +5,7 @@
 import canonicalize from 'canonicalize'
 import { and, eq, isNull, notInArray, or } from 'drizzle-orm'
 import type { BatchItem } from 'drizzle-orm/batch'
-import type { SQLiteColumn } from 'drizzle-orm/sqlite-core'
+import { alias, type SQLiteColumn } from 'drizzle-orm/sqlite-core'
 import { type Db, writeTogether } from '../db.js'
 import {
 	collectionDrawingRefusals,
@@ -18,7 +18,7 @@ import {
 import { sitePages } from '../schemas/page.js'
 import { siteDesign } from '../schemas/siteDesign.js'
 import { siteTags } from '../schemas/tag.js'
-import { type CollectionReads, collectionFingerprint } from './collectionFingerprint.js'
+import { collectionFingerprint, type CollectionReads } from './collectionFingerprint.js'
 import { hexDigest } from './digest.js'
 import { DRAWING_END_MARK, joinDrawing } from './drawingCut.js'
 import { ConflictError } from './errors.js'
@@ -400,10 +400,11 @@ interface ServedDrawing {
 }
 
 /** What a page is answered with: the themes on, and its drawing by this release with them, if it
- * has one, with the page as it was drawn. */
+ * has one, with the page as it was drawn and its content as stored, which the drawing was drawn
+ * from. */
 export interface PageServing {
 	publishedThemes: PublishedThemes | null
-	drawing: (ServedDrawing & { page: PageOutcomeSave['page'] }) | null
+	drawing: (ServedDrawing & { page: PageOutcomeSave['page']; storedContent: string }) | null
 }
 
 /** What a collection is answered with: the themes on, and its drawing by this release with them, if
@@ -416,8 +417,12 @@ export interface CollectionServing {
 const joinedOrNone = (frame: string | null, part: string | null) =>
 	frame === null || part === null ? null : joinDrawing({ frame, part })
 
-/** The published page with this slug's drawing by this release with the themes on now, and those
- * themes: one read, by the page's slug and its drawing's and frame's keys. */
+// The page whose drawing is served.
+const drawnPage = alias(sitePages, 'drawn_page')
+
+/** The published page with this slug's drawing by this release with the themes on now, of the
+ * page's content as it is now, and those themes: one read, by the page's slug and its drawing's and
+ * frame's keys. The content is read only with a drawing, which takes it over in the browser. */
 export async function pageServing(
 	db: Db,
 	slug: string,
@@ -433,14 +438,22 @@ export async function pageServing(
 			slug: pageDrawings.slug,
 			name: pageDrawings.name,
 			imageUrl: pageDrawings.imageUrl,
+			storedContent: drawnPage.contentJson,
 		})
 		.from(siteDesign)
 		.leftJoin(sitePages, and(eq(sitePages.slug, slug), eq(sitePages.published, true)))
 		.leftJoin(
 			pageDrawings,
-			and(eq(pageDrawings.pageId, sitePages.pageId), drawnNow(pageDrawings, releaseStamp)),
+			and(
+				eq(pageDrawings.pageId, sitePages.pageId),
+				// Drawn from the content of the version the page is now.
+				eq(pageDrawings.version, sitePages.version),
+				drawnNow(pageDrawings, releaseStamp),
+			),
 		)
 		.leftJoin(siteFrames, eq(siteFrames.frameKey, pageDrawings.frameKey))
+		// The page again, joined only by its drawing, so its content is read only with one.
+		.leftJoin(drawnPage, eq(drawnPage.pageId, pageDrawings.pageId))
 		.get()
 	const html = row ? joinedOrNone(row.frame, row.part) : null
 	return {
@@ -452,6 +465,7 @@ export async function pageServing(
 			&& row.version !== null
 			&& row.slug !== null
 			&& row.name !== null
+			&& row.storedContent !== null
 				? {
 						html,
 						siteDataFingerprint: row.siteDataFingerprint,
@@ -461,6 +475,7 @@ export async function pageServing(
 							name: row.name,
 							imageUrl: row.imageUrl,
 						},
+						storedContent: row.storedContent,
 					}
 				: null,
 	}

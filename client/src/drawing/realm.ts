@@ -21,7 +21,7 @@ import { createSSRApp } from 'vue'
 import { createMemoryHistory, type RouteLocationRaw } from 'vue-router'
 import { renderToString } from 'vue/server-renderer'
 import type { DrawingAnswer, DrawingAsked } from './messages'
-import { refuseCalls, trpc } from './realmCalls'
+import { readPublishedPage, refuseCalls, trpc } from './realmCalls'
 
 // What every page is drawn with.
 type DrawnWith = Omit<DrawingAsked, 'job'>
@@ -124,8 +124,7 @@ async function draw({ job, ...drawnWith }: DrawingAsked): Promise<DrawingAnswer>
 		if (job.kind === 'page') {
 			const page = await queryClient.fetchQuery({
 				queryKey: publicPageReads.page.queryKey({ slug }),
-				queryFn: (): Promise<PublicPageReadOutputs['page']> =>
-					trpc.publicPages.getBySlug.query({ slug }),
+				queryFn: () => readPublishedPage(slug),
 			})
 			if (page?.pageId !== job.pageId) return nothing(`The page ${slug} isn't published now`)
 			const outcome = await drawAt(

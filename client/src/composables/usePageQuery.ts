@@ -10,9 +10,9 @@ interface PageCopyRead<T> {
 
 /**
  * A read of a page, or pages, in two copies: the public's (`publicPageReads`) and an admin's own,
- * which also has unpublished pages. Sign-in lands with the public copy (they're asked together), so
- * the public copy shows until the admin's arrives; another page's never does, nor an admin's once
- * signed out.
+ * which also has unpublished pages. Sign-in can land after the public copy (a collection's are asked
+ * together with it, a page's on its own), so the public copy shows until the admin's arrives; another
+ * page's never does, nor an admin's once signed out.
  */
 export const usePageQuery = <PublicCopy, AdminCopy>(
 	reads: { public: PageCopyRead<PublicCopy>; admin: PageCopyRead<AdminCopy> },

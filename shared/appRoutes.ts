@@ -13,6 +13,8 @@ export const SERVER_WORDS = {
 	maintainerDocs: 'maintainer-docs',
 	/** Pictures added from a person's own device (uploads.ts). */
 	uploads: 'uploads',
+	/** A published page with its content, as a visitor's browser reads it (publishedPage.ts). */
+	publishedPage: 'page-content',
 } as const
 
 /** The app's route for an address no other route matches, which shows "Page not found.": Vue

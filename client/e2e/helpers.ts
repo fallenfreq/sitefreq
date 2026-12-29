@@ -514,6 +514,47 @@ export async function fakeReplies(page: Page, given: Record<string, Reply>): Pro
 		})
 		return route.fulfill({ json: answers })
 	})
+	// A published page with its content isn't a call but the page's own address (T-306): answered
+	// from the faked `publicPages.getBySlug`, its stored `contentJson` put in as the server puts it,
+	// as it is (api/src/server/storedJson.ts).
+	const pageReply = Object.keys(replies).find((name) => 'publicPages.getBySlug'.endsWith(name))
+	if (!pageReply) return
+	await page.route(PUBLISHED_PAGE_ADDRESS, async (route) => {
+		const address = route.request().url()
+		const given = replies[pageReply] ?? null
+		const reply =
+			typeof given === 'function' ? given(address, { slug: slugAsked(address) }) : given
+		return route.fulfill(publishedPageAnswer(reply))
+	})
+}
+
+/** A published page's own address, where the browser reads it with its content (T-306). */
+export const PUBLISHED_PAGE_ADDRESS = '**/page-content/*'
+
+/** The slug a published page's address asks for. */
+export const slugAsked = (address: string) =>
+	decodeURIComponent(new URL(address).pathname.split('/').pop() ?? '')
+
+/** The answer at a published page's address for a faked `publicPages.getBySlug` reply: its stored
+ * `contentJson` put in as the server puts it, as it is (api/src/server/storedJson.ts); none, null,
+ * as the server answers it. */
+export function publishedPageAnswer(reply: Answer | Refusal) {
+	if (reply instanceof Refusal) return { status: 500, body: reply.message }
+	if (reply === null) return { status: 200, body: superjson.stringify(null) }
+	if (
+		typeof reply !== 'object'
+		|| reply instanceof Date
+		|| Array.isArray(reply)
+		|| typeof reply['contentJson'] !== 'string'
+	)
+		throw new Error(`A faked page needs its contentJson: ${JSON.stringify(reply)}`)
+	const { contentJson, ...details } = reply
+	const placeholder = '\u0000content\u0000'
+	const text = superjson.stringify({ ...details, content: placeholder })
+	return {
+		contentType: 'application/json',
+		body: text.replace(JSON.stringify(placeholder), () => contentJson),
+	}
 }
 
 /** A stored page with this content, as the API returns it. */

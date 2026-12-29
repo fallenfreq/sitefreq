@@ -83,7 +83,7 @@ export const contentRefusedKey: InjectionKey<(refusal: InvalidContent) => void> 
  * Draws a published page's saved content as the editor draws it, with the site's components, or
  * nothing for content the editor wouldn't open. Made and closed with the component using it.
  */
-export function usePublishedPage(): (contentJson: string) => VNodeArrayChildren | null {
+export function usePublishedPage(): (content: unknown) => VNodeArrayChildren | null {
 	const document = inject(contentDocumentKey)
 	if (!document)
 		throw new Error("The app was made without the document a page's content is built in")
@@ -105,14 +105,7 @@ export function usePublishedPage(): (contentJson: string) => VNodeArrayChildren 
 		},
 	})
 	onBeforeUnmount(() => renderer.destroy())
-	return (contentJson) => {
-		let content: unknown
-		try {
-			content = JSON.parse(contentJson)
-		} catch (cause) {
-			refused?.(new InvalidContent("The page's content isn't JSON", { cause }))
-			return null
-		}
+	return (content) => {
 		try {
 			return renderer.render(content)
 		} catch (error) {

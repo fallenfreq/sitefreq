@@ -12,8 +12,11 @@ import {
 	inRgb,
 	moveTo,
 	openTests,
+	PUBLISHED_PAGE_ADDRESS,
+	publishedPageAnswer,
 	Refusal,
 	settle,
+	slugAsked,
 	steadyRequests,
 	storedPage,
 	typeAtEnd,
@@ -404,10 +407,10 @@ test("another page opened in a collection's sheet leaves nothing of the one befo
 	await expect(sheet.getByText('Shown to the end'), 'nothing of the page before').toHaveCount(0)
 })
 
-// Sign-in can land after a page's public copy is asked for, with it (the home page's are asked
-// together) or later. The read moves to the admin's copy, and the public copy stays on screen until
-// it arrives: the home page went blank meanwhile. The copy of another page or collection never
-// stays: a collection moved to while the admin's list loaded kept the list before.
+// Sign-in can land after a page's public copy is asked for, at once or later. The read moves to the
+// admin's copy, and the public copy stays on screen until it arrives: the home page went blank
+// meanwhile. The copy of another page or collection never stays: a collection moved to while the
+// admin's list loaded kept the list before.
 test('sign-in landing keeps the page on screen, and never another page', async ({
 	page,
 	themeClass,
@@ -421,18 +424,18 @@ test('sign-in landing keeps the page on screen, and never another page', async (
 		return release
 	}
 	let published = true
+	const home = (slug: string, copy: string) =>
+		storedPage(slug, 'Home', [
+			{ type: 'paragraph', content: [{ type: 'text', text: `The ${copy} home.` }] },
+		])
 	const replies = (call: string, input: { slug?: string; collectionSlug?: string }) => {
 		const copy = call.startsWith('admin') ? 'admin' : 'public'
-		if (call === 'publicPages.getBySlug' && !published) return null
 		if (call === 'session.get')
 			return { name: 'Admin', email: 'admin@example.test', roles: ['admin'] }
 		if (call in adminStartReplies) return adminStartReplies[call]
 		if (call.endsWith('Tags.getBySlug'))
 			return { tagId: 1, name: input.slug, slug: input.slug, published: true }
-		if (call.endsWith('Pages.getBySlug'))
-			return storedPage(input.slug!, 'Home', [
-				{ type: 'paragraph', content: [{ type: 'text', text: `The ${copy} home.` }] },
-			])
+		if (call.endsWith('Pages.getBySlug')) return home(input.slug!, copy)
 		if (call.endsWith('Pages.listByCollection'))
 			return [{ slug: 'listed', name: `${copy} in ${input.collectionSlug}`, imageUrl: null }]
 		return undefined
@@ -456,6 +459,14 @@ test('sign-in landing keeps the page on screen, and never another page', async (
 			),
 		})
 	})
+	// The public copy of a page, read at its own address: none while it isn't published.
+	await page.route(PUBLISHED_PAGE_ADDRESS, (route) =>
+		route.fulfill(
+			publishedPageAnswer(
+				published ? home(slugAsked(route.request().url()), 'public') : null,
+			),
+		),
+	)
 	const asked = (call: string) => page.waitForRequest((request) => request.url().includes(call))
 
 	let letThrough = hold('adminPages.')
@@ -1526,7 +1537,7 @@ test("a page goes back where it was scrolled, or stays at its top when it can't"
 	await expect.poll(() => scrolled(page), 'a reload').toBe(1000)
 
 	const late = { ms: 200 }
-	await holdRequests(page, '**/trpc/**', late)
+	await holdRequests(page, PUBLISHED_PAGE_ADDRESS, late)
 	await moveTo(page, '/moment')
 	await expect.poll(() => scrolled(page), 'its content a moment late').toBe(1500)
 	late.ms = 1500

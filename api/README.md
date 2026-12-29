@@ -15,6 +15,8 @@ built pages beside it.
           with each answer's nonce, title, security policy and drawing).
         - `crawlerFiles.ts`: `/sitemap.xml` and `/robots.txt`, from what's published.
         - `calls.ts`: `/trpc`, the API.
+        - `publishedPage.ts`: `/page-content/<slug>`, a published page with its content as stored,
+          for the browser, put in by `storedJson.ts` without encoding it again (T-306).
         - `signIn.ts`: `/auth/…`, signing in and out (`docs/auth.md`).
         - `stylesheet.ts`: `/styles/sf-system`, the themes' stylesheet.
         - `stamp.ts`: the stamp of the build the server was deployed with.

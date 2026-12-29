@@ -12,7 +12,8 @@ database and settings are in its repo's README (`fallenfreq/somefreq`).
   (`dist/`). Cloudflare serves a file that's there without asking the server. There's
   no SPA setting, so any other address reaches the server, as does `/` (`run_worker_first`): it
   answers the platform's own (`/trpc`, `/auth/…`, `/styles/sf-system`, `/uploads/…`,
-  `/maintainer-docs/…`, `/sitemap.xml`, `/robots.txt`) and gives the app's page for the rest,
+  `/page-content/…`, `/maintainer-docs/…`, `/sitemap.xml`, `/robots.txt`) and gives the app's page
+  for the rest,
   which shows the page at that address or says there's none, drawn ahead of time where it can be
   (docs/sites.md, "Its server").
 - **From the site's `wrangler.toml`:** the bindings (D1, and KV for pictures), the variables and the

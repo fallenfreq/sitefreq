@@ -59,7 +59,7 @@ const saveInput = {
 }
 
 // A page, and a collection's pages, by their address (addressOf).
-const pageAddress = z.object({ slug: addressOf(pageInput.shape.slug) })
+export const pageAddress = z.object({ slug: addressOf(pageInput.shape.slug) })
 const collectionAddress = z.object({ collectionSlug: addressOf(siteTagInput.shape.slug) })
 
 const movedOn = 'This page was saved somewhere else after you opened it'
@@ -88,19 +88,20 @@ const listColumns = {
 	updatedAt: sitePages.updatedAt,
 }
 
+/** A published page's details, as a visitor reads them: without the editor's key, which only the
+ * editor uses; with the version, which isn't secret and says when its content changed. Its content
+ * is read from the server's own address for it (server/publishedPage.ts). */
+export const publishedPageColumns = { ...listColumns, version: sitePages.version }
+
 export const publicPagesRouter = router({
 	// A lookup that finds nothing returns null: TanStack Query treats undefined data as an error.
-	// Without the editor's key, which only the editor uses; with the version, which isn't secret and
-	// says when its content changed.
+	// The server's own read, for a page's head (publicPageHead.ts); the browser reads a page with its
+	// content from its own address (server/publishedPage.ts), which sends the content as stored.
 	getBySlug: publicProcedure.input(pageAddress).query(async ({ input: { slug }, ctx }) => {
 		if (slug === null) return null
 		return (
 			(await ctx.db
-				.select({
-					...listColumns,
-					contentJson: sitePages.contentJson,
-					version: sitePages.version,
-				})
+				.select(publishedPageColumns)
 				.from(sitePages)
 				.where(and(eq(sitePages.slug, slug), eq(sitePages.published, true)))
 				.get()) ?? null

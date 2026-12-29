@@ -1,3 +1,4 @@
+import { NoAnswerError } from '#/services/publishedPageRead'
 import { notify } from '#/services/toast'
 import type { AppRouter } from '@sitefreq/api/appRouter'
 import { TRPCClientError } from '@trpc/client'
@@ -20,15 +21,18 @@ const fieldNames: Record<string, string> = {
 }
 
 // A call the server didn't answer: no answer from tRPC at all, or one from before it
-// (api/src/server/calls.ts).
+// (api/src/server/calls.ts); or a published page's read, which isn't a call (publishedPageRead.ts).
 export function noAnswer(error: unknown): boolean {
-	return error instanceof TRPCClientError && !error.data
+	return (error instanceof TRPCClientError && !error.data) || error instanceof NoAnswerError
 }
 
 // A call whose connection dropped, which fetch reports as a TypeError: one kind of noAnswer, the
 // time limit (trpc.ts) another.
 export function connectionDropped(error: unknown): boolean {
-	return error instanceof TRPCClientError && error.cause instanceof TypeError
+	return (
+		(error instanceof TRPCClientError || error instanceof NoAnswerError)
+		&& error.cause instanceof TypeError
+	)
 }
 
 // What an error says on the page: the one place a failed call to the server, or an error nothing
@@ -36,8 +40,8 @@ export function connectionDropped(error: unknown): boolean {
 // to show (api/src/config/trpc.ts): its refusals in words, a refused input's issues field by
 // field, and "Internal Server Error" for anything else.
 export function errorMessage(error: unknown): string {
-	if (!(error instanceof TRPCClientError)) return 'Something went wrong. Please try again.'
 	if (noAnswer(error)) return "Couldn't get an answer from the server. Please try again."
+	if (!(error instanceof TRPCClientError)) return 'Something went wrong. Please try again.'
 	const { data } = error as TRPCClientError<AppRouter>
 	if (data?.code === 'INTERNAL_SERVER_ERROR')
 		return 'Something went wrong on our side. Please try again.'

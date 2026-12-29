@@ -17,7 +17,12 @@ import type { PublishedThemes } from '../domain/publishedThemes.js'
 import { readSiteData, siteDataFingerprint } from '../domain/siteData/siteData.js'
 import { createPublicPageCaller } from '../routes/publicPageCalls.js'
 import { publicPageHead, type PublicPageHeadReads } from '../routes/publicPageHead.js'
-import { HOME_SLUG, type PublicPageData, publicPageReads } from '../routes/publicPageReads.js'
+import {
+	HOME_SLUG,
+	type PublicPageData,
+	publicPageReads,
+	type PublishedPage,
+} from '../routes/publicPageReads.js'
 import { readAppAddresses } from './appAddresses.js'
 import { bodyContentFault } from './bodyContent.js'
 import type { ServerEnv, SiteServerSettings } from './index.js'
@@ -26,6 +31,7 @@ import { securityPolicy } from './pageDocument/policy.js'
 import { readShell } from './pageDocument/shell.js'
 import { publicPageAddresses, siteOrigin } from './siteAddresses.js'
 import { serverStamp } from './stamp.js'
+import { superjsonWithStoredJson } from './storedJson.js'
 import { dropCachedStylesheet } from './stylesheet.js'
 
 // Read as a signed-out visitor reads them.
@@ -153,6 +159,7 @@ async function publicPageAnswer(
 					: null,
 			])
 			const drawing = serving?.drawing
+			// Of the version the drawing's content was read at (pageServing).
 			const current =
 				page !== null
 				&& drawing
@@ -160,17 +167,28 @@ async function publicPageAnswer(
 				&& drawing.page.slug === page.slug
 				&& drawing.page.name === page.name
 				&& drawing.page.imageUrl === page.imageUrl
+			const themes = serving?.publishedThemes
 			return {
 				status: page === null && address.kind === 'page' ? 404 : 200,
 				head: { route: 'page', page },
-				...(current && serving.publishedThemes
+				...(current && themes
 					? {
 							drawn: {
 								html: drawing.html,
 								siteDataFingerprint: drawing.siteDataFingerprint,
-								pageData: pageData(
-									[[publicPageReads.page.queryKey({ slug }), page]],
-									serving.publishedThemes,
+								// The page as the browser reads it (PublishedPage), its content as stored.
+								pageData: superjsonWithStoredJson(
+									(content) =>
+										pageData(
+											[
+												[
+													publicPageReads.page.queryKey({ slug }),
+													{ ...page, content } satisfies PublishedPage,
+												],
+											],
+											themes,
+										),
+									drawing.storedContent,
 								),
 							},
 						}
@@ -204,17 +222,22 @@ async function publicPageAnswer(
 							drawn: {
 								html: drawing.html,
 								siteDataFingerprint: drawing.siteDataFingerprint,
-								pageData: pageData(
-									[
-										[publicPageReads.collection.queryKey({ slug }), collection],
+								pageData: superjson.stringify(
+									pageData(
 										[
-											publicPageReads.collectionPages.queryKey({
-												collectionSlug: slug,
-											}),
-											collectionPages,
+											[
+												publicPageReads.collection.queryKey({ slug }),
+												collection,
+											],
+											[
+												publicPageReads.collectionPages.queryKey({
+													collectionSlug: slug,
+												}),
+												collectionPages,
+											],
 										],
-									],
-									serving.publishedThemes,
+										serving.publishedThemes,
+									),
 								),
 							},
 						}
@@ -228,14 +251,14 @@ async function publicPageAnswer(
 	}
 }
 
-// The data a drawing was drawn from, as the app takes it over (PublicPageData).
+// The data a drawing was drawn from, as the app takes it over.
 function pageData(
 	reads: [queryKey: readonly unknown[], output: unknown][],
 	themes: PublishedThemes,
-): string {
+): PublicPageData {
 	const queryClient = new QueryClient()
 	for (const [queryKey, output] of reads) queryClient.setQueryData(queryKey, output)
 	const data: PublicPageData = { queries: dehydrate(queryClient), themes }
 	queryClient.clear()
-	return superjson.stringify(data)
+	return data
 }

@@ -195,13 +195,14 @@ test('a save of a page that is gone answers 404', async () => {
 	await assert.rejects(save(editor, 'too late'), { code: 'NOT_FOUND', message: 'Page not found' })
 })
 
-test('the public page says its version and leaves out the editor’s key', async () => {
+test('the public page says its version and leaves out the editor’s key and its content', async () => {
 	const { pageId, slug } = await firstSave(randomUUID(), 'Public', 'made')
 	await admin.adminPages.update({ pageId, published: true })
 	const shown = await admin.publicPages.getBySlug({ slug })
-	assert.equal(shown?.contentJson, content('made'))
 	assert.equal(shown?.version, 1)
 	assert.ok(!('savedFrom' in shown))
+	// Read from the page's own address (publishedPage.test.mjs).
+	assert.ok(!('contentJson' in shown))
 	const editing = await admin.adminPages.getBySlug({ slug })
 	assert.equal(editing?.version, 1)
 	assert.match(editing?.savedFrom ?? '', /^[0-9a-f-]{36}$/)

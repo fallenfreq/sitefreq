@@ -1,6 +1,6 @@
 import { usePageQuery } from '#/composables/usePageQuery'
-import { trpc } from '#/trpc'
-import { publicPageReads, type PublicPageReadOutputs } from '@sitefreq/api/publicPageReads'
+import { readPublishedPage, trpc } from '#/trpc'
+import { publicPageReads } from '@sitefreq/api/publicPageReads'
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 
 /** The slug of the home page, which is drawn at `/` (HomeView). */
@@ -14,12 +14,18 @@ export const usePage = (slug: MaybeRefOrGetter<string | null>) => {
 		{
 			public: {
 				queryKey: () => publicPageReads.page.queryKey(input()),
-				read: (): Promise<PublicPageReadOutputs['page']> =>
-					trpc.publicPages.getBySlug.query(input()),
+				read: () => readPublishedPage(input().slug),
 			},
+			// As the public copy holds it: the content parsed. The editor's own reads keep the text.
 			admin: {
 				queryKey: () => ['page', input().slug, true],
-				read: () => trpc.adminPages.getBySlug.query(input()),
+				read: async () => {
+					const page = await trpc.adminPages.getBySlug.query(input())
+					if (!page) return null
+					const { contentJson, ...details } = page
+					const content: unknown = JSON.parse(contentJson)
+					return { ...details, content }
+				},
 			},
 		},
 		{ enabled: computed(() => !!toValue(slug)) },
