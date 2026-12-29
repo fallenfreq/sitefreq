@@ -4,8 +4,10 @@ import { spawn, spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { createInterface } from 'node:readline'
 import { test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { named } from '../src/processes.ts'
 import { Queue } from '../src/queue.ts'
 
 const HOLD = join(import.meta.dirname, 'fixtures/holdTurn.ts')
@@ -13,20 +15,52 @@ const SWEEP = join(import.meta.dirname, 'fixtures/sweep.ts')
 const holdTurn = (folder: string, name: string, ms: number, env: Record<string, string> = {}) =>
 	spawn(process.execPath, [HOLD, folder, name, String(ms)], { env: { ...process.env, ...env } })
 
+// Notes what a holder says of its turn, once it has joined: the next starts only then, as how long a
+// process takes to start depends on the machine.
+async function joined(holder: ReturnType<typeof holdTurn>, turns: string[] = []) {
+	const closed = new Promise((done) => holder.on('close', done))
+	const hasJoined = new Promise<void>((done) =>
+		createInterface(holder.stdout).on('line', (line) =>
+			line.startsWith('joined') ? done() : turns.push(line),
+		),
+	)
+	await Promise.race([
+		hasJoined,
+		closed.then(() => assert.fail('it ended before it joined')),
+	])
+	return { closed }
+}
+
 test('turns go in the order they joined, one at a time', async () => {
 	const folder = mkdtempSync(join(tmpdir(), 'land-queue-'))
 	try {
-		const events: string[] = []
-		const holders = ['a', 'b', 'c'].map(async (name, at) => {
-			await sleep(at * 100)
-			const child = spawn(process.execPath, [HOLD, folder, name, '400'])
-			child.stdout.on('data', (chunk: Buffer) =>
-				events.push(...chunk.toString().trim().split('\n')),
-			)
-			await new Promise((done) => child.on('close', done))
-		})
-		await Promise.all(holders)
-		assert.deepEqual(events, ['took a', 'left a', 'took b', 'left b', 'took c', 'left c'])
+		const turns: string[] = []
+		const holders = []
+		for (const name of ['a', 'b', 'c'])
+			holders.push(await joined(holdTurn(folder, name, 400), turns))
+		await Promise.all(holders.map(({ closed }) => closed))
+		assert.deepEqual(turns, ['took a', 'left a', 'took b', 'left b', 'took c', 'left c'])
+	} finally {
+		rmSync(folder, { recursive: true, force: true })
+	}
+})
+
+test('a free turn waits for whoever joined first', async () => {
+	const folder = mkdtempSync(join(tmpdir(), 'land-queue-'))
+	try {
+		// An older ticket, of a process that's alive (this one's), which doesn't take the turn.
+		const tickets = join(folder, 'tickets')
+		const older = join(tickets, `${'0'.repeat(15)}-${String(process.pid).padStart(10, '0')}`)
+		mkdirSync(tickets)
+		writeFileSync(older, JSON.stringify({ ...named(process.pid), who: 'older', since: 0 }))
+		const queue = new Queue(folder, 'me')
+		let isTaken = false
+		const taken = queue.take().then(() => (isTaken = true))
+		await sleep(1200)
+		assert.equal(isTaken, false, 'it went before the older one')
+		rmSync(older)
+		await taken
+		queue.leave()
 	} finally {
 		rmSync(folder, { recursive: true, force: true })
 	}
@@ -65,8 +99,7 @@ test('a turn whose process has died is taken back at once', async () => {
 test('a waiter whose ticket vanished still gets its turn', async () => {
 	const folder = mkdtempSync(join(tmpdir(), 'land-queue-'))
 	try {
-		const holder = spawn(process.execPath, [HOLD, folder, 'holder', '1500'])
-		await new Promise<void>((done) => holder.stdout.once('data', () => done()))
+		await joined(holdTurn(folder, 'holder', 1500))
 		const waiter = new Queue(folder, 'me')
 		const taken = waiter.take()
 		await sleep(600)
@@ -85,22 +118,17 @@ test('a waiter whose ticket vanished still gets its turn', async () => {
 test('lands in other languages and time zones agree on who is alive', async () => {
 	const folder = mkdtempSync(join(tmpdir(), 'land-queue-'))
 	try {
-		const events: string[] = []
-		const hear = (child: ReturnType<typeof holdTurn>) => {
-			child.stdout.on('data', (chunk: Buffer) =>
-				events.push(...chunk.toString().trim().split('\n')),
-			)
-			return new Promise((done) => child.on('close', done))
-		}
-		const first = hear(
+		const turns: string[] = []
+		const first = await joined(
 			holdTurn(folder, 'a', 1500, { LC_ALL: 'en_GB.UTF-8', TZ: 'Europe/London' }),
+			turns,
 		)
-		await sleep(300)
-		const second = hear(
+		const second = await joined(
 			holdTurn(folder, 'b', 100, { LC_ALL: 'fr_FR.UTF-8', TZ: 'America/New_York' }),
+			turns,
 		)
-		await Promise.all([first, second])
-		assert.deepEqual(events, ['took a', 'left a', 'took b', 'left b'])
+		await Promise.all([first.closed, second.closed])
+		assert.deepEqual(turns, ['took a', 'left a', 'took b', 'left b'])
 	} finally {
 		rmSync(folder, { recursive: true, force: true })
 	}
