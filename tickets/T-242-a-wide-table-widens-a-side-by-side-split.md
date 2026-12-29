@@ -3,10 +3,10 @@ id: T-242
 name: 'A wide table widens a side-by-side split'
 epic: Ideas, not decided
 type: idea
-state: unstarted
+state: done
 priority:
 created: 2026-12-26
-completed:
+completed: 2026-12-29
 related: [T-236]
 ---
 
@@ -29,3 +29,9 @@ no longer give way to a long word in the other. No one default serves both.
 
 **If authors do meet it.** First, an example of the second way in the docs. If that isn't enough, a
 choice on the two blocks that a side can get narrower than what's in it, off unless it's picked.
+
+Closed (owner, 2026-12-29): not work, as authors have both ways round it, and no lint rule or new
+docs are needed. Lint checks Sitefreq's own code, not pages, and the editor's page checks read HTML,
+not the widths it's drawn at. The layout spec already says both ways
+(docs/design-system/essentials/layout.md, "A column narrower than what's in it"). Reopened as a new
+ticket if an author meets it.
