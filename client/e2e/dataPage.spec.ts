@@ -60,8 +60,6 @@ async function openData(page: Page, themeClass: string | null) {
 			}
 			if (version !== kept[id].version)
 				return new Refusal('CONFLICT', 'This was saved somewhere else after you opened it')
-			if (JSON.stringify(value).includes('titel'))
-				return new Refusal('BAD_REQUEST', 'Item 1 has "titel", which it doesn\'t take.')
 			sent.push({ id, value })
 			kept[id] = { value, version: newVersion }
 			return { text: text(value), version: newVersion }
@@ -78,7 +76,7 @@ async function openData(page: Page, themeClass: string | null) {
 		title,
 		menu,
 		saveIn: (name: string) => part(name).getByRole('button', { name: /^Sav/ }),
-		problemIn: (name: string) => part(name).getByRole('alert'),
+		problemIn: (name: string) => part(name).locator('.sf-variant-danger'),
 		savedIn: (name: string) => part(name).getByRole('status'),
 		writeMenu: async (written: string) => {
 			await menu.click()
@@ -129,37 +127,67 @@ test('a menu saved shows in the header: a page, a group and another site', async
 	await expect(page.getByRole('heading', { name: 'Another site' })).toBeVisible()
 })
 
-test('a menu that cannot be read, or that the server refuses, says where and changes nothing', async ({
+test('what is wrong is said on a save, then as it changes, until it is right', async ({
 	page,
 	themeClass,
 }) => {
-	const { menu, writeMenu, saveIn, problemIn, sent } = await openData(page, themeClass)
-	// The code's frame stands for it, so the frame has the error's look.
-	const frame = page.locator('.sf-content-frame', { has: menuBox(page) })
-	const nav = page.getByRole('navigation', { name: 'Main' })
+	const { title, menu, writeMenu, saveIn, problemIn, sent } = await openData(page, themeClass)
+	// The box is the field, round the part typed in, so it has the error's look.
+	const box = page.locator('.sf-field', { has: menuBox(page) })
 	const save = saveIn('Main menu')
 	const problem = problemIn('Main menu')
 	await writeMenu('[\n  { "title": "A" "to": "/a" }\n]')
+	await expect(problem, 'not before a save').toHaveCount(0)
 	await save.click()
 	await expect(problem).toHaveText(
 		'Line 2: a comma, or a closing } or ], is missing before this.',
 	)
 	await expect(menu).toHaveAttribute('aria-invalid', 'true')
-	await expect(frame).toContainClass('sf-is-error')
-	expect(sent).toEqual([])
+	await expect(menu).toHaveAccessibleDescription(/Line 2: a comma/)
+	await expect(page.locator('[aria-live]').getByText('Line 2: a comma')).toBeAttached()
+	await expect(box).toContainClass('sf-is-error')
+	// Read, but not what a menu takes: still wrong, and it says so with no save.
 	await writeMenu('[{ "titel": "A", "to": "/a" }]')
-	await expect(problem, 'edited since').toHaveCount(0)
-	await expect(menu).not.toHaveAttribute('aria-invalid')
-	await expect(frame).not.toContainClass('sf-is-error')
-	await save.click()
-	await expect(problem).toHaveText('Item 1 has "titel", which it doesn\'t take.')
+	await expect(problem).toContainText('Item 1 has "titel", which it doesn\'t take.')
 	await expect(menu).toHaveAttribute('aria-invalid', 'true')
-	await expect(frame).toContainClass('sf-is-error')
-	await expect(nav.getByRole('link', { name: 'A', exact: true })).toHaveCount(0)
-	// Still there to put right.
+	await expect(box).toContainClass('sf-is-error')
 	await writeMenu('[]')
+	await expect(problem, 'right').toHaveCount(0)
+	await expect(menu).not.toHaveAttribute('aria-invalid')
+	await expect(box).not.toContainClass('sf-is-error')
+	expect(sent, 'nothing wrong was sent').toEqual([])
 	await save.click()
 	await expect.poll(() => sent).toEqual([{ id: 'mainMenu', value: [] }])
+
+	await title.fill('')
+	await saveIn('Site title').click()
+	await expect(problemIn('Site title')).toHaveText('The title is empty.')
+	await expect(title).toHaveAttribute('aria-invalid', 'true')
+	await title.pressSequentially('A')
+	await expect(problemIn('Site title')).toHaveCount(0)
+	await expect(title).not.toHaveAttribute('aria-invalid')
+})
+
+test('the code box is pressed and dragged from its padding, as an input is', async ({
+	page,
+	themeClass,
+}) => {
+	const { menu, writeMenu } = await openData(page, themeClass)
+	await writeMenu('[1,\n2,\n3]')
+	const box = (await page.locator('.sf-field', { has: menuBox(page) }).boundingBox())!
+	const second = (await menu.getByText('2').boundingBox())!
+	const third = (await menu.getByText('3').boundingBox())!
+	const edge = box.x + 3
+	await page.mouse.click(edge, second.y + second.height / 2)
+	await page.keyboard.type('0')
+	await expect(menu, 'on the line pressed').toHaveText('[1,\n02,\n3]')
+
+	await page.mouse.move(edge, second.y + second.height / 2)
+	await page.mouse.down()
+	await page.mouse.move(edge, third.y + third.height / 2, { steps: 3 })
+	await page.mouse.up()
+	await page.keyboard.type('9')
+	await expect(menu, 'the line dragged over').toHaveText('[1,\n93]')
 })
 
 test('a line too long for its box scrolls in it, and typing in it stays in sight', async ({
@@ -209,7 +237,7 @@ test('a title somebody else saved since is asked about, and Cancel keeps both', 
 	await saveIn('Site title').click()
 	await question.getByRole('button', { name: 'Cancel' }).click()
 	await expect(problemIn('Site title')).toHaveText('Not saved. Your changes are still here.')
-	await expect(title, 'nothing wrong with what it says').toHaveAttribute('aria-invalid', 'false')
+	await expect(title, 'nothing wrong with what it says').not.toHaveAttribute('aria-invalid')
 	await expect(title).toHaveValue('Mine')
 	expect(sent).toEqual([])
 	await saveIn('Site title').click()

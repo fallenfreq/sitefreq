@@ -364,24 +364,28 @@ test('a button with a warning, tabbed to, looks different from one at rest', asy
 	expect(await changedPixels(page, atRest, focused)).toBeGreaterThan(20)
 })
 
-// Its edge changes colour for focus elsewhere, which the person's colours take over.
-test('a frame looks different while what is in it has focus', async ({ page, themeClass }) => {
-	await open(page, '/examples/code-page', themeClass)
-	await show(
-		page,
-		'<div id="frame" class="sf-content-frame sf-on-focus-within" style="overflow: clip"><div id="typed" contenteditable="true" style="caret-color: transparent">code</div></div>',
-	)
-	const around = async () => {
-		await finishFades(page)
-		const { x, y, width, height } = (await page.locator('#frame').boundingBox())!
-		return page.screenshot({
-			clip: { x: x - 4, y: y - 4, width: width + 8, height: height + 8 },
-		})
-	}
-	const atRest = await around()
-	await page.locator('#typed').focus()
-	expect(await changedPixels(page, atRest, await around())).toBeGreaterThan(100)
-})
+// What takes focus is inside these, so the browser's outline isn't on them.
+for (const [what, classes] of [
+	['a frame', 'sf-content-frame'],
+	["an editor's box that is a field", 'sf-field sf-code-block'],
+] as const)
+	test(`${what} looks different while what is in it has focus`, async ({ page, themeClass }) => {
+		await open(page, '/examples/code-page', themeClass)
+		await show(
+			page,
+			`<div id="frame" class="${classes}" style="overflow: clip"><div id="typed" contenteditable="true" style="caret-color: transparent">code</div></div>`,
+		)
+		const around = async () => {
+			await finishFades(page)
+			const { x, y, width, height } = (await page.locator('#frame').boundingBox())!
+			return page.screenshot({
+				clip: { x: x - 4, y: y - 4, width: width + 8, height: height + 8 },
+			})
+		}
+		const atRest = await around()
+		await page.locator('#typed').focus()
+		expect(await changedPixels(page, atRest, await around())).toBeGreaterThan(100)
+	})
 
 /** How many pixels differ clearly between two captures of the same size. */
 const changedPixels = (page: Page, a: Buffer, b: Buffer) =>

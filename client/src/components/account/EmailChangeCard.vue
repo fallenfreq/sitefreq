@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import FormField from '#/components/input/FormField.vue'
 import SfButton from '#/components/ui/SfButton.vue'
 import { type AccountProfile } from '#/composables/useAccountProfile'
 import { useEmailChange } from '#/composables/useEmailChange'
@@ -52,23 +53,21 @@ const canVerify = computed(() => emailStatus.value !== 'verifying' && !!verifica
 
 		<template v-if="emailStatus === 'idle' || emailStatus === 'sending'">
 			<div class="sl-columns sl-collapse-sm sf-gap-sm">
-				<label class="sl-stack sf-gap-2xs">
-					<span class="sf-text-sm">New email address</span>
-					<input v-model="newEmail" type="email" class="sf sf-field" />
-				</label>
-				<label class="sl-stack sf-gap-2xs">
-					<span class="sf-text-sm">Confirm new email address</span>
+				<FormField v-slot="{ control }" label="New email address">
+					<input v-model="newEmail" type="email" class="sf sf-field" v-bind="control" />
+				</FormField>
+				<FormField
+					v-slot="{ control }"
+					label="Confirm new email address"
+					:problem="mismatch ? 'Addresses do not match' : null"
+				>
 					<input
 						v-model="confirmEmail"
 						type="email"
 						class="sf sf-field"
-						:class="{ 'sf-is-error': mismatch }"
-						:aria-invalid="mismatch"
+						v-bind="control"
 					/>
-					<span v-if="mismatch" class="sf-text-sm sf-variant-danger">
-						Addresses do not match
-					</span>
-				</label>
+				</FormField>
 			</div>
 			<p
 				v-if="newEmail && newEmail === confirmEmail"
@@ -117,14 +116,14 @@ const canVerify = computed(() => emailStatus.value !== 'verifying' && !!verifica
 				current email remains active until you verify the new one.
 			</p>
 			<div class="sl-cluster sl-align-y-end sf-gap-sm">
-				<label class="code-field sl-stack sf-gap-2xs">
-					<span class="sf-text-sm">Verification code</span>
+				<FormField v-slot="{ control }" class="verification-code" label="Verification code">
 					<input
 						v-model="verificationCode"
 						class="sf sf-field"
 						autocomplete="one-time-code"
+						v-bind="control"
 					/>
-				</label>
+				</FormField>
 				<SfButton
 					:loudness="3"
 					variant="primary"
@@ -165,7 +164,7 @@ const canVerify = computed(() => emailStatus.value !== 'verifying' && !!verifica
 @layer ui {
 	/* The code field takes the row's spare space; the buttons sit beside it until the
 	   row is too narrow, then wrap below. */
-	.code-field {
+	.verification-code {
 		flex: 1;
 		min-width: 12rem;
 	}

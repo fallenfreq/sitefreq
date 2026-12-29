@@ -3,8 +3,7 @@
 		v-model="editorStore.code"
 		class="page-content"
 		language="html"
-		label="Code view"
-		:box-class="PAGE_DOCUMENT"
+		:attributes="ATTRIBUTES"
 		:extensions="[ScrollClearOfEditorTopBar]"
 		@created="editorStore.codeViewOpened"
 	/>
@@ -20,4 +19,5 @@ import { useEditorStore } from '#/stores/editorStore'
 // own. It opens with the store's `code` and the cursor where the page's was (`codeViewOpened`), taking
 // the keys, and keeps `code` up to date. Its box sits as the page's does (slLayout.ts).
 const editorStore = useEditorStore()
+const ATTRIBUTES = { 'aria-label': 'Code view', class: PAGE_DOCUMENT }
 </script>

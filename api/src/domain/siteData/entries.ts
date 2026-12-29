@@ -60,7 +60,7 @@ export const siteDataEntryId = z.enum({
 } satisfies { [Id in SiteDataEntryId]: Id })
 
 /** What a value that an entry doesn't take is refused with: each place and what's wrong there. */
-export function refusalOf(id: SiteDataEntryId, { issues }: z.ZodError): string {
+function refusalOf(id: SiteDataEntryId, { issues }: z.ZodError): string {
 	const { placeOf } = siteDataEntries[id]
 	return issues
 		.map((issue) => {
@@ -71,4 +71,14 @@ export function refusalOf(id: SiteDataEntryId, { issues }: z.ZodError): string {
 			return `${placeOf(issue.path)} ${said}.`
 		})
 		.join('\n')
+}
+
+/** A value as its entry takes it, tidied, or why it doesn't: to the Data page as it's written, and to a
+ * save. */
+export function takenBy(
+	id: SiteDataEntryId,
+	value: unknown,
+): { value: SiteData[SiteDataEntryId] } | { refusal: string } {
+	const read = siteDataEntries[id].takes.safeParse(value)
+	return read.success ? { value: read.data } : { refusal: refusalOf(id, read.error) }
 }

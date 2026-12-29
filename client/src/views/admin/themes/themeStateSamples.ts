@@ -317,6 +317,12 @@ export const MARKER_SAMPLES: Readonly<Record<string, StateSample>> = {
 		classes: ['sf-text-block'],
 		content: ['Running text in a box whose element doesn’t say it holds text.'],
 	},
+	// Its look is the theme's own; the font is the `<pre>`'s inside it.
+	'sf-code-block': {
+		tag: 'div',
+		classes: ['sf-code-block'],
+		content: [{ tag: 'pre', content: ['const total = 3'] }],
+	},
 	'sf-drag-handle': {
 		tag: 'span',
 		classes: ['sf-drag-handle', 'sf-depth-1', 'sf-is-overlay'],

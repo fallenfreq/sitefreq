@@ -56,7 +56,8 @@ reason beside a control that can't be used, and the server refuses by them.
   promise of ours that failed with nothing waiting on it (`client/src/start.ts`). An
   error already shown isn't shown again.
 - **A write whose caller shows its own error is marked `showsOwnError`,** and gets no toast. A
-  form shows the same words in place; the editor's Save asks about a save made elsewhere and
+  form shows the same words in place. The Data page checks an entry by the server's own rules before
+  it's sent, and marks one refused until it's right, saying what's wrong as it's typed. The editor's Save asks about a save made elsewhere and
   shows anything else itself, once.
 - **A failed page load shows twice, on purpose.** The page says what failed ("This page couldn't
   be loaded.") and stays; the toast says why, and goes. Letting reads be marked, as writes are,

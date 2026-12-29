@@ -7,11 +7,11 @@ import { ConflictError, ValidationError } from '../errors.js'
 import { type SaveOrder, takesSave } from '../saveOrder.js'
 import {
 	type Entry,
-	refusalOf,
 	type SiteData,
 	siteDataEntries,
 	siteDataEntryId,
 	type SiteDataEntryId,
+	takenBy,
 } from './entries.js'
 
 type StoredRow = Pick<typeof siteData.$inferSelect, 'entryId' | 'value'>
@@ -74,11 +74,11 @@ export async function saveEntry(
 	value: unknown,
 	order: SaveOrder,
 ): Promise<Pick<EditedEntry, 'text' | 'version'>> {
-	const { takes, editedAs } = siteDataEntries[id]
-	const read = takes.safeParse(value)
-	if (!read.success) throw new ValidationError(refusalOf(id, read.error))
+	const { editedAs } = siteDataEntries[id]
+	const taken = takenBy(id, value)
+	if ('refusal' in taken) throw new ValidationError(taken.refusal)
 	const row = {
-		value: JSON.stringify(read.data),
+		value: JSON.stringify(taken.value),
 		version: order.newVersion,
 		savedFrom: order.savedFrom,
 	}
@@ -92,7 +92,7 @@ export async function saveEntry(
 		})
 		.returning({ version: siteData.version })
 	if (!saved) throw new ConflictError('This was saved somewhere else after you opened it')
-	return { text: written(read.data, editedAs), version: saved.version }
+	return { text: written(taken.value, editedAs), version: saved.version }
 }
 
 /** What tells one set of values from another, for what's drawn from them (schemas/drawing.ts). */

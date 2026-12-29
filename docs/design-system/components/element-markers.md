@@ -16,7 +16,7 @@ a marker, for themes to style them by. A new marker joins only if it passes the 
 
 Each marker and what it names:
 
-<!-- begin class list: sf sf-chip sf-tag sf-status sf-counter sf-badge sf-menu-item sf-button sf-icon sf-single-line sf-text-block sf-switch sf-thumb sf-track sf-toast sf-drag-handle sf-swatch sf-avatar sf-field sf-scrim sf-content-frame -->
+<!-- begin class list: sf sf-chip sf-tag sf-status sf-counter sf-badge sf-menu-item sf-button sf-icon sf-single-line sf-text-block sf-code-block sf-switch sf-thumb sf-track sf-toast sf-drag-handle sf-swatch sf-avatar sf-field sf-scrim sf-content-frame -->
 
 ```text
 sf                 Gives an HTML element the theme's look for that element
@@ -42,6 +42,8 @@ sf-single-line     Its content is one line of text
                    e.g. a chip's or a button's label
 sf-text-block      A <span> or <div> holding running text, which its element doesn't say
                    e.g. a tooltip's words
+sf-code-block      Holds a block of code, which its element doesn't say
+                   e.g. a code editor's box
 sf-switch          A control that turns one thing on or off
                    e.g. dark mode
 sf-thumb           The part of a track that moves to show its value
@@ -55,11 +57,11 @@ sf-swatch          A sample of a colour
                    e.g. a colour to pick, a preview
 sf-avatar          Stands for a person or thing by their initials, photo or icon
 sf-field           A control a person types in or picks from a list in
-                   e.g. a text box, a drop-down list, a text area
+                   e.g. a text box, a drop-down list, a text area, a code editor
 sf-scrim           Covers the page behind a modal, which can't be used while the modal is open
 sf-content-frame   A frame round something a person works in that takes focus inside itself; the
                    frame stands for it, focus included
-                   e.g. a code editor, an embedded page
+                   e.g. an embedded page
 ```
 
 <!-- end class list -->
@@ -99,6 +101,8 @@ sf-content-frame   A frame round something a person works in that takes focus in
   no taller than one holding a line of text.
 - `sf-text-block` is for a wrapper whose element doesn't already say it holds text; `<p>`,
   `<blockquote>` and `<li>` don't need it. The theme picks its line height.
+- `sf-code-block` is for a box whose element doesn't already say it holds code; `<pre>` doesn't need
+  it. With `sf-field`, it's a field for code.
 - A switch is worn with `sf` on a `<button role="switch">`, whose button rules stay its base
   style. `sf-on-current` marks a switch that's on, and a thumb whose track is on. A thumb may hold
   an icon.
@@ -110,8 +114,9 @@ sf-content-frame   A frame round something a person works in that takes focus in
   variant for its kind. A drag handle wears `sf-depth-*` and `sf-is-overlay`.
 - A swatch's and an avatar's width and height are the component's. An avatar may wear a variant
   for its colour.
-- `sf-field` goes with `sf` on an `<input>`, `<select>` or `<textarea>`. A checkbox, radio or
-  range wears `sf` alone.
+- `sf-field` goes with `sf` on an `<input>`, `<select>` or `<textarea>`, and without it on the box of
+  an editor a person types in, such as one for code: the box is the field, and what takes focus is
+  inside it. A checkbox, radio or range wears `sf` alone.
 - A scrim's place on the screen (fixed, over everything) is the component's.
 
 ## A marker on an element

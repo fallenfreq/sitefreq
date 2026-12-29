@@ -2,6 +2,10 @@
 // follows the place it's about ("Item 2 has no title": entries.ts).
 import { z } from 'zod'
 
+// The Data page checks by these too, where the page's policy refuses code made from text, which zod
+// otherwise tries as a schema is made (api/src/server/pageDocument/policy.ts).
+z.config({ jitless: true })
+
 // A page on this site (`/about`), or an address of a kind that's safe as a link: never
 // `javascript:`. Read as a browser reads it, which takes `/\example.com` for another site's.
 const SITE = 'https://site.invalid'

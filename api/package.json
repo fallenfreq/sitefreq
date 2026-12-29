@@ -58,6 +58,10 @@
 			"types": "./dist/domain/themeInstall.d.ts",
 			"default": "./dist/domain/themeInstall.js"
 		},
+		"./siteDataEntries": {
+			"types": "./dist/domain/siteData/entries.d.ts",
+			"default": "./dist/domain/siteData/entries.js"
+		},
 		"./platformReleases": {
 			"types": "./dist/domain/platformReleases.d.ts",
 			"default": "./dist/domain/platformReleases.js"

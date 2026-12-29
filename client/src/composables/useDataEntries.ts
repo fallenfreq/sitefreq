@@ -1,10 +1,12 @@
 import { useLeaveGuard } from '#/saving/leaveGuard'
 import { newSaveKey, saveOver, type SaveKey } from '#/saving/saveOver'
-import { errorMessage, refusedInput } from '#/services/errors'
+import { announce } from '#/services/announce'
+import { errorMessage } from '#/services/errors'
 import { readJson } from '#/siteData/readJson'
 import { siteDataKey } from '#/siteData/siteData'
 import { trpc } from '#/trpc'
 import type { AppRouter } from '@sitefreq/api/appRouter'
+import { takenBy } from '@sitefreq/api/siteDataEntries'
 import { useMutation, useQuery } from '@tanstack/vue-query'
 import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server'
 import { computed, inject, ref, watch } from 'vue'
@@ -17,10 +19,10 @@ export interface OpenEntry extends SaveKey, Omit<StoredEntry, 'version'> {
 	/** Its text as last read or saved. */
 	savedText: string
 	state: 'idle' | 'saving' | 'saved'
-	/** Why it wasn't saved; none when it was, or once it's edited again. */
-	problem: string | null
-	/** The problem is in what's written, not in saving it. */
-	isRefused: boolean
+	/** What's wrong with what's written, from a save of it until it's put right. */
+	refusal: string | null
+	/** Why it wasn't saved, with nothing wrong in it; none once it's edited again. */
+	saveProblem: string | null
 }
 
 const opened = ({ version, ...stored }: StoredEntry): OpenEntry => ({
@@ -28,9 +30,19 @@ const opened = ({ version, ...stored }: StoredEntry): OpenEntry => ({
 	...newSaveKey(version),
 	savedText: stored.text,
 	state: 'idle',
-	problem: null,
-	isRefused: false,
+	refusal: null,
+	saveProblem: null,
 })
+
+/** What's written in an entry, by the rules the server saves it by, or what's wrong with it. */
+function written({ id, editedAs, text }: OpenEntry) {
+	const read = editedAs === 'json' ? readJson(text) : { value: text }
+	return 'problem' in read ? { refusal: read.problem } : takenBy(id, read.value)
+}
+const refusalIn = (entry: OpenEntry) => {
+	const read = written(entry)
+	return 'refusal' in read ? read.refusal : null
+}
 
 /** The site's saved data to edit, each entry saved by itself. Leaving with one unsaved asks. */
 export function useDataEntries() {
@@ -68,15 +80,14 @@ export function useDataEntries() {
 
 	async function saveNow(entry: OpenEntry) {
 		const sent = entry.text
-		const read = entry.editedAs === 'json' ? readJson(sent) : { value: sent }
-		if ('problem' in read) {
-			entry.problem = read.problem
-			entry.isRefused = true
+		entry.saveProblem = null
+		const read = written(entry)
+		if ('refusal' in read) {
+			entry.refusal = read.refusal
+			announce(read.refusal)
 			return
 		}
 		const { id } = entry
-		entry.problem = null
-		entry.isRefused = false
 		entry.state = 'saving'
 		let tidied = sent
 		try {
@@ -95,7 +106,7 @@ export function useDataEntries() {
 			})
 			if (outcome !== 'saved') {
 				entry.state = 'idle'
-				entry.problem = 'Not saved. Your changes are still here.'
+				entry.saveProblem = 'Not saved. Your changes are still here.'
 				return
 			}
 			entry.savedText = tidied
@@ -109,8 +120,7 @@ export function useDataEntries() {
 		} catch (error) {
 			console.error(error)
 			entry.state = 'idle'
-			entry.problem = errorMessage(error)
-			entry.isRefused = refusedInput(error)
+			entry.saveProblem = errorMessage(error)
 		}
 	}
 
@@ -122,10 +132,11 @@ export function useDataEntries() {
 		await saving.value
 		saving.value = null
 	}
-	/** An entry's text changed: what was said of its last save no longer holds. */
+	/** An entry's text changed. One refused stays so until it's right, saying what's wrong now; what
+	 * else was said of its last save no longer holds. */
 	function onEdited(entry: OpenEntry) {
-		entry.problem = null
-		entry.isRefused = false
+		if (entry.refusal !== null) entry.refusal = refusalIn(entry)
+		entry.saveProblem = null
 		if (entry.state === 'saved') entry.state = 'idle'
 	}
 

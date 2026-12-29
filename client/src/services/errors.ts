@@ -31,14 +31,6 @@ export function connectionDropped(error: unknown): boolean {
 	return error instanceof TRPCClientError && error.cause instanceof TypeError
 }
 
-// The server refused what it was sent, so what's written needs changing: saving it again won't do.
-export function refusedInput(error: unknown): boolean {
-	return (
-		error instanceof TRPCClientError
-		&& (error as TRPCClientError<AppRouter>).data?.code === 'BAD_REQUEST'
-	)
-}
-
 // What an error says on the page: the one place a failed call to the server, or an error nothing
 // else words, is put into words, where translations would go. The server sends only what's safe
 // to show (api/src/config/trpc.ts): its refusals in words, a refused input's issues field by

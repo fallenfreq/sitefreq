@@ -12,6 +12,7 @@ import type { Editor } from '@tiptap/core'
 import { Document } from '@tiptap/extension-document'
 import { Text } from '@tiptap/extension-text'
 import { UndoRedo } from '@tiptap/extensions'
+import { TextSelection } from '@tiptap/pm/state'
 import { EditorContent, useEditor, type Extensions } from '@tiptap/vue-3'
 import { watch } from 'vue'
 
@@ -21,21 +22,16 @@ import { watch } from 'vue'
 const code = defineModel<string>({ required: true })
 const {
 	language,
-	label,
-	describedBy,
-	boxClass,
-	hasError = false,
+	attributes,
+	isBare = false,
 	extensions = [],
 } = defineProps<{
 	language: keyof typeof languages
-	/** What a screen reader calls it. */
-	label: string
-	/** The id of the words that describe it. */
-	describedBy?: string
-	/** The class of the box typed in. */
-	boxClass?: string
-	/** What's in it is refused, as the words by it say. */
-	hasError?: boolean
+	/** The attributes of the part typed in, with what a screen reader calls it. */
+	attributes: Readonly<Record<string, string>>
+		& ({ 'aria-label': string } | { 'aria-labelledby': string })
+	/** The box round it has the look of code, so the code itself has none. */
+	isBare?: boolean
 	/** What the place it's in needs besides. */
 	extensions?: Extensions
 }>()
@@ -55,7 +51,10 @@ const editor = useEditor({
 		Text,
 		// Without the code block's keys: they leave the block or turn it into a paragraph, which a
 		// document of only code can't hold.
-		CodeBlockExtension.extend({ addKeyboardShortcuts: () => ({}) }).configure({
+		CodeBlockExtension.extend({
+			addKeyboardShortcuts: () => ({}),
+			...(isBare && { ownLook: () => ({ translate: 'no' }) }),
+		}).configure({
 			defaultLanguage: language,
 		}),
 		UndoRedo,
@@ -68,13 +67,7 @@ const editor = useEditor({
 	// TipTap's stylesheet is the app's and the served one's (TiptapEditor.vue).
 	injectCSS: false,
 	editorProps: {
-		attributes: () => ({
-			...(boxClass ? { class: boxClass } : {}),
-			...(describedBy ? { 'aria-describedby': describedBy } : {}),
-			...(hasError ? { 'aria-invalid': 'true' } : {}),
-			'aria-label': label,
-			'aria-multiline': 'true',
-		}),
+		attributes: () => ({ ...attributes, 'aria-multiline': 'true' }),
 		// The cursor stays clear of the sides of what scrolls the code, which a theme may fade.
 		scrollThreshold: { top: 0, right: FADE_ROOM, bottom: 0, left: FADE_ROOM },
 		scrollMargin: { top: 5, right: FADE_ROOM, bottom: 5, left: FADE_ROOM },
@@ -86,12 +79,27 @@ const editor = useEditor({
 })
 // ProseMirror reads its attributes as it draws, so a change of ours has it draw again.
 watch(
-	() => hasError,
+	() => attributes,
 	() => editor.value?.setOptions({}),
 )
 // Changed from outside, as when a save tidies it.
 watch(code, (text) => {
 	if (editor.value && text !== editor.value.getText())
 		editor.value.commands.setContent(blockOf(text), { emitUpdate: false })
+})
+
+type Place = Parameters<Editor['view']['posAtCoords']>[0]
+defineExpose({
+	/** Selects between two places on the screen, both on the code, and takes the keys. */
+	select(from: Place, to: Place) {
+		const view = editor.value?.view
+		const [anchor, head] = [from, to].map((place) => view?.posAtCoords(place)?.pos)
+		if (!view || anchor === undefined || head === undefined) return
+		const { doc, tr } = view.state
+		view.dispatch(
+			tr.setSelection(TextSelection.between(doc.resolve(anchor), doc.resolve(head))),
+		)
+		view.focus()
+	},
 })
 </script>

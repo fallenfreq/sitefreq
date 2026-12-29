@@ -58,9 +58,10 @@ export const HIGH_CONTRAST = `@layer high-contrast {
 			color: Highlight;
 		}
 
-		/* A frame stands for what's in it, focus included: a ring round it, as a field has, unless a
-		   line is there, which shows as a field's does. */
-		.sf-content-frame:focus-within:not(.sf-is-error, .sf-is-warning, .sf-on-targeted) {
+		/* A frame, or an editor's box that is a field, stands for what's in it, focus included: a
+		   ring round it, as a focused field has, unless a line is there, which shows as a field's
+		   does. */
+		:is(.sf-content-frame, .sf-field):focus-within:not(:focus, .sf-is-error, .sf-is-warning, .sf-on-targeted) {
 			outline: var(--sf-stroke-2) solid CanvasText;
 		}
 

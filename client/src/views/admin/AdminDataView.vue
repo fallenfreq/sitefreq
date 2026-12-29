@@ -14,35 +14,37 @@
 				:aria-labelledby="`${entry.id}-label`"
 				@submit.prevent="saveEntry(entry)"
 			>
-				<h2 :id="`${entry.id}-label`" class="sf-heading-3">{{ entry.label }}</h2>
-				<p :id="`${entry.id}-help`" class="sf-text-sm sf-loudness-1">{{ entry.help }}</p>
-				<input
-					v-if="entry.editedAs === 'text'"
-					v-model="entry.text"
-					class="sf sf-field"
-					:class="{ 'sf-is-error': entry.isRefused }"
-					:aria-invalid="entry.isRefused"
-					:aria-labelledby="`${entry.id}-label`"
-					:aria-describedby="`${entry.id}-help`"
-					@input="onEdited(entry)"
-				/>
-				<CodeField
-					v-else
-					v-model="entry.text"
-					language="json"
+				<FormField
+					:id="entry.id"
+					v-slot="{ control }"
 					:label="entry.label"
-					:described-by="`${entry.id}-help`"
-					:has-error="entry.isRefused"
-					@update:model-value="onEdited(entry)"
-				/>
-				<!-- pre-line: a refusal can be several lines, one for each place. -->
+					:help="entry.help"
+					:problem="entry.refusal"
+					is-heading
+				>
+					<input
+						v-if="entry.editedAs === 'text'"
+						v-model="entry.text"
+						class="sf sf-field"
+						v-bind="control"
+						@input="onEdited(entry)"
+					/>
+					<CodeField
+						v-else
+						v-model="entry.text"
+						language="json"
+						:control="control"
+						@update:model-value="onEdited(entry)"
+					/>
+				</FormField>
+				<!-- pre-line: a refusal of the server's can be several lines. -->
 				<p
-					v-if="entry.problem"
+					v-if="entry.saveProblem"
 					class="sf-text-sm sf-variant-danger"
 					role="alert"
 					style="white-space: pre-line"
 				>
-					{{ entry.problem }}
+					{{ entry.saveProblem }}
 				</p>
 				<div class="sl-cluster sl-align-y-center sf-gap-sm">
 					<SfButton
@@ -70,6 +72,7 @@
 
 <script setup lang="ts">
 import CodeField from '#/components/editor/CodeField.vue'
+import FormField from '#/components/input/FormField.vue'
 import SfButton from '#/components/ui/SfButton.vue'
 import SfPageShell from '#/components/ui/SfPageShell.vue'
 import SfStatusDisplay from '#/components/ui/SfStatusDisplay.vue'

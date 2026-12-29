@@ -125,7 +125,7 @@ parts"), which a colour's text doesn't read, and hover sets full alpha.
 
 **Edges** follow what they're for:
 
-- A field and the code editor (`sf-content-frame`) at rest: the text colour at 60%. An empty field
+- A field and an `sf-content-frame` at rest: the text colour at 60%. An empty field
   has nothing else to show it's there, so its edge needs 3:1 (light 4.08:1, dark 6.05:1).
 - Ordinary buttons and chips: the text colour at 30%, only for looks, as their text marks them out.
 - Dividers, boundaries (a border on each side `sf-boundary-*` names), tables, a

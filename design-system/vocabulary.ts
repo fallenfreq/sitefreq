@@ -224,6 +224,13 @@ export const VOCABULARY: readonly VocabularyClass[] = [
 		examples: ["a tooltip's words"],
 	},
 	{
+		name: 'sf-code-block',
+		kind: 'element',
+		holdsBlocks: false,
+		description: "Holds a block of code, which its element doesn't say",
+		examples: ["a code editor's box"],
+	},
+	{
 		name: 'sf-drag-handle',
 		kind: 'element',
 		holdsBlocks: false,
@@ -276,7 +283,7 @@ export const VOCABULARY: readonly VocabularyClass[] = [
 		kind: 'element',
 		holdsBlocks: false,
 		description: 'A control a person types in or picks from a list in',
-		examples: ['a text box', 'a drop-down list', 'a text area'],
+		examples: ['a text box', 'a drop-down list', 'a text area', 'a code editor'],
 	},
 	{
 		name: 'sf-scrim',
@@ -290,7 +297,7 @@ export const VOCABULARY: readonly VocabularyClass[] = [
 		holdsBlocks: false,
 		description:
 			'A frame round something a person works in that takes focus inside itself; the frame stands for it, focus included',
-		examples: ['a code editor', 'an embedded page'],
+		examples: ['an embedded page'],
 	},
 
 	// Variants
