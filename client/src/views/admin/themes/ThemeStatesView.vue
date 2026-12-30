@@ -39,7 +39,7 @@
 				</select>
 			</label>
 		</div>
-		<p class="sf-text-sm sf-loudness-1" aria-live="polite">{{ measuring }}</p>
+		<p class="measuring sf-text-sm sf-loudness-1" aria-live="polite">{{ measuring }}</p>
 
 		<section v-if="pairs" aria-labelledby="pairs-heading">
 			<h2 id="pairs-heading" class="sf">{{ pairs.row.label }}: states together</h2>
@@ -486,6 +486,12 @@ onBeforeUnmount(() => {
 		display: flex;
 		flex-direction: column;
 		gap: 0.25rem;
+	}
+
+	/* Its line's room is kept while it's empty: it comes and goes with each scroll, and would move
+	   what's below from under a press. */
+	.measuring {
+		min-block-size: 1lh;
 	}
 
 	/* A grid scrolls both ways in its own box, as a spreadsheet does, so its headings stay pinned

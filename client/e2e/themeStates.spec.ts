@@ -61,6 +61,33 @@ test('the grid scrolls in its own box, and a cell scrolled into view there gets 
 	await expect(lastCell.getByText(/^✓ [\d.]+:1$/)).toBeVisible()
 })
 
+test('the grid stays where it is while contrast is measured', async ({ page, themeClass }) => {
+	await openThemeStates(page, themeClass)
+	const grid = page.getByRole('region', { name: 'Every state' })
+	const answer = (column: string) =>
+		grid.locator(`[data-cell="sf-button:${column}"]`).getByText(/^✓ [\d.]+:1$/)
+	await expect(answer('rest')).toBeVisible()
+	// Each height on the page the grid is drawn at, noted as the page changes: measuring can be over
+	// within a frame or two.
+	await grid.evaluate((el) => {
+		const heights = new Set<number>()
+		const note = () => heights.add(Math.round(el.getBoundingClientRect().top + scrollY))
+		note()
+		new MutationObserver(note).observe(document.body, {
+			subtree: true,
+			childList: true,
+			characterData: true,
+		})
+		Object.assign(window, { heights })
+	})
+	await grid.locator('[data-cell="sf-button:focus"]').scrollIntoViewIfNeeded()
+	await expect(answer('focus')).toBeVisible()
+	const heights = await page.evaluate(() => [
+		...(window as unknown as { heights: Set<number> }).heights,
+	])
+	expect(heights, 'where the grid was drawn').toHaveLength(1)
+})
+
 test('playing a column takes its look off and puts it back on', async ({ page, themeClass }) => {
 	await openThemeStates(page, themeClass)
 	const grid = page.getByRole('region', { name: 'Every state' })
