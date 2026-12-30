@@ -6,8 +6,8 @@ import { computed, ref, watch, type Ref } from 'vue'
  * click outside or Escape too). The theme draws both, and keeps a closing popover showing while it
  * goes; nothing waits here (context-and-states.md, "Coming and going").
  *
- * They're state for the template rather than classes set on the element, as Vue writes the whole
- * class attribute again whenever the component updates.
+ * They're state for the template, as Vue writes the whole class attribute again whenever the
+ * component updates; on a toggle they also go on the element at once (below).
  */
 export function usePopoverComingAndGoing(box: Ref<HTMLElement | null>) {
 	const entering = ref(false)
@@ -16,12 +16,16 @@ export function usePopoverComingAndGoing(box: Ref<HTMLElement | null>) {
 	// Counts the turns from open to closed and back, so one ended doesn't end the next.
 	let turn = 0
 
+	// Set on the element too: the browser works out the popover's look as soon as this returns,
+	// before Vue next writes the classes, when it's opened or closed from script.
 	const onBeforeToggle = (event: ToggleEvent) => {
 		cancelAnimationFrame(frame)
 		turn++
 		const opening = event.newState === 'open'
 		entering.value = opening
 		leaving.value = !opening
+		box.value?.classList.toggle('sf-is-entering', opening)
+		box.value?.classList.toggle('sf-is-leaving', !opening)
 	}
 	// Drawn once with the class, then without it, so the theme's transition runs: two frames, as
 	// Vue's own transitions wait, as the first can come before the popover's first drawing. Gone, it

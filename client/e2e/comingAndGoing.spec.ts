@@ -26,6 +26,34 @@ const watchComingAndGoing = (page: Page, selector: string) =>
 const comingAndGoing = (page: Page) =>
 	page.evaluate(() => (window as unknown as { comingAndGoing: string[] }).comingAndGoing)
 
+// From now on, how the first element of `selector` to open is drawn in its first frame open: whether
+// it wears sf-is-entering, and whether anything on it is already moving. The browser works out an
+// opening popover's look as it opens, so one that takes the class only after is first drawn without
+// it, and the class arriving then starts a transition rather than being where one starts from.
+const watchFirstFrameOpen = (page: Page, selector: string) =>
+	page.evaluate((selector) => {
+		const look = () => {
+			const el = document.querySelector(`${selector}:popover-open`)
+			if (!el) {
+				requestAnimationFrame(look)
+				return
+			}
+			Object.assign(window, {
+				firstFrameOpen: {
+					entering: el.classList.contains('sf-is-entering'),
+					moving: el.getAnimations().length > 0,
+				},
+			})
+		}
+		requestAnimationFrame(look)
+	}, selector)
+const firstFrameOpen = (page: Page) =>
+	page.evaluate(
+		() =>
+			(window as unknown as { firstFrameOpen?: { entering: boolean; moving: boolean } })
+				.firstFrameOpen,
+	)
+
 // Opens the editor's menu, marked so it can be found once it has closed too.
 const openMenu = async (page: Page) => {
 	await page.getByRole('button', { name: 'Editor actions' }).click()
@@ -44,7 +72,13 @@ test('a menu comes in as it opens and goes as it closes, closed by a click outsi
 }) => {
 	await openTests(page, themeClass)
 	await watchComingAndGoing(page, '.popover-box')
+	await watchFirstFrameOpen(page, '.popover-box')
 	const menu = await openMenu(page)
+	// Drawn as it comes in from its first frame, so the theme's transition runs as the class comes off.
+	expect(await firstFrameOpen(page), 'first frame open').toEqual({
+		entering: true,
+		moving: false,
+	})
 	await expect(menu).not.toHaveClass(/sf-is-entering/)
 	const opening = await comingAndGoing(page)
 	expect(opening[0], 'first drawn coming in').toBe('sf-is-entering, hidden')
@@ -60,6 +94,25 @@ test('a menu comes in as it opens and goes as it closes, closed by a click outsi
 	// browser can: WebKit 26 hides it at once.
 	expect(going[0], 'it took the class as it started going').toBe('sf-is-leaving')
 	expect(going.at(-1), 'then neither, gone').toBe('neither, hidden')
+})
+
+// Opened from script rather than by a button of the browser's own (T-334).
+test('a tooltip comes in as it opens and goes as it closes', async ({ page, themeClass }) => {
+	await openTests(page, themeClass)
+	await watchFirstFrameOpen(page, '[role="tooltip"]')
+	await page.getByRole('button', { name: 'Code view' }).hover()
+	// Found by its role and words once it has closed too.
+	const tooltip = page.locator('[role="tooltip"]', { hasText: 'Code view' })
+	await expect(tooltip).toBeVisible()
+	expect(await firstFrameOpen(page), 'first frame open').toEqual({
+		entering: true,
+		moving: false,
+	})
+	await expect(tooltip).not.toHaveClass(/sf-is-entering/)
+
+	await page.mouse.move(5, 500)
+	await expect(tooltip).toBeHidden()
+	await expect(tooltip).not.toHaveClass(/sf-is-leaving/)
 })
 
 // One handle, which goes where it is and comes where it's for when its block changes (T-327).
