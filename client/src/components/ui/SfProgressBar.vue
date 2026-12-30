@@ -20,10 +20,13 @@ const { value, max = 100 } = defineProps<{
 	label: string
 	/** How much is done or used, out of `max`. */
 	value: number
-	/** What `value` is out of. Without it, 100. One of 0 or less shows an empty bar. */
+	/**
+	 * What `value` is out of. Without it, 100.
+	 * @exclusiveMinimum 0
+	 */
 	max?: number
 }>()
-const percent = computed(() => (max > 0 ? Math.min(Math.max(value / max, 0), 1) * 100 : 0))
+const percent = computed(() => Math.min(Math.max(value / max, 0), 1) * 100)
 </script>
 
 <style scoped>

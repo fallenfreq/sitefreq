@@ -4,7 +4,7 @@
 // whole app's types.
 //
 // A property's comment can ask more of it, by the tags JSON Schema's tools share: `@pattern`,
-// `@minLength` and `@minItems`. Its words are then what's said of a value that doesn't fit.
+// `@minLength`, `@minItems` and `@exclusiveMinimum`. Its words are then what's said of a value that doesn't fit.
 import { definitionRef, type DataSchema, type WholeSchema } from '@sitefreq/shared/dataSchema'
 import ts from 'typescript'
 
@@ -31,11 +31,22 @@ const numberIn = (text: string | undefined, tag: string) => {
 	return number
 }
 
+const anyNumberIn = (text: string | undefined, tag: string) => {
+	const number = Number(text)
+	if (text === undefined || text === '' || !Number.isFinite(number))
+		throw new Error(`@${tag} needs a number, not "${text ?? ''}"`)
+	return number
+}
+
 // What each tag adds to the one kind of schema it's for; null for any other.
 const TAGS: Record<
 	string,
 	(schema: DataSchema, text: string | undefined, asked: Asked) => DataSchema | null
 > = {
+	exclusiveMinimum: (schema, text) =>
+		'type' in schema && schema.type === 'number'
+			? { ...schema, exclusiveMinimum: anyNumberIn(text, 'exclusiveMinimum') }
+			: null,
 	minItems: (schema, text) =>
 		'type' in schema && schema.type === 'array'
 			? { ...schema, minItems: numberIn(text, 'minItems') }
