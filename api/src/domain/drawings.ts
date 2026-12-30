@@ -249,34 +249,29 @@ async function storedThemesIfSame(db: Db, sent: PublishedThemes): Promise<string
 
 // A drawing that isn't body content only is stored as why there's none. Checked as it's served,
 // joined: a part checked alone could end in a tag left open, which takes its frame's end as
-// attributes. Neither comes of what an admin writes, so the code that drew it needs fixing: it's
-// logged too, as a bug met drawing in the browser is (docs/errors.md, "Reports of browser problems").
+// attributes.
 async function checkedOutcome(
 	outcome: DrawingOutcome,
 	bodyContentFault: FindBodyContentFault,
-	drawn: string,
 ): Promise<DrawingOutcome> {
 	if (outcome.kind === 'refusal') return outcome
 	const drawing = joinDrawing(outcome)
 	const fault = await bodyContentFault(drawing)
 	if (fault === null) return outcome
-	const refusal: DrawingOutcome =
-		fault.kind === 'metadata-content'
-			? {
-					kind: 'refusal',
-					reason: 'metadata-content',
-					why: `It holds a <${fault.element}> element, which belongs in a page's head`,
-				}
-			: {
-					kind: 'refusal',
-					reason: 'open-at-end',
-					why:
-						fault.kind === 'open-at-end'
-							? 'It ends inside something left open (a tag, a comment, a quote or a text area), which would swallow the rest of the page'
-							: `It holds the comment that marks where a drawing ends (<!--${DRAWING_END_MARK}-->), so its end can't be checked`,
-				}
-	console.error(`${drawn} couldn't be drawn for visitors:`, refusal.why)
-	return refusal
+	if (fault.kind === 'metadata-content')
+		return {
+			kind: 'refusal',
+			reason: 'metadata-content',
+			why: `It holds a <${fault.element}> element, which belongs in a page's head`,
+		}
+	return {
+		kind: 'refusal',
+		reason: 'open-at-end',
+		why:
+			fault.kind === 'open-at-end'
+				? 'It ends inside something left open (a tag, a comment, a quote or a text area), which would swallow the rest of the page'
+				: `It holds the comment that marks where a drawing ends (<!--${DRAWING_END_MARK}-->), so its end can't be checked`,
+	}
 }
 
 // A frame's key: the release, the themes and its HTML, hashed.
@@ -400,7 +395,7 @@ export async function storePageOutcome(
 		publishedThemes: await storedThemesIfSame(db, save.publishedThemes),
 		siteDataFingerprint: save.siteDataFingerprint,
 	}
-	const outcome = await checkedOutcome(save.outcome, bodyContentFault, `The page ${page.slug}`)
+	const outcome = await checkedOutcome(save.outcome, bodyContentFault)
 	const partKey = newPartKey(pagePrefix(pageId))
 	if (outcome.kind === 'drawing')
 		await Promise.all([
@@ -469,11 +464,7 @@ export async function storeCollectionOutcome(
 		publishedThemes: await storedThemesIfSame(db, save.publishedThemes),
 		siteDataFingerprint: save.siteDataFingerprint,
 	}
-	const outcome = await checkedOutcome(
-		save.outcome,
-		bodyContentFault,
-		`The collection ${collection.slug}`,
-	)
+	const outcome = await checkedOutcome(save.outcome, bodyContentFault)
 	const partKey = newPartKey(collectionPrefix(tagId))
 	if (outcome.kind === 'drawing') await keeping.storage.put(partKey, outcome.part)
 	const row = { tagId, fingerprint, ...drawnWith, ...drawnFrame(save.frame) }

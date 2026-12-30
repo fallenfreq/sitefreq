@@ -8,9 +8,11 @@ import { adminProcedure, type Context, router, sameReleaseProcedure } from '../.
 import { MAX_DRAWING_BYTES } from '../../domain/drawingCut.js'
 import {
 	type DrawingKeeping,
+	type DrawingRefusal,
 	listNotCurrent,
 	type ReadCollection,
 	storeCollectionOutcome,
+	type StoredOutcome,
 	storePageOutcome,
 } from '../../domain/drawings.js'
 import { publishedThemes } from '../../domain/publishedThemes.js'
@@ -18,6 +20,20 @@ import { collectionDrawings, pageDrawingRefusals, pageDrawings } from '../../sch
 import { sitePages } from '../../schemas/page.js'
 import { drawingKeeping } from '../drawingKeeping.js'
 import { createPublicPageCaller } from '../publicPageCalls.js'
+
+// What the server's own check refuses (domain/drawings.ts) never comes of what an admin writes: the
+// code that drew it needs fixing, so it's logged, as a bug met drawing in the browser is reported
+// (docs/errors.md, "Reports of browser problems").
+const REFUSED_BY_THE_CHECK: ReadonlySet<DrawingRefusal> = new Set([
+	'metadata-content',
+	'open-at-end',
+])
+
+function logged(stored: StoredOutcome, drawn: string): StoredOutcome {
+	if (stored.kind === 'refusal' && REFUSED_BY_THE_CHECK.has(stored.reason))
+		console.error(`${drawn} couldn't be drawn for visitors:`, stored.why)
+	return stored
+}
 
 // A collection's route's reads, made through the server's own caller, as a visitor's page makes them
 // (publicPageReads.ts).
@@ -90,12 +106,15 @@ export const drawingsRouter = router({
 				...drawnWith,
 			}),
 		)
-		.mutation(({ ctx, input }) =>
-			storePageOutcome(
-				ctx.db,
-				keeping(ctx),
-				{ ...input, releaseStamp: input.stamp },
-				ctx.bodyContentFault,
+		.mutation(async ({ ctx, input }) =>
+			logged(
+				await storePageOutcome(
+					ctx.db,
+					keeping(ctx),
+					{ ...input, releaseStamp: input.stamp },
+					ctx.bodyContentFault,
+				),
+				`The page ${input.page.slug}`,
 			),
 		),
 
@@ -107,13 +126,16 @@ export const drawingsRouter = router({
 				.pick({ tagId: true, fingerprint: true })
 				.extend(drawnWith),
 		)
-		.mutation(({ ctx, input }) =>
-			storeCollectionOutcome(
-				ctx.db,
-				keeping(ctx),
-				{ ...input, releaseStamp: input.stamp },
-				collectionReads(ctx),
-				ctx.bodyContentFault,
+		.mutation(async ({ ctx, input }) =>
+			logged(
+				await storeCollectionOutcome(
+					ctx.db,
+					keeping(ctx),
+					{ ...input, releaseStamp: input.stamp },
+					collectionReads(ctx),
+					ctx.bodyContentFault,
+				),
+				`The collection with tag ${input.tagId}`,
 			),
 		),
 })
