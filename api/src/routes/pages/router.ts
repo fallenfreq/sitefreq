@@ -455,9 +455,9 @@ export const adminPagesRouter = router({
 			return { pageId }
 		}),
 
-	// The page frame for everything that chooses none, or the platform's own (null).
+	// The page frame for everything that chooses none.
 	setDefaultFrame: adminProcedure
-		.input(z.object({ pageId: pageInput.shape.pageId.nullable() }))
+		.input(pageInput.pick({ pageId: true }))
 		.mutation(async ({ input: { pageId }, ctx }) => {
 			await chooseDefaultFrame(ctx.db, pageId)
 			return { pageId }

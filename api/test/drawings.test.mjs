@@ -38,6 +38,8 @@ const start = `<!--${PAGE_START_MARK}-->`
 const end = `<!--${PAGE_END_MARK}-->`
 // A new site's title and menu.
 const SITE_DATA = await siteDataFingerprint({ siteTitle: 'My site', mainMenu: [] })
+// The page frame every site starts with, the default (T-300).
+const MAIN_FRAME = { pageId: 1, version: 1 }
 const drawing = (frameWords, part) => ({
 	kind: 'drawing',
 	frame: `<nav>${frameWords}</nav><main>${start}${end}</main>`,
@@ -114,7 +116,7 @@ async function site({ stamp = BUILD, fault = null, storage = true } = {}) {
 			...(await readPage(slug)),
 			publishedThemes: THEMES,
 			siteDataFingerprint: SITE_DATA,
-			frame: null,
+			frame: MAIN_FRAME,
 			outcome,
 			...extra,
 		})
@@ -188,7 +190,7 @@ test('published pages and collections with no outcome are listed, with the relea
 })
 
 test('nothing is listed while the stylesheet says nothing of the themes', async () => {
-	const { db, page, notCurrent } = await site()
+	const { caller, db, page, notCurrent } = await site()
 	await page('About')
 	await storeThemes(db, null)
 	assert.deepEqual(await notCurrent(), {
@@ -196,7 +198,7 @@ test('nothing is listed while the stylesheet says nothing of the themes', async 
 		publishedThemes: null,
 		siteData: { siteTitle: 'My site', mainMenu: [] },
 		siteDataFingerprint: SITE_DATA,
-		defaultFrame: null,
+		defaultFrame: await caller.publicPages.defaultFrame(),
 		pages: [],
 		collections: [],
 	})
@@ -268,7 +270,7 @@ test("a collection's outcome holds until its reads change: a page added, renamed
 			fingerprint: await readCollection(slug),
 			publishedThemes: THEMES,
 			siteDataFingerprint: SITE_DATA,
-			frame: null,
+			frame: MAIN_FRAME,
 			outcome: drawing('Home', '<ul></ul>'),
 		})
 	await store('news')
@@ -374,21 +376,21 @@ test('a page frame saved, chosen or made the default lists again only what is sh
 	assert.deepEqual((await listed()).pages, ['landing'])
 	await drawAll({ pageId: wide.pageId, version })
 
-	const main = await frame('Main')
+	const main = await frame('Other')
 	await caller.adminPages.setDefaultFrame({ pageId: main.pageId })
 	assert.deepEqual(await listed(), { pages: ['plain'], collections: ['news'] })
 	assert.deepEqual((await notCurrent()).defaultFrame, {
 		pageId: main.pageId,
 		version: 1,
-		content: JSON.parse(frameJson('Main')),
+		content: JSON.parse(frameJson('Other')),
 	})
 	await drawAll({ pageId: wide.pageId, version })
 	await save(main, 'Main again')
 	assert.deepEqual(await listed(), { pages: ['plain'], collections: ['news'] })
 	await drawAll({ pageId: wide.pageId, version })
 
-	// Back to the platform's own.
-	await caller.adminPages.setDefaultFrame({ pageId: null })
+	// Back to the one before, at the version it was drawn in first.
+	await caller.adminPages.setDefaultFrame(MAIN_FRAME)
 	assert.deepEqual(await listed(), { pages: ['plain'], collections: ['news'] })
 	assert.equal((await caller.adminPages.getBySlug({ slug: 'plain' })).pageId, plain.pageId)
 })
@@ -406,7 +408,7 @@ test('a store from a page that changed, or with themes no longer on, is refused 
 			...read,
 			publishedThemes: THEMES,
 			siteDataFingerprint: SITE_DATA,
-			frame: null,
+			frame: MAIN_FRAME,
 			outcome: drawing('Home', '<p>About</p>'),
 		}),
 		changed,
@@ -425,7 +427,7 @@ test('a store from a page that changed, or with themes no longer on, is refused 
 			...renamed,
 			publishedThemes: THEMES,
 			siteDataFingerprint: SITE_DATA,
-			frame: null,
+			frame: MAIN_FRAME,
 			outcome: drawing('Home', '<p>About</p>'),
 		}),
 		changed,
@@ -549,7 +551,7 @@ test('a page or collection deleted takes its outcome with it, and all it kept in
 		fingerprint: await readCollection('news'),
 		publishedThemes: THEMES,
 		siteDataFingerprint: SITE_DATA,
-		frame: null,
+		frame: MAIN_FRAME,
 		outcome: drawing('Home', '<ul></ul>'),
 	})
 	// A copy no row names, as a store that failed after writing it leaves.
@@ -633,7 +635,7 @@ test('a collection stored again replaces its part', async () => {
 			fingerprint: await readCollection('news'),
 			publishedThemes: THEMES,
 			siteDataFingerprint: SITE_DATA,
-			frame: null,
+			frame: MAIN_FRAME,
 			outcome: drawing('Home', part),
 		})
 	await store('<ul></ul>')

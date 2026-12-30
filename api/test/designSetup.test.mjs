@@ -170,7 +170,8 @@ test('what a site has already stays: its pages, its tags, and its widths, which 
 	await site.db.insert(siteTags).values({ slug: 'news', name: 'News' })
 	await setCollapseThreshold(site.db, 'sm', '41rem')
 	await site.tab().setUp()
-	assert.equal(await site.count('site_pages'), 1)
+	// With the page frame every site starts with.
+	assert.equal(await site.count('site_pages'), 2)
 	assert.equal(await site.count('site_tags'), 1)
 	// Not joined by the defaults, which are in another unit.
 	const { results } = await site.d1.prepare('SELECT name, value FROM collapse_thresholds').all()

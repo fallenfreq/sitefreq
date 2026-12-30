@@ -1,7 +1,7 @@
 // Page frames (T-300): a page whose content marks where a page goes, with a block of its own
 // (@sitefreq/shared/pageFrames), is a frame that other pages are shown in. A page names its frame, or
-// has the default; with no default, the platform's own, which is in the client's code. Everything
-// else of a frame is a page's.
+// has the default, which every site starts with (the migration …_main_frame). Without one that can be
+// shown, pages are in the platform's own, in the client's code. Everything else of a frame is a page's.
 import { framePagesIn, MAX_FRAME_BYTES } from '@sitefreq/shared/pageFrames'
 import { and, eq, exists, isNull, notExists, or, type SQL } from 'drizzle-orm'
 import { alias, type SQLiteColumn } from 'drizzle-orm/sqlite-core'
@@ -220,26 +220,17 @@ export async function chooseFrame(db: Db, pageId: number, frameId: number | null
 	throw new ValidationError("A page frame can't be shown in another")
 }
 
-/** Makes a frame the default, or the platform's own (null). */
-export async function chooseDefaultFrame(db: Db, pageId: number | null): Promise<void> {
-	if (pageId !== null) await mustBeFrame(db, pageId)
+/** Makes a frame the default, in place of the one that is. */
+export async function chooseDefaultFrame(db: Db, pageId: number): Promise<void> {
+	await mustBeFrame(db, pageId)
 	await writeTogether(db, [
 		db
 			.update(sitePages)
 			.set({ isDefaultFrame: false })
-			.where(
-				and(
-					eq(sitePages.isDefaultFrame, true),
-					pageId === null ? undefined : isAFrame(db, pageId),
-				),
-			),
-		...(pageId === null
-			? []
-			: [
-					db
-						.update(sitePages)
-						.set({ isDefaultFrame: true })
-						.where(and(eq(sitePages.pageId, pageId), eq(sitePages.isFrame, true))),
-				]),
+			.where(and(eq(sitePages.isDefaultFrame, true), isAFrame(db, pageId))),
+		db
+			.update(sitePages)
+			.set({ isDefaultFrame: true })
+			.where(and(eq(sitePages.pageId, pageId), eq(sitePages.isFrame, true))),
 	])
 }

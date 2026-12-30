@@ -200,6 +200,8 @@ async function drawAndStore(page: Page, slugs: { pages: string[]; collections: s
 	const releaseStamp = await (await page.request.get('/sitefreq-stamp.txt')).text()
 	const read: Json = await (await page.request.get('/trpc/publicSiteData.get')).json()
 	const siteData = field(field(field(read, 'result'), 'data'), 'json') ?? null
+	const frameRead: Json = await (await page.request.get('/trpc/publicPages.defaultFrame')).json()
+	const defaultFrame = field(field(field(frameRead, 'result'), 'data'), 'json') ?? null
 	const siteDataFingerprint = createHash('sha256').update(inOneForm(siteData)).digest('hex')
 	const ids = (table: string, id: string, list: string[]) =>
 		rows(
@@ -219,7 +221,7 @@ async function drawAndStore(page: Page, slugs: { pages: string[]; collections: s
 			publishedThemes,
 			siteData,
 			siteDataFingerprint,
-			defaultFrame: null,
+			defaultFrame,
 			pages: ids('site_pages', 'page_id', slugs.pages),
 			collections: ids('site_tags', 'tag_id', slugs.collections),
 		},

@@ -32,7 +32,7 @@ export const sitePages = sqliteTable(
 		frameId: integer('frame_id').references((): AnySQLiteColumn => sitePages.pageId, {
 			onDelete: 'restrict',
 		}),
-		// The frame for everything that chooses none. With no such row, it's the platform's own.
+		// The frame for everything that chooses none: every site starts with one (…_main_frame).
 		isDefaultFrame: integer('is_default_frame', { mode: 'boolean' }).notNull().default(false),
 	},
 	(t) => [

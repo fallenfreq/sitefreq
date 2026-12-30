@@ -144,7 +144,8 @@ test("a page's drawing is served with the content it was drawn from, and not onc
 		page: { version: read.version, slug: read.slug, name: read.name, imageUrl: read.imageUrl },
 		publishedThemes: THEMES,
 		siteDataFingerprint: 'site-data',
-		frame: null,
+		// The default page frame, which every site starts with.
+		frame: { pageId: 1, version: 1 },
 		outcome: {
 			kind: 'drawing',
 			frame: '<main><!--sf-page--><!--/sf-page--></main>',

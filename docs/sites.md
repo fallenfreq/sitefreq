@@ -304,12 +304,13 @@ made in the editor, whose content holds the `frame-page` block: each page shown 
 beside a sidebar as well as between a nav and a footer. Adding the block to a page makes it a frame at its next save,
 and taking it out makes it a page again.
 
-- **Admin > Page frames** lists them, with the pages using each. A new one opens with a nav, the
-  page's place and a footer.
-- **A page is shown in the frame chosen in its editor's "⋮" menu**, or else in the default: the frame an
-  admin made the default, or with none, the platform's own nav and footer. Collections and the site's code
-  pages are in the default.
-- **The admin pages are always in the platform's own**, so a mistake in a frame can't take away the way
+- **Admin > Page frames** lists them, with the pages using each. A new one starts as a copy of
+  the default.
+- **A page is shown in the frame chosen in its editor's "⋮" menu**, or else in the default, which an admin
+  picks with Use as default in the list. Collections and the site's code pages are in the default.
+- **Every site starts with one**, Main frame, the default: the platform's nav and footer. It's a page of
+  the site's own, to change as any other.
+- **The admin pages are always in the platform's own**, its nav and footer in code, so a mistake in a frame can't take away the way
   back to them. A frame that can't be shown gives way to it too, and an admin is told.
 - **A frame that pages use, or the default, can't be deleted or lose its `frame-page`**; the message names
   the pages. Nor can a frame hold two, be shown in another, or be over 100,000 bytes, as it's sent with every

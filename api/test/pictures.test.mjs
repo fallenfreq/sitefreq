@@ -150,7 +150,11 @@ test('only an admin adds one', async () => {
 test('a site with no picture storage says so', async () => {
 	const { calls } = site({ storage: false })
 	await assert.rejects(calls.adminPictures.add(form()), { code: 'PRECONDITION_FAILED' })
-	assert.deepEqual(await calls.adminPages.list(), [])
+	// The rest works: the page frame every site starts with.
+	assert.deepEqual(
+		(await calls.adminPages.list()).map(({ slug }) => slug),
+		['main-frame'],
+	)
 })
 
 test("the day's limit is said in words, and leaves no row", async () => {

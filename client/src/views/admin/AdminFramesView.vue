@@ -17,7 +17,7 @@
 			:loading="isPending"
 			:load-failed="isLoadingError"
 			:empty="!frames.length"
-			empty-message="No page frames yet: every page is in Sitefreq’s own."
+			empty-message="No page frames found."
 		>
 			<template #header>
 				<th class="sf">Name</th>
@@ -80,11 +80,9 @@
 							>View</SfMenuItem
 						>
 					</li>
-					<li>
-						<SfMenuItem
-							@click="setDefault.mutate(frame.isDefaultFrame ? null : frame.pageId)"
-						>
-							{{ frame.isDefaultFrame ? 'Stop using as default' : 'Use as default' }}
+					<li v-if="!frame.isDefaultFrame">
+						<SfMenuItem @click="setDefault.mutate(frame.pageId)">
+							Use as default
 						</SfMenuItem>
 					</li>
 					<li>
@@ -153,7 +151,7 @@ const crud = useListItemActions({
 	deleteMessage: (_id, name) => `Delete "${name}"? This cannot be undone.`,
 })
 
-const setDefault = useReloadingMutation(['pages'], async (pageId: number | null) => {
+const setDefault = useReloadingMutation(['pages'], async (pageId: number) => {
 	await trpc.adminPages.setDefaultFrame.mutate({ pageId })
 	await rereadDefaultFrame(queryClient)
 })

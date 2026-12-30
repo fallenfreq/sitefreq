@@ -28,9 +28,9 @@ the frame draws around its slot, so frames made by admins need no new way of sto
   a column beside a sidebar). The server marks a page as a frame from its content at each save. Adding the block
   makes a page a frame, taking it out makes it a page again; no other behaviour of its own.
 - **Save refuses** a second one, and taking it out of a frame that pages use, or the default, naming them.
-- **Admin > Page frames** lists them: New page frame (which opens on a nav, the block and a footer), the pages
+- **Admin > Page frames** lists them: New page frame (a copy of the default), the pages
   using each, and Use as default. A page chooses its frame in the editor's "⋮"; one that chooses none has the
-  default, which is Sitefreq's own header and footer until a frame is chosen as it.
+  default. Every site starts with one, Main frame, Sitefreq's nav and footer, shipped by a migration.
 - **Nav and footer are ordinary blocks** (`site-nav`, `site-footer`); the nav shows Main menu from the Data
   page. A site's own nav is a block too, and the settings `navigation`, `brand` and `footer` go away.
 - **Admin pages always have Sitefreq's own frame,** so a mistake in one can't leave an admin with no way back.

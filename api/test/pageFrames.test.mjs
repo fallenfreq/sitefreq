@@ -65,6 +65,21 @@ function site({ roles = ['admin'] } = {}) {
 	return { caller, as, create, save, row, read }
 }
 
+test('every site starts with a frame, the default, at an address only admins can open', async () => {
+	const { caller, read } = site()
+	const { pageId, content } = await caller.publicPages.defaultFrame()
+	const page = await caller.adminPages.getBySlug({ slug: 'main-frame' })
+	assert.deepEqual(
+		[page.pageId, page.name, page.isFrame, page.isDefaultFrame, page.published],
+		[pageId, 'Main frame', true, true, false],
+	)
+	assert.equal(content.content.filter(({ type }) => type === FRAME_PAGE_ID).length, 1)
+	assert.equal(await read('main-frame'), null)
+	// A page to change as any other, but not to lose.
+	await caller.adminPages.update({ pageId, name: 'Ours' })
+	await assert.rejects(caller.adminPages.delete({ pageId }), { code: 'BAD_REQUEST' })
+})
+
 test('a page is a frame while its content holds the place for a page, by each save', async () => {
 	const { create, save, row } = site()
 	const { pageId } = await create('Wide', doc(text('Hello'), place))
@@ -115,8 +130,6 @@ test('a page is read with the frame it chose, and none for the default', async (
 	await caller.adminPages.setFrame({ pageId, frameId: null })
 	assert.equal((await read('about')).frame, null)
 	assert.equal((await caller.publicPages.defaultFrame()).pageId, main.pageId)
-	await caller.adminPages.setDefaultFrame({ pageId: null })
-	assert.equal(await caller.publicPages.defaultFrame(), null)
 })
 
 test('only a frame can be chosen or made the default, and not by a frame', async () => {
@@ -168,7 +181,9 @@ test('a frame pages use, or the default, stays one: neither saved without its pl
 	await assert.rejects(caller.adminPages.delete({ pageId: wide.pageId }), isDefault)
 	// An old save of it is still told it's old.
 	await assert.rejects(save(wide.pageId, doc(place), 1), { code: 'CONFLICT' })
-	await caller.adminPages.setDefaultFrame({ pageId: null })
+	await caller.adminPages.setDefaultFrame({
+		pageId: (await caller.adminPages.getBySlug({ slug: 'main-frame' })).pageId,
+	})
 	await caller.adminPages.delete({ pageId: wide.pageId })
 	assert.equal(await row(wide.pageId), undefined)
 })
