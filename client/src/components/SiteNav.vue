@@ -94,7 +94,7 @@ const props = withDefaults(
 		/** Its links, commands and groups, in order. */
 		items: NavItem[]
 		/** The name screen readers announce for the nav. */
-		label?: string
+		label?: string | undefined
 	}>(),
 	{ label: 'Main' },
 )

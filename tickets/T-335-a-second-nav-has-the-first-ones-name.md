@@ -3,7 +3,7 @@ id: T-335
 name: "A second nav on a page has the first one's name"
 epic: Editor
 type: bug
-state: unstarted
+state: started
 priority:
 created: 2026-12-30
 completed:
@@ -19,4 +19,11 @@ footer, and both are announced as "Main", so the list of a page's navs doesn't t
 
 - A page builder can name a nav, and one with no name of its own stays "Main".
 
-`SiteNav` has a `label` that does this, which `site-nav` doesn't offer as a setting. Its name is the owner's to agree.
+## Agreed (owner, 2026-12-30)
+
+- **`site-nav` has a `label` setting**, the name its `SiteNav` already gives the nav, and the usual one for an
+  accessible name in component libraries; `aria-label` would read as the attribute of its outer `<header>`.
+- **Unset, it's Main.** The default page frame sets none: its nav is the main one.
+- **Two navs left as Main are axe-core's to report** ("landmark-unique"), not a check of our own.
+- **Accepted limit:** `label=""` leaves the nav with no name, as the browser ignores an empty one; axe-core reports it
+  as it does two navs both Main.

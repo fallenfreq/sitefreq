@@ -259,13 +259,13 @@ test('the code view shows settings as they were written, marks what is wrong, an
 	await expect(editorBox(page).locator('.sl-columns')).toHaveClass(PROBLEM)
 })
 
-test('a visitor sees what fits, and a second nav with a menu of its own', async ({
+test('a visitor sees what fits, and a second nav with a menu and a name of its own', async ({
 	page,
 	themeClass,
 }) => {
 	const link = { title: 'By hand', to: 'tel:{{phone}}' }
 	const { data } = await site(page, [
-		{ type: SITE_NAV, attrs: { menu: '{{footer_menu}}' } },
+		{ type: SITE_NAV, attrs: { menu: '{{footer_menu}}', label: 'Footer' } },
 		{ type: SITE_NAV, attrs: { menu: JSON.stringify([link]) } },
 		{ type: TEAM_LIST, attrs: { team: '{{team}}' } },
 		{ type: TEAM_LIST, attrs: { team: JSON.stringify(NO_ROLE) } },
@@ -277,8 +277,15 @@ test('a visitor sees what fits, and a second nav with a menu of its own', async 
 	const content = page.locator('.page-document').filter({ hasText: 'Last' })
 	await content.first().waitFor()
 	await useTheme(page, themeClass)
-	await expect(page.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy')
-	await expect(page.getByRole('link', { name: 'By hand' })).toHaveAttribute('href', 'tel:01772')
+	const nav = (name: string) => page.getByRole('navigation', { name, exact: true })
+	await expect(nav('Footer').getByRole('link', { name: 'Privacy' })).toHaveAttribute(
+		'href',
+		'/privacy',
+	)
+	await expect(nav('Main').getByRole('link', { name: 'By hand' })).toHaveAttribute(
+		'href',
+		'tel:01772',
+	)
 	await expect(page.getByText('Al, Baker')).toBeVisible()
 	await expect(page.getByText('Jo')).toHaveCount(0)
 	await expect(page.getByText('Not seen')).toHaveCount(0)

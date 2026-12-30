@@ -372,8 +372,8 @@ export const site: SiteSettings = {
 }
 ```
 
-`site-nav` shows the main menu, or one given it, so a page can have a second:
-`<site-nav menu="{{footer_menu}}">`.
+`site-nav` shows the main menu, or one given it, so a page can have a second, with a name of its own for screen
+readers, which is Main unless it's given one: `<site-nav menu="{{footer_menu}}" label="Footer">`.
 
 A nav built on [`SiteNav`](site-reference.md#sitenav) gets the account button with it. A nav the site
 writes itself gets none from the platform: it draws [`accountLinks`](site-reference.md#accountlinks)
