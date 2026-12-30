@@ -143,7 +143,7 @@ import SfIconButton from '#/components/ui/SfIconButton.vue'
 import SfMenuItem from '#/components/ui/SfMenuItem.vue'
 import SfPageShell from '#/components/ui/SfPageShell.vue'
 import SfPopover from '#/components/ui/SfPopover.vue'
-import { useListItemActions } from '#/composables/useListItemActions'
+import { oldAddressSlugMessage, useListItemActions } from '#/composables/useListItemActions'
 import { editorPageLink, pageLink } from '#/router/pageLinks'
 import { noAnswer } from '#/services/errors'
 import { useAllPages } from '#/services/pages'
@@ -191,6 +191,7 @@ const crud = useListItemActions({
 	changeSlug: ({ id, slug }) => trpc.adminPages.update.mutate({ pageId: id, slug }),
 	publish: ({ id, published }) => trpc.adminPages.update.mutate({ pageId: id, published }),
 	delete: (id) => trpc.adminPages.delete.mutate({ pageId: id }),
+	slugMessage: oldAddressSlugMessage,
 	deleteMessage: (_id, name) => `Delete "${name}"? This cannot be undone.`,
 })
 

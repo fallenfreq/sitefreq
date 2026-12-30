@@ -76,24 +76,35 @@ const withinLength = (slug: string, ending: string, length = Infinity) =>
 // are taken (D1 binds at most 100 values a query), then the first free one is inserted. The
 // unique index still decides: one another request takes meanwhile moves this on to the next. It
 // always ends, as each round moves 50 on and there are only so many rows. A slug `isTaken` names
-// (a platform word, for a page) is skipped as one in use is.
+// (a platform word, for a page), or the column `alsoInUse` holds (a page's old addresses), is
+// skipped as one in use is; that column is read by its own query, so each keeps to 50 bound values.
 export async function insertWithUniqueSlug<T>(
 	db: Db,
 	insert: (slug: string) => Promise<T>,
 	name: string,
 	column: SQLiteColumn,
-	isTaken: (slug: string) => boolean = () => false,
+	{
+		isTaken = () => false,
+		alsoInUse,
+	}: { isTaken?: (slug: string) => boolean; alsoInUse?: SQLiteColumn } = {},
 ): Promise<T> {
 	const slug = slugify(name)
 	if (!slug) throw new ValidationError('A name needs a letter or a number for its address')
+	const inUse = (held: SQLiteColumn, candidates: string[]) =>
+		db
+			.select({ slug: held })
+			.from(getColumnTable<SQLiteTable>(held))
+			.where(inArray(held, candidates))
 	for (let first = 1; ; first += 50) {
 		const candidates = Array.from({ length: 50 }, (_, i) =>
 			withinLength(slug, first + i === 1 ? '' : `-${first + i}`, column.length),
 		)
-		const taken = await db
-			.select({ slug: column })
-			.from(getColumnTable<SQLiteTable>(column))
-			.where(inArray(column, candidates))
+		const taken = (
+			await Promise.all([
+				inUse(column, candidates),
+				alsoInUse ? inUse(alsoInUse, candidates) : [],
+			])
+		).flat()
 		const takenSlugs = new Set(taken.map((row) => row.slug))
 		for (const candidate of candidates.filter((c) => !takenSlugs.has(c) && !isTaken(c))) {
 			try {

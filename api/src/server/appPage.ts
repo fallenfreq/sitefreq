@@ -4,7 +4,8 @@
 // ahead of time, with the data it was drawn from, while the drawing is current. Signed in, the app
 // as it always was. Every answer has the site's saved data, which its header and footer show. A
 // drawing's stored pieces are streamed in from the site's drawing storage (T-306), asked for only
-// once it's current; one it can't give leaves the page answered undrawn.
+// once it's current; one it can't give leaves the page answered undrawn. A page's old address
+// (T-309) answers a move for good to the page, signed in or out.
 import { STARTING_SITE_DATA } from '@sitefreq/shared/siteData'
 import { slugCase } from '@sitefreq/shared/slug'
 import { dehydrate, QueryClient } from '@tanstack/query-core'
@@ -18,17 +19,18 @@ import type { Db } from '../db.js'
 import { collectionFingerprint } from '../domain/collectionFingerprint.js'
 import { collectionServing, pageServing } from '../domain/drawings.js'
 import { frameToSend, type FrameVersion, readDefaultFrame } from '../domain/pageFrames.js'
+import { oldAddressTarget } from '../domain/pageOldAddresses.js'
 import type { PublishedThemes } from '../domain/publishedThemes.js'
 import { readSiteData, siteDataFingerprint } from '../domain/siteData/siteData.js'
 import { createPublicPageCaller } from '../routes/publicPageCalls.js'
-import { publicPageHead, type PublicPageHeadReads } from '../routes/publicPageHead.js'
+import { pageAddress, publicPageHead, type PublicPageHeadReads } from '../routes/publicPageHead.js'
 import {
 	HOME_SLUG,
 	type PublicPageData,
 	publicPageReads,
 	type PublishedPage,
 } from '../routes/publicPageReads.js'
-import { readAppAddresses } from './appAddresses.js'
+import { type AppAddress, readAppAddresses } from './appAddresses.js'
 import { bodyContentFault } from './bodyContent.js'
 import { type CurrentDrawing, withStoredPieces } from './drawnPieces.js'
 import type { ServerEnv, SiteServerSettings } from './index.js'
@@ -71,13 +73,20 @@ export async function appPage(
 	const { policySources = {} } = settings
 	const nonce = newNonce()
 	const db = drizzle(env.DB)
-	const [shell, [siteData, defaultFrame], answer] = await Promise.all([
+	const url = new URL(request.url)
+	// What the address is, as the app would show it (appAddresses.ts).
+	const address = readAppAddresses(env.ASSETS).then(({ resolve }) => resolve(url.pathname))
+	const [shell, [siteData, defaultFrame], answer, movedTo] = await Promise.all([
 		readShell(env.ASSETS),
 		Promise.all([readSiteData(db), readDefaultFrame(db)]).catch(noneOnFailedRead),
 		signedIn
 			? null
-			: publicPageAnswer(new URL(request.url), env, db, waitUntil).catch(answerOnFailedReads),
+			: address
+					.then((found) => publicPageAnswer(found, url, env, db, waitUntil))
+					.catch(answerOnFailedReads),
+		address.then(oldAddressRead(db)).catch(noMoveOnFailedRead),
 	])
+	if (movedTo !== null) return movedPage(movedTo, url)
 	// A drawing shows the title and menu it was drawn with, and the page frame: current only while
 	// they're the site's. A HEAD answer has no body, so nothing stored is asked for.
 	const current =
@@ -123,6 +132,27 @@ function noneOnFailedRead(error: unknown): [null, undefined] {
 	return [null, undefined]
 }
 
+// The page an address leads to as one of its old addresses; none for any other address.
+const oldAddressRead = (db: Db) => (address: AppAddress) =>
+	address.kind === 'page' ? oldAddressTarget(db, slugCase(address.slug)) : null
+
+// The address is answered as it would be without a move: a page, or none.
+function noMoveOnFailedRead(error: unknown): null {
+	console.error("An old address couldn't be read:", error)
+	return null
+}
+
+// A move for good to the page at its address now, with the request's query. Not kept by the browser
+// for good, as a 301 otherwise is: a page may take the old address later.
+const movedPage = (slug: string, url: URL) =>
+	new Response(null, {
+		status: 301,
+		headers: {
+			Location: pageAddress(slug, publicPageAddresses) + url.search,
+			'Cache-Control': 'no-cache',
+		},
+	})
+
 const isSameFrame = (one: FrameVersion | null, other: FrameVersion | null) =>
 	one?.pageId === other?.pageId && one?.version === other?.version
 
@@ -149,13 +179,12 @@ function signOutSources(env: ServerEnv) {
 // A public page's status, head and drawing, from its route's reads; 404 where no page is; none for
 // any other address.
 async function publicPageAnswer(
+	address: AppAddress,
 	url: URL,
 	env: ServerEnv,
 	db: Db,
 	waitUntil: WaitUntil,
 ): Promise<PublicPageAnswer | null> {
-	// What the address is, as the app would show it (appAddresses.ts).
-	const address = (await readAppAddresses(env.ASSETS)).resolve(url.pathname)
 	const buildStamp = () => serverStamp(env.ASSETS)
 	const context: Context = {
 		db,

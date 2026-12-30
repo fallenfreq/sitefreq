@@ -127,6 +127,9 @@ interface Stored {
 	frame: string
 	collection: string
 	cards: string[]
+	/** Old addresses (T-309): of the accented page, of the several-part one, of the unpublished
+	 * frame, and one the served page has now. */
+	oldAddresses: { accented: string; parts: string; frame: string; taken: string }
 }
 
 function storeRows(info: TestInfo): Stored {
@@ -141,6 +144,12 @@ function storeRows(info: TestInfo): Stored {
 		frame: `frame-${suffix}`,
 		collection: `served-news-${suffix}`,
 		cards: [1, 2, 3].map((n) => `served-card-${n}-${suffix}`),
+	}
+	const oldAddresses = {
+		accented: `old-café-${suffix}`,
+		parts: `old-guide-${suffix}`,
+		frame: `old-frame-${suffix}`,
+		taken: stored.page,
 	}
 	const pageRow = (slug: string, name: string, content: string) =>
 		`INSERT INTO site_pages (slug, name, published, content_json, created_at, updated_at) VALUES (${quoted(slug)}, ${quoted(name)}, 1, ${quoted(content)}, unixepoch(), unixepoch());`
@@ -163,9 +172,21 @@ function storeRows(info: TestInfo): Stored {
 				(slug) =>
 					`INSERT INTO site_page_tags (page_id, tag_id) SELECT p.page_id, t.tag_id FROM site_pages p, site_tags t WHERE p.slug = ${quoted(slug)} AND t.slug = ${quoted(stored.collection)};`,
 			),
+			// As the pages router keeps them; one at the served page's own address, as SQL may write.
+			...(
+				[
+					[oldAddresses.accented, stored.accented],
+					[oldAddresses.parts, stored.parts],
+					[oldAddresses.frame, stored.frame],
+					[oldAddresses.taken, stored.accented],
+				] as const
+			).map(
+				([old, slug]) =>
+					`INSERT INTO site_page_old_addresses (slug, page_id) SELECT ${quoted(old)}, page_id FROM site_pages WHERE slug = ${quoted(slug)};`,
+			),
 		].join('\n'),
 	)
-	return stored
+	return { ...stored, oldAddresses }
 }
 
 function dropRows(stored: Stored): void {
@@ -449,6 +470,41 @@ test('an address naming nothing published answers 404; any other address, the ap
 	const index = await page.request.get('/index.html', { maxRedirects: 0 })
 	expect(index.status()).toBe(307)
 	expect(index.headers()['location']).toMatch(/^(http:\/\/localhost:8789)?\/$/)
+})
+
+test("a published page's old address moves for good to the page, its query kept, signed in or out", async ({
+	page,
+}) => {
+	const { oldAddresses } = stored
+	for (const headers of [{}, { Cookie: 'sitefreq-session=someone' }]) {
+		const moved = async (address: string) => {
+			const answer = await page.request.get(address, { headers, maxRedirects: 0 })
+			expect(answer.status(), address).toBe(301)
+			expect(answer.headers()['cache-control'], address).toBe('no-cache')
+			return answer.headers()['location']
+		}
+		expect(await moved(`/${encodeURIComponent(oldAddresses.accented)}?x=1`)).toBe(
+			`/${encodeURIComponent(stored.accented)}?x=1`,
+		)
+		expect(await moved(`/${oldAddresses.parts.toUpperCase()}`)).toBe(`/${stored.parts}`)
+		// Not to a page that isn't published, which says nothing of where it is.
+		const unpublished = await page.request.get(`/${oldAddresses.frame}`, {
+			headers,
+			maxRedirects: 0,
+		})
+		expect(unpublished.status()).not.toBe(301)
+		expect(unpublished.headers()['location']).toBeUndefined()
+		// A page at the address is answered as itself.
+		const itself = await page.request.get(`/${oldAddresses.taken}`, {
+			headers,
+			maxRedirects: 0,
+		})
+		expect(itself.status()).toBe(200)
+	}
+	// Followed, as a browser does.
+	await page.goto(`/${oldAddresses.parts}`)
+	await expect(page).toHaveURL(new RegExp(`/${stored.parts}$`))
+	await expect(page.getByText('A guide drawn ahead of time')).toBeVisible()
 })
 
 // An old site's address (`/about.html`) can't be a slug, no page is at `/foo/bar`, and no

@@ -2647,6 +2647,10 @@ test("a page's slug of several parts is typed in the slug box, and its links go 
 	const changeSlug = async (typed: string) => {
 		await page.getByRole('button', { name: 'Actions' }).click()
 		await page.getByRole('button', { name: 'Change slug' }).locator('visible=true').click()
+		// A published page's old address leads to it (T-309).
+		await expect(page.locator('dialog[open]')).toContainText(
+			'If the page is published, its old address will lead here.',
+		)
 		await page.locator('dialog[open] input').fill(typed)
 		await page.keyboard.press('Enter')
 	}

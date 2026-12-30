@@ -167,7 +167,8 @@ The site's published pages and collections are drawn ahead of time in an admin's
 signed-out visitor sees them. A visitor who isn't signed in, or a search engine, asking for `/`, a
 page or a collection gets its drawing while it's current, with its head (title, canonical address,
 Open Graph tags) and the data it was drawn from, and the app takes it over as it starts; an address
-naming nothing published answers 404. Signed in, the app as before. `/sitemap.xml` and
+naming nothing published answers 404, unless it's a page's old address (below). Signed in, the app
+as before, and an old address moves on as for a visitor. `/sitemap.xml` and
 `/robots.txt` are made from what's published, unless the site has its own file of either name.
 
 A published page is at `/<its slug>`, which may have several parts, each a slug (`/about/team`, with
@@ -178,7 +179,11 @@ says so of one whose address a route added since takes). The platform has every 
 routes' first parts (`/admin/team`); a site's route has only the addresses it matches. A site's own
 files are served before the server is asked, so a file or folder in the site's public files at a
 page's address, with no dot in its name (a page's slug can't hold one), takes that address from the
-page. Any other address that no
+page. When a published page's slug changes, its old address moves for good (301) to the page while it's
+published, the
+request's query kept, until a page is given that slug in the slug prompt (a slug made from a new
+page's name skips it); a page renamed twice is reached from both, and a deleted page's go with it.
+Any other address that no
 route or published page has answers 404, `/favicon.ico` among them: a site names its icon in its page's head
 (`<link rel="icon">`), or a browser asks for that one.
 

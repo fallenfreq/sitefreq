@@ -5,6 +5,10 @@ import { useQueryClient } from '@tanstack/vue-query'
 
 type Save<T> = (input: T) => Promise<unknown>
 
+/** The slug prompt of a list of pages: a published page's old address leads to it (T-309). */
+export const oldAddressSlugMessage = (current: string) =>
+	`New slug for "${current}"\nIf the page is published, its old address will lead here.`
+
 export function useListItemActions(options: {
 	queryKey: string[]
 	rename: Save<{ id: number; name: string }>

@@ -27,6 +27,8 @@ A page's old address moves for good (301) to its new one, as WordPress keeps a p
   default that their guides say to leave ticked; Ghost and Squarespace leave it to the owner, by hand.
 - **A page at the address wins:** a page that takes an old address, the same page moving back
   included, removes that redirect, rather than hiding it (as WordPress fixed in its ticket 35031).
+  A slug made from a new page's name skips old addresses, as it skips slugs in use: a new draft
+  doesn't take a live redirect unasked; a slug chosen in the slug prompt does.
 - **No chains:** an old address names its page, not the next address, so a page renamed twice sends
   both old ones straight to where it is now. A deleted page's old addresses go with it.
 - **No list for the admin yet:** nothing found needs one; Wix and Shopify have one, if a need comes.

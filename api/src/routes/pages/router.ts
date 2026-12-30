@@ -22,6 +22,7 @@ import {
 	readDefaultFrame,
 	refuseNeededFrame,
 } from '../../domain/pageFrames.js'
+import { freePageSlug, keepOldAddress } from '../../domain/pageOldAddresses.js'
 import { recordPicturesUsed } from '../../domain/pictures.js'
 import { makesNewer, takesSave } from '../../domain/saveOrder.js'
 import { dataPathsValue } from '../../domain/siteData/pageUses.js'
@@ -35,6 +36,7 @@ import {
 	pageSlugRule,
 } from '../../lib/index.js'
 import { sitePages } from '../../schemas/page.js'
+import { sitePageOldAddresses } from '../../schemas/pageOldAddress.js'
 import { sitePageTags } from '../../schemas/pageTag.js'
 import { siteTags } from '../../schemas/tag.js'
 import { addressTakenMessage } from '../../server/appAddresses.js'
@@ -264,7 +266,8 @@ export const adminPagesRouter = router({
 			const usesData = dataPathsValue(contentJson)
 			const frameId = asFrame.isFrame ? null : (input.frameId ?? null)
 			if (frameId !== null) await mustBeFrame(ctx.db, frameId)
-			// A slug whose address is taken (server/appAddresses.ts) is skipped, as one in use is.
+			// A slug whose address is taken (server/appAddresses.ts) is skipped, as one in use is, and so
+			// is a page's old address (pageOldAddresses.ts): a new page doesn't take one unasked.
 			const addresses = await ctx.appAddresses()
 			// A page with this editor's key is an earlier try's, which landed and lost its answer: this
 			// is a save of that page, with the name, taken if the page is below the version this makes
@@ -331,7 +334,10 @@ export const adminPagesRouter = router({
 				},
 				name,
 				sitePages.slug,
-				(slug) => addresses.takenBy(slug) !== undefined,
+				{
+					isTaken: (slug) => addresses.takenBy(slug) !== undefined,
+					alsoInUse: sitePageOldAddresses.slug,
+				},
 			)
 			if (!saved) throw new ConflictError(movedOn)
 			return saved
@@ -413,12 +419,19 @@ export const adminPagesRouter = router({
 			const setValues = definedFields(values)
 			const writes: BatchItem<'sqlite'>[] = []
 			if (Object.keys(setValues).length > 0) {
-				writes.push(
-					ctx.db
-						.update(sitePages)
-						.set({ ...setValues, updatedAt: new Date() })
-						.where(eq(sitePages.pageId, pageId)),
-				)
+				const update = ctx.db
+					.update(sitePages)
+					.set({ ...setValues, updatedAt: new Date() })
+					.where(eq(sitePages.pageId, pageId))
+				// A new slug keeps the one it had as an old address, and takes its own from them
+				// (pageOldAddresses.ts), all or none with the write.
+				if (values.slug === undefined) writes.push(update)
+				else
+					writes.push(
+						keepOldAddress(ctx.db, pageId, values.slug),
+						update,
+						freePageSlug(ctx.db, pageId),
+					)
 			}
 			await conflictIfSlugTaken(writeTogether(ctx.db, writes), sitePages.slug)
 			return { pageId }
