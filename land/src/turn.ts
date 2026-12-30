@@ -27,6 +27,12 @@ const RUN_APPEARS_MS = 3 * 60_000
 // How long to wait before asking GitHub again.
 const RETRY_MS = 10_000
 
+// How often `gh run watch` asks GitHub how the checks are going. Its own default asks every few
+// seconds, four requests or more each time (the run, its jobs, its workflow, each job's notes):
+// about 2,800 an hour for one watch, measured, when the account has 5,000 an hour for every tool.
+// Every 15 s is about 960, so five can overlap, and a land notices its checks at most 15 s late.
+const WATCH_INTERVAL_S = 15
+
 const verdict = z.object({ status: z.string(), conclusion: z.string() })
 const runs = z.array(
 	z.object({ databaseId: z.number(), url: z.string(), workflowName: z.string() }),
@@ -171,7 +177,14 @@ async function waitForChecks(
 			},
 			deadline,
 			`The checks didn't finish in the turn's time: ${run.url}`,
-			() => lane.ghQuietly('run', 'watch', String(run.databaseId)),
+			() =>
+				lane.ghQuietly(
+					'run',
+					'watch',
+					String(run.databaseId),
+					'--interval',
+					String(WATCH_INTERVAL_S),
+				),
 		)
 		if (conclusion !== 'success')
 			throw new TurnFailed(`The checks failed (${conclusion}): ${run.url}`)
