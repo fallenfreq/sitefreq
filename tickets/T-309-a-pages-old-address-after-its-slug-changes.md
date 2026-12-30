@@ -20,7 +20,14 @@ existing links. Left out of T-303 (owner, 2026-12-28).
 
 A page's old address moves for good (301) to its new one, as WordPress keeps a post's old slugs.
 
-## Questions when picked up
+## Agreed (owner, 2026-12-30)
 
-- What happens to an old address when another page later takes that slug (the new page wins?).
-- Whether the admin sees, and can remove, a page's old addresses.
+- **Automatic, with no choice:** a published page's slug change keeps its old address, which moves for
+  good (301) to wherever the page is now. Wix does so; Shopify and Webflow ask with a box ticked by
+  default that their guides say to leave ticked; Ghost and Squarespace leave it to the owner, by hand.
+- **A page at the address wins:** a page that takes an old address, the same page moving back
+  included, removes that redirect, rather than hiding it (as WordPress fixed in its ticket 35031).
+- **No chains:** an old address names its page, not the next address, so a page renamed twice sends
+  both old ones straight to where it is now. A deleted page's old addresses go with it.
+- **No list for the admin yet:** nothing found needs one; Wix and Shopify have one, if a need comes.
+- The slug prompt says the old address will lead here, in place of its warning.
