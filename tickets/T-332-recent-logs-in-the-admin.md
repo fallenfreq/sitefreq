@@ -3,10 +3,10 @@ id: T-332
 name: Recent logs in the admin
 epic: Bigger work
 type: feature
-state: started
+state: done
 priority:
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 related: [T-163, T-301, T-326, T-337]
 ---
 
@@ -71,3 +71,9 @@ as picture storage is KV or R2 (T-326) and signing in is any OpenID provider.
   without a preview, staging only its preview's, told by a plain setting staging alone has; the
   key is set for both (previews keep their own secrets).
 - An error logged as details loses its own message: parked as T-337, not part of this ticket.
+
+## Done (2026-12-30)
+
+Live on Somefreq in Sitefreq 0.8.5 (Somefreq PR 11, main dc6125b); the key set for live and staging.
+Follow-up from the first look at live: a long request address squeezed the message column, so the
+message and address cells wrap anywhere, as the themes page's names do.

@@ -35,8 +35,8 @@
 					</td>
 					<td class="sf">{{ row.from === 'browser' ? 'Browser' : 'Server' }}</td>
 					<!-- pre-line: a server's line can be several lines. -->
-					<td class="sf" style="white-space: pre-line">{{ row.message }}</td>
-					<td class="sf">{{ row.address }}</td>
+					<td class="sf logs-words" style="white-space: pre-line">{{ row.message }}</td>
+					<td class="sf logs-words">{{ row.address }}</td>
 				</tr>
 			</AdminList>
 			<div v-if="hasNextPage" class="sl-cluster sl-align-x-center">
@@ -80,3 +80,12 @@ const levels: Record<LogRow['level'], { words: string; variant: string }> = {
 const time = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' })
 const timeOf = (ms: number) => time.format(ms)
 </script>
+
+<style scoped>
+@layer ui {
+	/* A message or an address can be long with no space in it (a request's query, a stack). */
+	.logs-words {
+		overflow-wrap: anywhere;
+	}
+}
+</style>
