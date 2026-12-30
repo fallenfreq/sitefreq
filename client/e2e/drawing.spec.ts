@@ -139,6 +139,16 @@ async function drawAsAdmin(
 	return stored
 }
 
+// The problem reports the page sends from now on (T-301).
+function reportsSent(page: Page): { problem: string; message: string }[] {
+	const sent: { problem: string; message: string }[] = []
+	page.on('request', (request) => {
+		if (new URL(request.url()).pathname === PROBLEM_REPORTS_PATH)
+			sent.push(request.postDataJSON())
+	})
+	return sent
+}
+
 // A drawing, joined, as a page shows it, without the app or its styles.
 async function shown(page: Page, outcome: Json | undefined) {
 	const frame = textIn(outcome, 'frame')
@@ -259,11 +269,7 @@ test('a page whose content its blocks refuse has no drawing, and the admin is to
 test("a page whose drawing broke is reported for the site's logs, with what broke", async ({
 	page,
 }) => {
-	const reports: { problem: string; message: string }[] = []
-	page.on('request', (request) => {
-		if (new URL(request.url()).pathname === PROBLEM_REPORTS_PATH)
-			reports.push(request.postDataJSON())
-	})
+	const reports = reportsSent(page)
 	const stamp = await buildStamp(page)
 	const stored = await drawAsAdmin(
 		page,
@@ -317,6 +323,7 @@ test('a page holding a block that reads data has no drawing: the drawing reads o
 	page,
 }) => {
 	const reading = '0b6f3c1e-8d2a-4e7f-9a5c-3d1e2f4a6b8c'
+	const reports = reportsSent(page)
 	const stored = await drawAsAdmin(page, [
 		{ slug: 'reading', name: 'Reading', contentJson: doc([{ type: reading }]) },
 	])
@@ -324,6 +331,12 @@ test('a page holding a block that reads data has no drawing: the drawing reads o
 	expect(stored[0]?.outcome).toMatchObject({ kind: 'refusal', reason: 'unexpected-read' })
 	expect(textIn(stored[0]?.outcome, 'why')).toContain('publicTags.list')
 	await expect(page.getByText(/The page “Reading” couldn't be drawn for visitors/)).toBeVisible()
+	// A fault in the block's code, which the admin can't put right by editing: reported too.
+	await expect.poll(() => reports.length).toBe(1)
+	expect(reports[0]).toMatchObject({
+		problem: "reading wasn't drawn",
+		message: expect.stringContaining('publicTags.list'),
+	})
 })
 
 test('a page whose read fails stores nothing, and the rest are drawn', async ({ page }) => {

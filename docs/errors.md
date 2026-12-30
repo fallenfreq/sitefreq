@@ -91,10 +91,12 @@ reason beside a control that can't be used, and the server refuses by them.
   that can't load after a release comes with every deploy. So a place that catches an error it can't
   put right logs it through one function, which reports it only when it's a bug in the browser
   (`client/src/services/errors.ts`). An error of ours that nothing caught is reported as it reaches
-  the page (`client/src/start.ts`). A drawing that broke is reported though the admin is told:
-  the component is broken whatever the notice says. So are a page the editor can't open, which
-  says no more than that, and the paste notice's and code view's checks failing or reading a
-  paste differently.
+  the page (`client/src/start.ts`). A drawing refused for a fault in code is reported though the admin is told, as editing can't
+  put it right: one that broke, read what its address doesn't read first or marked its page other
+  than once, and, logged by the server as it checks a drawing, one holding what belongs in a page's
+  head or left open at its end. A refusal the admin can put right isn't: a page too large, or a
+  block the site no longer has. Also reported: a page the editor can't open, which says no more
+  than that, and the paste notice's and code view's checks failing or reading a paste differently.
 - **The drawing realm sorts its own,** as only text crosses to the page: it sends back what a bug
   it met says, for the page to report (`client/src/drawing/realm.ts`).
 - **What a report holds:** which problem, the error's message with its causes, its stack, the page's

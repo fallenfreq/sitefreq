@@ -53,8 +53,10 @@ const drawingQueryClient = () =>
 	new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } })
 
 // Draws the app at an address, with the data its route's reads fetched into the query client, and
-// cuts the drawing at the frame's marks. A drawing that broke is a bug, ours or a component's: the
-// admin is told, and it's reported too.
+// cuts the drawing at the frame's marks. A drawing that broke, read what its address doesn't read
+// first, or has its page's marks other than once is a fault in code, ours or a component's: the admin
+// is told, and can't put it right by editing, so it's reported too. What the admin can (a page too
+// large, a block the site no longer has) isn't.
 async function drawAt(
 	to: RouteLocationRaw,
 	queryClient: QueryClient,
@@ -105,12 +107,13 @@ async function drawAt(
 		asked = refused()
 		queryClient.clear()
 	}
-	if (asked.length > 0)
-		return came({
-			kind: 'refusal',
-			reason: 'unexpected-read',
-			why: `Drawing it reads ${[...new Set(asked)].join(', ')}, which its address doesn't read first`,
-		})
+	if (asked.length > 0) {
+		const why = `Drawing it reads ${[...new Set(asked)].join(', ')}, which its address doesn't read first`
+		return came(
+			{ kind: 'refusal', reason: 'unexpected-read', why },
+			{ message: why, stack: '' },
+		)
+	}
 	if (broke !== undefined)
 		return came(
 			{
@@ -123,12 +126,10 @@ async function drawAt(
 	if (refusedContent)
 		return came({ kind: 'refusal', reason: 'cannot-draw', why: contentRefusal(refusedContent) })
 	const cut = cutDrawing(html)
-	if (!cut)
-		return came({
-			kind: 'refusal',
-			reason: 'cannot-draw',
-			why: "The site's frame doesn't mark where its page goes exactly once",
-		})
+	if (!cut) {
+		const why = "The site's frame doesn't mark where its page goes exactly once"
+		return came({ kind: 'refusal', reason: 'cannot-draw', why }, { message: why, stack: '' })
+	}
 	const bytes = Math.max(
 		...[cut.frame, cut.part].map((text) => new TextEncoder().encode(text).length),
 	)

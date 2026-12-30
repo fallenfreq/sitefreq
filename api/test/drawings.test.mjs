@@ -496,7 +496,8 @@ test('an outcome takes the place of the other kind', async () => {
 	assert.equal((await db.select().from(pageDrawings)).length, 1)
 })
 
-test('a drawing is checked as it is served, joined, and one that is not body content only is stored as why there is none', async () => {
+test('a drawing is checked as it is served, joined, and one that is not body content only is stored as why there is none', async (t) => {
+	const logged = t.mock.method(console, 'error', () => undefined)
 	const { db, kv, page, storePage, checked } = await site({
 		fault: { kind: 'metadata-content', element: 'script' },
 	})
@@ -508,18 +509,30 @@ test('a drawing is checked as it is served, joined, and one that is not body con
 		why: "It holds a <script> element, which belongs in a page's head",
 	})
 	assert.deepEqual(checked, [joinDrawing(drawn)])
+	// The code that drew it needs fixing, so it's logged too.
+	assert.deepEqual(
+		logged.mock.calls.map(({ arguments: line }) => line),
+		[
+			[
+				"The page about couldn't be drawn for visitors:",
+				"It holds a <script> element, which belongs in a page's head",
+			],
+		],
+	)
 	assert.deepEqual(await db.select().from(pageDrawings), [])
 	assert.deepEqual(await db.select().from(siteFrames), [])
 	assert.deepEqual([...kv.values.keys()], [])
 })
 
-test('a drawing that leaves something open at its end is stored as why there is none', async () => {
+test('a drawing that leaves something open at its end is stored as why there is none', async (t) => {
+	const logged = t.mock.method(console, 'error', () => undefined)
 	const { db, page, storePage } = await site({ fault: { kind: 'open-at-end' } })
 	await page('About')
 	const stored = await storePage('about', drawing('Home', '<p>About</p><img src=x '))
 	assert.equal(stored.kind, 'refusal')
 	assert.equal(stored.reason, 'open-at-end')
 	assert.match(stored.why, /left open/)
+	assert.equal(logged.mock.callCount(), 1)
 	assert.deepEqual(
 		(await db.select().from(pageDrawingRefusals)).map(({ reason }) => reason),
 		['open-at-end'],
