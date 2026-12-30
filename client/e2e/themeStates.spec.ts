@@ -1,20 +1,10 @@
-import type { Page } from '@playwright/test'
 import { VOCABULARY } from '@sitefreq/design-system/vocabulary'
 import { expect, test } from './fixtures'
-import { fakeReplies, finishFades, steadyRequests, useTheme } from './helpers'
+import { finishFades } from './helpers'
+import { openThemeStates, watchedStyles, watchStyles } from './themeStatesPage'
 
 // The theme states page (/admin/themes/states): every element marker and state, side by side, as
-// the themes on the page draw them. No check here can sign in, so the admin's session is faked.
-
-const admin = { name: 'Admin', email: 'admin@example.test', roles: ['admin'] }
-
-async function openAsAdmin(page: Page, themeClass: string | null) {
-	await steadyRequests(page)
-	await fakeReplies(page, { 'session.get': admin })
-	await page.goto('/admin/themes/states')
-	await page.getByRole('heading', { name: 'Every state' }).waitFor()
-	await useTheme(page, themeClass)
-}
+// the themes on the page draw them.
 
 const current = VOCABULARY.filter((entry) => !entry.deprecated)
 
@@ -22,7 +12,7 @@ test('it shows a row for every element marker and a column for every state', asy
 	page,
 	themeClass,
 }) => {
-	await openAsAdmin(page, themeClass)
+	await openThemeStates(page, themeClass)
 	const grid = page.getByRole('region', { name: 'Every state' })
 	for (const { name } of current.filter(({ kind, name }) => kind === 'element' && name !== 'sf'))
 		await expect(grid.getByText(name, { exact: true }), name).toBeVisible()
@@ -36,7 +26,7 @@ test('a button shown hovered looks as one the pointer is over, and its text gets
 	page,
 	themeClass,
 }) => {
-	await openAsAdmin(page, themeClass)
+	await openThemeStates(page, themeClass)
 	const grid = page.getByRole('region', { name: 'Every state' })
 	const rowOf = (column: string) => grid.locator(`[data-cell="sf-button:${column}"]`)
 	const look = (column: string) =>
@@ -58,7 +48,7 @@ test('the grid scrolls in its own box, and a cell scrolled into view there gets 
 	page,
 	themeClass,
 }) => {
-	await openAsAdmin(page, themeClass)
+	await openThemeStates(page, themeClass)
 	const grid = page.getByRole('region', { name: 'Every state' })
 	const lastCell = grid.locator('[data-cell="sf-button:focus"]')
 	await expect(lastCell.getByText('Not checked yet')).toBeVisible()
@@ -69,4 +59,90 @@ test('the grid scrolls in its own box, and a cell scrolled into view there gets 
 	).toBe(true)
 	await lastCell.scrollIntoViewIfNeeded()
 	await expect(lastCell.getByText(/^✓ [\d.]+:1$/)).toBeVisible()
+})
+
+test('playing a column takes its look off and puts it back on', async ({ page, themeClass }) => {
+	await openThemeStates(page, themeClass)
+	const grid = page.getByRole('region', { name: 'Every state' })
+	const sample = (column: string) => `[data-cell="sf-button:${column}"] a`
+	const colours = ['background-color', 'color']
+	const look = (column: string) =>
+		page
+			.locator(sample(column))
+			.evaluate(
+				(el, colours) => colours.map((name) => getComputedStyle(el).getPropertyValue(name)),
+				colours,
+			)
+	await finishFades(page)
+	const rest = await look('rest')
+	const selected = await look('sf-on-selected')
+	expect(selected, 'selected looks different from at rest').not.toEqual(rest)
+
+	await watchStyles(page, sample('sf-on-selected'), colours)
+	await grid.getByRole('button', { name: 'Play sf-on-selected' }).click()
+	await expect(async () => {
+		const seen = (await watchedStyles(page)).map((now) => now.join())
+		const offAt = seen.indexOf(rest.join())
+		expect(offAt, 'it took the look off').toBeGreaterThan(0)
+		expect(seen.slice(offAt).at(-1), 'then put it back on').toBe(selected.join())
+	}).toPass()
+})
+
+test('in states together, playing a column takes its look off over the row’s state and back', async ({
+	page,
+	themeClass,
+}) => {
+	await openThemeStates(page, themeClass)
+	await page.getByLabel('States together, for').selectOption({ label: 'sf-button' })
+	const pairs = page.getByRole('region', { name: 'sf-button: states together' })
+	const colours = ['background-color', 'color']
+	const look = (selector: string) =>
+		page
+			.locator(selector)
+			.evaluate(
+				(el, colours) => colours.map((name) => getComputedStyle(el).getPropertyValue(name)),
+				colours,
+			)
+	const pair = '[data-cell="pair:sf-on-hover:sf-on-selected"] a'
+	await finishFades(page)
+	const hovered = await look('[data-cell="sf-button:sf-on-hover"] a')
+	const together = await look(pair)
+	expect(together, 'selected over hovered looks different from hovered').not.toEqual(hovered)
+
+	await watchStyles(page, pair, colours)
+	await pairs.getByRole('button', { name: 'Play sf-on-selected' }).click()
+	await expect(async () => {
+		const seen = (await watchedStyles(page)).map((now) => now.join())
+		const offAt = seen.indexOf(hovered.join())
+		expect(offAt, 'it took the column’s look off, leaving the row’s').toBeGreaterThan(0)
+		expect(seen.slice(offAt).at(-1), 'then put it back on').toBe(together.join())
+	}).toPass()
+})
+
+test('while a column plays, what its cells say about it stays', async ({ page, themeClass }) => {
+	await openThemeStates(page, themeClass)
+	const grid = page.getByRole('region', { name: 'Every state' })
+	// Each frame: whether the disabled column's button is drawn enabled (its look off, mid-play),
+	// and whether the link beside it, which can't be disabled, still says so.
+	await page.evaluate(() => {
+		const seen: string[] = []
+		const look = () => {
+			const button = document.querySelector('[data-cell="button:sf-on-disabled"] button')
+			const link = document.querySelector('[data-cell="a:sf-on-disabled"]')
+			const now = `${button?.matches(':disabled') ? 'disabled' : 'enabled'}, ${
+				link?.textContent?.includes('Only a form control can be disabled')
+					? 'says so'
+					: 'silent'
+			}`
+			if (seen.at(-1) !== now) seen.push(now)
+			requestAnimationFrame(look)
+		}
+		requestAnimationFrame(look)
+		Object.assign(window, { notes: seen })
+	})
+	await grid.getByRole('button', { name: 'Play sf-on-disabled' }).click()
+	await expect(async () => {
+		const seen = await page.evaluate(() => (window as unknown as { notes: string[] }).notes)
+		expect(seen).toEqual(['disabled, says so', 'enabled, says so', 'disabled, says so'])
+	}).toPass()
 })

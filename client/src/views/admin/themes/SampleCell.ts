@@ -49,17 +49,21 @@ export default defineComponent({
 		sample: { type: Object as PropType<StateSample>, required: true },
 		column: { type: Object as PropType<Column>, required: true },
 		extra: { type: Array as PropType<readonly string[]>, required: true },
+		/** The look the sample wears now, when it isn't its column's own: a play has taken it off. */
+		wearing: { type: Object as PropType<Column | undefined>, default: undefined },
 	},
 	setup(props) {
 		return () => {
 			const { sample, column, extra } = props
 			if (!applies(sample, column))
 				return h('span', { class: 'cant-apply' }, 'Only a form control can be disabled')
-			const forced = column.forced.map((state) => FORCED_CLASS[state])
+			// What the cell says about its column holds while it plays; only the look changes.
+			const look = props.wearing ?? column
+			const forced = look.forced.map((state) => FORCED_CLASS[state])
 			let node = renderElement(
 				sample,
-				[...TAKES_PART, ...extra, ...column.classes, ...forced],
-				column.disabled ? { disabled: '' } : {},
+				[...TAKES_PART, ...extra, ...look.classes, ...forced],
+				look.disabled ? { disabled: '' } : {},
 			)
 			for (const wrapper of [...(sample.within ?? [])].reverse())
 				node = h(

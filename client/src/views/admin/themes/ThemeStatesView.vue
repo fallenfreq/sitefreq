@@ -3,7 +3,8 @@
 		<p class="sf-loudness-1">
 			Everything a theme can draw, in every state, as the themes that are on draw it. Hover,
 			pressed and focus are shown on many elements at once by changing this tab's copy of the
-			stylesheet; nothing is saved. Contrast is axe-core's, for text only: lines, edges and
+			stylesheet; nothing is saved. Play takes a column's look off and puts it back on, so the
+			theme's motion both ways shows. Contrast is axe-core's, for text only: lines, edges and
 			focus rings are for the eye.
 		</p>
 
@@ -60,7 +61,15 @@
 						:key="column.key"
 						class="column-head sl-pin-top"
 					>
-						{{ column.label }}
+						<span>{{ column.label }}</span>
+						<SfButton
+							v-if="column.key !== AT_REST.key"
+							size="2xs"
+							:aria-label="`Play ${column.label}`"
+							@click="pairPlays.play(column.key)"
+						>
+							Play
+						</SfButton>
 					</span>
 					<template v-for="(rowColumn, i) in pairs.columns" :key="rowColumn.key">
 						<span class="row-head sl-pin-left">{{ rowColumn.label }}</span>
@@ -68,17 +77,20 @@
 							v-for="(column, j) in pairs.columns"
 							:key="column.key"
 							class="cell"
-							:data-cell="j > i ? `pair:${rowColumn.key}:${column.key}` : undefined"
+							:data-cell="
+								j > i ? cellKey('pairs', rowColumn.key, column.key) : undefined
+							"
 						>
 							<template v-if="j > i">
 								<SampleCell
 									:sample="pairs.row.sample"
 									:column="together(rowColumn, column)"
+									:wearing="pairPlays.isOff(column.key) ? rowColumn : undefined"
 									:extra="extra"
 								/>
 								<CellAnswer
 									v-if="applies(pairs.row.sample, together(rowColumn, column))"
-									:check="checkOf(`pair:${rowColumn.key}:${column.key}`)"
+									:check="checkOf(cellKey('pairs', rowColumn.key, column.key))"
 								/>
 							</template>
 						</div>
@@ -108,7 +120,15 @@
 						:key="column.key"
 						class="column-head sl-pin-top"
 					>
-						{{ column.label }}
+						<span>{{ column.label }}</span>
+						<SfButton
+							v-if="column.key !== AT_REST.key"
+							size="2xs"
+							:aria-label="`Play ${column.label}`"
+							@click="statesPlays.play(column.key)"
+						>
+							Play
+						</SfButton>
 					</span>
 					<template v-for="row in ROWS" :key="row.key">
 						<span class="row-head sl-pin-left">{{ row.label }}</span>
@@ -116,12 +136,17 @@
 							v-for="column in COLUMNS"
 							:key="column.key"
 							class="cell"
-							:data-cell="`${row.key}:${column.key}`"
+							:data-cell="cellKey('states', row.key, column.key)"
 						>
-							<SampleCell :sample="row.sample" :column="column" :extra="extra" />
+							<SampleCell
+								:sample="row.sample"
+								:column="column"
+								:wearing="statesPlays.isOff(column.key) ? AT_REST : undefined"
+								:extra="extra"
+							/>
 							<CellAnswer
 								v-if="applies(row.sample, column)"
-								:check="checkOf(`${row.key}:${column.key}`)"
+								:check="checkOf(cellKey('states', row.key, column.key))"
 							/>
 						</div>
 					</template>
@@ -133,12 +158,14 @@
 </template>
 
 <script setup lang="ts">
+import SfButton from '#/components/ui/SfButton.vue'
 import SfPageShell from '#/components/ui/SfPageShell.vue'
 import { useScrollOverflow } from '#/composables/useScrollOverflow'
 import { VOCABULARY } from '@sitefreq/design-system/vocabulary'
 import type { NodeResult } from 'axe-core'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import CellAnswer, { type Answer, type CellCheck } from './CellAnswer'
+import { useColumnPlays } from './columnPlays'
 import { forceStates, type ForcedState } from './forceStates'
 import SampleCell, { applies, type Column } from './SampleCell'
 import { BOX_SAMPLE, ELEMENT_SAMPLES, MARKER_SAMPLES, type StateSample } from './themeStateSamples'
@@ -164,10 +191,13 @@ const FORCED_BY_STATE: Readonly<Record<string, readonly ForcedState[]>> = {
 	':focus-within': ['focus-within'],
 }
 
+// A sample with nothing on it: in Every state, where a play takes a column's look off to.
+const AT_REST: Column = { key: 'rest', label: 'At rest', classes: [], forced: [], disabled: false }
+
 // Every column: at rest, each state and context the vocabulary has, in its order, then keyboard
 // focus, which has no class (it's `:focus-visible` alone).
 const COLUMNS: readonly Column[] = [
-	{ key: 'rest', label: 'At rest', classes: [], forced: [], disabled: false },
+	AT_REST,
 	...current
 		.filter(({ kind }) => kind === 'state' || kind === 'context')
 		.map(({ name, pseudo }) => ({
@@ -199,6 +229,13 @@ const ROWS: readonly Row[] = [
 	})),
 	{ key: 'box', label: 'A box (sf-depth-1)', sample: BOX_SAMPLE },
 ]
+
+// A cell's name: which grid, row and column it is. A pair's row is a column too.
+type Grid = 'states' | 'pairs'
+const cellKey = (grid: Grid, row: string, column: string) =>
+	`${grid === 'pairs' ? 'pair:' : ''}${row}:${column}`
+const isInColumn = (cell: string, grid: Grid, column: string) =>
+	cell.startsWith('pair:') === (grid === 'pairs') && cell.endsWith(`:${column}`)
 
 function together(a: Column, b: Column): Column {
 	return {
@@ -380,6 +417,18 @@ async function measure(): Promise<void> {
 	}
 }
 
+// A column played: what was measured of its cells before it ended no longer holds (a run that
+// started first may have measured them mid-play). Those out of view wait to be scrolled to again.
+function playedIn(grid: Grid, column: string): void {
+	round++
+	const played = (cell: string) => isInColumn(cell, grid, column)
+	answers.value = new Map([...answers.value].filter(([cell]) => !played(cell)))
+	checked.value = new Set([...checked.value].filter((cell) => !played(cell)))
+	void measure()
+}
+const statesPlays = useColumnPlays(settled, (column) => playedIn('states', column))
+const pairPlays = useColumnPlays(settled, (column) => playedIn('pairs', column))
+
 // Something that changes how cells are drawn: every cell is measured again, those in view now.
 function changed(): void {
 	round++
@@ -483,6 +532,14 @@ onBeforeUnmount(() => {
 
 	.corner {
 		grid-area: 1 / 1;
+	}
+
+	/* A column's Play button sits under its name. */
+	.column-head {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0.25rem;
 	}
 
 	/* A context that places a box (an overlay, sticky) places it within its cell. */
