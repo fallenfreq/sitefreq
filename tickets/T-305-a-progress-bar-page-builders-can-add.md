@@ -23,3 +23,8 @@ saved pages it can't be taken out.
   The app's own bars pass none and stay as they were. A `max` of 0 or less shows an empty bar.
 - **`label` stays required**, as a bar is announced by it; one without it isn't shown to visitors (T-003).
 - **It's announced as a progress bar**, as the upload bar is, not as a meter.
+- **It has a width of its own, 10em, as the browser's `<progress>` has.** Without one, in a box as wide as what's in
+  it (a Cover, a cluster), it was 2px wide (measured).
+- **Accepted limit, as `<progress>` has it:** a bar is never narrower than 10em, so side-by-side columns too narrow for
+  it are pushed wider (measured: three columns on a 390px phone run off its side). A layout collapses its columns on a
+  phone for that.
