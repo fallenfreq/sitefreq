@@ -3,10 +3,10 @@ id: T-331
 name: A new page whose every possible slug is taken never ends
 epic: Small clean-ups
 type: bug
-state: started
+state: done
 priority:
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 related: [T-303, T-309]
 ---
 
@@ -24,5 +24,8 @@ until it's cut off, and the page isn't made. Found by T-309's checks (the test s
 With T-309, at the owner's ask. The search ends: a round of 50 numbers all taken by an address
 rule is taken to mean that rule claims every number, and the page isn't made: "Every
 address made from this name is taken: choose another name", which the editor shows as the save's
-refusal. A route of one address (`/blog`) still leaves the next number (`blog-2`). Marked done once
-it's live.
+refusal. A route of one address (`/blog`) still leaves the next number (`blog-2`).
+
+## Live
+
+Live on Somefreq as Sitefreq 0.7.2 (2026-12-30).

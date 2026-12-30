@@ -3,10 +3,10 @@ id: T-316
 name: "Saved data in a page's content"
 epic: Editor
 type: feature
-state: unstarted
+state: done
 priority:
 created: 2026-12-29
-completed:
+completed: 2026-12-30
 related: [T-003, T-279, T-300, T-304, T-315]
 ---
 
@@ -54,3 +54,7 @@ one component uses is typed into that component's settings (T-003).
 
 Saved data in a component's setting (`{{mainMenu}}`) is T-003, once settings are read from each component's
 own types. A form for an entry is T-315.
+
+## Live
+
+Live on Somefreq as Sitefreq 0.7.2 (2026-12-30): its migration 20261230114027_saved_data_entries applied first. The owner chose the real release before the staging steps, so a page's CPU with 100 KB of entries and `{{siteTitle}}` typed on an Android keyboard weren't tried.

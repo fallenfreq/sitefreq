@@ -3,10 +3,10 @@ id: T-309
 name: "A page's old address after its slug changes"
 epic: 'Split: site from platform'
 type: feature
-state: unstarted
+state: done
 priority:
 created: 2026-12-28
-completed:
+completed: 2026-12-30
 related: [T-303]
 ---
 
@@ -33,3 +33,7 @@ A page's old address moves for good (301) to its new one, as WordPress keeps a p
   both old ones straight to where it is now. A deleted page's old addresses go with it.
 - **No list for the admin yet:** nothing found needs one; Wix and Shopify have one, if a need comes.
 - The slug prompt says the old address will lead here, in place of its warning.
+
+## Live
+
+Live on Somefreq as Sitefreq 0.7.2 (2026-12-30): its migration 20261230151028_page_old_addresses applied first.

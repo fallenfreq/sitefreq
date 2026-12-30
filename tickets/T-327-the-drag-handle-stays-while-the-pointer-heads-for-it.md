@@ -3,10 +3,10 @@ id: T-327
 name: The drag handle stays while the pointer heads for it
 epic: Editor
 type: feature
-state: unstarted
+state: done
 priority:
 created: 2026-12-29
-completed:
+completed: 2026-12-30
 related: [T-016]
 ---
 
@@ -64,3 +64,7 @@ Accepted limits: a slow move from far right on a wide desktop block loses it; a 
 hovered one takes it when crossed; with focus elsewhere it stays as it was until focus returns.
 Seen, older than this ticket: after a drop it stays over whichever block took the dragged one's
 place until the pointer moves.
+
+## Live
+
+Live on Somefreq as Sitefreq 0.7.2 (2026-12-30).

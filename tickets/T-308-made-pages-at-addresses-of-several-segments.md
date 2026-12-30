@@ -3,10 +3,10 @@ id: T-308
 name: 'Made pages at addresses of several segments'
 epic: 'Split: site from platform'
 type: feature
-state: unstarted
+state: done
 priority:
 created: 2026-12-28
-completed:
+completed: 2026-12-30
 related: [T-154, T-162, T-241, T-303, T-309]
 ---
 
@@ -43,3 +43,7 @@ when its own page's slug does.
 
 Accepted: `/about/team` needs no page at `/about`; renaming "about" across pages is an edit to each;
 the pages list stays flat.
+
+## Live
+
+Live on Somefreq as Sitefreq 0.7.2 (2026-12-30).
