@@ -27,8 +27,6 @@ interface DragHandleOptions {
 		pos: number,
 		event: DragEvent,
 	) => { slice: Slice; move: boolean } | null
-	setHoverPos: (pos: number) => void
-	onHoverLost: () => void
 	// Fired from the plugin's handleDrop, before the drop transaction is
 	// dispatched, with the dropped block's depth — wire this to setActiveDepth so
 	// the toolbar follows the dragged node when its depth changes on drop.
@@ -44,8 +42,6 @@ interface DragHandleTarget {
 	pos: NodePosition
 	depth: number
 }
-
-const HOVER_UPDATE_DELAY = 300
 
 function findClosestDraggableParent(
 	state: EditorView['state'],
@@ -91,7 +87,7 @@ function findClosestDraggableParent(
 
 // Maps the editor's current selection to the position the drag handle should
 // target.  Used by FloatingToolbar so the toolbar resolves to the same node
-// the hover plugin (via posAtCoords + the same depth/adjacent walk) would.
+// a hover over it would (blockAt: posAtCoords + the same depth/adjacent walk).
 function resolveDragHandleTargetFromSelection(
 	state: EditorView['state'],
 	options: DragHandleOptions,
@@ -117,6 +113,16 @@ function resolveDragHandleTargetFromSelection(
 	})
 }
 
+// The block whose handle shows for a point on the screen, if it's over one.
+function blockAt(
+	view: EditorView,
+	point: { left: number; top: number },
+	options: DragHandleOptions,
+): DragHandleTarget | null {
+	const pos = view.posAtCoords(point)
+	return pos ? findClosestDraggableParent(view.state, pos.pos, options) : null
+}
+
 function findNodeDOM(view: EditorView, pos: number): HTMLElement | null {
 	const nodeDOM = view.nodeDOM(pos)
 	if (nodeDOM && nodeDOM.nodeType === Node.ELEMENT_NODE) {
@@ -134,37 +140,12 @@ const DragHandle = Extension.create<DragHandleOptions>({
 		}
 		return {
 			shouldShowHandle: (node, depth) => depth === 1 && node.isBlock,
-			setHoverPos: noop,
-			onHoverLost: noop,
 			onDrop: noop,
 		}
 	},
 
 	addProseMirrorPlugins() {
 		const options = this.options
-		let hoverTimer: ReturnType<typeof setTimeout> | null = null
-		let pendingCoords: { left: number; top: number } | null = null
-
-		const clearHoverTimer = () => {
-			if (!hoverTimer) return
-			clearTimeout(hoverTimer)
-			hoverTimer = null
-		}
-
-		const queueHoverUpdate = (view: EditorView) => {
-			if (hoverTimer) return
-			hoverTimer = setTimeout(() => {
-				hoverTimer = null
-				const coords = pendingCoords
-				pendingCoords = null
-				if (!coords) return
-				const pos = view.posAtCoords(coords)
-				const match = pos ? findClosestDraggableParent(view.state, pos.pos, options) : null
-				if (match) options.setHoverPos(match.pos)
-				else options.onHoverLost()
-			}, HOVER_UPDATE_DELAY)
-		}
-
 		return [
 			new Plugin({
 				view() {
@@ -184,43 +165,6 @@ const DragHandle = Extension.create<DragHandleOptions>({
 				},
 
 				props: {
-					handleDOMEvents: {
-						mousemove(view, event) {
-							if (view.composing || !view.hasFocus()) return false
-							// Touch-synthesised mousemove fires before mousedown commits the
-							// cursor.  The delayed hover update below can land between those two events
-							// and disrupt cursor placement.  Skip touch entirely; we have no hover
-							// concept on touch devices.
-							const isTouch = (
-								event as MouseEvent & {
-									sourceCapabilities?: { firesTouchEvents?: boolean }
-								}
-							).sourceCapabilities?.firesTouchEvents
-							if (isTouch) return false
-
-							pendingCoords = { left: event.clientX, top: event.clientY }
-							queueHoverUpdate(view)
-							return false
-						},
-
-						mouseleave(_view, event) {
-							const to = (event as MouseEvent).relatedTarget as Element | null
-							// Don't start the handle's wait when crossing into NodePath or the
-							// floating handle itself — both are legitimate places the pointer can
-							// land while still "interacting" with the same node.
-							if (to?.closest('.node-path')) return false
-							if (to?.closest('.floating-drag-handle-wrapper')) {
-								clearHoverTimer()
-								pendingCoords = null
-								return false
-							}
-							pendingCoords = null
-							clearHoverTimer()
-							options.onHoverLost()
-							return false
-						},
-					},
-
 					// Two-branch drop handler.
 					//
 					// Branch 1 — pendingDrag set (drag started from our unified handle):
@@ -275,6 +219,7 @@ const DragHandle = Extension.create<DragHandleOptions>({
 })
 
 export {
+	blockAt,
 	clearPendingDrag,
 	DragHandle,
 	findNodeDOM,

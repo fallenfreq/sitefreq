@@ -1,11 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
-// How long the handle stays once the pointer has left its block, so the pointer can reach it: it
-// sits outside the block. Behaviour, so the component's: its fading out is the theme's (T-327
-// replaces the fixed wait).
-const HOVER_GRACE_MS = 2000
-
 export const useDragHandleStore = defineStore('dragHandle', () => {
 	const activeDepth = ref(1)
 	const selectionNodePos = ref<number | null>(null)
@@ -15,7 +10,6 @@ export const useDragHandleStore = defineStore('dragHandle', () => {
 	// hoverNodePos changes mid-drag.  currentTargetPos returns this while
 	// isDragging is true.
 	const frozenTargetPos = ref<number | null>(null)
-	let graceTimer: ReturnType<typeof setTimeout> | null = null
 
 	// The node the unified drag handle is currently targeting.  Defaults to the
 	// hovered node when one is set; otherwise the selection-driven active node.
@@ -23,21 +17,6 @@ export const useDragHandleStore = defineStore('dragHandle', () => {
 	const currentTargetPos = computed<number | null>(() =>
 		isDragging.value ? frozenTargetPos.value : (hoverNodePos.value ?? selectionNodePos.value),
 	)
-
-	const cancelHoverGrace = () => {
-		if (graceTimer) {
-			clearTimeout(graceTimer)
-			graceTimer = null
-		}
-	}
-
-	const startHoverGrace = () => {
-		if (graceTimer || hoverNodePos.value === null) return
-		graceTimer = setTimeout(() => {
-			hoverNodePos.value = null
-			graceTimer = null
-		}, HOVER_GRACE_MS)
-	}
 
 	const setActiveDepth = (depth: number) => {
 		activeDepth.value = depth
@@ -49,7 +28,6 @@ export const useDragHandleStore = defineStore('dragHandle', () => {
 
 	const setHoverNodePos = (pos: number | null) => {
 		hoverNodePos.value = pos
-		cancelHoverGrace()
 	}
 
 	const setIsDragging = (v: boolean) => {
@@ -72,7 +50,5 @@ export const useDragHandleStore = defineStore('dragHandle', () => {
 		setHoverNodePos,
 		setIsDragging,
 		setFrozenTargetPos,
-		cancelHoverGrace,
-		startHoverGrace,
 	}
 })

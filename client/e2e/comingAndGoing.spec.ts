@@ -62,7 +62,8 @@ test('a menu comes in as it opens and goes as it closes, closed by a click outsi
 	expect(going.at(-1), 'then neither, gone').toBe('neither, hidden')
 })
 
-test('the drag handle stays as it is through its wait, then goes to the toolbar', async ({
+// One handle, which goes where it is and comes where it's for when its block changes (T-327).
+test('the drag handle goes where it is and comes where its block is', async ({
 	page,
 	themeClass,
 }) => {
@@ -70,23 +71,39 @@ test('the drag handle stays as it is through its wait, then goes to the toolbar'
 	const handle = page.locator('.floating-drag-handle-wrapper')
 	const block = page.locator('.tiptap.page-document > *').nth(3)
 	await block.scrollIntoViewIfNeeded()
-	await block.hover({ position: { x: 5, y: 5 } })
-	await expect
-		.poll(async () => Math.round((await box(block)).top - (await box(handle)).bottom))
-		.toBe(10)
 	await watchComingAndGoing(page, '.floating-drag-handle-wrapper')
+	const { left, top, width } = await box(block)
+	await page.mouse.move(left + width / 2, top + 5)
+	await page.mouse.move(left + width / 2 + 5, top + 5)
+	await expect
+		.poll(async () => Math.round(top - (await box(handle)).bottom), 'over its block')
+		.toBe(10)
+	await expect(handle).not.toHaveClass(/sf-is-entering|sf-is-leaving/)
+	const coming = await comingAndGoing(page)
+	// Went from the toolbar, then came over its block, and is there.
+	expect(coming.indexOf('sf-is-leaving'), 'it went').toBeGreaterThanOrEqual(0)
+	expect(coming.indexOf('sf-is-entering'), 'then came').toBeGreaterThan(
+		coming.indexOf('sf-is-leaving'),
+	)
+	expect(coming.at(-1), 'and is there').toBe('neither')
+	expect(
+		coming.some((worn) => worn.endsWith('hidden')),
+		'shown throughout',
+	).toBe(false)
 
-	// Off the page: the wait (2 s) lets the pointer reach it, so it's all there meanwhile, long after
-	// any fade would have ended.
-	await page.mouse.move(5, 5)
-	await page.waitForTimeout(500)
-	expect(Math.round((await box(block)).top - (await box(handle)).bottom), 'by its block').toBe(10)
-	await expect(handle).toHaveCSS('opacity', '1')
-	// With a block selected it moves to the toolbar's slot (T-327 decides how), coming and going
-	// nowhere.
-	await expect(handle).toHaveClass(/sf-is-contained/, { timeout: 3000 })
+	// Away from it, not towards it, off the page: it goes to the toolbar's slot, as it's the selected
+	// block's, with no wait but the theme's.
+	const screen = page.viewportSize()?.width ?? 0
+	await page.mouse.move(screen - 100, 5)
+	await expect(handle).toHaveClass(/sf-is-contained/, { timeout: 1000 })
+	await expect(handle).not.toHaveClass(/sf-is-entering|sf-is-leaving/)
+	const going = (await comingAndGoing(page)).slice(coming.length)
+	expect(going.indexOf('sf-is-leaving'), 'it went from its block').toBeGreaterThanOrEqual(0)
+	expect(going.indexOf('sf-is-entering'), 'then came to the toolbar').toBeGreaterThan(
+		going.indexOf('sf-is-leaving'),
+	)
+	expect(going.at(-1), 'and is there').toBe('neither')
 	await expect(handle).toHaveCount(1)
-	expect(await comingAndGoing(page)).toEqual(['neither'])
 })
 
 test('with no motion, what goes is gone at once', async ({ page, themeClass }) => {

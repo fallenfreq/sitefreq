@@ -438,6 +438,10 @@ export async function selectBlockAt(page: Page, at: number): Promise<void> {
 		if (dom instanceof Element) dom.scrollIntoView({ block: 'center' })
 	}, at)
 	await settle(page)
+	// Its drag handle has moved to it, as a person sees before reaching for it.
+	await expect(page.locator('.floating-drag-handle-wrapper')).not.toHaveClass(
+		/sf-is-entering|sf-is-leaving/,
+	)
 }
 
 /**

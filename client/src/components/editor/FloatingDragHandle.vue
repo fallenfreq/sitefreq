@@ -1,21 +1,23 @@
 <template>
-	<!-- It comes and goes as the theme draws it: code only says when (the store's grace). -->
+	<!-- It comes and goes as the theme draws it, with the toolbar, and as it moves to another block. -->
 	<Transition enter-from-class="sf-is-entering" leave-active-class="sf-is-leaving">
 		<div
-			v-if="targetPos !== null && pixelPos"
+			v-if="shownPos !== null && pixelPos"
+			ref="handle"
 			class="floating-drag-handle-wrapper sf sf-icon sf-drag-handle sf-depth-2 sf-size-2xs sf-is-overlay sf-on-hover"
 			:class="{
 				'sf-on-dragging': isDragging,
 				'sf-is-contained': isOverToolbar,
+				'sf-is-entering': moving === 'entering',
+				'sf-is-leaving': moving === 'leaving',
 			}"
 			contenteditable="false"
 			draggable="true"
 			:style="{ top: `${pixelPos.top}px`, left: `${pixelPos.left}px` }"
+			@pointerenter="comeBack"
 			@mousedown="onMousedown"
 			@dragstart="onDragstart"
 			@dragend="onDragend"
-			@mouseenter="store.cancelHoverGrace"
-			@mouseleave="store.startHoverGrace"
 		>
 			<SfIcon name="drag-handle" />
 		</div>
@@ -24,6 +26,7 @@
 
 <script setup lang="ts">
 import SfIcon from '#/components/ui/SfIcon.vue'
+import { useHandleHover } from '#/composables/editor/useHandleHover'
 import { useToolbarRect } from '#/composables/editor/useToolbarRect'
 import {
 	clearPendingDrag,
@@ -35,33 +38,79 @@ import { useDragHandleStore } from '#/stores/dragHandleStore'
 import { getExtensionOptions } from '#/utils/editor/editorUtils'
 import { Fragment, Slice, type Node as PMNode } from '@tiptap/pm/model'
 import type { Editor } from '@tiptap/vue-3'
-import { computed } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 
 const props = defineProps<{ editor: Editor }>()
 const store = useDragHandleStore()
 const toolbarRect = useToolbarRect(props.editor)
+useHandleHover(props.editor)
 
 const HANDLE_GAP = 10
 
-const targetPos = computed(() => store.currentTargetPos)
 const isDragging = computed(() => store.isDragging)
-// True when the handle should sit over the toolbar's reserved left slot.
-// During a drag the result is locked: derived from frozenTargetPos so a stray
-// mousemove (which can change hoverNodePos) can't make the handle visually
-// jump from "in toolbar slot" to "floating above source node".
-const isOverToolbar = computed(() => {
-	if (isDragging.value) {
-		return store.frozenTargetPos === store.selectionNodePos
-	}
-	return store.hoverNodePos === null || store.hoverNodePos === store.selectionNodePos
-})
+const handle = useTemplateRef<HTMLElement>('handle')
+
+// The block the handle is drawn for. When the block it's for changes, it goes where it is and comes
+// where it's for: it wears sf-is-leaving, the theme fades it out, and once what the theme drew has
+// ended (no fixed time) it moves and wears sf-is-entering for the theme to fade it in. With no
+// motion it jumps. Heading back to it, or pressing it, as it goes brings it back.
+const shownPos = ref<number | null>(store.currentTargetPos)
+const moving = ref<'leaving' | 'entering' | null>(null)
+// Counts the moves, so one ended doesn't end the next.
+let turn = 0
+let frame = 0
+
+const arrive = (pos: number | null) => {
+	cancelAnimationFrame(frame)
+	turn++
+	shownPos.value = pos
+	moving.value = null
+}
+
+watch(
+	() => store.currentTargetPos,
+	async (pos) => {
+		// It moves with a block as it's dragged and dropped (dragged lasts until the drag ends).
+		if (dragged || shownPos.value === null || pos === null || !handle.value) return arrive(pos)
+		if (pos === shownPos.value) {
+			if (moving.value === 'leaving') arrive(pos)
+			return
+		}
+		if (moving.value === 'leaving') return
+		const ended = ++turn
+		cancelAnimationFrame(frame)
+		moving.value = 'leaving'
+		await nextTick()
+		const animations = handle.value?.getAnimations() ?? []
+		await Promise.allSettled(animations.map(({ finished }) => finished))
+		if (turn !== ended) return
+		shownPos.value = store.currentTargetPos
+		// Drawn once wearing it, then without it, so the theme's fade in runs: two frames, as Vue's own
+		// transitions wait.
+		moving.value = 'entering'
+		frame = requestAnimationFrame(() => {
+			frame = requestAnimationFrame(() => {
+				if (turn === ended) moving.value = null
+			})
+		})
+	},
+)
+
+const comeBack = () => {
+	if (moving.value === 'leaving') store.setHoverNodePos(shownPos.value)
+}
+
+// Over the toolbar's slot when it's the selected block's.
+const isOverToolbar = computed(
+	() => shownPos.value !== null && shownPos.value === store.selectionNodePos,
+)
 
 // Reading toolbarRect at the top registers the dep so this computed re-evaluates
 // whenever the composable updates (on transaction/scroll/resize, plus the toolbar's
 // own MutationObserver-tracked second-pass settle).  The not-over-toolbar branch
 // then re-reads the nodeDOM rect on those same events without its own listeners.
 const pixelPos = computed<{ top: number; left: number } | null>(() => {
-	const pos = targetPos.value
+	const pos = shownPos.value
 	if (pos === null) return null
 	const toolbar = toolbarRect.value
 
@@ -75,7 +124,8 @@ const pixelPos = computed<{ top: number; left: number } | null>(() => {
 		return { top, left }
 	}
 
-	const dom = props.editor.view.nodeDOM(pos) as HTMLElement | null
+	// Not an element when the page has changed under it (its block gone as it fades out).
+	const dom = findNodeDOM(props.editor.view, pos)
 	if (!dom) return null
 	const rect = dom.getBoundingClientRect()
 	if (rect.width === 0 && rect.height === 0) return null
@@ -96,7 +146,8 @@ const onMousedown = () => {
 const onDragstart = (event: DragEvent) => {
 	const view = props.editor.view
 	if (view.composing) return
-	const pos = targetPos.value
+	// The block it's drawn for.
+	const pos = shownPos.value
 	if (pos === null) return
 
 	const node = view.state.doc.nodeAt(pos)

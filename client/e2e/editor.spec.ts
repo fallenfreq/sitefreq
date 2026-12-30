@@ -405,6 +405,98 @@ test('the drag handle fills the toolbar slot, with any edge round the toolbar', 
 	])
 })
 
+// Heading from a block for its drag handle, just above the block's top-left corner, blocks crossed
+// on the way don't take it, whether it's over a hovered block or in the selected one's toolbar;
+// stopping short, the block under the pointer does (Floating UI's safe polygon, T-327).
+test('the drag handle stays while the pointer heads for it', async ({ page }) => {
+	await page.evaluate(() => {
+		const editor =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
+		editor.commands.insertContentAt(
+			editor.state.doc.content.size,
+			['one', 'two', 'three', 'four']
+				.map(
+					(n) =>
+						`<p id="aim-${n}">Aim ${n}, a line long enough to start far along it.</p>`,
+				)
+				.join(''),
+		)
+	})
+	// Into the first's text, as a person does: the handle follows the pointer while the page has
+	// focus. Its toolbar, over the block above it, is out of the way of the others.
+	await page.locator('#aim-one').click({ position: { x: 5, y: 5 } })
+	const handle = page.locator('.floating-drag-handle-wrapper')
+	await expect(handle).toHaveClass(/sf-is-contained/)
+	const order = () =>
+		page.locator('[id^="aim-"]').evaluateAll((els) => els.map((el) => el.id.slice(4)).join(' '))
+	const overBlock = async (id: string) =>
+		Math.round((await box(page.locator(`#${id}`))).top - (await box(handle)).bottom)
+	const centre = async () => {
+		const { left, top, width, height } = await box(handle)
+		return { x: left + width / 2, y: top + height / 2 }
+	}
+	// From now on, marks the handle if it starts to go.
+	const watchGoing = () =>
+		handle.evaluate((el) => {
+			delete el.dataset['went']
+			new MutationObserver(() => {
+				if (el.classList.contains('sf-is-leaving')) el.dataset['went'] = 'yes'
+			}).observe(el, { attributes: true, attributeFilter: ['class'] })
+		})
+	// The pointer into a block's right half, and its handle there.
+	const hover = async (id: string) => {
+		const { left, top } = await box(page.locator(`#${id}`))
+		await page.mouse.move(left + 400, top + 5)
+		await page.mouse.move(left + 410, top + 5)
+		await expect.poll(() => overBlock(id), `${id}'s handle`).toBe(10)
+		await expect(handle).not.toHaveClass(/sf-is-entering|sf-is-leaving/)
+		return { x: left + 410, y: top + 5 }
+	}
+
+	// Straight for it in a few quick moves (a slow one would be stopping), over the block above.
+	await hover('aim-three')
+	await watchGoing()
+	let to = await centre()
+	await page.mouse.move(to.x, to.y, { steps: 3 })
+	await page.waitForTimeout(300)
+	expect(await overBlock('aim-three'), 'still the block’s it came from').toBe(10)
+	await expect(handle, 'it never started to go').not.toHaveAttribute('data-went')
+	const last = await box(page.locator('#aim-four'))
+	await page.mouse.down()
+	await page.mouse.move(last.left + 50, last.bottom - 3, { steps: 5 })
+	await page.mouse.up()
+	await expect.poll(order, 'it drags that block').toBe('one two four three')
+
+	// From the selected block (the one dropped) to its handle in the toolbar's slot: it never goes.
+	await page.locator('#aim-three').evaluate((el) => el.scrollIntoView({ block: 'center' }))
+	const three = await box(page.locator('#aim-three'))
+	await page.mouse.move(three.left + 400, three.top + 5)
+	await page.mouse.move(three.left + 410, three.top + 5)
+	await expect(handle).toHaveClass(/sf-is-contained/)
+	await expect(handle).not.toHaveClass(/sf-is-entering|sf-is-leaving/)
+	await watchGoing()
+	to = await centre()
+	await page.mouse.move(to.x, to.y, { steps: 3 })
+	await page.waitForTimeout(300)
+	await expect(handle).toHaveClass(/sf-is-contained/)
+	await expect(handle, 'it stayed in the slot').not.toHaveAttribute('data-went')
+
+	// Stopping short, beside it over the block above (not in the gap straight under it, where it
+	// stays), inside the way to it: the block under the pointer takes it. (The toolbar is over four,
+	// above three.)
+	await hover('aim-two')
+	const { right } = await box(handle)
+	const above = await box(page.locator('#aim-one'))
+	await page.mouse.move(right + 20, above.bottom - 5, { steps: 2 })
+	// At once but for the theme's fade, not after a wait.
+	await expect
+		.poll(() => overBlock('aim-one'), {
+			message: 'the block above’s, under the pointer',
+			timeout: 1000,
+		})
+		.toBe(10)
+})
+
 // The toolbar sits over its block's left edge while it fits there; near the screen's right edge
 // it moves left as far as it needs to and no further, and keeps its whole width.
 test('the toolbar moves left only as far as it needs to near the right edge', async ({ page }) => {
