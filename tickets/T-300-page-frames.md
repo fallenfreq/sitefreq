@@ -3,24 +3,18 @@ id: T-300
 name: 'Page frames: each page says which frame it sits in'
 epic: Bigger work
 type: feature
-state: started
+state: done
 priority:
 created: 2026-12-28
-completed:
+completed: 2026-12-30
 related: [T-279, T-306, T-315, T-316]
 ---
 
 ## What
 
 The owner's idea (2026-12-27): admins make page frames, and the platform gives default ones (a nav,
-a footer). Each page names its frame. Today a site has one frame, set in its code
+a footer). Each page names its frame. Until 0.6.0 a site had one frame, set in its code
 (`navigation` and `footer` in its settings).
-
-## Shape agreed so far
-
-A frame is a component that takes the page in its slot, as content is already put into a
-StackableSheet. T-279 stores a published page as its frame plus its part, cut at two comment marks
-the frame draws around its slot, so frames made by admins need no new way of storing.
 
 ## Decided (owner, 2026-12-29 and 30)
 
