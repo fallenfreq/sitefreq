@@ -9,8 +9,7 @@ const framePage: JSONContent = { type: editorComponents.FramePage.uuid }
 /** Only a page's place: while a page's frame isn't known yet, and round a page that's a frame. */
 export const bareFrame: JSONContent = { type: 'doc', content: [framePage] }
 
-/** The platform's own frame: the nav, the page and the footer, whose line runs edge to edge. A new
- * page frame starts as a copy of it. */
+/** The platform's own frame: the nav, the page and the footer, whose line runs edge to edge. */
 export const platformFrame: JSONContent = {
 	type: 'doc',
 	content: [

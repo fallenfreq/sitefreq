@@ -75,11 +75,6 @@ const leafView = (data: ComponentData) =>
 					...ownPartsMark(data),
 					class: given(),
 					ref: boxRef,
-					// The box can be a link or a button itself (a logo that links home).
-					onClickCapture: (event: MouseEvent) => {
-						event.preventDefault()
-						event.stopImmediatePropagation()
-					},
 				})
 		},
 	})

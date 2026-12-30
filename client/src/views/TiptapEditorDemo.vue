@@ -2,17 +2,19 @@
 import EditorExitButton from '#/components/editor/EditorExitButton.vue'
 import TiptapEditor from '#/components/editor/TiptapEditor.vue'
 import SfStatusDisplay from '#/components/ui/SfStatusDisplay.vue'
-import { platformFrame } from '#/pageFrames/frames'
+import { newFrameContent } from '#/pageFrames/defaultFrame'
 import { useLeaveGuard } from '#/saving/leaveGuard'
 import { notifyError } from '#/services/errors'
 import { useEditorStore } from '#/stores/editorStore'
 import { paramString } from '#/utils/router'
+import { useQueryClient } from '@tanstack/vue-query'
 import type { Content, Editor } from '@tiptap/vue-3'
 import { ref, shallowRef, watch } from 'vue'
 import { useRoute, type RouteLocationNormalized } from 'vue-router'
 import initialContent from '../config/editor/initialContent.html?raw'
 
 const route = useRoute()
+const queryClient = useQueryClient()
 const store = useEditorStore()
 
 // The view stays while its address changes (Back or Forward to another page in the editor), so
@@ -91,7 +93,12 @@ async function whatOpens(): Promise<Opening | string> {
 		const { default: testContent } = await import('../config/editor/testContent.html?raw')
 		return { content: testContent, page: null, autoTag: null }
 	}
-	if (frame === 'new') return { content: platformFrame, page: null, autoTag: null }
+	if (frame === 'new')
+		return {
+			content: (await newFrameContent(queryClient)) as Content,
+			page: null,
+			autoTag: null,
+		}
 	const raw = Number(autoTag)
 	const tag = Number.isInteger(raw) && raw > 0 ? raw : null
 	const slug = paramString(route.params['slug'])

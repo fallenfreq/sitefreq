@@ -84,6 +84,9 @@ test('a page is shown where its frame says, among the frame’s own blocks', asy
 	const main = await box(page.getByRole('main'))
 	expect(Math.abs(inPage.left - main.left), 'no margin in a column').toBeLessThanOrEqual(1)
 	await expect(page.getByRole('contentinfo')).toContainText('Privacy')
+	// The page is short, so the footer is at the bottom of the screen.
+	const foot = await box(page.getByRole('contentinfo'))
+	expect(Math.abs(foot.bottom - 900), 'the footer at the bottom').toBeLessThanOrEqual(1)
 
 	// Lists the author wrote have a page's spacing, in the frame and in the page; the nav's don't.
 	const itemGap = (at: string) => css(page.locator(`${at} li`).first(), 'margin-bottom')
@@ -96,12 +99,62 @@ test('a page is shown where its frame says, among the frame’s own blocks', asy
 	await page.setViewportSize({ width: 375, height: 800 })
 	await settle(page)
 	const stacked = await box(words)
-	expect(stacked.top).toBeGreaterThan((await box(page.getByText('Two', { exact: true }))).bottom)
+	const above = (await box(page.getByText('Two', { exact: true }))).bottom
+	expect(stacked.top).toBeGreaterThan(above)
+	expect(stacked.top - above, 'straight after it').toBeLessThan(60)
 	expect(
 		Math.abs(stacked.left - (await box(page.getByText('A notice', { exact: true }))).left),
 		'on one line',
 	).toBeLessThanOrEqual(1)
 	expect(problems).toEqual([])
+})
+
+test('a nav pinned to the top of a frame stays there down a long page', async ({
+	page,
+	themeClass,
+}) => {
+	await steadyRequests(page)
+	const lines = Array.from({ length: 80 }, (_, n) => text(`Line ${n + 1}`))
+	await fakeReplies(page, { 'Pages.getBySlug': storedPage('about-us', 'About', lines) })
+	await useDefaultFrame(page, [
+		{ ...nav, attrs: { class: 'sl-pin-top' } },
+		place,
+		footer(text('Privacy')),
+	])
+	await page.goto('/about-us')
+	await useTheme(page, themeClass)
+	const margin = (await box(page.getByRole('banner'))).top
+	await page.evaluate(() => scrollTo(0, 900))
+	await settle(page)
+	expect((await box(page.getByRole('banner'))).top).toBe(0)
+	// The footer straight after the page, the page margin between.
+	const main = await box(page.getByRole('main'))
+	const foot = await box(page.getByRole('contentinfo'))
+	expect(Math.abs(foot.top - main.bottom - margin), 'the page margin').toBeLessThanOrEqual(1)
+})
+
+test('a frame with only a footer has nothing under it, though the page comes late', async ({
+	page,
+	themeClass,
+}) => {
+	await steadyRequests(page)
+	const only = { pageId: 7, version: 1, content: { type: 'doc', content: [place, footer()] } }
+	await fakeReplies(page, {
+		'Pages.getBySlug': { ...storedPage('about-us', 'About', [text('The page')]), frame: only },
+	})
+	let arrive: (() => void) | undefined
+	const arrived = new Promise<void>((done) => (arrive = done))
+	await page.route('**/page-content/*', async (route) => {
+		await arrived
+		await route.fallback()
+	})
+	await page.goto('/about-us')
+	await useTheme(page, themeClass)
+	await expect(page.getByRole('main')).toBeAttached()
+	arrive?.()
+	await expect(page.getByText('The page', { exact: true })).toBeVisible()
+	await settle(page)
+	expect(Math.abs((await box(page.getByRole('contentinfo'))).bottom - 900)).toBeLessThanOrEqual(1)
 })
 
 test('a page keeps its width in a block that fits what it holds', async ({ page, themeClass }) => {
@@ -128,6 +181,10 @@ test('what an author puts in a frame is as wide as on a page', async ({ page, th
 	})
 	await useDefaultFrame(page, [
 		image(100, 50),
+		{
+			...image(200, 60),
+			attrs: { ...image(200, 60).attrs, alt: 'Centred', class: 'sl-center' },
+		},
 		{ type: 'horizontalRule' },
 		{ type: 'heading', attrs: { level: 2, class: 'sl-center' }, content: text('Hi').content },
 		place,
@@ -137,6 +194,7 @@ test('what an author puts in a frame is as wide as on a page', async ({ page, th
 	const logo = page.getByRole('img', { name: 'Logo' })
 	await expect.poll(async () => (await box(logo)).width).toBe(100)
 	expect((await box(logo)).height).toBe(50)
+	expect((await box(page.getByRole('img', { name: 'Centred' }))).width).toBe(200)
 	expect((await box(page.locator('hr'))).width).toBeGreaterThan(WIDE)
 	expect((await box(page.getByRole('heading', { name: 'Hi' }))).width).toBeGreaterThan(400)
 })
@@ -273,6 +331,17 @@ test('a new page frame opens with the nav, the page’s place and the footer, an
 	// The empty paragraph the editor keeps at the end isn't the page's.
 	expect(content.map(({ type }) => type)).toEqual([SITE_NAV, FRAME_PAGE_ID, SITE_FOOTER])
 	await expect(editor.locator(':scope > p')).toHaveCount(1)
+})
+
+test('a new page frame starts as a copy of the default', async ({ page }) => {
+	await steadyRequests(page)
+	await fakeReplies(page, { ...inEditor, 'adminPages.getBySlug': null })
+	await useDefaultFrame(page, [text('The default’s notice'), nav, place])
+	await page.goto('/editor?frame=new')
+	const editor = page.locator('.tiptap.page-document')
+	await expect(editor.getByText('The default’s notice')).toBeVisible()
+	await expect(editor.getByText('Each page goes here')).toBeVisible()
+	await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible()
 })
 
 test('typing in a new page frame, or before its nav, takes no block’s place', async ({ page }) => {

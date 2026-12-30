@@ -4,7 +4,7 @@ import { platformFrame } from '#/pageFrames/frames'
 import { trpc } from '#/trpc'
 import { publicPageReads, type PublicPageReadOutputs } from '@sitefreq/api/publicPageReads'
 import { DEFAULT_FRAME_ID } from '@sitefreq/shared/pageDocument'
-import { useQuery, type QueryClient } from '@tanstack/vue-query'
+import { queryOptions, useQuery, type QueryClient } from '@tanstack/vue-query'
 import superjson from 'superjson'
 import { computed } from 'vue'
 
@@ -28,16 +28,22 @@ export function takeDefaultFrameInPage(queryClient: QueryClient): void {
 export const rereadDefaultFrame = (queryClient: QueryClient) =>
 	queryClient.invalidateQueries({ queryKey })
 
+const defaultFrameRead = queryOptions({
+	queryKey,
+	queryFn: (): Promise<DefaultFrame> => trpc.publicPages.defaultFrame.query(),
+	staleTime: Infinity,
+})
+
 /** Its content, or the platform's own where the site has none or it can't be read; undefined until it's
  * known. */
 export function useDefaultFrame() {
-	const { data, isLoadingError } = useQuery({
-		queryKey,
-		queryFn: (): Promise<DefaultFrame> => trpc.publicPages.defaultFrame.query(),
-		staleTime: Infinity,
-	})
+	const { data, isLoadingError } = useQuery(defaultFrameRead)
 	return computed<unknown>(() => {
 		if (data.value) return data.value.content
 		return data.value === null || isLoadingError.value ? platformFrame : undefined
 	})
 }
+
+/** What a new page frame starts as: a copy of the default's content, or the platform's own. */
+export const newFrameContent = async (queryClient: QueryClient): Promise<unknown> =>
+	(await queryClient.fetchQuery(defaultFrameRead))?.content ?? platformFrame

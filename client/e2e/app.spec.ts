@@ -172,14 +172,15 @@ test('while writing, the page scrolls on until its last line sits under the bars
 			const margin = document.querySelector('header')!.getBoundingClientRect().top + scrollY
 			return { content: content.bottom, footer, margin }
 		})
-	await fakeReplies(page, {
-		'Pages.getBySlug': storedPage('home', 'Home', [
-			{ type: 'paragraph', content: [{ type: 'text', text: 'A paragraph.' }] },
-		]),
-	})
+	// Longer than the screen: under a short page, the room left is between it and the footer.
+	const lines = Array.from({ length: 60 }, (_, n) => ({
+		type: 'paragraph',
+		content: [{ type: 'text', text: `Line ${n + 1}` }],
+	}))
+	await fakeReplies(page, { 'Pages.getBySlug': storedPage('home', 'Home', lines) })
 	await page.goto('/')
 	await useTheme(page, themeClass)
-	await expect(page.locator('main p')).toHaveText('A paragraph.')
+	await expect(page.locator('main p')).toHaveCount(60)
 	await scrollToTheEnd()
 	await settle(page)
 	const at = await end()

@@ -15,13 +15,11 @@ provide(framePageDraws, null)
 
 <style>
 @layer ui {
-	/* The page margin keeps a page off what's above and below it in its frame. */
+	/* The page margin keeps a page off what's above and below it in its frame. In the app, what's below
+	   is a document of its own (ShownFrame.vue). */
 	.page-document > [data-frame-page]:not(:first-child),
 	.page-document > [data-frame-page] + * {
 		margin-block-start: var(--sf-spacing_page);
-	}
-	.page-document > [data-frame-page]:last-child {
-		margin-block-end: var(--sf-spacing_page);
 	}
 }
 </style>
