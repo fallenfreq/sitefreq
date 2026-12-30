@@ -4,10 +4,10 @@ import { test } from 'node:test'
 import {
 	dataInText,
 	fillPage,
-	pathsInPage,
 	spacedDataInText,
 	textAt,
 	textPaths,
+	usesInPage,
 } from '../dataInText.ts'
 
 const values = {
@@ -86,7 +86,28 @@ test("a page's paths are those in its words and its links' addresses, not in cod
 		text('{{opening_hours}}', { type: 'code' }),
 	)
 	content.content.push(codeBlock)
-	assert.deepEqual(pathsInPage(content), ['siteTitle', 'company.phone'])
+	assert.deepEqual(usesInPage(content), ['siteTitle', 'company.phone'])
+})
+
+test("what a page's component settings use is found: a whole value by its setting, one in text as in a sentence", () => {
+	const component = '7a4c9e15-2d8b-4b36-8f07-c1e5a3d96b42'
+	const block = (attrs, ...content) => ({ type: component, attrs, content })
+	const content = {
+		type: 'doc',
+		content: [
+			block(
+				{ team: '{{team}}', title: 'Call {{company.phone}}', columns: 3, class: '{{a}}' },
+				block({ team: '[{ "name": "{{siteTitle}}" }]' }),
+				block({ team: '{{team}}' }),
+			),
+			{ type: 'image', attrs: { alt: '{{b}}' } },
+		],
+	}
+	assert.deepEqual(usesInPage(content), [
+		{ path: 'team', component, setting: 'team' },
+		'company.phone',
+		'siteTitle',
+	])
 })
 
 test('a page is filled as if its values were typed, its marks and its code kept', () => {

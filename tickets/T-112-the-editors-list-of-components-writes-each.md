@@ -7,10 +7,12 @@ state: unstarted
 priority:
 created: 2026-11-10
 completed:
-related: []
+related: [T-003]
 ---
 
 The editor's list of components (`editorComponents.ts`) writes each component's settings and
 their defaults again (a Stack's `align`, `'stretch'`, is in `LayoutStack.vue` too). A built
 component keeps its settings and their defaults as data (compiled), so the list
 could take them from the component; the choices a setting offers are only in its type.
+
+Part of T-003, which reads a component's settings, choices included, from its types: close them together.

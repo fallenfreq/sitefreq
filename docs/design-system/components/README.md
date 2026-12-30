@@ -15,10 +15,10 @@ also has to keep the system's layout working around and inside it.
 ## How a component becomes a block
 
 A component becomes a [component block](../../glossary.md#component-block) by joining the editor's
-components, with a unique ID, the name of the element it's written as, its settings and what it
-can hold: [blocks](../../glossary.md#block) or text. In a page's HTML it's that element, its
+components, with a unique ID, the name of the element it's written as and what it can hold:
+[blocks](../../glossary.md#block) or text. Its props are its settings. In a page's HTML it's that element, its
 settings as attributes and its classes as any block's: `<layout-columns columns="2" class="…">`.
-Each setting has a default and, where it has them, a set of choices, which the editor offers in the
+A setting has its component's default, or is needed, and may have a set of choices; the editor offers it in the
 [Attributes panel](../../glossary.md#attributes-panel). The component's template, in its own file,
 may hold any HTML; a page's HTML is narrower (page-format.md, "A page's HTML and a component's
 file").

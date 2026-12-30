@@ -1,3 +1,5 @@
+import { usesRefusing } from '#/componentSettings/dataUses'
+import { usePageComponents } from '#/config/editor/pageComponents'
 import type { CodeProblem } from '#/editor/extensions/codeProblems'
 import { useLeaveGuard } from '#/saving/leaveGuard'
 import { newSaveKey, saveOver, type SaveKey } from '#/saving/saveOver'
@@ -58,6 +60,21 @@ export function useDataEntries() {
 		// Not kept once the page is left: an entry opens with what the server has now.
 		gcTime: 0,
 	})
+
+	// Where pages give a component's setting a value of these, to say when one doesn't fit there.
+	const { data: settingUses } = useQuery({
+		queryKey: ['adminSiteData', 'settingUses'],
+		queryFn: () => trpc.adminSiteData.settingUses.query(),
+		gcTime: 0,
+	})
+	const components = usePageComponents()
+	/** What pages' components can't show of an entry as it's written, in words. It can still be saved. */
+	const refusedOnPages = (entry: OpenEntry): string[] => {
+		const written = readEntry(entry)
+		return 'value' in written
+			? usesRefusing(settingUses.value ?? [], components, entry.id, written.value)
+			: []
+	}
 
 	const entries = ref<OpenEntry[]>([])
 	const isUnsaved = (entry: OpenEntry) =>
@@ -251,6 +268,7 @@ export function useDataEntries() {
 		isLoadingError,
 		isSaving: computed(() => saving.value !== null),
 		saveEntry,
+		refusedOnPages,
 		onEdited,
 		newName,
 		addProblem,

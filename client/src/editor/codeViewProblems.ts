@@ -1,3 +1,4 @@
+import type { SettingFault } from '#/componentSettings/giveSettings'
 import { BODY, placesIn } from '#/editor/codePlaces'
 import type { CodeProblem } from '#/editor/extensions/codeProblems'
 import { logProblem } from '#/services/errors'
@@ -15,8 +16,15 @@ export const cantReadWords = (why: string) =>
 
 const OF_THE_DOCUMENT = new Set(['html', 'head', 'body'])
 
-/** What of a page's code the page can't keep, and where it is. */
-export function codeViewProblems(schema: Schema, code: string): CodeProblem[] {
+/**
+ * What of a page's code the page can't keep, and where it is; and what's wrong with a component's settings,
+ * as `faultsOf` says of its element, which the page keeps as they're written.
+ */
+export function codeViewProblems(
+	schema: Schema,
+	code: string,
+	faultsOf: (element: Element) => readonly SettingFault[] = () => [],
+): CodeProblem[] {
 	const page = elementFromString(code)
 	// Read before the check, which changes how the elements are read. Both readers keep the code's
 	// order, as both read HTML as browsers do.
@@ -39,9 +47,15 @@ export function codeViewProblems(schema: Schema, code: string): CodeProblem[] {
 		at ? [{ from: at.startOffset - BODY.length, to: at.endOffset - BODY.length, message }] : []
 
 	try {
-		return cantKeep(schema, page).lost.flatMap((part) =>
+		const lost = cantKeep(schema, page).lost.flatMap((part) =>
 			problemAt(placeOf(part.about, part.attribute), cantKeepWords(part)),
 		)
+		const wrong = elements.flatMap((element) =>
+			faultsOf(element).flatMap(({ setting, message }) =>
+				problemAt(placeOf(element, setting.toLowerCase()), message),
+			),
+		)
+		return [...lost, ...wrong]
 	} catch (error) {
 		// It stops the reading, so it's all there is to say until it's put right.
 		if (error instanceof CantRead)

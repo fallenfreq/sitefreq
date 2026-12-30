@@ -26,8 +26,8 @@ export interface BlockStyle {
 /** The page as the rules take it. */
 export interface PageForRules {
 	/**
-	 * Its HTML as the page writes it, every setting included (the code view leaves out those at
-	 * their defaults), and what each block always has beside them. The styles its text is
+	 * Its HTML as the page writes it, a built-in block's defaults included (the code view leaves them
+	 * out), and what each block always has beside them. The styles its text is
 	 * written with are read under `styles` too.
 	 */
 	elements: Root

@@ -4,7 +4,6 @@
 // with library type files skipped, a site's standard. The accepted limits are T-251's.
 import {
 	addKeybinding,
-	enumAttr,
 	trpc,
 	useSiteData,
 	type ComponentData,
@@ -27,12 +26,9 @@ export const component: ComponentData = {
 	uuid: '3d8f2b6a-7c1e-4f5a-9b2d-8e6c4a1f0b73',
 	alias: 'test-note',
 	component: {},
-	props: {},
 	// @ts-expect-error A component's content is ProseMirror's content expression.
 	content: 1,
 }
-// @ts-expect-error The default is of the choices' type.
-enumAttr(1, ['plain', 'loud'] as const)
 // @ts-expect-error A site's settings.
 startSite('Test site')
 // @ts-expect-error The keys are written out.
@@ -41,7 +37,6 @@ addKeybinding(['Ctrl', 'S'], () => undefined)
 // What the platform hands back.
 
 expectTypeOf(startSite).returns.not.toBeAny()
-expectTypeOf(enumAttr).returns.not.toBeAny()
 expectTypeOf(useSiteData).returns.not.toBeAny()
 // The main menu goes to SiteNav as it is.
 expectTypeOf(useSiteData().mainMenu).toExtend<readonly NavItem[]>()

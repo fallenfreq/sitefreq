@@ -1,5 +1,7 @@
 // A published page as the app draws it, for reading (PageContent.vue): the page renderer given the
 // editor's extensions, each block's and mark's own look, and what the editor draws of its own.
+import { giveSettings } from '#/componentSettings/giveSettings'
+import { settingsOf } from '#/componentSettings/keptSettings'
 import { getContentExtensions, publishedTable, SfTaskItem } from '#/config/editor/contentExtensions'
 import { type ComponentData } from '#/config/editor/editorComponents'
 import { usePageComponents } from '#/config/editor/pageComponents'
@@ -12,11 +14,12 @@ import {
 	type DrawnBlock,
 } from '#/editor/pageRenderer/index'
 import { useAllSiteData } from '#/siteData/siteData'
-import { fillPage } from '@sitefreq/shared/dataInText'
+import { fillPage, type DataValues } from '@sitefreq/shared/dataInText'
 import { resolveExtensions } from '@tiptap/core'
 import { isAllowedUri } from '@tiptap/extension-link'
 import { Table } from '@tiptap/extension-table'
 import {
+	createCommentVNode,
 	h,
 	inject,
 	onBeforeUnmount,
@@ -58,14 +61,22 @@ const toDoItem = ({ node, attributes, content }: DrawnBlock): VNode => {
 // A component block as its node view draws it (customComponentNode.ts): its component given the
 // block's settings, its box wearing TipTap's marker and the classes the block is drawn with (its
 // own and its look), and its content in TipTap's content box. With nothing in it, it's given no slot,
-// so it draws as it does with none.
-const componentBlock = (data: ComponentData) => {
-	const { component, contentAs = 'div' } = data
-	return ({ node, attributes, content }: DrawnBlock): VNode =>
-		h(
+// so it draws as it does with none. One without a setting it needs isn't drawn (giveSettings.ts).
+const componentBlock = (
+	data: ComponentData,
+	values: DataValues,
+	refused: SettingsRefused | null,
+) => {
+	const { alias, component, contentAs = 'div' } = data
+	const settings = settingsOf(component)
+	return ({ node, attributes, content }: DrawnBlock): VNode => {
+		const { props, faults, canDraw } = giveSettings(settings, node.attrs, values)
+		if (refused) for (const { message } of faults) refused(alias, message)
+		if (!canDraw) return createCommentVNode()
+		return h(
 			component,
 			{
-				...node.attrs,
+				...props,
 				'data-node-view-wrapper': '',
 				...ownPartsMark(data),
 				class: attributes['class'],
@@ -81,6 +92,7 @@ const componentBlock = (data: ComponentData) => {
 							),
 					},
 		)
+	}
 }
 
 /** The document a page's content is built in, which the app is given where it's made (siteApp.ts):
@@ -92,6 +104,11 @@ export const contentDocumentKey: InjectionKey<Document> = Symbol('contentDocumen
  * page itself says it can't be shown. */
 export const contentRefusedKey: InjectionKey<(refusal: InvalidContent) => void> =
 	Symbol('contentRefused')
+
+/** Told of each thing wrong with the settings of a component on a page, by its tag, as the page is drawn;
+ * where a page is drawn ahead of time, so the admin is told. */
+export type SettingsRefused = (tag: string, message: string) => void
+export const settingsRefusedKey: InjectionKey<SettingsRefused> = Symbol('settingsRefused')
 
 /** Draws a page's saved content, the site's saved data in its places (T-316), or nothing for content the
  * editor wouldn't open. It follows the data's changes. */
@@ -119,6 +136,7 @@ export function providePublishedPages(): DrawPage {
 	if (!document)
 		throw new Error("The app was made without the document a page's content is built in")
 	const refused = inject(contentRefusedKey, null)
+	const settingsRefused = inject(settingsRefusedKey, null)
 	const siteData = useAllSiteData()
 	const components = usePageComponents()
 	const extensions = getContentExtensions({ components })
@@ -133,7 +151,12 @@ export function providePublishedPages(): DrawPage {
 		html: { [Table.name]: publishedTable },
 		vnodes: {
 			[SfTaskItem.name]: toDoItem,
-			...Object.fromEntries(components.map((data) => [data.uuid, componentBlock(data)])),
+			...Object.fromEntries(
+				components.map((data) => [
+					data.uuid,
+					componentBlock(data, siteData, settingsRefused),
+				]),
+			),
 		},
 	})
 	onBeforeUnmount(() => renderer.destroy())

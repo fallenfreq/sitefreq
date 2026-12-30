@@ -361,7 +361,7 @@ test("what the page can't keep is marked where it is in its code, with why", asy
 	await expect(marked).toHaveCount(0)
 })
 
-test("a setting's value the page can't take is marked, with what it takes", async ({ page }) => {
+test("a setting's value that doesn't fit is marked, with what it takes", async ({ page }) => {
 	await switchView(page, true)
 	await page.evaluate(() => {
 		const { editor } = [
@@ -373,7 +373,7 @@ test("a setting's value the page can't take is marked, with what it takes", asyn
 	const marked = shownEditor(page).locator('.code-problem')
 	await expect(marked.filter({ hasText: 'columns' }).first()).toHaveAttribute(
 		'title',
-		/^The page can't read this code: Expected one of 2, 3, 4/,
+		'columns is 9: it takes 2, 3 or 4.',
 	)
 })
 

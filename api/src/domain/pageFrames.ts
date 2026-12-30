@@ -3,12 +3,12 @@
 // has the default, which every site starts with (the migration …_main_frame). Without one that can be
 // shown, pages are in the platform's own, in the client's code. Everything else of a frame is a page's.
 import { framePagesIn, MAX_FRAME_BYTES } from '@sitefreq/shared/pageFrames'
+import { pagesInWords } from '@sitefreq/shared/pageNames'
 import { and, eq, exists, isNull, notExists, or, type SQL } from 'drizzle-orm'
 import { alias, type SQLiteColumn } from 'drizzle-orm/sqlite-core'
 import { type Db, writeTogether } from '../db.js'
 import { sitePages } from '../schemas/page.js'
 import { NotFoundError, ValidationError } from './errors.js'
-import { pagesInWords } from './pageNames.js'
 
 /** A frame at a version: what a drawing says it was drawn in. */
 export interface FrameVersion {

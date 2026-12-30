@@ -27,6 +27,7 @@ async function openData(page: Page, themeClass: string | null) {
 		typeof value === 'string' ? value : JSON.stringify(value, null, 2)
 	const sent: { id: string; value: Json }[] = []
 	const added = new Map<string, { type: Json; value: Json; version: number }>()
+	const settingUses: Json[] = []
 	const listed = (id: string) => {
 		const { type, value, version } = added.get(id)!
 		return {
@@ -69,6 +70,7 @@ async function openData(page: Page, themeClass: string | null) {
 			},
 			...[...added.keys()].map(listed),
 		],
+		'adminSiteData.settingUses': () => settingUses,
 		'adminSiteData.add': (_, input) => {
 			const { id, type, value } = input as { id: string; type: string; value: string }
 			if (added.has(id))
@@ -123,6 +125,7 @@ async function openData(page: Page, themeClass: string | null) {
 		title,
 		menu,
 		added,
+		settingUses,
 		part,
 		/** Writes over what's in a code box. */
 		writeIn: async (name: string, box: string, written: string) => {
@@ -258,6 +261,21 @@ test('the code box is pressed and dragged from its padding, as an input is', asy
 	await page.mouse.up()
 	await page.keyboard.type('9')
 	await expect(menu, 'the line dragged over').toHaveText('[1,\n93]')
+})
+
+test('a long value scrolls in its box, so its Save stays near', async ({ page, themeClass }) => {
+	const { menu, writeMenu, saveIn } = await openData(page, themeClass)
+	await writeMenu('[]')
+	await menu.evaluate((el) => {
+		const { editor } = el as HTMLElement & { editor: any }
+		editor.commands.insertContent('\n'.repeat(80))
+	})
+	await settle(page)
+	const { height } = (await menu.boundingBox())!
+	expect(height).toBeLessThanOrEqual(page.viewportSize()!.height / 2)
+	expect(await menu.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
+	await saveIn('Main menu').scrollIntoViewIfNeeded()
+	await expect(menu).toBeInViewport()
 })
 
 test('a line too long for its box scrolls in it, and typing in it stays in sight', async ({
@@ -430,4 +448,33 @@ test('an entry is deleted once asked, and one pages use stays, saying which', as
 	await expect(part('spare')).toHaveCount(0)
 	await remove('used')
 	await expect(part('used').getByRole('alert')).toContainText('Pages use used: “About”.')
+})
+
+// The Columns block's `columns` takes 2, 3 or 4 (client/src/components/layout/LayoutColumns.vue).
+test("a value a block's setting can't show is said as it's written, with its pages, and still saves", async ({
+	page,
+	themeClass,
+}) => {
+	const { added, settingUses, part, writeIn, saveIn, savedIn } = await openData(page, themeClass)
+	const columns = '13c6b633-ee82-4bc9-951d-fc52b933eec9'
+	settingUses.push({
+		path: 'home',
+		component: columns,
+		setting: 'columns',
+		pages: '“Home”, “About”',
+	})
+	added.set('home', { type: {}, value: { a: 1 }, version: 1 })
+	await page.reload()
+	await useTheme(page, themeClass)
+	await expect(part('home')).toContainText('In a block’s setting: {{home}}')
+	await writeIn('home', 'Value', '9')
+	const warning = part('home').getByText(
+		"<layout-columns> on “Home”, “About” can't show this: columns is 9: it takes 2, 3 or 4.",
+	)
+	await expect(warning).toBeVisible()
+	await saveIn('home').click()
+	await expect(savedIn('home').filter({ hasText: 'Saved' })).toBeVisible()
+	expect(added.get('home')!.value).toBe(9)
+	await writeIn('home', 'Value', '3')
+	await expect(warning).toHaveCount(0)
 })

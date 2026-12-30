@@ -1,6 +1,7 @@
-// The site's saved data in a page's words (T-316): `{{company.phone}}` in a sentence or a link's address
-// stands for that value. A page is saved with it as it's written. The editor, a page's drawing and the
+// The site's saved data in a page's words (T-316): `{{company.phone}}` in a sentence, a link's address or a
+// component's setting stands for that value. A page is saved with it as it's written. The editor, a page's drawing and the
 // server all find it and its value by these. In code, inline or a block, it's plain text.
+import { BLOCKS_OWN } from './componentSettings.ts'
 
 // An entry's name, then the names in it that lead to the value.
 const PATH = String.raw`[A-Za-z][A-Za-z0-9_]*(?:\.[^\s.{}]+)*`
@@ -39,9 +40,8 @@ export const spacedDataInText = (text: string) => placesIn(text, spaced())
 const isGroup = (value: unknown): value is DataValues =>
 	typeof value === 'object' && value !== null && !Array.isArray(value)
 
-/** The text or number at a path, as text; undefined where there's none, or an empty text, which would show
- * nothing. A path doesn't go into a list, as a list's order changes. */
-export function textAt(values: DataValues, path: string): string | undefined {
+/** The value at a path; undefined where there's none. A path doesn't go into a list, as a list's order changes. */
+export function valueAt(values: DataValues, path: string): unknown {
 	let at: unknown = values
 	for (const name of path.split('.')) {
 		if (!isGroup(at)) return undefined
@@ -51,6 +51,13 @@ export function textAt(values: DataValues, path: string): string | undefined {
 		if (!Object.hasOwn(at, name)) return undefined
 		at = next
 	}
+	return at
+}
+
+/** The text or number at a path, as text; undefined where there's none, or an empty text, which would show
+ * nothing. */
+export function textAt(values: DataValues, path: string): string | undefined {
+	const at = valueAt(values, path)
 	return typeof at === 'number' || (typeof at === 'string' && at !== '') ? String(at) : undefined
 }
 
@@ -109,23 +116,56 @@ function rewritePage(
 	return part(content)[0]
 }
 
-/** Every path a page uses, each once, from its saved content. */
-export function pathsInPage(content: unknown): string[] {
-	const paths = new Set<string>()
-	const note = (text: string) => {
-		for (const { path } of dataInText(text)) paths.add(path)
-		return text
-	}
-	rewritePage(content, { text: note, address: note })
-	return [...paths]
+/** A setting of a component block that's a whole value of the data, whatever that is: a list, a group. */
+export interface SettingUse {
+	path: string
+	/** The component's ID. */
+	component: string
+	setting: string
+}
+/** What a page uses of the data: a path whose text or number it shows, or a setting's. */
+export type DataUse = string | SettingUse
+
+// A component's block is named by its ID, which none of the editor's own is.
+const IS_COMPONENT = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
+
+const usesInSettings = (part: Part): DataUse[] => {
+	const { type, attrs } = part
+	if (typeof type !== 'string' || !IS_COMPONENT.test(type) || !isGroup(attrs)) return []
+	return Object.entries(attrs).flatMap(([setting, written]): DataUse[] => {
+		if (typeof written !== 'string' || BLOCKS_OWN.has(setting)) return []
+		const paths = dataInText(written).map(({ path }) => path)
+		const [path] = paths
+		return path !== undefined && written === asWritten(path)
+			? [{ path, component: type, setting }]
+			: paths
+	})
 }
 
-// The text with each value in its place, given what goes where there's none.
-function filled(text: string, values: DataValues, none: () => string): string {
+/** What a page uses of the data, each once, from its saved content. */
+export function usesInPage(content: unknown): DataUse[] {
+	const uses = new Map<string, DataUse>()
+	const note = (use: DataUse) => uses.set(JSON.stringify(use), use)
+	const noteText = (text: string) => {
+		for (const { path } of dataInText(text)) note(path)
+		return text
+	}
+	rewritePage(content, { text: noteText, address: noteText })
+	const settingsOf = (part: unknown) => {
+		if (!isPart(part)) return
+		usesInSettings(part).forEach(note)
+		if (Array.isArray(part.content)) part.content.forEach(settingsOf)
+	}
+	settingsOf(content)
+	return [...uses.values()]
+}
+
+/** The text with each value in its place, `none` asked what goes where there's none, given its path. */
+export function filled(text: string, values: DataValues, none: (path: string) => string): string {
 	let out = ''
 	let from = 0
 	for (const place of dataInText(text)) {
-		out += text.slice(from, place.from) + (textAt(values, place.path) ?? none())
+		out += text.slice(from, place.from) + (textAt(values, place.path) ?? none(place.path))
 		from = place.to
 	}
 	return out + text.slice(from)

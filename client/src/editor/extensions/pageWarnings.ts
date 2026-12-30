@@ -96,9 +96,12 @@ const marksFor = (doc: PMNode, warnings: readonly PageWarning[]) => {
 		[...onBlock].flatMap(([pos, named]) => {
 			const node = doc.nodeAt(pos)
 			const shown = howShown(named)
-			return node && shown
-				? [Decoration.node(pos, pos + node.nodeSize, { class: shown.mark })]
-				: []
+			if (!node || !shown) return []
+			const mark = { class: shown.mark }
+			// What's said is part of the mark, so a block is told when it changes: one drawn by a
+			// component may be drawn otherwise then (customComponentNode.ts).
+			const said = named.map(({ message }) => message).join('\n')
+			return [Decoration.node(pos, pos + node.nodeSize, mark, { said })]
 		}),
 	)
 }

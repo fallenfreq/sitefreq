@@ -4478,10 +4478,6 @@ test("code the page can't keep keeps the code view open, saying what", async ({ 
 			'<iframe data-youtube-video src="https://www.youtube.com/embed/3lTUAWOgoHs" start="60"></iframe>',
 			`The page can't keep start="60" on <iframe>.`,
 		],
-		[
-			'<layout-columns columns="7"><p>C</p></layout-columns>',
-			`The page can't read this code: Expected one of 2, 3, 4, got "7".`,
-		],
 	]
 	for (const [code, message] of refused) {
 		await writeCode(page, code)

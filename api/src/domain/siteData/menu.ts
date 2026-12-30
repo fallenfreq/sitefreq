@@ -1,5 +1,7 @@
 // What a menu's data is: links, and groups of them one level deep, as the nav draws. Each message
-// follows the place it's about ("Item 2 has no title": entries.ts).
+// follows the place it's about ("Item 2 has no title": entries.ts). A menu written on a page is checked by its
+// type alone, which takes every address this does (its test).
+import type { Menu, MenuGroup, MenuLink } from '@sitefreq/shared/menu'
 import { z } from 'zod'
 
 // The Data page checks by these too, where the page's policy refuses code made from text, which zod
@@ -33,6 +35,7 @@ const linkFields = {
 }
 const address = z
 	.string({ error: 'has no address (to)' })
+	.trim()
 	.refine(
 		isLinkAddress,
 		`has an address (to) that isn't a page of this site, such as "/about", or a whole address, such as "https://example.com"`,
@@ -43,7 +46,7 @@ const notAnItem = {
 	error: ({ code }: { code?: string }) =>
 		code === 'invalid_type' ? "isn't an item: it starts with { and ends with }" : undefined,
 }
-const link = z.strictObject({ ...linkFields, to: address }, notAnItem)
+const link: z.ZodType<MenuLink> = z.strictObject({ ...linkFields, to: address }, notAnItem)
 // One object with a rule, not a choice of two: a choice's refusal doesn't say which key is wrong.
 const item = z
 	.strictObject(
@@ -57,13 +60,19 @@ const item = z
 		},
 		notAnItem,
 	)
-	.refine(({ to, children }) => (to === undefined) !== (children === undefined), {
-		error: ({ input }) =>
-			typeof input === 'object' && input !== null && 'to' in input
-				? 'has both an address (to) and children: a group only opens its links'
-				: 'has no address (to) and no children',
+	.transform(({ to, children, ...titled }, context): MenuLink | MenuGroup => {
+		if (to !== undefined && children === undefined) return { ...titled, to }
+		if (children !== undefined && to === undefined) return { ...titled, children }
+		context.addIssue({
+			code: 'custom',
+			message:
+				to === undefined
+					? 'has no address (to) and no children'
+					: 'has both an address (to) and children: a group only opens its links',
+		})
+		return z.NEVER
 	})
 
-export const menu = z.array(item, { error: "isn't a list: it starts with [ and ends with ]" })
-/** A menu's links and groups, in order. */
-export type Menu = z.infer<typeof menu>
+export const menu: z.ZodType<Menu> = z.array(item, {
+	error: "isn't a list: it starts with [ and ends with ]",
+})

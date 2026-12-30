@@ -4,7 +4,7 @@ name: 'A form for saved data'
 epic: 'Split: setting up a site'
 type: feature
 state: unstarted
-priority:
+priority: low
 created: 2026-12-29
 completed:
 related: [T-003, T-300, T-304, T-316]
@@ -13,8 +13,8 @@ related: [T-003, T-300, T-304, T-316]
 ## Who it's for and the problem
 
 Site owners who don't write code. T-304 lets an admin change the site's menu, but as JSON, where one
-missing comma stops it saving. The root README, "Who it's for", says no part of running a site needs
-code, so this is for the MVP (T-304).
+missing comma stops it saving. Not a priority, and not for the MVP (owner, 2026-12-30): until it's made, changing
+the menu is the one part of running a site that asks for JSON, against the root README, "Who it's for".
 
 ## What it should do
 

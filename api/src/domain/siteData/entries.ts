@@ -2,9 +2,10 @@
 // starts with. A new one is added here, its name with a capital in it, so it never meets one an admin added
 // (addedEntries.ts); the type check names the other places that list them, and the Data page and every page's
 // copy follow.
+import type { Menu } from '@sitefreq/shared/menu'
 import { STARTING_SITE_DATA } from '@sitefreq/shared/siteData'
 import { z } from 'zod'
-import { type Menu, menu } from './menu.js'
+import { menu } from './menu.js'
 
 /** The platform's entries, which an admin changes on the Data page: each one's value, by its id. */
 export interface SiteData {

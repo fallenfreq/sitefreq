@@ -29,8 +29,18 @@ const { control } = defineProps<{
 
 const attributes = computed(() => ({
 	...control,
-	class: `sf-field sf-code-block hljs ${control['class'] ?? ''}`,
+	class: `code-field sf-field sf-code-block hljs ${control['class'] ?? ''}`,
 }))
 const box = useTemplateRef('box')
 defineExpose({ focus: () => box.value?.focus() })
 </script>
+
+<style>
+@layer ui {
+	/* As tall as its code up to half the screen, then it scrolls, so what's below it stays near. */
+	.code-field {
+		max-block-size: 50vh;
+		overflow-y: auto;
+	}
+}
+</style>

@@ -41,7 +41,10 @@
 					:attr-key="row.key"
 					:value="row.value"
 					:spec-default="null"
-					:options="row.options.map(({ name, label }) => ({ value: name, label }))"
+					:control="{
+						is: 'choice',
+						options: row.options.map(({ name, label }) => ({ value: name, label })),
+					}"
 					:is-at-default="false"
 					:pending="justAddedKey === row.key"
 					@update="onUpdate"
@@ -52,8 +55,8 @@
 					:key="`${blockPos} ${row.key}`"
 					:attr-key="row.key"
 					:value="row.value"
-					:spec-default="specAttrs[row.key]?.default ?? null"
-					:options="propOptions[row.key]"
+					:spec-default="row.default"
+					:control="row.control"
 					:is-at-default="row.isAtDefault"
 					:pending="justAddedKey === row.key"
 					@update="onUpdate"
@@ -100,6 +103,9 @@
 </template>
 
 <script setup lang="ts">
+import { ownDefault, settingAsWritten, settingsOf } from '#/componentSettings/keptSettings'
+import { settingToKeep } from '#/componentSettings/settingAttributes'
+import { controlFor } from '#/componentSettings/settingControl'
 import MaterialIcon from '#/components/ui/MaterialIcon.vue'
 import SfButton from '#/components/ui/SfButton.vue'
 import { useToolbarNodeControl } from '#/composables/editor/useToolbarNodeControl'
@@ -109,9 +115,10 @@ import type { ToolbarItemContext } from '#/editor/extensions/floatingToolbar/typ
 import { blockWearsIn, warningsOn, warningVariantOf } from '#/editor/extensions/pageWarnings'
 import { getClassToken } from '#/utils/editor/classTokens'
 import { filterNonDefaultAttrs } from '#/utils/editor/editorUtils'
+import { faultsIn, type DataSchema, type WholeSchema } from '@sitefreq/shared/dataSchema'
 import type { Editor } from '@tiptap/vue-3'
 import { computed, nextTick, ref, watch } from 'vue'
-import ToolbarAttrRow from './ToolbarAttrRow.vue'
+import ToolbarAttrRow, { type RowControl } from './ToolbarAttrRow.vue'
 import ToolbarPanelItem from './ToolbarPanelItem.vue'
 
 const props = defineProps<{ editor: Editor; context: ToolbarItemContext; tooltip: string }>()
@@ -121,7 +128,7 @@ const { open, setOpen, blockPos, block, blockClass, updateBlockAttributes, updat
 const explicitlyAdded = ref(new Set<string>())
 const justAddedKey = ref<string | null>(null)
 
-// Rows added but not filled in go whenever the panel closes, the toolbar moving on too.
+// Rows with nothing set go whenever the panel closes, the toolbar moving on too.
 watch(open, (isOpen) => {
 	if (isOpen) return
 	explicitlyAdded.value = new Set()
@@ -145,35 +152,92 @@ const specAttrs = computed(
 	() => block.value.type.spec.attrs as Record<string, { default?: unknown }>,
 )
 
-const propOptions = computed(() => {
-	const nodeName = block.value.type.name
+// What a component block's settings take: none for a built-in block.
+const component = computed(
+	() =>
+		props.editor.storage.componentBlocks.components.find(
+			({ uuid }) => uuid === block.value.type.name,
+		)?.component,
+)
+const settings = computed(() => (component.value ? settingsOf(component.value) : {}))
+
+interface AttrRow {
+	key: string
+	value: unknown
+	default: unknown
+	isAtDefault: boolean
+	control: RowControl
+}
+
+const defaultOf = (key: string) => component.value && ownDefault(component.value, key)
+
+// A setting is shown as it's written, or else its component's own default.
+const settingRow = (key: string, takes: DataSchema): AttrRow => {
+	const written: unknown = block.value.attrs[key] ?? null
+	const own = defaultOf(key) ?? null
+	const shown = written === null ? own : settingAsWritten(written)
+	const control = controlFor(takes, shown)
+	return {
+		key,
+		value: shown,
+		default: own,
+		isAtDefault: shown === own && own !== null,
+		control:
+			control.is === 'choice'
+				? {
+						is: 'choice',
+						options: control.values.map((value) => ({ value, label: value })),
+					}
+				: control,
+	}
+}
+
+const builtInRow = (key: string): AttrRow => {
+	const specDefault = specAttrs.value[key]?.default ?? null
+	const value: unknown = block.value.attrs[key] ?? specDefault
 	const attrs = props.editor.extensionManager.attributes as EnumExtensionAttribute[]
-	return Object.fromEntries(
-		attrs
-			.filter((entry) => entry.type === nodeName && entry.attribute.options?.length)
-			.map((entry) => [
-				entry.name,
-				entry.attribute.options!.map((value) => ({ value, label: String(value) })),
-			]),
+	const choices = attrs.find(({ type, name }) => type === block.value.type.name && name === key)
+		?.attribute.options
+	return {
+		key,
+		value,
+		default: specDefault,
+		isAtDefault: value === specDefault,
+		control: choices?.length
+			? { is: 'choice', options: choices.map((one) => ({ value: one, label: String(one) })) }
+			: typeof specDefault === 'boolean'
+				? { is: 'yes or no' }
+				: typeof specDefault === 'number'
+					? { is: 'number' }
+					: { is: 'text' },
+	}
+}
+
+// Empty text is a value of a setting's; of any other attribute it's none.
+const setKeys = computed(() => {
+	const nonDefault = filterNonDefaultAttrs(block.value.attrs, specAttrs.value)
+	return new Set(
+		Object.keys(specAttrs.value).filter((key) =>
+			component.value && key in settings.value
+				? settingToKeep(component.value, key, block.value.attrs[key]) !== null
+				: key in nonDefault,
+		),
 	)
 })
 
-const nonDefaultAttrs = computed(() => filterNonDefaultAttrs(block.value.attrs, specAttrs.value))
-
 const attrRows = computed(() =>
 	Object.keys(specAttrs.value)
-		.filter((k) => k in nonDefaultAttrs.value || explicitlyAdded.value.has(k))
+		.filter((key) => setKeys.value.has(key) || explicitlyAdded.value.has(key))
 		.sort()
-		.map((k) => {
-			const specDefault = specAttrs.value[k]?.default ?? null
-			const value = block.value.attrs[k] ?? specDefault
-			return { key: k, value, isAtDefault: value === specDefault }
+		.map((key) => {
+			const setting = settings.value[key]
+			return setting ? settingRow(key, setting.takes) : builtInRow(key)
 		}),
 )
 
 const addableKeys = computed(() =>
 	Object.keys(specAttrs.value)
-		.filter((k) => !(k in nonDefaultAttrs.value) && !explicitlyAdded.value.has(k))
+		.filter((k) => !setKeys.value.has(k) && !explicitlyAdded.value.has(k))
 		.sort(),
 )
 
@@ -209,13 +273,29 @@ const setClassRow = (prefix: string, value: string | null) =>
 	})
 
 const onUpdate = (key: string, value: unknown) => {
+	// Its row stays until the panel closes, emptied or back at its default.
+	explicitlyAdded.value = new Set([...explicitlyAdded.value, key])
 	const spec = classTokenSpecs.value.find((s) => s.key === key)
 	if (spec) {
 		setClassRow(spec.prefix, value as string)
 		return
 	}
-	updateBlockAttributes({ [key]: value })
+	const setting = settings.value[key]
+	updateBlockAttributes({
+		[key]: setting
+			? settingToWrite(key, setting.takes, value)
+			: // An emptied number box.
+				Number.isNaN(value)
+				? 0
+				: value,
+	})
 }
+
+// A box emptied where nothing isn't a value leaves it not set.
+const settingToWrite = (key: string, takes: WholeSchema, value: unknown) =>
+	!component.value || Number.isNaN(value) || (value === '' && faultsIn(takes, '').length)
+		? null
+		: settingToKeep(component.value, key, value)
 
 const onRemove = (key: string) => {
 	explicitlyAdded.value = new Set([...explicitlyAdded.value].filter((k) => k !== key))

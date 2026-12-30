@@ -13,6 +13,7 @@ import Span from '#/editor/extensions/spanExtension'
 import { TextStyleMark } from '#/editor/extensions/textStyleMark'
 import { applyLook } from '#/editor/pageRenderer/index'
 import { HEADING_CLASS } from '@sitefreq/design-system/headings'
+import type { DataValues } from '@sitefreq/shared/dataInText'
 import { Blockquote } from '@tiptap/extension-blockquote'
 import { Bold } from '@tiptap/extension-bold'
 import { Code } from '@tiptap/extension-code'
@@ -36,6 +37,8 @@ import { YoutubeExtension } from './youtubeExtension'
 interface ContentExtensionOptions {
 	// The app's one list (pageComponents.ts): a block each.
 	components: readonly ComponentData[]
+	/** The site's saved data, which a block's settings may name. */
+	values?: () => DataValues
 	tableNodeSelection?: boolean
 }
 
@@ -148,6 +151,7 @@ class DrawnTable implements NodeView {
 
 export function getContentExtensions({
 	components,
+	values = () => ({}),
 	tableNodeSelection = false,
 }: ContentExtensionOptions): Extensions {
 	return [
@@ -243,7 +247,7 @@ export function getContentExtensions({
 		Icon,
 		TextStyleMark,
 		Div,
-		ComponentBlocks.configure({ components }),
+		ComponentBlocks.configure({ components, values }),
 		AllowAttributesExtension.configure({ componentTypes: components.map(({ uuid }) => uuid) }),
 		OwnLook,
 		SfTaskItem,

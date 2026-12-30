@@ -1,6 +1,6 @@
 <template>
 	<header style="inline-size: 100%">
-		<SiteNav :items="siteData.mainMenu">
+		<SiteNav :items="menu ?? siteData.mainMenu">
 			<template #brand>
 				<RouterLink to="/" class="sf-text-lg">{{ siteData.siteTitle }}</RouterLink>
 			</template>
@@ -15,9 +15,14 @@
 import DarkModeSwitch from '#/components/DarkModeSwitch.vue'
 import SiteNav from '#/components/SiteNav.vue'
 import { useSiteData } from '#/siteData/siteData'
+import type { Menu } from '@sitefreq/shared/menu'
 import { RouterLink } from 'vue-router'
 
-// `site-nav`, the platform's nav on a page: the main menu and the site's title, from the Data page, the
-// account button and the dark mode switch.
+// `site-nav`, the platform's nav on a page: the main menu, or one of its own, and the site's title, from the
+// Data page, the account button and the dark mode switch.
+defineProps<{
+	/** Its links and groups. Without it, the main menu. */
+	menu?: Menu
+}>()
 const siteData = useSiteData()
 </script>

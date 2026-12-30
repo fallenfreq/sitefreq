@@ -37,7 +37,9 @@ Edited as one piece, with nothing inside it to edit (TipTap's atom). Without it,
 component: Component
 ```
 
-The Vue component that draws it; its slot is where the block's content goes.
+The Vue component that draws it, from its `.vue` file; its slot is where the block's content goes. Its
+props that are plain data are its settings, as the build reads them from their types: text, numbers, true or
+false, choices, and lists and groups of them (docs/sites.md, "Its page components").
 
 ##### content
 
@@ -64,14 +66,6 @@ contenteditable?: boolean;
 ```
 
 Whether its content can be typed into in the editor. Without it, true.
-
-##### props
-
-```ts
-props: Record<string, PropSpec>
-```
-
-Its settings, by name.
 
 ##### uuid
 
@@ -231,49 +225,6 @@ The address it goes to, a page's (`/about`) or another site's: a link.
 
 ---
 
-### PropSpec
-
-One setting of a page component, which a page builder sets in the Attributes panel. `enumAttr`
-makes one with a fixed list of choices.
-
-#### Properties
-
-##### default
-
-```ts
-default: unknown;
-```
-
-Its value until the page builder sets one.
-
-##### options?
-
-```ts
-options?: readonly unknown[];
-```
-
-The values it takes, which the Attributes panel offers as choices.
-
-##### validate?
-
-```ts
-validate?: (value) => void;
-```
-
-Throws for a value it doesn't take, so the editor refuses a block holding one.
-
-###### Parameters
-
-###### value
-
-`unknown`
-
-###### Returns
-
-`void`
-
----
-
 ### SiteData
 
 The platform's entries, which an admin changes on the Data page: each one's value, by its id.
@@ -283,47 +234,10 @@ The platform's entries, which an admin changes on the Data page: each one's valu
 ##### mainMenu
 
 ```ts
-mainMenu: {
-  children?: {
-     icon?: string;
-     title: string;
-     to: string;
-  }[];
-  icon?: string;
-  title: string;
-  to?: string;
-}[];
+mainMenu: Menu
 ```
 
 The main menu's links and groups, in order, as SiteNav takes them.
-
-###### children?
-
-```ts
-children?: {
-  icon?: string;
-  title: string;
-  to: string;
-}[];
-```
-
-###### icon?
-
-```ts
-icon?: string;
-```
-
-###### title
-
-```ts
-title: string
-```
-
-###### to?
-
-```ts
-to?: string;
-```
 
 ##### siteTitle
 
@@ -676,37 +590,6 @@ joins them (`createSiteServer`'s `calls`), and this names them the same way, fro
 #### Returns
 
 `TRPCClient`\<`JoinedCalls`\<`SiteCalls`\>\>
-
----
-
-### enumAttr()
-
-```ts
-function enumAttr<T>(defaultValue, options): PropSpec
-```
-
-A page component's setting with a fixed list of choices: `enumAttr('start', ['start', 'end'])`.
-The Attributes panel offers them, and the editor refuses any other value.
-
-#### Type Parameters
-
-##### T
-
-`T`
-
-#### Parameters
-
-##### defaultValue
-
-`T`
-
-##### options
-
-readonly `T`[]
-
-#### Returns
-
-[`PropSpec`](#propspec)
 
 ---
 

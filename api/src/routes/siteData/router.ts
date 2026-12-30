@@ -4,6 +4,7 @@ import { adminProcedure, publicProcedure, router } from '../../config/trpc.js'
 import { makesNewer } from '../../domain/saveOrder.js'
 import { addedEntryId } from '../../domain/siteData/addedEntries.js'
 import { siteDataEntryId } from '../../domain/siteData/entries.js'
+import { listSettingUses } from '../../domain/siteData/pageUses.js'
 import {
 	addEntry,
 	deleteEntry,
@@ -43,6 +44,9 @@ export const publicSiteDataRouter = router({
 
 export const adminSiteDataRouter = router({
 	list: adminProcedure.query(({ ctx }) => listEntries(ctx.db)),
+
+	// The components' settings that pages give a value of the data.
+	settingUses: adminProcedure.query(({ ctx }) => listSettingUses(ctx.db)),
 
 	// One of the platform's. The value is checked by what its entry takes, in the domain, which words
 	// why not.

@@ -43,5 +43,5 @@ or an alias without a hyphen, fails clearly; no added components leaves today's 
 editor's checks pass for the platform's components. The same component in the app (the slash
 menu, its name, HTML reopening, the page) needs a site that adds one: T-158's test site checks it.
 
-T-003 ("Component blocks described by their own files") later changes where a definition comes
+T-003 ("A component's settings come from its own types, and can be a list") later changes where a definition comes
 from, and T-112 is part of it; this ticket keeps today's definition shape.

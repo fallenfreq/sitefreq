@@ -24,19 +24,22 @@ export interface DrawingAsked {
 	defaultFrame: NotCurrent['defaultFrame']
 }
 
-/** What came of a drawing: an outcome to store, with what it was drawn from; or nothing to store,
- * and why, as a read that failed would come out otherwise another time. With either, the bug in the
- * browser it met, if any, which the tab reports (problemReports/). */
+/** What came of a drawing: an outcome to store, with what it was drawn from, and what's wrong with
+ * components' settings in it, to tell the admin; or nothing to store, and why, as a read that failed
+ * would come out otherwise another time. With either, the bug in the browser it met, if any, which the
+ * tab reports (problemReports/). */
 export type DrawingAnswer = (
 	| {
 			kind: 'page'
 			store: Pick<StorePage, 'pageId' | 'page' | 'frame' | 'outcome'>
 			name: string
+			settingsRefused: readonly string[]
 	  }
 	| {
 			kind: 'collection'
 			store: Pick<StoreCollection, 'tagId' | 'fingerprint' | 'frame' | 'outcome'>
 			name: string
+			settingsRefused: readonly string[]
 	  }
 	| { kind: 'nothing'; why: string }
 ) & { problem: ProblemSeen | null }

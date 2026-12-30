@@ -3,7 +3,7 @@ import type { DataValues } from '@sitefreq/shared/dataInText'
 import { SITE_DATA_ID } from '@sitefreq/shared/pageDocument'
 import { STARTING_SITE_DATA } from '@sitefreq/shared/siteData'
 import superjson from 'superjson'
-import { inject, type InjectionKey } from 'vue'
+import { inject, watch, type InjectionKey } from 'vue'
 
 export type { SiteData }
 
@@ -26,6 +26,10 @@ export function useAllSiteData(): AllSiteData {
  * template or a computed.
  */
 export const useSiteData = (): Readonly<SiteData> => useAllSiteData()
+
+/** Tells `changed` of each change of the data; answers with how to stop. */
+export const onDataChange = (values: DataValues, changed: () => void) =>
+	watch(() => ({ ...values }), changed)
 
 /** What it is until it's known: a new site's. */
 export const startingSiteData = (): AllSiteData => ({ ...STARTING_SITE_DATA })

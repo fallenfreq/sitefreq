@@ -1,18 +1,22 @@
 // From client/: pnpm test.
+import { KEPT_AS } from '@sitefreq/shared/componentSettings'
 import { getSchema } from '@tiptap/core'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { getContentExtensions } from '../src/config/editor/contentExtensions.ts'
 import { editorComponents } from '../src/config/editor/editorComponents.ts'
 import { joinPageComponents } from '../src/config/editor/pageComponents.ts'
-import { enumAttr } from '../src/editor/enumAttr.ts'
 
 // A site's own component, as a site would write one.
 const siteCard = {
 	uuid: '0b6f1c0e-2f55-4a8e-9a43-6d2b3c1e7f10',
 	alias: 'site-card',
-	component: {},
-	props: { tone: enumAttr('plain', ['plain', 'loud']) },
+	component: {
+		[KEPT_AS]: {
+			settings: { tone: { takes: { enum: ['plain', 'loud'] }, isRequired: false } },
+			cannotBeGiven: {},
+		},
+	},
 	content: 'block*',
 }
 const platform = Object.values(editorComponents)
@@ -69,6 +73,32 @@ test('a tag without a hyphen is refused', () => {
 		() => joinPageComponents([{ ...siteCard, alias: 'table' }]),
 		/<table> needs a hyphen/,
 	)
+})
+
+test("a component the build didn't make, or that needs what a page can't give, is refused", () => {
+	assert.throws(
+		() => joinPageComponents([{ ...siteCard, component: {} }]),
+		/<site-card> isn't one the site's build made from a \.vue file/,
+	)
+	const picker = {
+		[KEPT_AS]: {
+			settings: {},
+			cannotBeGiven: { onPick: "it is () => void, which isn't plain data" },
+		},
+	}
+	assert.throws(
+		() => joinPageComponents([{ ...siteCard, component: picker }]),
+		/<site-card> needs onPick, which a page can't give it: it is \(\) => void/,
+	)
+})
+
+test("a setting that doesn't fit is kept as it's written, and never stops a page opening", () => {
+	const schema = getSchema(getContentExtensions({ components: joinPageComponents([siteCard]) }))
+	const card = { type: siteCard.uuid, attrs: { tone: '{{x' }, content: [{ type: 'paragraph' }] }
+	const page = schema.nodeFromJSON({ type: 'doc', content: [card, { type: siteCard.uuid }] })
+	assert.equal(page.child(0).attrs.tone, '{{x')
+	assert.equal(page.child(1).attrs.tone, null)
+	assert.deepEqual(schema.nodes[siteCard.uuid].spec.toDOM(page.child(0))[1], { tone: '{{x' })
 })
 
 test("a site's component is saved and reopened with its settings, class, style and id", () => {

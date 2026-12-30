@@ -8,6 +8,7 @@ import { pageStamp } from '#/services/designSaves'
 import { logProblem } from '#/services/errors'
 import { notify } from '#/services/toast'
 import { trpc } from '#/trpc'
+import { pagesInWords } from '@sitefreq/shared/pageNames'
 import type { QueryClient } from '@tanstack/vue-query'
 import { TRPCClientError } from '@trpc/client'
 import type { DrawingAnswer, DrawingAsked, DrawingJob } from './messages'
@@ -94,6 +95,8 @@ async function redrawNotCurrent(): Promise<void> {
 	]
 	if (jobs.length === 0) return
 	let realm: Worker | null = null
+	// Said once each, with the pages it's on: a page frame's is on all of them.
+	const refusedOn = new Map<string, string[]>()
 	try {
 		for (const job of jobs) {
 			realm ??= startedRealm()
@@ -112,10 +115,21 @@ async function redrawNotCurrent(): Promise<void> {
 			// A bug the realm met, which only it could tell from the rest (realm.ts).
 			if (drawn.problem) sendReport(`${job.slug} wasn't drawn`, drawn.problem)
 			if (drawn.kind === 'nothing') console.warn(`${job.slug} wasn't drawn: ${drawn.why}`)
-			else await store(drawn, asked, answer.siteDataFingerprint)
+			else {
+				for (const refused of drawn.settingsRefused)
+					refusedOn.set(refused, [...(refusedOn.get(refused) ?? []), drawn.name])
+				await store(drawn, asked, answer.siteDataFingerprint)
+			}
 		}
 	} finally {
 		realm?.terminate()
+		// Of those stored, though the rest failed: they aren't drawn again.
+		for (const [refused, names] of refusedOn)
+			notify({
+				message: `${refused} It's on ${pagesInWords(names)}.`,
+				variant: 'warning',
+				duration: 0,
+			})
 	}
 }
 

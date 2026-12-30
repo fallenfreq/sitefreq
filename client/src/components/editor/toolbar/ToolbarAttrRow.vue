@@ -13,27 +13,27 @@
 				@typed="onTyped"
 			/>
 			<select
-				v-else-if="options"
+				v-else-if="shownIn.is === 'choice'"
 				:id="controlId"
 				class="attr-input sf sf-field sf-size-2xs"
-				:value="String(options.findIndex((option) => option.value === value))"
+				:value="String(shownIn.options.findIndex((option) => option.value === value))"
 				@change="
 					emit(
 						'update',
 						attrKey,
-						options[Number(($event.target as HTMLSelectElement).value)]?.value,
+						shownIn.options[Number(($event.target as HTMLSelectElement).value)]?.value,
 					)
 				"
 			>
 				<!-- Nothing picked yet: blank, and not offered. -->
 				<option
-					v-if="!options.some((option) => option.value === value)"
+					v-if="!shownIn.options.some((option) => option.value === value)"
 					value="-1"
 					disabled
 					hidden
 				/>
 				<option
-					v-for="(option, i) in options"
+					v-for="(option, i) in shownIn.options"
 					:key="String(option.value)"
 					:value="String(i)"
 				>
@@ -41,25 +41,32 @@
 				</option>
 			</select>
 			<input
-				v-else-if="typeof specDefault === 'boolean'"
+				v-else-if="shownIn.is === 'yes or no'"
 				:id="controlId"
 				ref="inputEl"
 				type="checkbox"
 				class="attr-checkbox sf"
-				:checked="!!value"
+				:checked="value === true || value === 'true'"
 				@change="emit('update', attrKey, ($event.target as HTMLInputElement).checked)"
 			/>
 			<input
-				v-else-if="typeof specDefault === 'number'"
+				v-else-if="shownIn.is === 'number'"
 				:id="controlId"
 				ref="inputEl"
 				type="number"
 				class="attr-input sf sf-field sf-size-2xs"
 				:value="value as number"
-				@change="
-					emit('update', attrKey, ($event.target as HTMLInputElement).valueAsNumber || 0)
-				"
+				@change="emit('update', attrKey, ($event.target as HTMLInputElement).valueAsNumber)"
 				@keydown.enter.prevent="($event.target as HTMLInputElement).blur()"
+			/>
+			<CodeField
+				v-else-if="shownIn.is === 'json'"
+				ref="inputEl"
+				class="attr-input sf-size-2xs"
+				language="json"
+				:control="{ id: controlId, 'aria-label': attrKey }"
+				:model-value="String(value ?? '')"
+				@update:model-value="onTyped"
 			/>
 			<input
 				v-else
@@ -79,8 +86,16 @@
 	</div>
 </template>
 
+<script lang="ts">
+/** What a row's value is shown in; a choice has how each is said (a deprecated token is marked). */
+export type RowControl =
+	| { is: 'choice'; options: readonly { value: unknown; label: string }[] }
+	| { is: 'number' | 'yes or no' | 'text' | 'json' }
+</script>
+
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, useId } from 'vue'
+import { computed, onMounted, onUnmounted, ref, useId } from 'vue'
+import CodeField from '../CodeField.vue'
 import StyleAttrEditor from './StyleAttrEditor.vue'
 import ToolbarButton from './ToolbarButton.vue'
 
@@ -88,8 +103,8 @@ const props = defineProps<{
 	attrKey: string
 	value: unknown
 	specDefault: unknown
-	/** The row's choices, each with how it's said (a deprecated token is marked). */
-	options?: readonly { value: unknown; label: string }[] | undefined
+	/** What its value is shown in. */
+	control: RowControl
 	isAtDefault?: boolean
 	pending?: boolean
 }>()
@@ -99,8 +114,12 @@ const emit = defineEmits<{
 	remove: [key: string]
 }>()
 
+// Picked as the row appears, so it never changes under someone's hands; its choices are kept up to date.
+const picked = props.control
+const shownIn = computed(() => (props.control.is === picked.is ? props.control : picked))
+
 const controlId = useId()
-const inputEl = ref<HTMLElement | null>(null)
+const inputEl = ref<{ focus: () => void } | null>(null)
 
 // What's typed is written once typing stops, or as it's left; removed, what's waiting goes with it.
 let waiting: { typed: string; timer: ReturnType<typeof setTimeout> } | undefined

@@ -483,13 +483,15 @@ export class Refusal {
 export type Reply = Answer | Refusal | ((address: string, input: Json) => Answer | Refusal)
 
 /**
- * What an admin's page asks as it starts, answered for every check: the test site's server knows no
- * one, so it would refuse, and the page would say the stylesheet couldn't be updated.
+ * What an admin's page asks besides what a check is about, answered for every check: the test site's
+ * server knows no one, so it would refuse, and the page would say the stylesheet couldn't be updated.
  */
 export const adminStartReplies: Record<string, Json> = {
 	'siteDesign.rebuildInput': { state: 'built', warnings: { list: [], more: 0 } },
 	// Nothing to draw ahead of time: no release is the page's (drawing/redraw.ts).
 	'drawings.notCurrent': { releaseStamp: '', publishedThemes: null, pages: [], collections: [] },
+	// No page gives a component's setting a value of the saved data (the Data page).
+	'adminSiteData.settingUses': [],
 }
 
 /**

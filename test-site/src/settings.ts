@@ -1,28 +1,24 @@
 // The test site's settings, by name. A check picks one with the address when a page first loads
 // (`/?settings=empty`), as some cases need settings that can't all hold at once (T-158); without a
 // name, the normal ones (site.ts).
-import {
-	addKeybinding,
-	enumAttr,
-	notify,
-	type ComponentData,
-	type SiteSettings,
-} from '@sitefreq/client'
+import { addKeybinding, notify, type ComponentData, type SiteSettings } from '@sitefreq/client'
 import IconNav from './components/IconNav.vue'
 import OwnNav from './components/OwnNav.vue'
+import TeamBox from './components/TeamBox.vue'
+import TeamList from './components/TeamList.vue'
 import TestNote from './components/TestNote.vue'
 import { site } from './site'
 
 /** A page component the platform refuses, which startup stops at before drawing anything. */
 const refused = (uuid: ComponentData['uuid'], alias: string): SiteSettings => ({
-	components: [{ uuid, alias, component: {}, props: {}, content: 'block*' }],
+	components: [{ uuid, alias, component: {}, content: 'block*' }],
 })
 
 const ownNav = (
 	uuid: ComponentData['uuid'],
 	alias: string,
 	component: ComponentData['component'],
-): ComponentData => ({ uuid, alias, component, props: {}, content: '' })
+): ComponentData => ({ uuid, alias, component, content: '' })
 
 const settingsByName = new Map<string, SiteSettings>([
 	['normal', site],
@@ -39,7 +35,7 @@ const settingsByName = new Map<string, SiteSettings>([
 			],
 		},
 	],
-	// A page component of the site's own, with a setting of its own.
+	// Page components of the site's own, with settings: a choice, and a list each needs.
 	[
 		'own-component',
 		{
@@ -48,7 +44,18 @@ const settingsByName = new Map<string, SiteSettings>([
 					uuid: '3d8f2b6a-7c1e-4f5a-9b2d-8e6c4a1f0b73',
 					alias: 'test-note',
 					component: TestNote,
-					props: { tone: enumAttr('plain', ['plain', 'loud'] as const) },
+					content: 'block*',
+				},
+				{
+					uuid: '7a4c9e15-2d8b-4b36-8f07-c1e5a3d96b42',
+					alias: 'team-list',
+					component: TeamList,
+					content: '',
+				},
+				{
+					uuid: 'c83f5b20-6e9d-4a71-b254-9d0e7f1a8c36',
+					alias: 'team-box',
+					component: TeamBox,
 					content: 'block*',
 				},
 			],

@@ -52,8 +52,12 @@ export const problemsIn = (entry: WrittenEntry): CodeProblem[] => problemsOf(rea
 /** What's wrong with a type, and where. */
 export const problemsInType = (type: string): CodeProblem[] => problemsOf(readType(type))
 
-/** How a page writes each text and number of an entry, given its type and its text as they were saved. */
-export function writtenInPages(id: string, type: string, text: string): string[] {
+/** How a page writes each text and number of an entry, given its type and its text as they were saved; and
+ * all of one that's a list or a group, for a component's setting. */
+export function writtenInPages(id: string, type: string, text: string) {
 	const value: unknown = isTextType(JSON.parse(type)) ? text : JSON.parse(text)
-	return textPaths({ [id]: value }).map(asWritten)
+	return {
+		inText: textPaths({ [id]: value }).map(asWritten),
+		inSettings: typeof value === 'object' && value !== null ? asWritten(id) : null,
+	}
 }

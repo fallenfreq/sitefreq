@@ -36,6 +36,7 @@ import {
 import { viteStaticCopy } from 'vite-plugin-static-copy'
 import docs from '../plugins/docs.ts'
 import { piniaHMRPlugin } from '../plugins/piniaHMR.ts'
+import { componentSettings } from './componentSettings/plugin.ts'
 
 const fromHere = (relative: string) => fileURLToPath(new URL(relative, import.meta.url))
 
@@ -252,7 +253,7 @@ function buildStamp(): Plugin {
 // ─── The drawing realm (T-279) ─────────────────────────────────────────
 // A Web Worker an admin's page starts (src/drawing/realm.ts), built with the site by Vite's own
 // worker import. A build doesn't give a worker the site's plugins, so it gets its own: Vue's, the
-// public docs, and these four.
+// components' settings, the public docs, and these four.
 
 // The realm's calls, in place of the browser's: wherever the app imports trpc.ts, the realm gets
 // realmCalls.ts, which reads signed out and refuses calls while it draws. By the file it resolves to,
@@ -349,6 +350,7 @@ function drawingRealm(): Plugin {
 					realmWithoutStyles(),
 					docs(fromHere('../../docs')),
 					vue(),
+					componentSettings(),
 				],
 			},
 		}),
@@ -468,6 +470,7 @@ export function sitefreq(): PluginOption[] {
 		// included).
 		docs(fromHere('../../docs')),
 		vue(),
+		componentSettings(),
 		// The platform's public files (the editor's demo pictures), beside the site's own, at the
 		// same addresses: the plugin keeps a file's folders as seen from the site, so they're
 		// dropped. Its paths are globs, written with `/` (normalizePath).

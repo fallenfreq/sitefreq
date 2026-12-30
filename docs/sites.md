@@ -302,11 +302,13 @@ company's details, as its type and its value:
 ```
 
 - **A page writes it `{{company.phone}}`,** in a sentence or a link's address (docs/editor.md, "Saved data in
-  a page").
+  a page"), or in a component's setting, which can take a whole list or group ("Its page components").
 - **Its name** takes small letters, numbers and `_`, and stays as it's made. The platform's entries each have a
   capital in theirs (`mainMenu`), so one an update brings never meets it.
-- **A change that would take away a value a page shows is refused,** and so is deleting its entry; the
-  message names the pages.
+- **A change that would take away a value a page uses is refused,** and so is deleting its entry; the
+  message names the pages. One that a component's setting on a page can't take is only warned of, as it's written:
+  two components may want different things of one list. A value named inside a setting's text, or in a list written
+  by hand there, isn't checked until the page is next drawn or edited.
 - **Anyone can read every entry,** as they're all sent with every page: at most 100,000 bytes together.
 - **A misspelt word in a type is passed over,** as JSON Schema says: `"requierd"` asks for nothing.
 
@@ -344,7 +346,7 @@ and taking it out makes it a page again.
   the default.
 - **A page is shown in the frame chosen in its editor's "⋮" menu**, or else in the default, which an admin
   picks with Use as default in the list. Collections and the site's code pages are in the default.
-- **Every site starts with one**, Main frame, the default: the platform's nav and footer. It's a page of
+- **Every site starts with one**, Main frame, the default: the platform's nav, given the main menu, and footer. It's a page of
   the site's own, to change as any other.
 - **The admin pages are always in the platform's own**, its nav and footer in code, so a mistake in a frame can't take away the way
   back to them. A frame that can't be shown gives way to it too, and an admin is told.
@@ -353,7 +355,7 @@ and taking it out makes it a page again.
   page in it.
 
 Any page takes `site-nav` and `site-footer` from the `/` list as it does any block. A nav or footer of the
-site's own is one of its page components ("Its settings"), with `content: ''` where nothing is written in
+site's own is one of its page components ("Its page components"), with `content: ''` where nothing is written in
 it, as in a nav:
 
 ```ts
@@ -364,12 +366,14 @@ export const site: SiteSettings = {
 			uuid: '1c4e7a92-3b5d-4f60-8a71-5d2e9c0b6f38',
 			alias: 'my-nav',
 			component: MyNav,
-			props: {},
 			content: '',
 		},
 	],
 }
 ```
+
+`site-nav` shows the main menu, or one given it, so a page can have a second:
+`<site-nav menu="{{footer_menu}}">`.
 
 A nav built on [`SiteNav`](site-reference.md#sitenav) gets the account button with it. A nav the site
 writes itself gets none from the platform: it draws [`accountLinks`](site-reference.md#accountlinks)
@@ -378,6 +382,43 @@ its own way.
 A component in a frame draws from the site's code, its themes, its saved data and its own settings, never
 from anything else in the database: pages drawn ahead of time ("Its server") are drawn again when those or
 the frame change, and wouldn't be for anything else.
+
+## Its page components
+
+A component of the site's becomes a block page builders can add to a page by being in its settings' `components`
+("Its settings"), with an ID, a tag and what it holds. **What it can be given on a page is its props,** said once, by
+their TypeScript types:
+
+```vue
+<!-- src/components/TeamList.vue, <team-list> on a page -->
+<script setup lang="ts">
+defineProps<{ team: { name: string; role: string; photo?: string }[]; columns?: 2 | 3 | 4 }>()
+</script>
+```
+
+A page builder sets each in the Attributes panel or the code view, by hand or from the site's saved data, and the
+component never knows which (docs/editor.md, "A component's settings"):
+
+```html
+<team-list columns="3" team='[{ "name": "Al", "role": "Baker" }]'></team-list>
+<team-list team="{{team}}"></team-list>
+```
+
+- **A setting is plain data:** text, numbers, true or false, fixed choices, `null`, and lists and groups of them. A
+  prop that takes anything else (a function, a component, `any`, a list of a fixed length) is no setting. The site
+  doesn't start with a component that needs one, and says which.
+- **A component is never given a value its type refuses.** It has its own default instead (Vue's `false`, for true or
+  false); one with none, for a setting it requires, isn't drawn, nor what's in it, and the editor says why. So it needs no checks of its own.
+- **A property the type doesn't name is accepted,** as TypeScript accepts one, so one list can go to components that
+  each show some of it. `name?: never` refuses one.
+- **A property's comment can ask more of it,** with `@pattern` (a regular expression), `@minLength` and, for a list,
+  `@minItems`. The comment's words say what a pattern takes, where a value doesn't fit it.
+- **A change of its type reaches pages as they're drawn again,** after the site's next deploy: an admin is told
+  of each setting that no longer fits, with its pages. A prop renamed or taken away loses what pages gave it, at
+  each page's next save.
+
+The build reads the types with the TypeScript settings of the site's `tsconfig.app.json`, from a component's `.vue`
+file, which it has to be.
 
 ## Its settings
 

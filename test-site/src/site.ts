@@ -20,7 +20,6 @@ export const site: SiteSettings = {
 			uuid: '0b6f3c1e-8d2a-4e7f-9a5c-3d1e2f4a6b8c',
 			alias: 'test-collections',
 			component: TestCollections,
-			props: {},
 			content: 'block*',
 		},
 	],

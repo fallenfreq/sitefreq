@@ -229,6 +229,23 @@ Accepted limits: one with part of it in bold is plain text; a name typed between
 taken from its first letter, so it's typed from left to right; and a value goes into an address as it is, not encoded for
 what follows a `?`.
 
+## A component's settings
+
+What a [component block](glossary.md#component-block) can be given, such as a Columns block's number of columns, is what its component takes
+(docs/sites.md, "Its page components"). Each is set in the [Attributes panel](glossary.md#attributes-panel) or the
+[code view](glossary.md#code-view), and the page keeps it as it's written.
+
+- **A list or a group is written as JSON:** `[{ "name": "Al", "role": "Baker" }]`.
+- **Any setting can be a value of the saved data,** `{{team}}`, whatever it is; and a setting's text, a list's too,
+  can have one in it, as a sentence can: `Call {{company.phone}}`.
+- **One that doesn't fit is never refused.** It's a [problem](glossary.md#problem) on the block, with its place ("team,
+  item 2 has no role"), and the block shows its usual value instead. In the [code view](glossary.md#code-view) it's marked where it is.
+- **A block without a setting it needs isn't shown to visitors,** nor is what's in it. The editor shows a box with its name in
+  its place, whose blocks can still be edited.
+- **The panel shows each in what suits it,** a list of choices, a number box, a tick box or a text box. A choice, a
+  number and a tick box take no saved data there: it's written in the [code view](glossary.md#code-view), and the panel then has a text box,
+  as it does for a value that doesn't fit.
+
 ## Adding a picture
 
 The toolbar's picture button, or `/image`, opens a panel beside the toolbar: the picture's

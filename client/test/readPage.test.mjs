@@ -127,7 +127,7 @@ test('each element wears what its block always wears, once, and what its page bu
 	<li class="sf sl-split sl-align-y-start sf-gap-md sf-depth-1" data-checked="false" data-type="taskItem"><p class="sf"></p></li>
 </ul>
 <h2 class="sf sf-heading-2"></h2><h2 class="sf sf-heading-1"></h2>
-<layout-stack class="sl-stack sf-gap-sm" align="stretch"><p class="sf"></p></layout-stack>
+<layout-stack class="sl-stack sf-gap-sm"><p class="sf"></p></layout-stack>
 <layout-card class="layout-card sf-depth-1"><p class="sf"></p></layout-card>`).children,
 	)
 	// Its block's element only, not the other parts of its HTML.

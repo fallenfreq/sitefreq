@@ -19,6 +19,7 @@
 
 <script setup lang="ts">
 import SfPageShell from '#/components/ui/SfPageShell.vue'
+import { settingsCheck } from '#/componentSettings/settingWarnings'
 import { useNodeViewInteractions } from '#/composables/editor/useNodeViewInteractions'
 import { getContentExtensions } from '#/config/editor/contentExtensions'
 import { usePageComponents } from '#/config/editor/pageComponents'
@@ -81,6 +82,8 @@ const multiSelectStore = useMultiSelectStore()
 // The site's saved data, which the page shows values of.
 const siteData = useAllSiteData()
 useFreshSiteData()
+const values = () => siteData
+const components = usePageComponents()
 
 const editor = useEditor({
 	extensions: [
@@ -99,8 +102,8 @@ const editor = useEditor({
 			},
 		}),
 		...withSavedData(
-			getContentExtensions({ components: usePageComponents(), tableNodeSelection: true }),
-			() => siteData,
+			getContentExtensions({ components, values, tableNodeSelection: true }),
+			values,
 		),
 		Placeholder.configure({
 			includeChildren: true,
@@ -117,7 +120,9 @@ const editor = useEditor({
 		ScrollClearOfEditorTopBar,
 		CursorBeforeFocus,
 		PressKeepsPage,
-		PageWarnings.configure({ others: [dataCheck(siteData)] }),
+		PageWarnings.configure({
+			others: [dataCheck(siteData), settingsCheck(components, siteData)],
+		}),
 		PasteNotice,
 		PictureUploads,
 		EmptyBlocks,

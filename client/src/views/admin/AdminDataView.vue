@@ -21,11 +21,15 @@
 				<!-- One an admin added has a type of its own to write, above its value. -->
 				<template v-if="entry.type !== null">
 					<h2 :id="`${entry.id}-label`" class="sf-heading-3">{{ entry.label }}</h2>
-					<p v-if="inPages(entry).length" class="sf-text-sm sf-loudness-1">
+					<p v-if="inPages(entry)?.inText.length" class="sf-text-sm sf-loudness-1">
 						In a page:
-						<template v-for="(written, i) in inPages(entry)" :key="written"
+						<template v-for="(written, i) in inPages(entry)?.inText" :key="written"
 							>{{ i ? ', ' : '' }}<code class="sf">{{ written }}</code></template
 						>
+					</p>
+					<p v-if="inPages(entry)?.inSettings" class="sf-text-sm sf-loudness-1">
+						In a block’s setting:
+						<code class="sf">{{ inPages(entry)?.inSettings }}</code>
 					</p>
 					<FormField
 						:id="`${entry.id}-type`"
@@ -67,6 +71,15 @@
 						@update:model-value="onEdited(entry)"
 					/>
 				</FormField>
+				<!-- It can still be saved: only these blocks can't show it. -->
+				<p
+					v-for="refused in refusedOnPages(entry)"
+					:key="refused"
+					class="sf-text-sm sf-variant-warning"
+					role="status"
+				>
+					{{ refused }}
+				</p>
 				<!-- pre-line: a refusal of the server's can be several lines. -->
 				<p
 					v-if="entry.saveProblem"
@@ -152,6 +165,7 @@ const {
 	isLoadingError,
 	isSaving,
 	saveEntry,
+	refusedOnPages,
 	onEdited,
 	newName,
 	addProblem,
@@ -160,5 +174,5 @@ const {
 } = useDataEntries()
 
 const inPages = ({ id, savedType, savedText }: OpenEntry) =>
-	savedType === null ? [] : writtenInPages(id, savedType, savedText)
+	savedType === null ? null : writtenInPages(id, savedType, savedText)
 </script>

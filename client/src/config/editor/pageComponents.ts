@@ -1,3 +1,4 @@
+import { keptOn } from '#/componentSettings/keptSettings'
 import { editorComponents, type ComponentData } from '#/config/editor/editorComponents'
 import { inject, type InjectionKey } from 'vue'
 
@@ -9,7 +10,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
  * keeps its ID (its name in saved JSON) and tag (its tag in saved HTML), so a repeat is refused,
  * never taken as a replacement. An ID is a UUID: TipTap's own block and mark names never are, so
  * a component never takes one's place (`image`). A tag holds a hyphen, as HTML's own custom tags must: no tag of
- * HTML's has one, so a component's is never read back as a built-in block (`div`, `table`). */
+ * HTML's has one, so a component's is never read back as a built-in block (`div`, `table`). It has the
+ * settings the build read from its `.vue` file, and needs nothing a page can't give it. */
 export function joinPageComponents(
 	siteComponents: readonly ComponentData[] = [],
 ): readonly ComponentData[] {
@@ -35,6 +37,16 @@ export function joinPageComponents(
 		if (sameTag)
 			throw new Error(
 				`Two page components use the tag <${alias}>: IDs ${sameTag.uuid} and ${uuid}`,
+			)
+		const kept = keptOn(component.component)
+		if (!kept)
+			throw new Error(
+				`The page component <${alias}> isn't one the site's build made from a .vue file, which its settings are read from`,
+			)
+		const [cannot] = Object.entries(kept.cannotBeGiven)
+		if (cannot)
+			throw new Error(
+				`The page component <${alias}> needs ${cannot[0]}, which a page can't give it: ${cannot[1]}. Make it optional, or give its value in a component of your own`,
 			)
 		byId.set(uuid, component)
 		byTag.set(alias, component)

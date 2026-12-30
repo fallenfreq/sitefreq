@@ -2,6 +2,7 @@
 // rule of the design system's: it's about the site's own data.
 import type { OtherCheck } from '#/editor/extensions/pageWarnings'
 import type { PageWarning } from '#/editor/pageRules'
+import { onDataChange } from '#/siteData/siteData'
 import {
 	asWritten,
 	dataInText,
@@ -10,7 +11,6 @@ import {
 	type DataValues,
 } from '@sitefreq/shared/dataInText'
 import type { Node as PMNode } from '@tiptap/pm/model'
-import { watch } from 'vue'
 import { isInCode, pathOf, SAVED_DATA } from './pieces'
 
 const RULE = 'saved-data'
@@ -53,5 +53,5 @@ export function dataWarnings(doc: PMNode, values: DataValues): PageWarning[] {
 /** That check for the page's warnings, made again as the data changes. */
 export const dataCheck = (values: DataValues): OtherCheck => ({
 	check: (doc) => dataWarnings(doc, values),
-	onChange: (again) => watch(() => ({ ...values }), again),
+	onChange: (again) => onDataChange(values, again),
 })

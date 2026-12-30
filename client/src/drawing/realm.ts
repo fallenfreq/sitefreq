@@ -59,7 +59,17 @@ async function drawAt(
 	to: RouteLocationRaw,
 	queryClient: QueryClient,
 	{ themes, siteData, defaultFrame }: DrawnWith,
-): Promise<{ outcome: Outcome; problem: ProblemSeen | null }> {
+): Promise<{
+	outcome: Outcome
+	settingsRefused: readonly string[]
+	problem: ProblemSeen | null
+}> {
+	const settingsRefused = new Set<string>()
+	const came = (outcome: Outcome, problem: ProblemSeen | null = null) => ({
+		outcome,
+		settingsRefused: [...settingsRefused],
+		problem,
+	})
 	let refusedContent: InvalidContent | undefined
 	const { app, router, pinia } = createSiteApp(site, {
 		createApp: createSSRApp,
@@ -73,6 +83,7 @@ async function drawAt(
 		siteOrigin: location.origin,
 		siteData: readSiteData(siteData),
 		onContentRefused: (refusal) => void (refusedContent ??= refusal),
+		onSettingsRefused: (tag, message) => void settingsRefused.add(`<${tag}>: ${message}`),
 	})
 	setDefaultFrame(queryClient, defaultFrame)
 	const { on, light, dark } = themes
@@ -95,55 +106,39 @@ async function drawAt(
 		queryClient.clear()
 	}
 	if (asked.length > 0)
-		return {
-			outcome: {
-				kind: 'refusal',
-				reason: 'unexpected-read',
-				why: `Drawing it reads ${[...new Set(asked)].join(', ')}, which its address doesn't read first`,
-			},
-			problem: null,
-		}
+		return came({
+			kind: 'refusal',
+			reason: 'unexpected-read',
+			why: `Drawing it reads ${[...new Set(asked)].join(', ')}, which its address doesn't read first`,
+		})
 	if (broke !== undefined)
-		return {
-			outcome: {
+		return came(
+			{
 				kind: 'refusal',
 				reason: 'cannot-draw',
 				why: `Drawing it broke: ${named(said(broke))}`,
 			},
-			problem: problemSeen(broke),
-		}
+			problemSeen(broke),
+		)
 	if (refusedContent)
-		return {
-			outcome: {
-				kind: 'refusal',
-				reason: 'cannot-draw',
-				why: contentRefusal(refusedContent),
-			},
-			problem: null,
-		}
+		return came({ kind: 'refusal', reason: 'cannot-draw', why: contentRefusal(refusedContent) })
 	const cut = cutDrawing(html)
 	if (!cut)
-		return {
-			outcome: {
-				kind: 'refusal',
-				reason: 'cannot-draw',
-				why: "The site's frame doesn't mark where its page goes exactly once",
-			},
-			problem: null,
-		}
+		return came({
+			kind: 'refusal',
+			reason: 'cannot-draw',
+			why: "The site's frame doesn't mark where its page goes exactly once",
+		})
 	const bytes = Math.max(
 		...[cut.frame, cut.part].map((text) => new TextEncoder().encode(text).length),
 	)
 	if (bytes > MAX_DRAWING_BYTES)
-		return {
-			outcome: {
-				kind: 'refusal',
-				reason: 'too-large',
-				why: `It's ${bytes.toLocaleString('en-GB')} bytes drawn, over the ${MAX_DRAWING_BYTES.toLocaleString('en-GB')} a drawing may be`,
-			},
-			problem: null,
-		}
-	return { outcome: { kind: 'drawing', ...cut }, problem: null }
+		return came({
+			kind: 'refusal',
+			reason: 'too-large',
+			why: `It's ${bytes.toLocaleString('en-GB')} bytes drawn, over the ${MAX_DRAWING_BYTES.toLocaleString('en-GB')} a drawing may be`,
+		})
+	return came({ kind: 'drawing', ...cut })
 }
 
 // What a drawing says of the page frame it's in: none for the platform's own.
@@ -161,7 +156,7 @@ async function draw({ job, ...drawnWith }: DrawingAsked): Promise<DrawingAnswer>
 				queryFn: () => readPublishedPage(slug),
 			})
 			if (page?.pageId !== job.pageId) return nothing(`The page ${slug} isn't published now`)
-			const { outcome, problem } = await drawAt(
+			const { outcome, settingsRefused, problem } = await drawAt(
 				slug === HOME_SLUG ? { name: 'home' } : pageLink(slug),
 				queryClient,
 				drawnWith,
@@ -172,6 +167,7 @@ async function draw({ job, ...drawnWith }: DrawingAsked): Promise<DrawingAnswer>
 			return {
 				kind: 'page',
 				name,
+				settingsRefused,
 				store: { pageId, page: { version, slug, name, imageUrl }, frame, outcome },
 				problem,
 			}
@@ -191,7 +187,7 @@ async function draw({ job, ...drawnWith }: DrawingAsked): Promise<DrawingAnswer>
 		if (collection?.tagId !== job.tagId || !collection.published)
 			return nothing(`The collection ${slug} isn't published now`)
 		const fingerprint = await collectionFingerprint({ collection, collectionPages })
-		const { outcome, problem } = await drawAt(
+		const { outcome, settingsRefused, problem } = await drawAt(
 			{ name: 'collection', params: { collectionSlug: slug } },
 			queryClient,
 			drawnWith,
@@ -199,6 +195,7 @@ async function draw({ job, ...drawnWith }: DrawingAsked): Promise<DrawingAnswer>
 		return {
 			kind: 'collection',
 			name: collection.name,
+			settingsRefused,
 			store: {
 				tagId: collection.tagId,
 				fingerprint,

@@ -4,7 +4,12 @@
 import { siteOriginKey } from '#/composables/usePublicPageHead'
 import { joinPageComponents, pageComponentsKey } from '#/config/editor/pageComponents'
 import type { InvalidContent } from '#/editor/pageRenderer/index'
-import { contentDocumentKey, contentRefusedKey } from '#/editor/publishedPage'
+import {
+	contentDocumentKey,
+	contentRefusedKey,
+	settingsRefusedKey,
+	type SettingsRefused,
+} from '#/editor/publishedPage'
 import { createSiteRouter } from '#/router/index'
 import { pagePlace } from '#/router/pagePlace'
 import { joinRoutes } from '#/router/routes'
@@ -43,6 +48,8 @@ export function createSiteApp(
 		/** Told when a page's content can't be drawn, which the page then says; where a page is drawn
 		 * ahead of time, so the admin is told. */
 		onContentRefused?: (refusal: InvalidContent) => void
+		/** Told what's wrong with components' settings on the pages drawn, where they're drawn ahead of time. */
+		onSettingsRefused?: SettingsRefused
 	},
 ): { app: App; router: Router; pinia: Pinia; queryClient: QueryClient } {
 	const pageComponents = joinPageComponents(settings.components)
@@ -55,6 +62,8 @@ export function createSiteApp(
 	app.provide(contentDocumentKey, environment.contentDocument)
 	app.provide(siteOriginKey, environment.siteOrigin)
 	if (environment.onContentRefused) app.provide(contentRefusedKey, environment.onContentRefused)
+	if (environment.onSettingsRefused)
+		app.provide(settingsRefusedKey, environment.onSettingsRefused)
 	const pinia = createPinia()
 	app.use(pinia)
 	const { queryClient } = environment

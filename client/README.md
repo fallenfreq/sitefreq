@@ -49,11 +49,11 @@ those with the site's own and checks them (`src/config/editor/pageComponents.ts`
 and the pages make a block of each:
 
 - `component`: the Vue component, written to docs/design-system/components/README.md, "Writing a
-  component block".
+  component block". Its props are its settings (docs/sites.md, "Its page components"): the build reads their types
+  (`build/componentSettings/`), and `src/componentSettings/` reads what a page gives them.
 - `uuid`: its unique ID, the block's name in saved pages, so it never changes.
 - `alias`: the element it's written as in a page's HTML (`layout-columns`), and its name in the
   block picker. It holds a hyphen, as HTML's own custom elements must.
-- `props`: its settings, each `enumAttr(default, choices)`, matching the component's own props.
 - `content`: what it holds, `'block*'` (blocks) or `'inline*'` (text).
 
 ## The first page

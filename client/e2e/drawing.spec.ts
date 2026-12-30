@@ -290,6 +290,29 @@ test("a page whose drawing broke is reported for the site's logs, with what brok
 	})
 })
 
+test("a page whose block's settings no longer fit is drawn without them, and the admin is told once, with its pages", async ({
+	page,
+}) => {
+	const columns = {
+		type: '13c6b633-ee82-4bc9-951d-fc52b933eec9',
+		attrs: { columns: '{{company.phone}}' },
+		content: [paragraph('In columns')],
+	}
+	const stored = await drawAsAdmin(page, [
+		{ slug: 'one', name: 'One', contentJson: doc([columns]) },
+		{ slug: 'two', name: 'Two', contentJson: doc([columns]) },
+	])
+	await expect(
+		page.getByText(
+			`<layout-columns>: columns is "01234": it takes 2, 3 or 4. It's on “One”, “Two”.`,
+		),
+	).toHaveCount(1)
+	expect(stored.map(({ slug, outcome }) => [slug, textIn(outcome, 'kind')])).toEqual([
+		['one', 'drawing'],
+		['two', 'drawing'],
+	])
+})
+
 test('a page holding a block that reads data has no drawing: the drawing reads only what its address reads', async ({
 	page,
 }) => {

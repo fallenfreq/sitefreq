@@ -292,6 +292,30 @@ test('a change that takes away a value pages show is refused, naming them', asyn
 	assert.equal((await get()).company.phone, '5')
 })
 
+test("a list a component's setting uses isn't taken away, and the setting and its pages are listed", async () => {
+	const { admin, add, saveAdded, remove } = siteWithEntries()
+	const component = '7a4c9e15-2d8b-4b36-8f07-c1e5a3d96b42'
+	await add('team', { type: 'array' }, [{ name: 'Al' }])
+	for (const name of ['About', 'Contact'])
+		await admin.adminPages.create({
+			name,
+			contentJson: JSON.stringify({
+				type: 'doc',
+				content: [{ type: component, attrs: { team: '{{team}}' } }],
+			}),
+			savedFrom: randomUUID(),
+			newVersion: 1,
+		})
+	await assert.rejects(remove('team'), {
+		message: 'Pages use team: “About”, “Contact”. Take it off them before you delete this.',
+	})
+	assert.deepEqual(await admin.adminSiteData.settingUses(), [
+		{ path: 'team', component, setting: 'team', pages: '“About”, “Contact”' },
+	])
+	// What the setting takes is the site's code's to say, so it's the browser that warns.
+	await saveAdded('team', {}, 'Al')
+})
+
 test('a page that no longer uses a value lets it go', async () => {
 	const { admin, add, remove, page } = siteWithEntries()
 	await add('phone', text, '1')
