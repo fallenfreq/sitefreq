@@ -3,7 +3,7 @@
 // through its own signed-in calls. Asked once the stylesheet's rebuild has settled (start.ts), and
 // again after every change the tab makes, once it has been quiet a few seconds. What it misses (a
 // tab closed) is never served, and is listed at the next admin's visit.
-import { sendReport } from '#/problemReports/sendReport'
+import { sendReport, type ProblemSeen } from '#/problemReports/sendReport'
 import { pageStamp } from '#/services/designSaves'
 import { logProblem } from '#/services/errors'
 import { notify } from '#/services/toast'
@@ -95,8 +95,10 @@ async function redrawNotCurrent(): Promise<void> {
 	]
 	if (jobs.length === 0) return
 	let realm: Worker | null = null
-	// Said once each, with the pages it's on: a page frame's is on all of them.
+	// Said once each, with the pages it's on: a page frame's is on all of them. So is a problem, which
+	// would otherwise take a report a page from the few a page load sends (sendReport).
 	const refusedOn = new Map<string, string[]>()
+	const problemOn = new Map<string, { problem: ProblemSeen; slugs: string[] }>()
 	try {
 		for (const job of jobs) {
 			realm ??= startedRealm()
@@ -113,7 +115,14 @@ async function redrawNotCurrent(): Promise<void> {
 				continue
 			}
 			// A bug the realm met, which only it could tell from the rest (realm.ts).
-			if (drawn.problem) sendReport(`${job.slug} wasn't drawn`, drawn.problem)
+			if (drawn.problem) {
+				const { problem } = drawn
+				const key = `${problem.message}\n${problem.stack}`
+				problemOn.set(key, {
+					problem,
+					slugs: [...(problemOn.get(key)?.slugs ?? []), job.slug],
+				})
+			}
 			if (drawn.kind === 'nothing') console.warn(`${job.slug} wasn't drawn: ${drawn.why}`)
 			else {
 				for (const refused of drawn.settingsRefused)
@@ -123,6 +132,11 @@ async function redrawNotCurrent(): Promise<void> {
 		}
 	} finally {
 		realm?.terminate()
+		for (const { problem, slugs } of problemOn.values())
+			sendReport(
+				`${slugs.join(', ')} ${slugs.length === 1 ? "wasn't" : "weren't"} drawn`,
+				problem,
+			)
 		// Of those stored, though the rest failed: they aren't drawn again.
 		for (const [refused, names] of refusedOn)
 			notify({

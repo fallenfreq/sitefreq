@@ -55,8 +55,8 @@ const drawingQueryClient = () =>
 // Draws the app at an address, with the data its route's reads fetched into the query client, and
 // cuts the drawing at the frame's marks. A drawing that broke, read what its address doesn't read
 // first, or has its page's marks other than once is a fault in code, ours or a component's: the admin
-// is told, and can't put it right by editing, so it's reported too. What the admin can (a page too
-// large, a block the site no longer has) isn't.
+// is told, and can't put it right by editing, so it's reported too. A page too large, or content its
+// blocks don't take, isn't: the editor says what's wrong, and reports what it can't open.
 async function drawAt(
 	to: RouteLocationRaw,
 	queryClient: QueryClient,

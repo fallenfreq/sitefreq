@@ -266,32 +266,40 @@ test('a page whose content its blocks refuse has no drawing, and the admin is to
 
 // Reported too, for the site's logs (T-301): a drawing that broke is a bug, ours or a component's,
 // though the admin is told. Data the nav can't draw stands in for a component that throws.
-test("a page whose drawing broke is reported for the site's logs, with what broke", async ({
+test("a drawing that broke is reported for the site's logs once, with what broke and the pages it's on", async ({
 	page,
 }) => {
 	const reports = reportsSent(page)
 	const stamp = await buildStamp(page)
 	const stored = await drawAsAdmin(
 		page,
-		[{ slug: 'home', name: 'Home', contentJson: doc([paragraph('Never drawn')]) }],
+		[
+			{ slug: 'home', name: 'Home', contentJson: doc([paragraph('Never drawn')]) },
+			{ slug: 'about', name: 'About', contentJson: doc([paragraph('Never drawn')]) },
+		],
 		{
 			replies: {
 				'drawings.notCurrent': {
 					releaseStamp: stamp,
 					publishedThemes: THEMES,
 					...SITE_DATA,
+					// The frame's menu breaks, so every page does.
 					siteData: JSON.stringify({ siteTitle: 'Drawn title', mainMenu: 5 }),
-					pages: [{ pageId: 1, slug: 'home' }],
+					pages: [
+						{ pageId: 1, slug: 'home' },
+						{ pageId: 2, slug: 'about' },
+					],
 					collections: [],
 				},
 			},
 		},
 	)
-	await expect.poll(() => stored.length, { timeout: 30_000 }).toBe(1)
-	expect(stored[0]?.outcome).toMatchObject({ kind: 'refusal', reason: 'cannot-draw' })
+	await expect.poll(() => stored.length, { timeout: 30_000 }).toBe(2)
+	for (const { outcome } of stored)
+		expect(outcome).toMatchObject({ kind: 'refusal', reason: 'cannot-draw' })
 	await expect.poll(() => reports.length).toBe(1)
 	expect(reports[0]).toMatchObject({
-		problem: "home wasn't drawn",
+		problem: "home, about weren't drawn",
 		message: expect.stringContaining('iterable'),
 	})
 })
