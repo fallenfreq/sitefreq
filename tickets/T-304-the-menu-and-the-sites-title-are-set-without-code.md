@@ -44,4 +44,4 @@ Saving on the Data page uses the page editor's own rules, shared first (T-317).
 
 ## Not in it
 
-Saved text in a page's content is T-316. A logo, and editing the footer, are later (T-300).
+Saved data in a page's content is T-316. A logo, and editing the footer, are later (T-300).

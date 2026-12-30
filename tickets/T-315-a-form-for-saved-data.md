@@ -7,7 +7,7 @@ state: unstarted
 priority:
 created: 2026-12-29
 completed:
-related: [T-003, T-304]
+related: [T-003, T-300, T-304, T-316]
 ---
 
 ## Who it's for and the problem
@@ -28,6 +28,9 @@ code, so this is for the MVP (T-304).
 - Everything works without dragging (Move up, Move down, "Put under Portfolio", "Move out", as the
   themes page orders themes), so it works on a phone and by keyboard. Dragging can be added on top.
 - An address naming no published page is marked.
+- The same form edits a component's own settings in the editor, once a setting can be a list or a group of
+  fields (T-300). So it's made from what a component says it takes, and knows nothing of the Data page.
+  Agreed with the owner, 2026-12-29.
 
 ## Questions when picked up
 

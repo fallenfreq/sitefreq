@@ -3,11 +3,11 @@ id: T-300
 name: 'Page frames: each page says which frame it sits in'
 epic: Bigger work
 type: feature
-state: unstarted
+state: started
 priority:
 created: 2026-12-28
 completed:
-related: [T-279]
+related: [T-279, T-306, T-315, T-316]
 ---
 
 ## What
@@ -22,10 +22,22 @@ A frame is a component that takes the page in its slot, as content is already pu
 StackableSheet. T-279 stores a published page as its frame plus its part, cut at two comment marks
 the frame draws around its slot, so frames made by admins need no new way of storing.
 
-## Questions when picked up
+## Decided (owner, 2026-12-29 and 30)
 
-- Where admins make a frame (the editor, with the nav and footer as blocks?), and what a frame may
-  hold.
-- What a page with no frame named gets.
-- T-279's rule that a frame draws only from the site's code and design, never from database rows: a
-  frame made by an admin is data, so its redraw follows its own changes.
+- **A frame is a page** holding a `frame-page` block, which marks where each page goes, in any block (such as
+  a column beside a sidebar). The server marks a page as a frame from its content at each save. Adding the block
+  makes a page a frame, taking it out makes it a page again; no other behaviour of its own.
+- **Save refuses** a second one, and taking it out of a frame that pages use, or the default, naming them.
+- **Admin > Page frames** lists them: New page frame (which opens on a nav, the block and a footer), the pages
+  using each, and Use as default. A page chooses its frame in the editor's "⋮"; one that chooses none has the
+  default, which is Sitefreq's own header and footer until a frame is chosen as it.
+- **Nav and footer are ordinary blocks** (`site-nav`, `site-footer`); the nav shows Main menu from the Data
+  page. A site's own nav is a block too, and the settings `navigation`, `brand` and `footer` go away.
+- **Admin pages always have Sitefreq's own frame,** so a mistake in one can't leave an admin with no way back.
+- **Saving a frame draws again only the pages using it.**
+- **An empty component block shows a button in the editor** that adds a paragraph to type in. A plain box
+  doesn't: it can be empty on purpose, such as a badge's dot or a layer over a picture.
+- **The empty paragraph at the end is only the editor's,** there to type in: no page saves it. Today pages do, as
+  an empty line under what ends them.
+- **A frame can't have a frame of its own,** and is at most 100,000 bytes, as it's sent with every page in
+  it (measured: about 10 ms of Cloudflare's CPU a megabyte, T-306).
