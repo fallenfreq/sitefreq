@@ -3,10 +3,10 @@ id: T-335
 name: "A second nav on a page has the first one's name"
 epic: Editor
 type: bug
-state: started
+state: done
 priority:
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 related: [T-003]
 ---
 
@@ -27,3 +27,7 @@ footer, and both are announced as "Main", so the list of a page's navs doesn't t
 - **Two navs left as Main are axe-core's to report** ("landmark-unique"), not a check of our own.
 - **Accepted limit:** `label=""` leaves the nav with no name, as the browser ignores an empty one; axe-core reports it
   as it does two navs both Main.
+
+## Live
+
+On Somefreq in Sitefreq 0.8.5 (2026-12-30, 23:34 UTC), released as 0.8.4 (48e15cb2).
