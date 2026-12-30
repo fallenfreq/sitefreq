@@ -34,7 +34,7 @@ from the app's own state: loading, an error), or the author writes them where th
 fact. On a page, nothing adds `sf-is-edge-*` for you: write `sf-is-edge-left sf-is-edge-right` on a
 [full-bleed box](../../glossary.md#full-bleed-box) yourself, as it touches the screen's sides.
 
-<!-- begin class list: sf-is-edge-top sf-is-edge-right sf-is-edge-bottom sf-is-edge-left sf-is-overflow-top sf-is-overflow-right sf-is-overflow-bottom sf-is-overflow-left sf-is-overlay sf-is-loading sf-is-sticky sf-is-error sf-is-warning sf-is-disabled sf-is-contained sf-is-nested sf-flush -->
+<!-- begin class list: sf-is-edge-top sf-is-edge-right sf-is-edge-bottom sf-is-edge-left sf-is-overflow-top sf-is-overflow-right sf-is-overflow-bottom sf-is-overflow-left sf-is-overlay sf-is-loading sf-is-sticky sf-is-error sf-is-warning sf-is-disabled sf-is-contained sf-is-nested sf-flush sf-is-entering sf-is-leaving -->
 
 ```text
 sf-is-edge-top          It touches the top edge of the screen
@@ -69,6 +69,10 @@ sf-is-nested            A group inside another group of the same kind, worn at e
                         e.g. a submenu, a tree's level, a reply thread
 sf-flush                Its content reaches its box's edges, with no room kept inside
                         e.g. a card whose picture runs to its edges
+sf-is-entering          It's on its way in: it has just been shown
+                        e.g. a sheet opening, a toast appearing
+sf-is-leaving           It's on its way out: it will be hidden or removed shortly
+                        e.g. a sheet closing, a menu closing
 ```
 
 <!-- end class list -->
@@ -137,20 +141,43 @@ sf-on-dragging       It's being dragged
 
 A [theme](../../glossary.md#theme) may style an element wearing one of the four for a browser state
 whether or not the state applies (docs/design-system/themes/README.md), so it can fade a change of colour into the
-state and back out. How long that takes is a [token](../../glossary.md#token):
-
-<!-- begin token list: --sf-fade_duration -->
-
-```text
---sf-fade_duration   How long a change of colour takes to show
-```
-
-<!-- end token list -->
+state and back out ("Coming and going", for how long it takes).
 
 To choose between `sf-on-selected` and `sf-on-targeted`, ask whether the element is a setting's
 value ([selected](../../glossary.md#selected)) or one of the things gathered to act on
 ([targeted](../../glossary.md#targeted)). Either can be one element or several, and an element can
 be both.
+
+## Coming and going
+
+An element that's appearing wears `sf-is-entering` as it first shows, and loses it once it has been
+drawn. One on its way out wears `sf-is-leaving`, and is removed or hidden once its transitions have
+ended, or at once if it has none. Elements that are simply there, such as a [badge](../../glossary.md#badge) or a caption, wear
+neither. The [theme](../../glossary.md#theme) decides whether and how each shows: the rule for
+`sf-is-entering` is the look an element comes in from, the rule for `sf-is-leaving` the look it goes
+to, and a transition from the theme's other rules draws the change.
+
+How long motion takes is worked out from one [token](../../glossary.md#token), so a theme's motion
+keeps its proportions when its pace changes, and stops when the token is 0:
+
+<!-- begin token list: --sf-motion_duration -->
+
+```text
+--sf-motion_duration   How long a small change takes to show, such as a hover's colour or a fade; a
+                       theme works out its longer motion from it
+```
+
+<!-- end token list -->
+
+Component authors: a component writes no motion of its own. A wait that keeps an element usable,
+such as time to reach it or to read it, is the component's: it adds `sf-is-leaving` only once the
+element needn't be usable, as a theme may draw no motion at all. An element the browser hides itself,
+such as a popover closed by a click outside it, takes `sf-is-leaving` as it starts closing.
+
+Theme authors: a wait that's only part of the look is a delay on your rule for `sf-is-leaving`. An
+element the browser hides itself goes at once, unless your transitions keep it showing while it goes:
+name `display` and `overlay` among its transition's properties, with `transition-behavior:
+allow-discrete`.
 
 ## For theme and component authors
 

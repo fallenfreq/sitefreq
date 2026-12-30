@@ -6,6 +6,7 @@
 		ref="box"
 		:popover="anchor ? 'manual' : 'auto'"
 		class="popover-box sf-depth-2 sf-is-overlay"
+		:class="comingAndGoing"
 		:data-align="align"
 		:style="boxStyle"
 		@beforetoggle="onBeforeToggle"
@@ -38,6 +39,7 @@ export default {}
 </script>
 <script setup lang="ts">
 import { useAnchorFallback } from '#/composables/useAnchorFallback'
+import { usePopoverComingAndGoing } from '#/composables/usePopoverComingAndGoing'
 import { useScrollOverflow } from '#/composables/useScrollOverflow'
 import { computed, onMounted, ref, useId, watch } from 'vue'
 
@@ -87,6 +89,7 @@ const open = defineModel<boolean>('open', { default: false })
 const box = ref<HTMLElement | null>(null)
 const scrollArea = ref<HTMLElement | null>(null)
 const { top: overflowTop, bottom: overflowBottom } = useScrollOverflow(scrollArea)
+const comingAndGoing = usePopoverComingAndGoing(box)
 
 // Between beforetoggle and toggle the box is changing state; Vue's watcher runs in that
 // gap, so it goes by the state on its way rather than calling show/hide a second time.
@@ -169,14 +172,18 @@ const onClick = (event: MouseEvent) => {
 		}
 	}
 
-	/* Open, the box is a column that clips (the browser's own popover style would scroll it), and
-	   its scroll area shrinks to the box's limit and scrolls. The area spans the box's padding
-	   (the box's own, which isn't inherited by itself), so what's at the edge keeps its room (a
-	   focus ring) and the fade reaches the edge. */
-	.popover-box:popover-open {
-		display: flex;
+	/* The box is a column that clips (the browser's own popover style would scroll it), and its
+	   scroll area shrinks to the box's limit and scrolls. The area spans the box's padding (the
+	   box's own, which isn't inherited by itself), so what's at the edge keeps its room (a focus
+	   ring) and the fade reaches the edge. Only its display waits for it to open, as the browser
+	   hides it closed: the rest stays as it closes, so it keeps its layout while the theme fades it
+	   out. */
+	.popover-box {
 		flex-direction: column;
 		overflow: clip;
+	}
+	.popover-box:popover-open {
+		display: flex;
 	}
 	.popover-box > .sl-scroll-y {
 		min-block-size: 0;

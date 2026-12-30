@@ -19,6 +19,7 @@
 			popover="manual"
 			role="tooltip"
 			class="tooltip-popup sf sf-text-block sf-text-xs sf-depth-3 sf-size-2xs sf-is-overlay"
+			:class="comingAndGoing"
 			:data-placement="placement ?? 'top'"
 			:data-input="input"
 			:style="`position-anchor: ${anchor}`"
@@ -30,6 +31,7 @@
 
 <script setup lang="ts">
 import { useAnchorFallback } from '#/composables/useAnchorFallback'
+import { usePopoverComingAndGoing } from '#/composables/usePopoverComingAndGoing'
 import { onUnmounted, ref, useId, watch } from 'vue'
 
 defineSlots<{
@@ -45,6 +47,7 @@ const id = useId()
 const anchor = `--${id}`
 const visible = ref(false)
 const popupEl = ref<HTMLElement | null>(null)
+const comingAndGoing = usePopoverComingAndGoing(popupEl)
 // How the tooltip was opened; the CSS widens the gap for touch.
 const input = ref<'mouse' | 'touch'>('mouse')
 let timer: ReturnType<typeof setTimeout> | null = null

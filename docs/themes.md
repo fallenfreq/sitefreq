@@ -226,7 +226,7 @@ When one of them can't be any longer (it's turned off, or another theme is made 
 to the main theme and dark to none, and the bar says so.
 
 A change of the page's theme (the switch, a person's own theme, an admin's preview) cross-fades the whole page in one
-go, over the theme's fade length (`--sf-fade_duration`), so every colour changes together. The theme the page starts
+go, over 2.5 times the theme's base motion length (`--sf-motion_duration`), so every colour changes together. The theme the page starts
 in shows at once, and so does a change in a browser without view transitions. Chrome sends the pointer nowhere while
 the page cross-fades, so a click then is lost.
 

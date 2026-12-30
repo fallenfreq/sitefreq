@@ -205,9 +205,9 @@ const DragHandle = Extension.create<DragHandleOptions>({
 
 						mouseleave(_view, event) {
 							const to = (event as MouseEvent).relatedTarget as Element | null
-							// Don't fade when crossing into NodePath or the floating handle
-							// itself — both are legitimate places the pointer can land while
-							// still "interacting" with the same node.
+							// Don't start the handle's wait when crossing into NodePath or the
+							// floating handle itself — both are legitimate places the pointer can
+							// land while still "interacting" with the same node.
 							if (to?.closest('.node-path')) return false
 							if (to?.closest('.floating-drag-handle-wrapper')) {
 								clearHoverTimer()

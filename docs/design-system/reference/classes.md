@@ -81,6 +81,8 @@ explains it; then every class the [tokens](../../glossary.md#token) make.
 - **`sf-is-error`**: Something in it is wrong and needs fixing (context-and-states.md, "Context classes")
 - **`sf-is-warning`**: Something in it needs a look but isn't wrong (context-and-states.md, "Context classes")
 - **`sf-is-disabled`**: Out of action here: present, but not doing its usual job in this place (context-and-states.md, "Context classes")
+- **`sf-is-entering`**: It's on its way in: it has just been shown (context-and-states.md, "Context classes")
+- **`sf-is-leaving`**: It's on its way out: it will be hidden or removed shortly (context-and-states.md, "Context classes")
 - **`sf-boundary-top`**: Set apart from what's around it on its top side (corners-lines-shadows.md, "Boundary")
 - **`sf-boundary-bottom`**: Set apart from what's around it on its bottom side (corners-lines-shadows.md, "Boundary")
 - **`sf-boundary-left`**: Set apart from what's around it on its left side (corners-lines-shadows.md, "Boundary")

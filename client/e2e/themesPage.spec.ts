@@ -587,6 +587,23 @@ test('the bar sits at the bottom of the screen, below the footer at the end, wit
 			),
 		).toBe(true)
 	}
+
+	// Gone, it leaves no room behind: the page ends as it does where there never was a bar.
+	const belowFooter = async () => {
+		await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+		const footer = await page.getByRole('contentinfo').boundingBox()
+		if (!footer) throw new Error('No footer')
+		return page.evaluate(
+			(bottom) => document.documentElement.scrollHeight - scrollY - bottom,
+			footer.y + footer.height,
+		)
+	}
+	await bar(page).getByRole('button', { name: 'Discard' }).click()
+	await expect(bar(page)).toHaveCount(0)
+	const afterBar = await belowFooter()
+	await page.reload()
+	await expect(page.getByRole('contentinfo')).toBeVisible()
+	expect(Math.abs(afterBar - (await belowFooter()))).toBeLessThan(1)
 })
 
 test('a visitor and a signed-in non-admin get no bar and download none of it', async ({ page }) => {

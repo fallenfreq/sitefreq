@@ -74,8 +74,8 @@ const on = defineModel<boolean>({ default: false })
 		visibility: hidden;
 	}
 
-	/* The knob starts at the track's inner start edge and slides to its end edge,
-	   whatever size the theme gives either. */
+	/* The knob starts at the track's inner start edge and moves to its end edge, whatever size the
+	   theme gives either; how it moves is the theme's (sf-thumb). */
 	.switch-knob {
 		display: inline-flex;
 		align-items: center;
@@ -84,9 +84,6 @@ const on = defineModel<boolean>({ default: false })
 		justify-self: start;
 		position: relative;
 		inset-inline-start: 0;
-		transition:
-			inset-inline-start 0.2s ease,
-			translate 0.2s ease;
 	}
 	.switch-track[aria-checked='true'] > .switch-knob {
 		inset-inline-start: 100%;

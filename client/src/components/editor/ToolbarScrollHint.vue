@@ -1,5 +1,5 @@
 <template>
-	<Transition name="hint-fade">
+	<Transition enter-from-class="sf-is-entering" leave-active-class="sf-is-leaving">
 		<SfButton
 			v-if="direction !== null"
 			class="toolbar-scroll-hint sf-icon sf-depth-2 sf-is-overlay"
@@ -64,16 +64,6 @@ const scrollToToolbar = () => {
 		width: fit-content;
 		margin-inline: auto;
 		z-index: var(--z-scroll-hint);
-	}
-
-	.hint-fade-enter-active,
-	.hint-fade-leave-active {
-		transition: opacity 0.15s ease;
-	}
-
-	.hint-fade-enter-from,
-	.hint-fade-leave-to {
-		opacity: 0;
 	}
 }
 </style>

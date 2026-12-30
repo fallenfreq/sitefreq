@@ -8,7 +8,7 @@ import { providePublishedPages } from '#/editor/publishedPage'
 import ShownFrame from '#/pageFrames/ShownFrame.vue'
 import { useShownFrame } from '#/pageFrames/useShownFrame'
 import { useThemeDraftStore } from '#/stores/themeDraftStore'
-import { computed, defineAsyncComponent } from 'vue'
+import { computed, defineAsyncComponent, ref } from 'vue'
 import { RouterView, START_LOCATION, useRouter } from 'vue-router'
 import { useScrollRestoration } from 'vue-router/experimental'
 
@@ -19,6 +19,8 @@ providePublishedPages()
 // published. The bar draws the page with them, and visitors never download it.
 const isAdmin = useIsAdmin()
 const themeDraft = useThemeDraftStore()
+// From just before the bar of unpublished changes appears until it has gone.
+const draftBarShows = ref(false)
 const ThemeDraftBar = defineAsyncComponent(
 	() => import('#/components/admin/themes/ThemeDraftBar.vue'),
 )
@@ -49,7 +51,20 @@ const frame = useShownFrame(route)
 			<div class="app-end--editor" />
 		</template>
 		<ShownFrame v-else :content="frame" />
-		<ThemeDraftBar v-if="isAdmin && themeDraft.draft && !isEditor" />
+		<!-- The frame's last child, so at the page's end it follows the footer and covers nothing. The
+		     bar comes and goes as the theme draws it; its holder shows only while the bar does, so it
+		     adds no gap to the frame. -->
+		<div v-show="draftBarShows" class="sl-inset sl-pin-bottom">
+			<Transition
+				appear
+				enter-from-class="sf-is-entering"
+				leave-active-class="sf-is-leaving"
+				@before-enter="draftBarShows = true"
+				@after-leave="draftBarShows = false"
+			>
+				<ThemeDraftBar v-if="isAdmin && themeDraft.draft && !isEditor" />
+			</Transition>
+		</div>
 	</div>
 	<PromptModal />
 	<SfToasts />

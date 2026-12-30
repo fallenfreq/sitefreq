@@ -15,10 +15,11 @@
    it. The page's colours and type come from its body rule. */
 
 @layer reset {
-	/* A change of the page's theme cross-fades the whole page in one go (darkModeStore.ts), over
-	   the theme's fade length, as long as its controls' fades. */
+	/* A change of the page's theme cross-fades the whole page in one go (darkModeStore.ts). It's the
+	   largest change there is, so it takes 2.5 times the theme's base motion length; the factor is
+	   the app's, as a theme can't style the page's view transition. */
 	::view-transition-old(root),
 	::view-transition-new(root) {
-		animation-duration: var(--sf-fade_duration);
+		animation-duration: calc(var(--sf-motion_duration) * 2.5);
 	}
 }

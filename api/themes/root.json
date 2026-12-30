@@ -84,13 +84,6 @@
 				"alpha": 1
 			}
 		},
-		"--sf-fade_duration": {
-			"value": {
-				"value": 0.5,
-				"unit": "s"
-			},
-			"note": "A hover tint and its text fade together; long enough to see, short enough not to wait for."
-		},
 		"--sf-fg_inverted": {
 			"value": {
 				"colorSpace": "srgb",
@@ -258,6 +251,13 @@
 		},
 		"--sf-leading-tight": {
 			"value": 1.25
+		},
+		"--sf-motion_duration": {
+			"value": {
+				"value": 0.2,
+				"unit": "s"
+			},
+			"note": "The base all motion is worked out from: what most design systems give a small change, such as a hover's tint or a fade. Long enough to see, short enough not to wait for."
 		},
 		"--sf-opacity-1": {
 			"value": 0.05,
@@ -6602,7 +6602,7 @@
 			"properties": {
 				"transition-duration": {
 					"value": {
-						"token": "--sf-fade_duration"
+						"token": "--sf-motion_duration"
 					}
 				},
 				"transition-property": {
@@ -6623,7 +6623,7 @@
 			"properties": {
 				"transition-duration": {
 					"value": {
-						"token": "--sf-fade_duration"
+						"token": "--sf-motion_duration"
 					}
 				},
 				"transition-property": {
@@ -7581,10 +7581,24 @@
 					}
 				}
 			},
+			"properties": {
+				"transition-duration": {
+					"value": {
+						"token": "--sf-motion_duration"
+					}
+				},
+				"transition-property": {
+					"value": [
+						"opacity",
+						",",
+						"translate"
+					]
+				}
+			},
 			"makes": [
 				"background-color"
 			],
-			"note": "Floating: solid, in the surface it sits on, so what it floats over doesn't show through."
+			"note": "Floating: solid, in the surface it sits on, so what it floats over doesn't show through. It fades in as it appears and out as it goes, and slides where it touches the screen's edge."
 		},
 		{
 			"classes": [
@@ -8096,6 +8110,170 @@
 				}
 			},
 			"note": "Busy and also disabled keeps the busy cursor."
+		},
+		{
+			"classes": [
+				"sf-is-overlay",
+				"sf-on-hover"
+			],
+			"inAnyState": true,
+			"properties": {
+				"transition-property": {
+					"value": [
+						"background-color",
+						",",
+						"color",
+						",",
+						"opacity",
+						",",
+						"translate",
+						",",
+						"display",
+						",",
+						"overlay"
+					]
+				}
+			},
+			"note": "Something floating with a hover look keeps fading and sliding as it comes and goes: a hover look's list of what fades would otherwise replace the floating one's."
+		},
+		{
+			"classes": [
+				"sf-is-entering",
+				"sf-is-overlay"
+			],
+			"properties": {
+				"opacity": {
+					"value": 0
+				}
+			},
+			"note": "Floating, it fades in as it appears."
+		},
+		{
+			"classes": [
+				"sf-is-leaving",
+				"sf-is-overlay"
+			],
+			"properties": {
+				"opacity": {
+					"value": 0
+				},
+				"transition-behavior": {
+					"value": "allow-discrete"
+				},
+				"transition-property": {
+					"value": [
+						"opacity",
+						",",
+						"translate",
+						",",
+						"display",
+						",",
+						"overlay"
+					]
+				}
+			},
+			"note": "Floating, it fades out as it goes, and something the browser hides itself (a popover) stays on screen and on top until it has."
+		},
+		{
+			"classes": [
+				"sf-is-edge-bottom",
+				"sf-is-overlay"
+			],
+			"properties": {
+				"transition-duration": {
+					"value": {
+						"function": "calc",
+						"args": [
+							{
+								"token": "--sf-motion_duration"
+							},
+							"*",
+							1.5
+						]
+					}
+				}
+			},
+			"note": "Floating at the screen's bottom edge, or down its side: it slides, which takes half as long again as a fade."
+		},
+		{
+			"classes": [
+				"sf-is-edge-bottom",
+				"sf-is-entering",
+				"sf-is-overlay"
+			],
+			"properties": {
+				"translate": {
+					"value": [
+						0,
+						{
+							"value": 100,
+							"unit": "%"
+						}
+					]
+				}
+			},
+			"note": "Floating at the screen's bottom edge, it comes up from below it."
+		},
+		{
+			"classes": [
+				"sf-is-edge-bottom",
+				"sf-is-leaving",
+				"sf-is-overlay"
+			],
+			"properties": {
+				"translate": {
+					"value": [
+						0,
+						{
+							"value": 100,
+							"unit": "%"
+						}
+					]
+				}
+			},
+			"note": "And goes back down."
+		},
+		{
+			"classes": [
+				"sf-is-edge-bottom",
+				"sf-is-edge-right",
+				"sf-is-edge-top",
+				"sf-is-entering",
+				"sf-is-overlay"
+			],
+			"properties": {
+				"translate": {
+					"value": [
+						{
+							"value": 100,
+							"unit": "%"
+						},
+						0
+					]
+				}
+			},
+			"note": "Floating down the screen's right side, it comes in from the right."
+		},
+		{
+			"classes": [
+				"sf-is-edge-bottom",
+				"sf-is-edge-right",
+				"sf-is-edge-top",
+				"sf-is-leaving",
+				"sf-is-overlay"
+			],
+			"properties": {
+				"translate": {
+					"value": [
+						{
+							"value": 100,
+							"unit": "%"
+						},
+						0
+					]
+				}
+			},
+			"note": "And goes back out to the right."
 		},
 		{
 			"classes": [
@@ -9338,8 +9516,7 @@
 				},
 				"transition-duration": {
 					"value": {
-						"value": 0.15,
-						"unit": "s"
+						"token": "--sf-motion_duration"
 					}
 				},
 				"transition-property": {
@@ -9480,8 +9657,7 @@
 				},
 				"transition-duration": {
 					"value": {
-						"value": 0.15,
-						"unit": "s"
+						"token": "--sf-motion_duration"
 					}
 				},
 				"transition-property": {
@@ -10776,13 +10952,21 @@
 						"value": 1.25,
 						"unit": "em"
 					}
+				},
+				"transition-duration": {
+					"value": {
+						"token": "--sf-motion_duration"
+					}
+				},
+				"transition-property": {
+					"value": "all"
 				}
 			},
 			"makes": [
 				"background-color",
 				"color"
 			],
-			"note": "The knob: round, one text-em across, muted at rest. Its icon is a little smaller than the knob and always contrasts with its fill."
+			"note": "The knob: round, one text-em across, muted at rest. Its icon is a little smaller than the knob and always contrasts with its fill. It moves and changes colour over the base length: every change of its, however its component moves it."
 		},
 		{
 			"classes": [

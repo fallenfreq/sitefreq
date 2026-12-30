@@ -2,11 +2,11 @@
 	<!-- In the page's body: what it's written in can be a container, which holds what's fixed in it in
 	     browsers near our floor. Once mounted, as a page drawn ahead of time has no sheet open. -->
 	<Teleport v-if="isMounted" to="body">
-		<Transition appear name="slide">
+		<Transition appear enter-from-class="sf-is-entering" leave-active-class="sf-is-leaving">
 			<div
 				v-if="open"
 				ref="sheetEl"
-				class="sheet sl-inset sf-depth-3 sf-size-lg"
+				class="sheet sl-inset sf-depth-3 sf-size-lg sf-is-overlay"
 				role="dialog"
 				aria-modal="false"
 				:aria-labelledby="label ? titleId : undefined"
@@ -52,9 +52,10 @@
 
 <script lang="ts">
 /**
- * A panel that slides in over the page: up from the bottom on a narrow screen, in from the right
- * on a wide one, with a close button at its top. The page behind it stays usable. The page using
- * it decides when it shows (`open`) and closes it on `close`, which Escape on the sheet sends too.
+ * A panel over the page, along the bottom on a narrow screen and down the right on a wide one, with
+ * a close button at its top: it comes and goes as the theme draws it. The page behind it stays
+ * usable. The page using it decides when it shows (`open`) and closes it on `close`, which Escape on
+ * the sheet sends too.
  */
 export default {}
 </script>
@@ -94,7 +95,7 @@ const emit = defineEmits<{
 const titleId = useId()
 
 const close = () => {
-	// Already closing (double click, or close then Escape during the slide-out).
+	// Already closing (double click, or close then Escape while it goes).
 	if (!props.open) return
 	emit('close')
 }
@@ -138,7 +139,6 @@ onMounted(async () => {
 	.sheet {
 		position: fixed;
 		z-index: var(--z-panel);
-		transition: transform 0.3s ease-in-out;
 		grid-template-rows: auto minmax(0, 1fr);
 	}
 
@@ -156,20 +156,12 @@ onMounted(async () => {
 		right: 0;
 		height: v-bind(mobileHeight);
 	}
-	.slide-enter-from:is(.sheet--mobile),
-	.slide-leave-to:is(.sheet--mobile) {
-		transform: translateY(100%);
-	}
 
 	.sheet--desktop {
 		top: 0;
 		right: 0;
 		bottom: 0;
 		width: v-bind(desktopWidth);
-	}
-	.slide-enter-from:is(.sheet--desktop),
-	.slide-leave-to:is(.sheet--desktop) {
-		transform: translateX(100%);
 	}
 }
 </style>

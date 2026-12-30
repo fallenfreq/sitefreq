@@ -147,13 +147,16 @@ export async function settle(page: Page): Promise<void> {
 	)
 }
 
-// Colours fade (a control's, and the whole page's when its theme changes); measure what they settle
-// on. Finishing one can start another, so it goes on until none are left. One that never ends (a
-// spinner) can't be finished, so it's left running. A theme's change cross-fades from the next frame,
-// so it waits for that first.
+// Colours fade (a control's, and the whole page's when its theme changes), and what appears fades or
+// slides in; measure what they settle on. Finishing one can start another, so it goes on until none
+// are left. One that never ends (a spinner) can't be finished, so it's left running. A theme's change
+// cross-fades from the next frame, and what appears starts moving once it loses sf-is-entering, so it
+// waits for those first.
 export const finishFades = async (page: Page) => {
 	await settle(page)
 	await page.evaluate(async () => {
+		for (let frame = 0; frame < 20 && document.querySelector('.sf-is-entering'); frame++)
+			await new Promise(requestAnimationFrame)
 		const ending = () =>
 			document
 				.getAnimations()

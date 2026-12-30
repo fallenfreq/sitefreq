@@ -390,7 +390,7 @@
 					"--sf-spacing_page",
 					"--sf-width_page",
 					"--sf-icon_scale",
-					"--sf-fade_duration"
+					"--sf-motion_duration"
 				]
 			},
 			"additionalProperties": {
@@ -977,6 +977,8 @@
 								"sf-is-error",
 								"sf-is-warning",
 								"sf-is-disabled",
+								"sf-is-entering",
+								"sf-is-leaving",
 								"sf-boundary-top",
 								"sf-boundary-bottom",
 								"sf-boundary-left",
@@ -1210,6 +1212,8 @@
 								"sf-is-error",
 								"sf-is-warning",
 								"sf-is-disabled",
+								"sf-is-entering",
+								"sf-is-leaving",
 								"sf-boundary-top",
 								"sf-boundary-bottom",
 								"sf-boundary-left",
@@ -1345,6 +1349,8 @@
 								"sf-is-error",
 								"sf-is-warning",
 								"sf-is-disabled",
+								"sf-is-entering",
+								"sf-is-leaving",
 								"sf-boundary-top",
 								"sf-boundary-bottom",
 								"sf-boundary-left",
@@ -1480,6 +1486,8 @@
 								"sf-is-error",
 								"sf-is-warning",
 								"sf-is-disabled",
+								"sf-is-entering",
+								"sf-is-leaving",
 								"sf-boundary-top",
 								"sf-boundary-bottom",
 								"sf-boundary-left",
@@ -3359,7 +3367,7 @@
 								"--sf-spacing_page",
 								"--sf-width_page",
 								"--sf-icon_scale",
-								"--sf-fade_duration"
+								"--sf-motion_duration"
 							],
 							"description": "Reads one of the spec's tokens"
 						},

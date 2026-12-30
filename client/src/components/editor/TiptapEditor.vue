@@ -84,7 +84,7 @@ const editor = useEditor({
 				&& !!(node.isBlock || node.isAtom || node.type.spec.draggable),
 			buildDragSlice: buildMultiDragSlice,
 			setHoverPos: (pos) => dragHandleStore.setHoverNodePos(pos),
-			onHoverLost: () => dragHandleStore.unlockFade(),
+			onHoverLost: () => dragHandleStore.startHoverGrace(),
 			onDrop: (depth) => dragHandleStore.setActiveDepth(depth),
 			onSingleDropConsumed: () => {
 				dragHandleStore.setIsDragging(false)

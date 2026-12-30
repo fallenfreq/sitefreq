@@ -518,6 +518,19 @@ export const VOCABULARY: readonly VocabularyClass[] = [
 			"a setting that doesn't apply right now",
 		],
 	},
+	// Last of the context classes, so coming and going shows over the other facts.
+	{
+		name: 'sf-is-entering',
+		kind: 'context',
+		description: "It's on its way in: it has just been shown",
+		examples: ['a sheet opening', 'a toast appearing'],
+	},
+	{
+		name: 'sf-is-leaving',
+		kind: 'context',
+		description: "It's on its way out: it will be hidden or removed shortly",
+		examples: ['a sheet closing', 'a menu closing'],
+	},
 
 	// Bundles that set a box apart
 	{

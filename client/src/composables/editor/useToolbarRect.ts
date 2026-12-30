@@ -18,7 +18,8 @@ export function useToolbarRect(editor: Editor): Ref<DOMRect | null> {
 	let observed: HTMLElement | null = null
 
 	const update = () => {
-		const el = document.querySelector<HTMLElement>('.floating-toolbar')
+		// One on its way out isn't there to measure.
+		const el = document.querySelector<HTMLElement>('.floating-toolbar:not(.sf-is-leaving)')
 		if (!el) {
 			rect.value = null
 			observer?.disconnect()

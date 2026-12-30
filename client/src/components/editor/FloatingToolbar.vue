@@ -1,30 +1,33 @@
 <template>
-	<div
-		v-if="visibleItems.length"
-		ref="toolbarEl"
-		class="floating-toolbar sf-depth-2 sf-size-2xs sf-is-overlay sf-flush"
-		:style="{
-			top: `calc(${position.top}px - ${outerHeight})`,
-			left: `${position.left}px`,
-			'max-width': `${position.maxWidth}px`,
-		}"
-	>
-		<!-- Passive slot for the unified drag handle.  FloatingDragHandle (a separate
-		     fixed-position instance) overlays this exactly when targeting the selected
-		     node; the ghost SVG is always visible as a placeholder behind it. -->
-		<div class="toolbar-slot sf-is-contained sf-boundary-right" aria-hidden="true">
-			<SfIcon name="drag-handle" />
+	<!-- It comes and goes as the theme draws it. -->
+	<Transition enter-from-class="sf-is-entering" leave-active-class="sf-is-leaving">
+		<div
+			v-if="visibleItems.length"
+			ref="toolbarEl"
+			class="floating-toolbar sf-depth-2 sf-size-2xs sf-is-overlay sf-flush"
+			:style="{
+				top: `calc(${position.top}px - ${outerHeight})`,
+				left: `${position.left}px`,
+				'max-width': `${position.maxWidth}px`,
+			}"
+		>
+			<!-- Passive slot for the unified drag handle.  FloatingDragHandle (a separate
+			     fixed-position instance) overlays this exactly when targeting the selected
+			     node; the ghost SVG is always visible as a placeholder behind it. -->
+			<div class="toolbar-slot sf-is-contained sf-boundary-right" aria-hidden="true">
+				<SfIcon name="drag-handle" />
+			</div>
+			<OverflowRow class="toolbar-overflow" :refresh-key="toolbarRefreshKey">
+				<component
+					:is="item.component"
+					v-for="item in visibleItems"
+					:key="item.id"
+					:editor="editor"
+					:context="activeNodeContext"
+				/>
+			</OverflowRow>
 		</div>
-		<OverflowRow class="toolbar-overflow" :refresh-key="toolbarRefreshKey">
-			<component
-				:is="item.component"
-				v-for="item in visibleItems"
-				:key="item.id"
-				:editor="editor"
-				:context="activeNodeContext"
-			/>
-		</OverflowRow>
-	</div>
+	</Transition>
 </template>
 
 <script setup lang="ts">

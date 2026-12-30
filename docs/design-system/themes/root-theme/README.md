@@ -197,10 +197,23 @@ border, as the box they sit in already sets them apart, but never a
 [targeted](../../../glossary.md#targeted) draws the line (parts.md, "Line parts"), so an element can
 show both.
 
-**Fades**: what has a hover or pressed look (`sf-on-hover`, `sf-on-active`, in any state) fades its
-background and text colours over the fade length, 0.5 s, so a hover's tint and its text change
-together. Only it fades: what sits in it follows its colour, as one fading on its own would restart
-every frame and lag behind. What only becomes current or selected changes at once.
+**Motion**: every length is worked out from the base motion length, 0.2 s, so 0 turns all motion
+off.
+
+- What has a hover or pressed look (`sf-on-hover`, `sf-on-active`, in any state) fades its
+  background and text colours over the base length, so a hover's tint and its text change together.
+  Only it fades: what sits in it follows its colour, as one fading on its own would restart every
+  frame and lag behind. What only becomes current or selected changes at once, but for a thumb.
+- A thumb (`sf-thumb`) moves and changes colour over the base length: every change of its, however
+  its component moves it.
+- Something floating (`sf-is-overlay`) fades in as it appears (`sf-is-entering`) and out as it goes
+  (`sf-is-leaving`). Floating at the screen's bottom edge, it slides up from below it; down the
+  right side (touching the top, right and bottom edges), in from the right. A slide takes 1.5 times
+  the base length. Something the browser hides itself (a popover) stays on screen and on top while
+  it fades out, where the browser can: WebKit 26 hides it at once.
+- The arrows of a frame that scrolls sideways fade over the base length.
+
+Limits: a floating box that doesn't touch the bottom edge only fades, even along one side.
 
 ## Scroll areas
 
@@ -372,7 +385,7 @@ Token                  Light                                                    
 --sf-spacing_page      var(--sf-spacing-lg)
 --sf-width_page        80rem
 --sf-icon_scale        1.5
---sf-fade_duration     0.5s
+--sf-motion_duration   0.2s
 ```
 
 <!-- end token values -->

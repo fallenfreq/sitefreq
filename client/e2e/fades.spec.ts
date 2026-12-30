@@ -64,3 +64,39 @@ test('hovering a row with a switch in it fades each colour once', async ({ page 
 	await row.hover()
 	expect(await mostFadesStarted(page)).toBe(1)
 })
+
+// The knob moves and changes colour as the theme draws a thumb: every change of its (T-016). It has
+// two real changes of colour here, its own state and then the page's theme, but moves once.
+test("pressing a switch moves its knob once, and fades each of the knob's colours with each change", async ({
+	page,
+}) => {
+	await steadyRequests(page)
+	await page.goto('/examples/code-page')
+	const dark = page.getByRole('switch', { name: 'Dark mode' })
+	await expect(dark).toBeVisible()
+	await page.evaluate(() => {
+		const started = new Map<string, number>()
+		addEventListener(
+			'transitionrun',
+			({ target, propertyName }) => {
+				if (!(target instanceof Element) || !target.matches('[role="switch"] .sf-thumb'))
+					return
+				started.set(propertyName, (started.get(propertyName) ?? 0) + 1)
+			},
+			true,
+		)
+		Object.assign(window, { knobFades: started })
+	})
+	await dark.click()
+	await expect(dark).toBeChecked()
+	await settle(page)
+	await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0)
+	const started = await page.evaluate(() =>
+		Object.fromEntries((window as unknown as { knobFades: Map<string, number> }).knobFades),
+	)
+	expect(started['inset-inline-start'] ?? started['left'], 'its move').toBe(1)
+	expect(
+		Math.max(...Object.values(started)),
+		'no fade started again and again',
+	).toBeLessThanOrEqual(2)
+})

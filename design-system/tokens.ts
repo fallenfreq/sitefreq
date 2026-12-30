@@ -425,9 +425,10 @@ export const SEMANTIC_TOKENS = {
 		description: 'How big an icon is, as a multiple of the size of the text it sits with',
 		makes: [],
 	},
-	'--sf-fade_duration': {
+	'--sf-motion_duration': {
 		kind: 'duration',
-		description: 'How long a change of colour takes to show',
+		description:
+			"How long a small change takes to show, such as a hover's colour or a fade; a theme works out its longer motion from it",
 		makes: [],
 	},
 } as const satisfies Record<`--sf-${string}`, Semantic>
@@ -644,6 +645,6 @@ export const TOKEN_DEFAULTS: Readonly<Partial<Record<TokenName, JsonValue>>> = {
 	'--sf-accent': { token: '--sf-primary' },
 	'--sf-accent_ink': { token: '--sf-primary_ink' },
 	'--sf-fg_on_accent': { token: '--sf-fg_on_primary' },
-	// Nothing fades unless a theme says how long.
-	'--sf-fade_duration': { value: 0, unit: 's' },
+	// Nothing moves unless a theme says how long: 0 s makes every length worked out from it 0 too.
+	'--sf-motion_duration': { value: 0, unit: 's' },
 }

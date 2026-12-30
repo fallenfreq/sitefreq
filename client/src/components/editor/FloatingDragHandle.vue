@@ -1,23 +1,25 @@
 <template>
-	<div
-		v-if="targetPos !== null && pixelPos"
-		class="floating-drag-handle-wrapper sf sf-icon sf-drag-handle sf-depth-2 sf-size-2xs sf-is-overlay sf-on-hover"
-		:class="{
-			'is-fading': store.isFading,
-			'sf-on-dragging': isDragging,
-			'sf-is-contained': isOverToolbar,
-		}"
-		contenteditable="false"
-		draggable="true"
-		:style="{ top: `${pixelPos.top}px`, left: `${pixelPos.left}px` }"
-		@mousedown="onMousedown"
-		@dragstart="onDragstart"
-		@dragend="onDragend"
-		@mouseenter="store.lockFade"
-		@mouseleave="store.unlockFade"
-	>
-		<SfIcon name="drag-handle" />
-	</div>
+	<!-- It comes and goes as the theme draws it: code only says when (the store's grace). -->
+	<Transition enter-from-class="sf-is-entering" leave-active-class="sf-is-leaving">
+		<div
+			v-if="targetPos !== null && pixelPos"
+			class="floating-drag-handle-wrapper sf sf-icon sf-drag-handle sf-depth-2 sf-size-2xs sf-is-overlay sf-on-hover"
+			:class="{
+				'sf-on-dragging': isDragging,
+				'sf-is-contained': isOverToolbar,
+			}"
+			contenteditable="false"
+			draggable="true"
+			:style="{ top: `${pixelPos.top}px`, left: `${pixelPos.left}px` }"
+			@mousedown="onMousedown"
+			@dragstart="onDragstart"
+			@dragend="onDragend"
+			@mouseenter="store.cancelHoverGrace"
+			@mouseleave="store.startHoverGrace"
+		>
+			<SfIcon name="drag-handle" />
+		</div>
+	</Transition>
 </template>
 
 <script setup lang="ts">
@@ -67,7 +69,7 @@ const pixelPos = computed<{ top: number; left: number } | null>(() => {
 	// toolbar; the slot moves with the toolbar, so its rect is read on the toolbar's updates.
 	if (isOverToolbar.value) {
 		if (!toolbar || (toolbar.width === 0 && toolbar.height === 0)) return null
-		const slot = document.querySelector('.floating-toolbar .toolbar-slot')
+		const slot = document.querySelector('.floating-toolbar:not(.sf-is-leaving) .toolbar-slot')
 		if (!slot) return null
 		const { top, left } = slot.getBoundingClientRect()
 		return { top, left }
@@ -173,18 +175,6 @@ const onDragend = () => {
 
 	.floating-drag-handle-wrapper.sf-on-dragging {
 		cursor: grabbing;
-	}
-
-	/* An animation, not a transition: the theme sets the transitions of what wears a state class
-	   (sf-on-hover), and would replace it. The wait lets the pointer reach it (T-327). It moves to the
-	   theme with the rest of components' motion (T-016). */
-	.floating-drag-handle-wrapper.is-fading {
-		animation: drag-handle-fade-out 1s ease 1s forwards;
-	}
-	@keyframes drag-handle-fade-out {
-		to {
-			opacity: 0;
-		}
 	}
 
 	.floating-drag-handle-wrapper.sf-is-contained {

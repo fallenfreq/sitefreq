@@ -8,6 +8,7 @@ import {
 	breakpoints,
 	css,
 	fakeReplies,
+	finishFades,
 	fontLoaded,
 	inRgb,
 	moveTo,
@@ -271,7 +272,7 @@ test("a page in a collection's sheet sits on the sheet's line, and bleeds to its
 	const sheet = page.locator('.sheet')
 	const paragraph = sheet.getByText('On the line')
 	await expect(paragraph).toBeVisible()
-	await expect(sheet).toHaveCSS('transform', 'none')
+	await finishFades(page)
 
 	const body = await box(sheet.locator('.sheet-body'))
 	const line = (await box(sheet.locator('.sheet-bar'))).left
@@ -369,17 +370,32 @@ test("a page closed in a collection's sheet still shows as the sheet slides away
 }) => {
 	await steadyRequests(page)
 	await fakeReplies(page, sheetCollection())
+	// The theme draws its coming in: it slides from its edge (T-016).
+	await page.addInitScript(() => {
+		const moved: string[] = []
+		Object.assign(window, { moved })
+		addEventListener(
+			'transitionrun',
+			({ target, propertyName }) => {
+				if (target instanceof Element && target.matches('.sheet')) moved.push(propertyName)
+			},
+			true,
+		)
+	})
 	await page.goto('/c/test?open=in-sheet')
 	const sheet = page.locator('.sheet')
 	await expect(sheet.getByText('Shown to the end')).toBeVisible()
-	await expect(sheet).toHaveCSS('transform', 'none')
+	await finishFades(page)
+	expect(await page.evaluate(() => Reflect.get(window, 'moved')), 'it came in').toContain(
+		'translate',
+	)
 
 	// The page's text as the sheet starts to slide away.
 	const shownAsItLeaves = sheet.evaluate(
 		(sheet) =>
 			new Promise<string>((resolve) =>
 				new MutationObserver((_, watching) => {
-					if (!sheet.classList.contains('slide-leave-active')) return
+					if (!sheet.classList.contains('sf-is-leaving')) return
 					watching.disconnect()
 					resolve(sheet.querySelector('.page-content')?.textContent ?? '')
 				}).observe(sheet, { attributeFilter: ['class'] }),

@@ -10,7 +10,14 @@
 		@focusin="holdToasts('focus', true)"
 		@focusout="onFocusOut"
 	>
-		<div class="sl-stack sf-gap-xs">
+		<!-- Toasts come and go as the theme draws them. -->
+		<TransitionGroup
+			tag="div"
+			class="sl-stack sf-gap-xs"
+			enter-from-class="sf-is-entering"
+			leave-active-class="sf-is-leaving"
+			@after-leave="afterToastGone"
+		>
 			<div
 				v-for="toast in toasts"
 				:key="toast.id"
@@ -43,7 +50,7 @@
 					/>
 				</div>
 			</div>
-		</div>
+		</TransitionGroup>
 	</div>
 </template>
 
@@ -51,7 +58,7 @@
 import SfButton from '#/components/ui/SfButton.vue'
 import SfIconButton from '#/components/ui/SfIconButton.vue'
 import { dismiss, holdToasts, toasts } from '#/services/toast'
-import { nextTick, onMounted, ref, watch } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 
 // The one place toasts show; mounted once in App. notify() from services/toast adds them.
 const region = ref<HTMLElement | null>(null)
@@ -68,14 +75,16 @@ onMounted(bringToFront)
 // Counted by times shown, so a message shown again comes to the front as a new one does.
 watch(
 	() => toasts.reduce((shown, toast) => shown + toast.count, 0),
-	async (shown, previous) => {
-		if (shown > previous) return bringToFront()
-		// A removed toast doesn't report focus or the pointer leaving, so check after it goes.
-		await nextTick()
-		if (!toasts.length) holdToasts('hover', false)
-		if (!region.value?.contains(document.activeElement)) holdToasts('focus', false)
+	(shown, previous) => {
+		if (shown > previous) bringToFront()
 	},
 )
+
+// A removed toast doesn't report focus or the pointer leaving, so check once it has gone.
+const afterToastGone = () => {
+	if (!toasts.length) holdToasts('hover', false)
+	if (!region.value?.contains(document.activeElement)) holdToasts('focus', false)
+}
 
 const onFocusOut = (event: FocusEvent) => {
 	if (!region.value?.contains(event.relatedTarget as Node | null)) holdToasts('focus', false)
