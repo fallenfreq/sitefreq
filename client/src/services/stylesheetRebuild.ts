@@ -1,6 +1,6 @@
 import { designSaveFrom, pageStamp } from '#/services/designSaves'
 import { setUpDesign } from '#/services/designSetup'
-import { errorMessage } from '#/services/errors'
+import { errorMessage, logProblem } from '#/services/errors'
 import { showStoredStylesheet } from '#/services/pageStylesheet'
 import { reloadSiteThemes } from '#/services/siteThemes'
 import { buildInPage } from '#/services/stylesheetBuild'
@@ -63,7 +63,7 @@ export async function rebuildStylesheetIfDue(
 		// Another admin's page stored it first, or is setting the site up, or a release came out
 		// meanwhile: nothing to say.
 		if (error instanceof TRPCClientError && error.data?.code === 'CONFLICT') return undefined
-		console.error(error)
+		logProblem(error)
 		notify({
 			message: `${settingUp ? "Setting up the site's design didn't finish" : "The site's stylesheet couldn't be updated"}: ${errorMessage(error)}`,
 			variant: 'danger',

@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { joinDrawing } from '@sitefreq/api/drawingCut'
+import { PROBLEM_REPORTS_PATH } from '@sitefreq/shared/problemReports'
 import type { TiptapEditorHTMLElement } from '@tiptap/vue-3'
 import { expect, test } from './fixtures'
 import { fakeReplies, openSeeded, Refusal, steadyRequests, type Json, type Reply } from './helpers'
@@ -251,6 +252,42 @@ test('a page whose content its blocks refuse has no drawing, and the admin is to
 		/The page “Broken” couldn't be drawn for visitors: .*<layout-stack>/,
 	)
 	await expect(told).toBeVisible()
+})
+
+// Reported too, for the site's logs (T-301): a drawing that broke is a bug, ours or a component's,
+// though the admin is told. Data the nav can't draw stands in for a component that throws.
+test("a page whose drawing broke is reported for the site's logs, with what broke", async ({
+	page,
+}) => {
+	const reports: { problem: string; message: string }[] = []
+	page.on('request', (request) => {
+		if (new URL(request.url()).pathname === PROBLEM_REPORTS_PATH)
+			reports.push(request.postDataJSON())
+	})
+	const stamp = await buildStamp(page)
+	const stored = await drawAsAdmin(
+		page,
+		[{ slug: 'home', name: 'Home', contentJson: doc([paragraph('Never drawn')]) }],
+		{
+			replies: {
+				'drawings.notCurrent': {
+					releaseStamp: stamp,
+					publishedThemes: THEMES,
+					...SITE_DATA,
+					siteData: JSON.stringify({ siteTitle: 'Drawn title', mainMenu: 5 }),
+					pages: [{ pageId: 1, slug: 'home' }],
+					collections: [],
+				},
+			},
+		},
+	)
+	await expect.poll(() => stored.length, { timeout: 30_000 }).toBe(1)
+	expect(stored[0]?.outcome).toMatchObject({ kind: 'refusal', reason: 'cannot-draw' })
+	await expect.poll(() => reports.length).toBe(1)
+	expect(reports[0]).toMatchObject({
+		problem: "home wasn't drawn",
+		message: expect.stringContaining('iterable'),
+	})
 })
 
 test('a page holding a block that reads data has no drawing: the drawing reads only what its address reads', async ({

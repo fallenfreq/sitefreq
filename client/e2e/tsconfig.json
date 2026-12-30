@@ -10,6 +10,8 @@
 		"lib": ["ES2023", "DOM", "DOM.Iterable"],
 		"types": ["node"],
 		"module": "ESNext",
-		"moduleResolution": "Bundler"
+		"moduleResolution": "Bundler",
+		// The shared package's files name their imports' endings, as Node loads them as they are.
+		"allowImportingTsExtensions": true
 	}
 }

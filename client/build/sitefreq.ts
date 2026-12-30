@@ -181,10 +181,14 @@ async function workerAddress(siteRoot: string): Promise<string> {
 // In dev, what the server answers itself (the stylesheet, the API, signing in, uploaded pictures) lives on the site's
 // Worker: Vite's server passes it on, so the page calls its own origin in both modes. Live, the
 // Worker serves them all on one origin. They keep the Host the browser used: the server builds
-// addresses and checks origins from it.
+// addresses and checks origins from it. Matched as a pattern (Vite takes a key starting `^` as one),
+// so the word's address itself is passed on too (`/problem-reports`), not only those below it.
 const toWorker = (target: string): NonNullable<ServerOptions['proxy']> =>
 	Object.fromEntries(
-		Object.values(SERVER_WORDS).map((word) => [`/${word}/`, { target, changeOrigin: false }]),
+		Object.values(SERVER_WORDS).map((word) => [
+			`^/${word}(?:[/?]|$)`,
+			{ target, changeOrigin: false },
+		]),
 	)
 
 // Where the build goes, how the dev server reaches the API, and what every page's head holds.

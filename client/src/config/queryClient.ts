@@ -1,4 +1,5 @@
-import { connectionDropped, notifyError } from '#/services/errors'
+import { notifyError } from '#/services/errors'
+import { connectionDropped } from '#/services/failureKinds'
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/vue-query'
 
 /**
@@ -17,7 +18,7 @@ export const createQueryClient = (): QueryClient =>
 			queries: { retry: (failures, error) => failures === 0 && connectionDropped(error) },
 			mutations: { networkMode: 'always' },
 		},
-		queryCache: new QueryCache({ onError: notifyError }),
+		queryCache: new QueryCache({ onError: (error) => notifyError(error) }),
 		mutationCache: new MutationCache({
 			onError: (error, _variables, _context, mutation) => {
 				if (!mutation.meta?.showsOwnError) notifyError(error)

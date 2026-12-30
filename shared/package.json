@@ -21,6 +21,7 @@
 		"./glossary": "./glossary.ts",
 		"./pageDocument": "./pageDocument.ts",
 		"./pageFrames": "./pageFrames.ts",
+		"./problemReports": "./problemReports.ts",
 		"./siteData": "./siteData.ts",
 		"./slug": "./slug.ts",
 		"./appRoutes": "./appRoutes.ts",
@@ -96,6 +97,10 @@
 			"./pageFrames": {
 				"types": "./dist/pageFrames.d.ts",
 				"default": "./dist/pageFrames.js"
+			},
+			"./problemReports": {
+				"types": "./dist/problemReports.d.ts",
+				"default": "./dist/problemReports.js"
 			},
 			"./appRoutes": {
 				"types": "./dist/appRoutes.d.ts",

@@ -1,5 +1,6 @@
 import { BODY, placesIn } from '#/editor/codePlaces'
 import type { CodeProblem } from '#/editor/extensions/codeProblems'
+import { logProblem } from '#/services/errors'
 import { cantKeep, CantRead, type Lost } from '#/utils/editor/cantKeep'
 import { elementFromString } from '@tiptap/core'
 import type { Schema } from '@tiptap/pm/model'
@@ -45,7 +46,7 @@ export function codeViewProblems(schema: Schema, code: string): CodeProblem[] {
 		// It stops the reading, so it's all there is to say until it's put right.
 		if (error instanceof CantRead)
 			return problemAt(placeOf(error.about), cantReadWords(error.message))
-		console.warn("The code view's check failed, so marks nothing.", error)
+		logProblem(error, "The code view's check failed, so marks nothing")
 		return []
 	}
 }

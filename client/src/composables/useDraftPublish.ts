@@ -1,5 +1,6 @@
 import type { useThemeDraft } from '#/composables/useThemeDraft'
-import { noAnswer } from '#/services/errors'
+import { logProblem } from '#/services/errors'
+import { noAnswer } from '#/services/failureKinds'
 import { showStoredStylesheet } from '#/services/pageStylesheet'
 import { choicesOf, reloadSiteThemes, showSiteThemes } from '#/services/siteThemes'
 import { buildThemes } from '#/services/themesBuild'
@@ -30,7 +31,7 @@ export function useDraftPublish({
 		try {
 			if (isLookOld) await showStoredStylesheet()
 		} catch (error) {
-			console.error(error)
+			logProblem(error, "The site's new look couldn't be loaded")
 			notify({
 				message: "The site's new look couldn't be loaded. Reload the page to see it.",
 				variant: 'danger',

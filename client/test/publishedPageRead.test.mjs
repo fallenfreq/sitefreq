@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
 import superjson from 'superjson'
-import { connectionDropped, errorMessage, noAnswer } from '../src/services/errors.ts'
+import { errorMessage } from '../src/services/errors.ts'
+import { connectionDropped, noAnswer } from '../src/services/failureKinds.ts'
 import { NoAnswerError, readPublishedPage } from '../src/services/publishedPageRead.ts'
 
 // A published page read from its own address (T-306): what each answer, or none, becomes. The

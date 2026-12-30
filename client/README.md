@@ -130,4 +130,3 @@ Running it and its checks, from the root: `README.md`, "Developing" and "Command
   the one person editing is the one deploying (2026-11-12). Once others edit: a change to a
   call keeps its old form working for a while, and the editor could keep unsaved edits in the
   browser for a refresh to bring back.
-- Problems in the browser never reach us (docs/errors.md, "Known issues").

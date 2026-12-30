@@ -1,3 +1,4 @@
+import { NoAnswerError } from '#/services/publishedPageRead'
 import { usePageThemesStore } from '#/stores/pageThemesStore'
 import { useThemeTokensStore } from '#/stores/themeTokensStore'
 import { DARK_THEME_CLASS } from '@sitefreq/shared/darkMode'
@@ -98,15 +99,20 @@ export function showStoredStylesheet(): Promise<void> {
 }
 
 // Past the browser's copy, then in place of the page's: the new link loads for no screen, and takes
-// over from the old one in one go, so the page is never unstyled.
+// over from the old one in one go, so the page is never unstyled. A drop, the time limit or a failed
+// answer is no answer (services/failureKinds.ts), as a call's is: the network, not a bug.
 async function reloadStylesheet(): Promise<void> {
-	const answer = await fetch(STYLESHEET_PATH, {
-		cache: 'reload',
-		signal: AbortSignal.timeout(ANSWER_WITHIN),
-	})
-	if (!answer.ok) throw new Error(`The site's stylesheet answered ${answer.status}`)
-	// To its end, or the request can stay open, and the copy the link reads unfinished.
-	await answer.arrayBuffer()
+	try {
+		const answer = await fetch(STYLESHEET_PATH, {
+			cache: 'reload',
+			signal: AbortSignal.timeout(ANSWER_WITHIN),
+		})
+		if (!answer.ok) throw new Error(`It answered ${answer.status}`)
+		// To its end, or the request can stay open, and the copy the link reads unfinished.
+		await answer.arrayBuffer()
+	} catch (cause) {
+		throw new NoAnswerError("The site's stylesheet couldn't be read", { cause })
+	}
 	const old = storedLink()
 	if (!old) return
 	const fresh = document.createElement('link')
@@ -117,7 +123,7 @@ async function reloadStylesheet(): Promise<void> {
 		fresh.addEventListener('load', () => resolve(), { once: true })
 		const failed = () => {
 			fresh.remove()
-			reject(new Error("The site's stylesheet didn't load"))
+			reject(new NoAnswerError("The site's stylesheet didn't load"))
 		}
 		fresh.addEventListener('error', failed, { once: true })
 	})

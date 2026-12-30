@@ -1,3 +1,4 @@
+import { notifyNotLoaded } from '#/services/errors'
 import { MAX_PICTURE_BYTES, MAX_PICTURE_SIZE_IN_WORDS } from '@sitefreq/shared/uploads'
 import type { Refusal, ShrinkAnswer, ShrunkPicture } from './messages'
 import { pictureSizeAt } from './pictureSize'
@@ -62,9 +63,18 @@ function shrinkInWorker(file: File, signal: AbortSignal): Promise<ShrunkPicture>
 			else if ('refused' in data) reject(new PictureRefused(data.refused, file))
 			else reject(new Error(`Shrinking a picture failed: ${data.failed}`))
 		})
+		// A worker that crashed sends an ErrorEvent. One whose file couldn't load sends a plain Event:
+		// in a tab open from before a deploy, the file it names is gone, so it's code that couldn't load
+		// and offers a refresh, as the app's own does (services/errors.ts).
 		worker.addEventListener('error', (event) => {
 			stop()
-			reject(new Error(`The shrinking worker didn't run: ${event.message}`))
+			if (event instanceof ErrorEvent)
+				reject(new Error(`The shrinking worker stopped: ${event.message}`))
+			else {
+				const notLoaded = new Error("The shrinking worker's code couldn't load")
+				notifyNotLoaded(notLoaded)
+				reject(notLoaded)
+			}
 		})
 		worker.postMessage(file)
 	})

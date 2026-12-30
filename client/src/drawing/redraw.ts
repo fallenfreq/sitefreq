@@ -3,7 +3,9 @@
 // through its own signed-in calls. Asked once the stylesheet's rebuild has settled (start.ts), and
 // again after every change the tab makes, once it has been quiet a few seconds. What it misses (a
 // tab closed) is never served, and is listed at the next admin's visit.
+import { sendReport } from '#/problemReports/sendReport'
 import { pageStamp } from '#/services/designSaves'
+import { logProblem } from '#/services/errors'
 import { notify } from '#/services/toast'
 import { trpc } from '#/trpc'
 import type { QueryClient } from '@tanstack/vue-query'
@@ -101,11 +103,14 @@ async function redrawNotCurrent(): Promise<void> {
 			try {
 				drawn = await nextAnswer(realm, asked)
 			} catch (error) {
-				console.warn(`${job.slug} wasn't drawn:`, error)
+				// The realm crashed or hung: a bug, ours or a component's, that no one is told of.
+				logProblem(error, `${job.slug} wasn't drawn`)
 				realm.terminate()
 				realm = null
 				continue
 			}
+			// A bug the realm met, which only it could tell from the rest (realm.ts).
+			if (drawn.problem) sendReport(`${job.slug} wasn't drawn`, drawn.problem)
 			if (drawn.kind === 'nothing') console.warn(`${job.slug} wasn't drawn: ${drawn.why}`)
 			else await store(drawn, asked, answer.siteDataFingerprint)
 		}
@@ -130,7 +135,7 @@ export function keepDrawingsCurrent(queryClient: QueryClient): void {
 		}
 		running = true
 		redrawNotCurrent()
-			.catch((error: unknown) => console.error("The site's pages couldn't be drawn:", error))
+			.catch((error: unknown) => logProblem(error, "The site's pages couldn't be drawn"))
 			.finally(() => {
 				running = false
 				if (!again) return

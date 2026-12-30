@@ -1,6 +1,6 @@
 import { accountProfileKey, type AccountProfile } from '#/composables/useAccountProfile'
 import { useLeaveGuard } from '#/saving/leaveGuard'
-import { errorMessage } from '#/services/errors'
+import { errorMessage, logProblem } from '#/services/errors'
 import { trpc } from '#/trpc'
 import { genderOptions, knownLanguage } from '#/utils/accountOptions'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
@@ -86,7 +86,7 @@ export function useAccountForm(profile: Ref<AccountProfile>) {
 			// whether or not this arrives.
 			void queryClient.invalidateQueries({ queryKey: accountProfileKey })
 		} catch (error) {
-			console.error('Profile save failed', error)
+			logProblem(error, 'Profile save failed')
 			saveError.value = errorMessage(error)
 		}
 	}

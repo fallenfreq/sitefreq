@@ -2,7 +2,7 @@ import type { CodeProblem } from '#/editor/extensions/codeProblems'
 import { useLeaveGuard } from '#/saving/leaveGuard'
 import { newSaveKey, saveOver, type SaveKey } from '#/saving/saveOver'
 import { announce } from '#/services/announce'
-import { errorMessage } from '#/services/errors'
+import { errorMessage, logProblem } from '#/services/errors'
 import { showConfirm } from '#/services/promptModal'
 import { takeSiteData, useAllSiteData } from '#/siteData/siteData'
 import {
@@ -97,7 +97,10 @@ export function useDataEntries() {
 	// This page's own header and footer, and the editor's words. The change is made whether or not this
 	// arrives.
 	const showChange = () =>
-		trpc.publicSiteData.get.query().then((now) => takeSiteData(siteData, now), console.error)
+		trpc.publicSiteData.get.query().then(
+			(now) => takeSiteData(siteData, now),
+			(error: unknown) => logProblem(error, "The site's saved data couldn't be read"),
+		)
 
 	async function saveNow(entry: OpenEntry) {
 		const sent = { text: entry.text, type: entry.type }
@@ -155,7 +158,7 @@ export function useDataEntries() {
 			entry.state = isUnsaved(entry) ? 'idle' : 'saved'
 			void showChange()
 		} catch (error) {
-			console.error(error)
+			logProblem(error)
 			entry.state = 'idle'
 			entry.saveProblem = errorMessage(error)
 		}
@@ -210,7 +213,7 @@ export function useDataEntries() {
 				await refetch()
 				void showChange()
 			} catch (error) {
-				console.error(error)
+				logProblem(error)
 				addProblem.value = errorMessage(error)
 				announce(addProblem.value)
 			}
@@ -231,7 +234,7 @@ export function useDataEntries() {
 				await refetch()
 				void showChange()
 			} catch (error) {
-				console.error(error)
+				logProblem(error)
 				entry.saveProblem = errorMessage(error)
 			}
 		})

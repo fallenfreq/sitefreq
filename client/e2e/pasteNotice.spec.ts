@@ -485,7 +485,8 @@ test('a paste read a moment later says what it lost', async ({ page }) => {
 test("a reading the check doesn't agree with, or a check that fails, changes nothing", async ({
 	page,
 }) => {
-	const warnings = appMessages(page, ['warning'])
+	// A reading that differs is warned of; a check that fails is a bug, logged as an error.
+	const said = appMessages(page, ['warning', 'error'])
 	const swapCheck = (how: 'differs' | 'fails') =>
 		page.evaluate((how) => {
 			const { view } =
@@ -510,8 +511,8 @@ test("a reading the check doesn't agree with, or a check that fails, changes not
 		await expect
 			.soft(page.locator('.tiptap.page-document p', { hasText: 'pasted b' }), how)
 			.toHaveCount(1)
-		expect.soft(warnings.join('\n'), how).toMatch(/paste/i)
-		warnings.length = 0
+		expect.soft(said.join('\n'), how).toMatch(/paste/i)
+		said.length = 0
 	}
 })
 
@@ -612,9 +613,9 @@ test('the check reads every paste as ProseMirror does', async ({ page }) => {
 		const differed: string[] = []
 		const noticed: string[] = []
 		let pasting = ''
-		const warn = console.warn
-		// The paste's own warnings: selecting a stretch can warn too.
-		console.warn = (...args: unknown[]) => {
+		const { warn, error } = console
+		// The paste's own warnings, and errors (a check that failed): selecting a stretch can warn too.
+		console.warn = console.error = (...args: unknown[]) => {
 			if (pasting) differed.push(`${pasting}: ${args.map(String).join(' ')}`)
 		}
 		const watcher = new MutationObserver(() => {
@@ -670,7 +671,7 @@ test('the check reads every paste as ProseMirror does', async ({ page }) => {
 				fromPageNoticed: noticed.slice(outsideNoticed),
 			}
 		} finally {
-			console.warn = warn
+			Object.assign(console, { warn, error })
 			watcher.disconnect()
 			reset()
 		}

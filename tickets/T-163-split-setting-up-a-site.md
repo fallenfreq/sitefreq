@@ -21,6 +21,7 @@ related:
         T-181,
         T-232,
         T-237,
+        T-301,
         T-302,
         T-303,
         T-306,
@@ -71,10 +72,12 @@ themes, the logs), which docs/hosting.md, "Setting a site up", and docs/database
 migration on live", expect a site to have; Somefreq's are one set. Nor do the docs give the steps
 for starting a new site from the template.
 
-It has the settings for keeping uploaded pictures and pages drawn ahead of time in its
-`wrangler.toml` (T-302, T-306; docs/hosting.md, "Pictures", "Drawings"), so a new site has them
+It has the settings for keeping uploaded pictures and pages drawn ahead of time, and for limiting
+browser problem reports, in its `wrangler.toml` (T-302, T-306, T-301; docs/hosting.md,
+"Pictures", "Drawings", "Problem reports"), so a new site has them
 without its owner knowing. What the template gains later has to reach the sites already made from it
-(T-162).
+(T-162). Each site on one Cloudflare account needs its own number for the problem reports' limiter
+(`namespace_id`; docs/hosting.md, "Problem reports"): setting up picks one.
 
 R2, for more room than KV's 1 GB, comes with this setup, as connecting it needs a deploy (T-302's
 plan, part 3; a mock is the "Picture storage" artboard of T-302's design). Decided (owner,

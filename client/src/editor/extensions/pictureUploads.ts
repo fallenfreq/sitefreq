@@ -4,7 +4,7 @@ import type { ShrunkPicture } from '#/pictures/messages'
 import { pictureSizeAt } from '#/pictures/pictureSize'
 import { PictureRefused, shrinkPicture } from '#/pictures/shrink'
 import { sendPicture } from '#/pictures/upload'
-import { errorMessage } from '#/services/errors'
+import { errorMessage, logProblem } from '#/services/errors'
 import type { Picture } from '#/services/pictures'
 import { notify } from '#/services/toast'
 import { uploadAddress } from '@sitefreq/shared/uploads'
@@ -387,7 +387,7 @@ const remove = (editor: Editor, { id }: PicturePlace) =>
 function fail(work: Work, error: unknown) {
 	if (work.stop.signal.aborted) return
 	const { place, settled } = work
-	if (!(error instanceof PictureRefused)) console.error(error)
+	if (!(error instanceof PictureRefused)) logProblem(error)
 	place.problem = error instanceof PictureRefused ? error.message : errorMessage(error)
 	place.canRetry = work.shrunk !== undefined
 	place.step = 'failed'

@@ -49,6 +49,7 @@ import { dataCheck } from '#/editor/savedData/dataWarnings'
 import { withSavedData } from '#/editor/savedData/savedData'
 import { framePageDraws } from '#/pageFrames/framePageDraws'
 import FramePagePlace from '#/pageFrames/FramePagePlace.vue'
+import { logProblem } from '#/services/errors'
 import { useAllSiteData } from '#/siteData/siteData'
 import { useFreshSiteData } from '#/siteData/useFreshSiteData'
 import { useDragHandleStore } from '#/stores/dragHandleStore'
@@ -153,7 +154,7 @@ watch(editor, (newEditor) => {
 			.setContent(props.content, { errorOnInvalidContent: true, emitUpdate: false })
 			.run()
 	} catch (error) {
-		console.error("This page can't be opened:", error)
+		logProblem(error, "This page can't be opened")
 		emit('refused')
 		return
 	}

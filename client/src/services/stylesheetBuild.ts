@@ -1,4 +1,4 @@
-import { errorMessage } from '#/services/errors'
+import { errorMessage, logProblem } from '#/services/errors'
 import type { StoredStop } from '@sitefreq/api/buildWarnings'
 import type { BuiltStylesheet, StylesheetBuildInput } from '@sitefreq/api/stylesheetBuilder'
 
@@ -14,7 +14,7 @@ export async function buildInPage(input: StylesheetBuildInput): Promise<Styleshe
 		return { built: buildStylesheet(input) }
 	} catch (error) {
 		if (error instanceof BuildStop) return { stop: { kind: error.kind, why: error.message } }
-		console.error(error)
+		logProblem(error, 'A bug in Sitefreq stopped the stylesheet build')
 		const why = `A bug in Sitefreq stopped it (${errorMessage(error).slice(0, 1500)}): please report it`
 		return { stop: { kind: 'bug', why } }
 	}

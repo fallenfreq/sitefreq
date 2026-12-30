@@ -1,4 +1,5 @@
-import { connectionDropped } from '#/services/errors'
+import { logProblem } from '#/services/errors'
+import { connectionDropped } from '#/services/failureKinds'
 import { trpc } from '#/trpc'
 import type { AppRouter } from '@sitefreq/api/appRouter'
 import type { inferRouterOutputs } from '@trpc/server'
@@ -55,7 +56,7 @@ export function whenSignInKnown(): Promise<boolean> {
 			return true
 		},
 		(error) => {
-			console.warn("Couldn't tell whether you're signed in:", error)
+			logProblem(error, "Couldn't tell whether you're signed in")
 			known = undefined
 			return false
 		},

@@ -41,13 +41,20 @@ test("a site's dev server passes its server's addresses to the site's own Worker
 
 	assert.match(await answered('/styles/sf-system'), /^\/styles\/sf-system for /)
 	// These keep the Host the browser used: the server checks origins and builds addresses from it.
-	for (const path of ['/trpc/session', '/auth/login', '/maintainer-docs/themes'])
+	for (const path of [
+		'/trpc/session',
+		'/auth/login',
+		'/maintainer-docs/themes',
+		'/problem-reports',
+	])
 		assert.equal(await answered(path), `${path} for localhost:${port}`)
+	// Only the words themselves: an app's address that starts with one's letters is the app's.
+	assert.doesNotMatch(await answered('/stylesheets'), / for /)
 })
 
 test("a site that sets no port is on Wrangler's own", async () => {
 	const { server } = await resolved(siteWith('name = "a-site"'), 'serve')
-	assert.equal(server.proxy['/styles/'].target, 'http://localhost:8787')
+	assert.equal(server.proxy['^/styles(?:[/?]|$)'].target, 'http://localhost:8787')
 })
 
 test("a fault in a site's Wrangler config stops its dev server, not its build", async () => {

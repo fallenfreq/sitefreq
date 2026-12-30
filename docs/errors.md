@@ -39,9 +39,11 @@ reason beside a control that can't be used, and the server refuses by them.
   provider").
 - **Anything else is a bug:** it goes out as "Internal Server Error" and is logged in full. A
   database error is logged without its values (docs/database.md, "How we use it").
-- **Addresses outside tRPC** (signing in, the stylesheet, the maintainers' docs), and `/trpc`'s
+- **Addresses outside tRPC** (signing in, the stylesheet, the maintainers' docs, browsers' problem
+  reports), and `/trpc`'s
   own checks before tRPC (a cross-site write, a body not sent as JSON or a form, a form too large), answer with a fixed
-  status and a short message, and log the cause of a failure.
+  status and a short message, and log the cause of a failure. What the problem reports' address
+  refuses it doesn't log ("Reports of browser problems").
 
 ## In the browser
 
@@ -81,11 +83,27 @@ reason beside a control that can't be used, and the server refuses by them.
   code block's code, which it shows for any failure. A failure in the app's own work, such as
   writing the page's code for the code view, is a bug, shown as one.
 
-## Known issues
+## Reports of browser problems
 
-- Problems in the browser never reach us: an error shows its message and goes to the console.
-  The server's logs are kept in Cloudflare (docs/hosting.md, "The Worker"). A way for the browser
-  to report its problems, kept somewhere (an error tracker, or Cloudflare's own logs: which fits
-  isn't checked), would cover crashes, failed saves, and a paste the paste notice's check read
-  differently from the editor, so said nothing. Such a report would leave out what was written:
-  a paste can be someone's private writing.
+- **A bug in the browser is reported for the site's logs,** beside the server's own
+  (docs/hosting.md, "Problem reports"): only what someone must act on. A refusal is told, and the
+  person can act on it; no answer is the network; a bug on the server is in its log already; code
+  that can't load after a release comes with every deploy. So a place that catches an error it can't
+  put right logs it through one function, which reports it only when it's a bug in the browser
+  (`client/src/services/errors.ts`). An error of ours that nothing caught is reported as it reaches
+  the page (`client/src/start.ts`). A drawing that broke is reported though the admin is told:
+  the component is broken whatever the notice says. So are a page the editor can't open, which
+  says no more than that, and the paste notice's and code view's checks failing or reading a
+  paste differently.
+- **The drawing realm sorts its own,** as only text crosses to the page: it sends back what a bug
+  it met says, for the page to report (`client/src/drawing/realm.ts`).
+- **What a report holds:** which problem, the error's message with its causes, its stack, the page's
+  address and build stamp; added by the server, the browser, Sitefreq's version and the signed-in
+  account's ID, never its email. Never the page or a paste itself, though a message may quote a few
+  words of what it was handling. They go to the site's own Cloudflare account, beside the database
+  that already holds anything a message might quote.
+- **What stops a flood:** a browser sends each problem once a page load, and at most 10. The server
+  takes only a report from the site's own pages, of a report's shape and at most 8 KB, takes the
+  account from the sign-in, never the report, and counts them by address (docs/hosting.md,
+  "Problem reports"). What it refuses it doesn't log.
+- **A stack names the built files,** so it's read against the build its stamp names.

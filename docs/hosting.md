@@ -12,7 +12,7 @@ database and settings are in its repo's README (`fallenfreq/somefreq`).
   (`dist/`). Cloudflare serves a file that's there without asking the server. There's
   no SPA setting, so any other address reaches the server, as does `/` (`run_worker_first`): it
   answers the platform's own (`/trpc`, `/auth/…`, `/styles/sf-system`, `/uploads/…`,
-  `/page-content/…`, `/maintainer-docs/…`, `/sitemap.xml`, `/robots.txt`) and gives the app's page
+  `/page-content/…`, `/problem-reports`, `/maintainer-docs/…`, `/sitemap.xml`, `/robots.txt`) and gives the app's page
   for the rest,
   which shows the page at that address or says there's none, drawn ahead of time where it can be
   (docs/sites.md, "Its server").
@@ -161,6 +161,29 @@ numbers and versions used since are used again: delete the drawing rows after it
 everything again, writing each page's content afresh. Until a rewritten copy is seen everywhere, a
 visit elsewhere may get its old one, for about a minute. Copies no row names stay until their page
 or collection is deleted.
+
+## Problem reports
+
+A bug in a browser is sent to `/problem-reports` and written to the Worker's logs, beside the
+server's own (docs/errors.md, "Reports of browser problems"). Anyone's browser sends them, so the
+server counts them with Cloudflare's rate limiter, bound as `PROBLEM_REPORTS`: more than 10 a minute
+from one address are dropped, as the free plan's logs stop for the day once they reach 0.5 GB,
+taking the server's own lines with them. The limiter counts in each of Cloudflare's locations, not
+exactly, so many addresses at once get through: that's Cloudflare's protection of the site as a
+whole to stop.
+
+A site has it by this in its `wrangler.toml`, which makes nothing in Cloudflare: the namespace is a
+number the site picks. Workers on one account with the same number share its counts, so each site
+on an account picks its own; the template's is `1001`. An environment (`[env.dev]`) needs the
+binding written again, as Wrangler carries none over to one; `wrangler dev` counts on the machine. A
+site without it takes no reports, so it can't be flooded through them.
+
+```toml
+[[ratelimits]]
+name = "PROBLEM_REPORTS"
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }
+```
 
 ## Settings
 

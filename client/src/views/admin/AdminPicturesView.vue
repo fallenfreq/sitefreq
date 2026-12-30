@@ -71,7 +71,7 @@ import { takeFilesDropped } from '#/pictures/filesDropped'
 import { PictureRefused, shrinkPicture } from '#/pictures/shrink'
 import { sendPicture } from '#/pictures/upload'
 import { useLeaveGuard } from '#/saving/leaveGuard'
-import { errorMessage } from '#/services/errors'
+import { errorMessage, logProblem } from '#/services/errors'
 import { picturesKey, useSpaceUsed, type Picture } from '#/services/pictures'
 import { sizeInWords } from '#/utils/sizeInWords'
 import { useQueryClient } from '@tanstack/vue-query'
@@ -148,7 +148,7 @@ async function add(files: readonly File[]) {
 			if (signal.aborted) return
 			if (error instanceof PictureRefused) refused.value.push(error.message)
 			else {
-				console.error(error)
+				logProblem(error)
 				refused.value.push(`${file.name}: ${errorMessage(error)}`)
 			}
 		}

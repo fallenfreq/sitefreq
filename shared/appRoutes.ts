@@ -15,6 +15,8 @@ export const SERVER_WORDS = {
 	uploads: 'uploads',
 	/** A published page with its content, as a visitor's browser reads it (publishedPage.ts). */
 	publishedPage: 'page-content',
+	/** Where a browser sends a problem it met, for the site's logs (problemReports.ts). */
+	problemReports: 'problem-reports',
 } as const
 
 /** The app's route for an address no other route matches, which shows "Page not found.": Vue

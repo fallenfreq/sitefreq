@@ -9,7 +9,9 @@ import { HOME_SLUG } from '#/composables/usePage'
 import { joinPageComponents } from '#/config/editor/pageComponents'
 import type { InvalidContent } from '#/editor/pageRenderer/index'
 import { setDefaultFrame } from '#/pageFrames/defaultFrame'
+import { problemSeen, type ProblemSeen } from '#/problemReports/sendReport'
 import { pageLink } from '#/router/pageLinks'
+import { isBrowserBug } from '#/services/failureKinds'
 import { createSiteApp } from '#/siteApp'
 import { readSiteData } from '#/siteData/siteData'
 import { usePageThemesStore } from '#/stores/pageThemesStore'
@@ -31,7 +33,11 @@ type DrawnWith = Omit<DrawingAsked, 'job'>
 type Outcome = Extract<DrawingAnswer, { kind: 'page' }>['store']['outcome']
 type Nothing = Extract<DrawingAnswer, { kind: 'nothing' }>
 
-const nothing = (why: string): Nothing => ({ kind: 'nothing', why })
+const nothing = (why: string, problem: ProblemSeen | null = null): Nothing => ({
+	kind: 'nothing',
+	why,
+	problem,
+})
 const said = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
 // A component's ID in what ProseMirror says, as its tag, which the admin knows it by.
@@ -47,12 +53,13 @@ const drawingQueryClient = () =>
 	new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } })
 
 // Draws the app at an address, with the data its route's reads fetched into the query client, and
-// cuts the drawing at the frame's marks.
+// cuts the drawing at the frame's marks. A drawing that broke is a bug, ours or a component's: the
+// admin is told, and it's reported too.
 async function drawAt(
 	to: RouteLocationRaw,
 	queryClient: QueryClient,
 	{ themes, siteData, defaultFrame }: DrawnWith,
-): Promise<Outcome> {
+): Promise<{ outcome: Outcome; problem: ProblemSeen | null }> {
 	let refusedContent: InvalidContent | undefined
 	const { app, router, pinia } = createSiteApp(site, {
 		createApp: createSSRApp,
@@ -89,35 +96,54 @@ async function drawAt(
 	}
 	if (asked.length > 0)
 		return {
-			kind: 'refusal',
-			reason: 'unexpected-read',
-			why: `Drawing it reads ${[...new Set(asked)].join(', ')}, which its address doesn't read first`,
+			outcome: {
+				kind: 'refusal',
+				reason: 'unexpected-read',
+				why: `Drawing it reads ${[...new Set(asked)].join(', ')}, which its address doesn't read first`,
+			},
+			problem: null,
 		}
 	if (broke !== undefined)
 		return {
-			kind: 'refusal',
-			reason: 'cannot-draw',
-			why: `Drawing it broke: ${named(said(broke))}`,
+			outcome: {
+				kind: 'refusal',
+				reason: 'cannot-draw',
+				why: `Drawing it broke: ${named(said(broke))}`,
+			},
+			problem: problemSeen(broke),
 		}
 	if (refusedContent)
-		return { kind: 'refusal', reason: 'cannot-draw', why: contentRefusal(refusedContent) }
+		return {
+			outcome: {
+				kind: 'refusal',
+				reason: 'cannot-draw',
+				why: contentRefusal(refusedContent),
+			},
+			problem: null,
+		}
 	const cut = cutDrawing(html)
 	if (!cut)
 		return {
-			kind: 'refusal',
-			reason: 'cannot-draw',
-			why: "The site's frame doesn't mark where its page goes exactly once",
+			outcome: {
+				kind: 'refusal',
+				reason: 'cannot-draw',
+				why: "The site's frame doesn't mark where its page goes exactly once",
+			},
+			problem: null,
 		}
 	const bytes = Math.max(
 		...[cut.frame, cut.part].map((text) => new TextEncoder().encode(text).length),
 	)
 	if (bytes > MAX_DRAWING_BYTES)
 		return {
-			kind: 'refusal',
-			reason: 'too-large',
-			why: `It's ${bytes.toLocaleString('en-GB')} bytes drawn, over the ${MAX_DRAWING_BYTES.toLocaleString('en-GB')} a drawing may be`,
+			outcome: {
+				kind: 'refusal',
+				reason: 'too-large',
+				why: `It's ${bytes.toLocaleString('en-GB')} bytes drawn, over the ${MAX_DRAWING_BYTES.toLocaleString('en-GB')} a drawing may be`,
+			},
+			problem: null,
 		}
-	return { kind: 'drawing', ...cut }
+	return { outcome: { kind: 'drawing', ...cut }, problem: null }
 }
 
 // What a drawing says of the page frame it's in: none for the platform's own.
@@ -135,7 +161,7 @@ async function draw({ job, ...drawnWith }: DrawingAsked): Promise<DrawingAnswer>
 				queryFn: () => readPublishedPage(slug),
 			})
 			if (page?.pageId !== job.pageId) return nothing(`The page ${slug} isn't published now`)
-			const outcome = await drawAt(
+			const { outcome, problem } = await drawAt(
 				slug === HOME_SLUG ? { name: 'home' } : pageLink(slug),
 				queryClient,
 				drawnWith,
@@ -147,6 +173,7 @@ async function draw({ job, ...drawnWith }: DrawingAsked): Promise<DrawingAnswer>
 				kind: 'page',
 				name,
 				store: { pageId, page: { version, slug, name, imageUrl }, frame, outcome },
+				problem,
 			}
 		}
 		const [collection, collectionPages] = await Promise.all([
@@ -164,7 +191,7 @@ async function draw({ job, ...drawnWith }: DrawingAsked): Promise<DrawingAnswer>
 		if (collection?.tagId !== job.tagId || !collection.published)
 			return nothing(`The collection ${slug} isn't published now`)
 		const fingerprint = await collectionFingerprint({ collection, collectionPages })
-		const outcome = await drawAt(
+		const { outcome, problem } = await drawAt(
 			{ name: 'collection', params: { collectionSlug: slug } },
 			queryClient,
 			drawnWith,
@@ -178,9 +205,14 @@ async function draw({ job, ...drawnWith }: DrawingAsked): Promise<DrawingAnswer>
 				frame: versionOf(drawnWith.defaultFrame),
 				outcome,
 			},
+			problem,
 		}
 	} catch (error) {
-		return nothing(`${slug} couldn't be drawn: ${said(error)}`)
+		// Mostly a read that failed: no answer, or the server's own bug, in its log already.
+		return nothing(
+			`${slug} couldn't be drawn: ${said(error)}`,
+			isBrowserBug(error) ? problemSeen(error) : null,
+		)
 	}
 }
 

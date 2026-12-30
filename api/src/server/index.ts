@@ -13,6 +13,7 @@ import { calls } from './calls.js'
 import { crawlerFile } from './crawlerFiles.js'
 import { maintainerDocs } from './maintainerDocs.js'
 import type { PolicySources } from './pageDocument/policy.js'
+import { problemReports } from './problemReports.js'
 import { publishedPage } from './publishedPage.js'
 import { signIn } from './signIn.js'
 import { stylesheet } from './stylesheet.js'
@@ -26,6 +27,9 @@ export interface ServerEnv {
 	PICTURES?: KVNamespace
 	/** Where pages drawn ahead of time are kept; without it, none are. */
 	DRAWINGS?: KVNamespace
+	/** What counts browsers' problem reports, so one address can't fill the logs; without it, none
+	 * are taken. */
+	PROBLEM_REPORTS?: RateLimit
 	readonly [setting: string]: unknown
 }
 
@@ -65,6 +69,9 @@ export function createSiteServer(settings: SiteServerSettings = {}): ExportedHan
 					break
 				case SERVER_WORDS.publishedPage:
 					if (rest.length > 0) return publishedPage(request, env, rest)
+					break
+				case SERVER_WORDS.problemReports:
+					if (rest.length === 0) return problemReports(request, env, waitUntil)
 					break
 				case SERVER_WORDS.maintainerDocs:
 					return maintainerDocs(request, env, waitUntil, rest.join('/'))

@@ -1,4 +1,6 @@
 import { ICON_TAG } from '#/editor/extensions/iconExtension'
+import { problemSeen, sendReport } from '#/problemReports/sendReport'
+import { logProblem } from '#/services/errors'
 import { notify } from '#/services/toast'
 import { cantKeep, type Lost } from '#/utils/editor/cantKeep'
 import { DOMParser, type ParseOptions, type Schema, type Slice } from '@tiptap/pm/model'
@@ -59,12 +61,17 @@ class PasteReader extends DOMParser {
 			const { lost, read } = this.check(this.schema, copy, options)
 			if (read.eq(slice))
 				this.noted(lost.filter((one) => !addedByClipboard.some((added) => added(one))))
-			else
+			else {
+				const differently =
+					"The paste notice's check read a paste differently, so said nothing"
+				// The two readings in the console only: they hold the paste, which a report never does.
 				console.warn(
-					`The paste notice's check read this paste differently, so says nothing. ProseMirror: ${JSON.stringify(slice.toJSON())} The check: ${JSON.stringify(read.toJSON())}`,
+					`${differently}. ProseMirror: ${JSON.stringify(slice.toJSON())} The check: ${JSON.stringify(read.toJSON())}`,
 				)
+				sendReport(differently, problemSeen(new Error(differently)))
+			}
 		} catch (error) {
-			console.warn("The paste notice's check failed, so says nothing.", error)
+			logProblem(error, "The paste notice's check failed, so says nothing")
 		}
 		return slice
 	}

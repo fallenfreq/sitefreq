@@ -146,7 +146,8 @@ export default createSiteServer({ calls: testSiteCalls })
 Its `wrangler.toml` names that file as `main`, `dist/` as its static files (`[assets]`, bound as
 `ASSETS`, with no SPA setting, and `run_worker_first = ["/"]`), its database, bound as `DB`, and where
 it keeps the pictures people add and the pages drawn ahead of time, KV namespaces bound as
-`PICTURES` and `DRAWINGS` (docs/hosting.md, "Pictures", "Drawings").
+`PICTURES` and `DRAWINGS`, and what counts browsers' problem reports, a rate limiter bound as
+`PROBLEM_REPORTS` (docs/hosting.md, "Pictures", "Drawings", "Problem reports").
 Cloudflare serves a file that's there without asking the server; any other address, and `/`,
 reaches the server, which answers the platform's own and gives the app's page for the rest
 (`/index.html` is sent to `/` by Cloudflare).

@@ -9,7 +9,7 @@ import { createQueryClient } from '#/config/queryClient'
 import { takeDefaultFrameInPage } from '#/pageFrames/defaultFrame'
 import globalKeyPlugin from '#/plugins/globalKeyPlugin'
 import { createNumberedWebHistory } from '#/router/numberedWebHistory'
-import { notifyError, notifyNotLoaded } from '#/services/errors'
+import { logProblem, notifyError, notifyNotLoaded, reportProblem } from '#/services/errors'
 import { readPageThemes } from '#/services/pageStylesheet'
 import { hasRole, holdSignInUntil, whenSignInKnown } from '#/services/session'
 import { rebuildStylesheetIfDue } from '#/services/stylesheetRebuild'
@@ -47,9 +47,10 @@ export function startSite(site: SiteSettings): void {
 	const siteData = shallowReactive(written ?? startingSiteData())
 	const siteDataKnown = written
 		? Promise.resolve()
-		: trpc.publicSiteData.get
-				.query()
-				.then((read) => takeSiteData(siteData, read), console.error)
+		: trpc.publicSiteData.get.query().then(
+				(read) => takeSiteData(siteData, read),
+				(error: unknown) => logProblem(error, "The site's saved data couldn't be read"),
+			)
 	const { app, router, pinia } = createSiteApp(site, {
 		createApp: drawnPage ? createSSRApp : createApp,
 		history: createNumberedWebHistory(import.meta.env.BASE_URL),
@@ -67,10 +68,8 @@ export function startSite(site: SiteSettings): void {
 	// What a component's code didn't catch (its handlers, hooks, watchers, render) says so, as a
 	// failed read or write does; the console says where it came from (in a built app, as a link to
 	// Vue's list of where errors happen).
-	app.config.errorHandler = (error, _instance, info) => {
-		console.warn(`Unhandled error during ${info}`)
-		notifyError(error)
-	}
+	app.config.errorHandler = (error, _instance, info) =>
+		notifyError(error, `Unhandled error during ${info}`)
 	// So does a promise of ours that failed with nothing waiting on it (a listener on the map, a
 	// timer): one whose error was made in this site's own files, as error trackers tell theirs
 	// apart. notifyError logs it, in place of the browser. One from another site's script (Google
@@ -80,6 +79,13 @@ export function startSite(site: SiteSettings): void {
 		if (!(reason instanceof Error && reason.stack?.includes(location.origin))) return
 		event.preventDefault()
 		notifyError(reason)
+	})
+	// An error of ours nothing caught outside Vue (the editor's own listeners, a timer) is in the
+	// console already, as the browser logs it, and is reported (docs/errors.md, "Reports of browser
+	// problems"); not shown, as before.
+	window.addEventListener('error', ({ error }: ErrorEvent) => {
+		if (error instanceof Error && error.stack?.includes(location.origin))
+			reportProblem(error, 'Uncaught error')
 	})
 	// Code a page needs that couldn't load, as after a deploy, says so with a Refresh button: Vite's
 	// documented fix (client/README.md, "New versions"). Before the app is shown, while the site's
@@ -135,7 +141,9 @@ export function startSite(site: SiteSettings): void {
 
 	// Fire-and-forget — palette computed refs update reactively when tokens arrive.
 	// /styles/sf-system CSS is served from edge cache so the stylesheet itself is instant.
-	useThemeTokensStore(pinia).hydrate().catch(console.error)
+	useThemeTokensStore(pinia)
+		.hydrate()
+		.catch((error: unknown) => logProblem(error, "The site's theme tokens couldn't be read"))
 
 	// Shown once the first page is ready, its code arrived: until then the site's page says
 	// "Loading…" (docs/sites.md, "Its page"), or shows its drawing. A first page that failed shows
