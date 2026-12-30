@@ -3,10 +3,10 @@ id: T-301
 name: "Problems in the browser reach Cloudflare's logs"
 epic: Bigger work
 type: feature
-state: started
+state: done
 priority:
 created: 2026-12-28
-completed:
+completed: 2026-12-30
 related: [T-163, T-279, T-332]
 ---
 

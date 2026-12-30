@@ -3,10 +3,10 @@ id: T-003
 name: "A component's settings come from its own types, and can be a list"
 epic: Bigger work
 type: feature
-state: started
+state: done
 priority:
 created: 2026-12-10
-completed:
+completed: 2026-12-30
 related: [T-112, T-300, T-315, T-316]
 ---
 

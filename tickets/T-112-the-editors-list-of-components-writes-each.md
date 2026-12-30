@@ -3,10 +3,10 @@ id: T-112
 name: "The editor's list of components writes each component's settings and their defaults again"
 epic: Small clean-ups
 type: chore
-state: unstarted
+state: done
 priority:
 created: 2026-11-10
-completed:
+completed: 2026-12-30
 related: [T-003]
 ---
 

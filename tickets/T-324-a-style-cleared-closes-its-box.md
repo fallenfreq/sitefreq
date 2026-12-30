@@ -3,11 +3,11 @@ id: T-324
 name: 'A setting cleared in the Attributes panel closes its box'
 epic: Editor
 type: bug
-state: unstarted
+state: done
 priority:
 created: 2026-12-29
-completed:
-related: [T-322]
+completed: 2026-12-30
+related: [T-003, T-322]
 ---
 
 ## Who it's for and the problem
@@ -21,3 +21,5 @@ reading (T-322's review), older than it.
 
 - A row that's been open in the panel stays until the panel closes, as one just added does
   (`explicitlyAdded`, `ToolbarAttributeEditor.vue`).
+
+Done with T-003: any row that has been written in stays until the panel closes.
