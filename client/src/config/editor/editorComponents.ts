@@ -7,6 +7,7 @@ import LayoutSplit from '#/components/layout/LayoutSplit.vue'
 import LayoutStack from '#/components/layout/LayoutStack.vue'
 import SiteFooterBlock from '#/components/SiteFooterBlock.vue'
 import SiteNavBlock from '#/components/SiteNavBlock.vue'
+import SfProgressBar from '#/components/ui/SfProgressBar.vue'
 import FramePage from '#/pageFrames/FramePage.vue'
 import { FRAME_PAGE_ID } from '@sitefreq/shared/pageFrames'
 import { type Component } from 'vue'
@@ -97,6 +98,13 @@ const editorComponents = {
 		alias: 'site-footer',
 		component: SiteFooterBlock,
 		content: 'block*',
+	},
+	// The bar the app shows an upload with, for a page's target or places left (T-305).
+	ProgressBar: {
+		uuid: '23fdca2f-47d1-4fb4-8b0e-42baa9ea65ab',
+		alias: 'progress-bar',
+		component: SfProgressBar,
+		content: '',
 	},
 	// Holding one makes a page a page frame (T-300).
 	FramePage: {

@@ -246,6 +246,13 @@ What a [component block](glossary.md#component-block) can be given, such as a Co
   number and a tick box take no saved data there: it's written in the [code view](glossary.md#code-view), and the panel then has a text box,
   as it does for a value that doesn't fit.
 
+## A progress bar
+
+`progress-bar` shows how much of something is done or used, such as money raised or places taken: its `value` out of
+its `max` (100 unless it's given one), with a `label` a screen reader announces it by. Its value can be saved data, so the
+bar moves when that changes: `<progress-bar value="{{raised}}" max="5000" label="Raised so far">`. It's the bar the app
+shows an upload with.
+
 ## The code box
 
 Code is written in one kind of box: JSON on the Data page and for a block's list in the
