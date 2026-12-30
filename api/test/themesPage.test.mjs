@@ -112,7 +112,8 @@ test('the page reads the themes on, every release, the widths, and the version t
 				author,
 				parentThemeId,
 			])
-			.toSorted((a, b) => a.join().localeCompare(b.join())),
+			// As numbers, so 1.0.10 comes after 1.0.9.
+			.toSorted((a, b) => a.join().localeCompare(b.join(), 'en', { numeric: true })),
 		[
 			['Dark', dark.version, 'sitefreq', root.id],
 			['Root', root.version, 'sitefreq', null],
