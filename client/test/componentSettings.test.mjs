@@ -178,6 +178,9 @@ test('a value fits when JSON Schema says so', () => {
 	const values = [
 		null,
 		true,
+		-1,
+		0,
+		0.5,
 		2,
 		9,
 		'',

@@ -4,7 +4,8 @@
 // whole app's types.
 //
 // A property's comment can ask more of it, by the tags JSON Schema's tools share: `@pattern`,
-// `@minLength`, `@minItems` and `@exclusiveMinimum`. Its words are then what's said of a value that doesn't fit.
+// `@minLength`, `@minItems` and `@exclusiveMinimum`. `@pattern`'s words are then what's said of a value
+// that doesn't fit.
 import { definitionRef, type DataSchema, type WholeSchema } from '@sitefreq/shared/dataSchema'
 import ts from 'typescript'
 
@@ -26,15 +27,15 @@ export interface Asked {
 
 const numberIn = (text: string | undefined, tag: string) => {
 	const number = Number(text)
-	if (!Number.isInteger(number) || number < 1)
-		throw new Error(`@${tag} needs a whole number, 1 or more, not "${text ?? ''}"`)
+	if (!text || !Number.isFinite(number))
+		throw new Error(`@${tag} needs a number, not "${text ?? ''}"`)
 	return number
 }
 
-const anyNumberIn = (text: string | undefined, tag: string) => {
-	const number = Number(text)
-	if (text === undefined || text === '' || !Number.isFinite(number))
-		throw new Error(`@${tag} needs a number, not "${text ?? ''}"`)
+const countIn = (text: string | undefined, tag: string) => {
+	const number = numberIn(text, tag)
+	if (!Number.isInteger(number) || number < 1)
+		throw new Error(`@${tag} needs a whole number, 1 or more, not "${text ?? ''}"`)
 	return number
 }
 
@@ -45,15 +46,15 @@ const TAGS: Record<
 > = {
 	exclusiveMinimum: (schema, text) =>
 		'type' in schema && schema.type === 'number'
-			? { ...schema, exclusiveMinimum: anyNumberIn(text, 'exclusiveMinimum') }
+			? { ...schema, exclusiveMinimum: numberIn(text, 'exclusiveMinimum') }
 			: null,
 	minItems: (schema, text) =>
 		'type' in schema && schema.type === 'array'
-			? { ...schema, minItems: numberIn(text, 'minItems') }
+			? { ...schema, minItems: countIn(text, 'minItems') }
 			: null,
 	minLength: (schema, text) =>
 		'type' in schema && schema.type === 'string'
-			? { ...schema, minLength: numberIn(text, 'minLength') }
+			? { ...schema, minLength: countIn(text, 'minLength') }
 			: null,
 	pattern: (schema, text = '', { description }) => {
 		if (!('type' in schema) || schema.type !== 'string') return null
