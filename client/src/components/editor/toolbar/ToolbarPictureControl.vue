@@ -35,14 +35,13 @@
 			<form class="sl-stack sf-gap-xs" @submit.prevent="onAddress">
 				<label :for="`${id}-address`">Or a picture's web address</label>
 				<div class="sl-split sf-gap-xs" style="--sl-template: minmax(0, 1fr) auto">
-					<input
+					<SfTextField
 						:id="`${id}-address`"
-						v-model.trim="address"
+						v-model="address"
 						type="text"
 						inputmode="url"
 						required
 						placeholder="https://"
-						class="sf sf-field"
 					/>
 					<SfButton type="submit" :loudness="2">Add it</SfButton>
 				</div>
@@ -77,6 +76,7 @@ import PictureDescription from '#/components/editor/PictureDescription.vue'
 import StackableSheet from '#/components/layout/StackableSheet.vue'
 import PictureGrid from '#/components/pictures/PictureGrid.vue'
 import SfButton from '#/components/ui/SfButton.vue'
+import SfTextField from '#/components/ui/SfTextField.vue'
 import { useIsAdmin } from '#/composables/useIsAdmin'
 import type { ToolbarItemContext } from '#/editor/extensions/floatingToolbar/types'
 import type { PictureSource } from '#/editor/extensions/pictureUploads'
@@ -172,7 +172,8 @@ function onPaste(event: ClipboardEvent) {
 	choose(files)
 }
 const onAddress = () => {
-	if (address.value) add({ address: address.value })
+	const typed = address.value.trim()
+	if (typed) add({ address: typed })
 }
 </script>
 

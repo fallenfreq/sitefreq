@@ -16,12 +16,11 @@
 				<h2 v-else :id="labelId" class="prompt-message sf-heading-2">
 					{{ request.message }}
 				</h2>
-				<input
+				<SfTextField
 					v-if="request.kind === 'prompt'"
 					:id="inputId"
 					v-model="userInput"
 					type="text"
-					class="sf sf-field"
 					:autocapitalize="request.transform ? 'none' : undefined"
 					:autocorrect="request.transform ? 'off' : undefined"
 					autofocus
@@ -51,6 +50,7 @@
 <script setup lang="ts">
 import ModalScreen from '#/components/ModalScreen.vue'
 import SfButton from '#/components/ui/SfButton.vue'
+import SfTextField from '#/components/ui/SfTextField.vue'
 import { cancelModal, modalRequest } from '#/services/promptModal'
 import { computed, ref, useId, watch } from 'vue'
 

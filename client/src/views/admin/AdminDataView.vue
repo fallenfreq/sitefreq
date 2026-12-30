@@ -55,12 +55,11 @@
 					:problem="entry.refusal"
 					:is-heading="entry.type === null"
 				>
-					<input
+					<SfTextField
 						v-if="entry.editedAs === 'text'"
 						v-model="entry.text"
-						class="sf sf-field"
 						v-bind="control"
-						@input="onEdited(entry)"
+						@update:model-value="onEdited(entry)"
 					/>
 					<CodeField
 						v-else
@@ -132,13 +131,12 @@
 					help="Small letters, numbers and _, such as opening_hours. It can’t be changed later."
 					:problem="addProblem"
 				>
-					<input
+					<SfTextField
 						v-model="newName"
-						class="sf sf-field"
 						autocapitalize="none"
 						autocomplete="off"
 						v-bind="control"
-						@input="addProblem = null"
+						@update:model-value="addProblem = null"
 					/>
 				</FormField>
 				<div class="sl-cluster">
@@ -155,6 +153,7 @@ import FormField from '#/components/input/FormField.vue'
 import SfButton from '#/components/ui/SfButton.vue'
 import SfPageShell from '#/components/ui/SfPageShell.vue'
 import SfStatusDisplay from '#/components/ui/SfStatusDisplay.vue'
+import SfTextField from '#/components/ui/SfTextField.vue'
 import { useDataEntries, type OpenEntry } from '#/composables/useDataEntries'
 import { problemsIn, problemsInType, writtenInPages } from '#/siteData/writtenEntry'
 

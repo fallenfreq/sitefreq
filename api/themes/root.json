@@ -11498,6 +11498,39 @@
 		},
 		{
 			"classes": [
+				"sl-scroll-x"
+			],
+			"decoration": "placeholder",
+			"inside": [
+				"sf-field"
+			],
+			"properties": {
+				"color": {
+					"value": {
+						"function": "rgb",
+						"args": [
+							"from",
+							{
+								"token": "--sf-fg_primary"
+							},
+							"r",
+							"g",
+							"b",
+							"/",
+							{
+								"token": "--sf-alpha-7"
+							}
+						]
+					}
+				},
+				"font-style": {
+					"value": "italic"
+				}
+			},
+			"note": "A field whose words scroll in a box of their own, so the edge and fill stay as they fade: its hint is there, the same."
+		},
+		{
+			"classes": [
 				"sf-field"
 			],
 			"element": "input",

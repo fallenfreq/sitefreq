@@ -16,6 +16,7 @@
 					:attributes="attributes"
 					:size="isFullScreen ? 'lg' : size"
 					:problems-in="problemsIn"
+					:extensions="[ClearOfFades]"
 				/>
 				<!-- Beside the code, so they never cover it. -->
 				<div class="code-field__actions">
@@ -53,7 +54,9 @@ import ModalScreen from '#/components/ModalScreen.vue'
 import type { ButtonSize } from '#/components/ui/SfButton.vue'
 import SfIconButton from '#/components/ui/SfIconButton.vue'
 import SfOverflowMenu from '#/components/ui/SfOverflowMenu.vue'
+import { useScrollOverflow } from '#/composables/useScrollOverflow'
 import type { languages } from '#/config/editor/lowlight'
+import { ClearOfFades } from '#/editor/extensions/clearOfFades'
 import type { CodeProblem } from '#/editor/extensions/codeProblems'
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import CodeBox from './CodeBox.vue'
@@ -72,10 +75,26 @@ const { control } = defineProps<{
 	problemsIn?: (code: string) => readonly CodeProblem[]
 }>()
 
-// The frame stands for what's in it, so it wears the field's class (it's wrong).
-const attributes = computed(() => ({ ...control, class: 'code-field__typed' }))
-
 const box = useTemplateRef('box')
+// Not the left: the numbers are in front of what's scrolled past there, so it shows cut off.
+const { top, right, bottom } = useScrollOverflow(
+	computed(() => box.value?.typed ?? null),
+	code,
+)
+// The part typed in is the scroll area, both ways. The frame stands for what's in it, so it wears the
+// field's class (it's wrong).
+const attributes = computed(() => ({
+	...control,
+	class: [
+		'code-field__typed sl-scroll-x sl-scroll-y',
+		top.value && 'sf-is-overflow-top',
+		right.value && 'sf-is-overflow-right',
+		bottom.value && 'sf-is-overflow-bottom',
+	]
+		.filter(Boolean)
+		.join(' '),
+}))
+
 const focus = () => box.value?.focus()
 defineExpose({ focus })
 
@@ -115,7 +134,18 @@ watch(isFullScreen, async () => {
 	.code-field__typed {
 		flex: 1;
 		min-inline-size: 0;
-		overflow-y: auto;
+	}
+	/* As wide as its longest line, so it's the part typed in that scrolls, not the code in it. */
+	.code-field .code-box:not(.code-box--wraps) pre {
+		contain: none;
+		inline-size: max-content;
+		min-inline-size: 100%;
+	}
+	.code-field .code-box pre > code {
+		overflow: visible;
+	}
+	.code-field .code-line-number::before {
+		inset-inline-start: 0;
 	}
 	.code-field__actions {
 		display: flex;

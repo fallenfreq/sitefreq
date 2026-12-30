@@ -56,14 +56,15 @@ const numbers = (box: Locator) =>
 	})
 const allRight = (count: number) => Array.from({ length: count }, (_, i) => `${i + 1} on its line`)
 
-/** The column of numbers, as drawn, just short of the code. */
-const numberColumn = async (page: Page, box: Locator) => {
-	const code = (await box.locator('code').boundingBox())!
-	const { x } = (await box.locator('pre').boundingBox())!
-	return page.screenshot({
-		clip: { x, y: code.y, width: code.x - x - 2, height: code.height },
-		caret: 'hide',
-	})
+/** The column of numbers, as drawn, in a code box's scroll area scrolled along to here. */
+const numberColumn = async (page: Page, area: Locator, scrolledTo: number) => {
+	const width = await area.evaluate((area, to) => {
+		area.scrollLeft = to
+		return parseFloat(getComputedStyle(area.querySelector('code') ?? area).paddingInlineStart)
+	}, scrolledTo)
+	await settle(page)
+	const { x, y, height } = (await area.boundingBox())!
+	return page.screenshot({ clip: { x, y, width, height }, caret: 'hide' })
 }
 
 const turnWrapOn = async (page: Page) => {
@@ -147,19 +148,13 @@ test('long lines wrap in every box once chosen, and still do after a reload', as
 }) => {
 	const long = `color: red; font-family: ${'a-font, '.repeat(12)}serif`
 	await openStyle(page, long)
-	const scrolls = () =>
-		style(page)
-			.locator('code')
-			.evaluate((code) => code.scrollWidth > code.clientWidth)
+	const scrolls = () => style(page).evaluate((box) => box.scrollWidth > box.clientWidth)
 	expect(await scrolls()).toBe(true)
 	await finishFades(page)
-	const before = await numberColumn(page, style(page))
-	await style(page)
-		.locator('code')
-		.evaluate((code) => (code.scrollLeft = 200))
+	const scrolled = await numberColumn(page, style(page), 100)
 	expect(
-		(await numberColumn(page, style(page))).equals(before),
-		'the number stays while its line scrolls',
+		(await numberColumn(page, style(page), 205)).equals(scrolled),
+		'the number stays while its line scrolls under it',
 	).toBe(true)
 
 	await turnWrapOn(page)
@@ -187,6 +182,40 @@ test('long lines wrap in every box once chosen, and still do after a reload', as
 				.evaluate((code) => code.scrollWidth > code.clientWidth),
 		)
 		.toBe(true)
+})
+
+test('in the code view, a line scrolled along goes under its number, and the cursor stays clear of it', async ({
+	page,
+}) => {
+	await openCodeView(page, `<p>${'A long paragraph. '.repeat(30)}</p>`)
+	await finishFades(page)
+	const area = codeView(page).locator('code')
+	const scrolled = await numberColumn(page, area, 100)
+	expect((await numberColumn(page, area, 205)).equals(scrolled)).toBe(true)
+
+	await area.evaluate((area) => (area.scrollLeft = 0))
+	await area.click({ position: { x: 300, y: 5 } })
+	for (let i = 0; i < 90; i++) await page.keyboard.press('ArrowRight')
+	for (let i = 0; i < 90; i++) {
+		await page.keyboard.press('ArrowLeft')
+		const pastNumbers = await area.evaluate((area) => {
+			const cursor = getSelection()!.getRangeAt(0).getBoundingClientRect()
+			const column = parseFloat(getComputedStyle(area).paddingInlineStart)
+			return cursor.left - area.getBoundingClientRect().left - column
+		})
+		expect(pastNumbers).toBeGreaterThanOrEqual(-1)
+	}
+})
+
+test('a long value typed in the panel without a pause is all kept', async ({ page }) => {
+	await openStyle(page)
+	const id = panel(page).getByRole('textbox', { name: 'id', exact: true })
+	const long = 'a-long-id-'.repeat(8)
+	await id.fill('')
+	await id.pressSequentially(long)
+	await expect(id).toHaveValue(long)
+	await id.press('Enter')
+	await expect(id).toHaveValue(long)
 })
 
 test('full screen and back keep the code, its cursor and its Undo, and the panel open', async ({

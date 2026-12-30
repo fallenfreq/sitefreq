@@ -3,13 +3,7 @@
 		<div class="sl-cluster sl-align-y-end sf-gap-sm">
 			<div class="picture-search sl-stack sf-gap-xs">
 				<label :for="`${id}-search`">Search names and descriptions</label>
-				<input
-					:id="`${id}-search`"
-					ref="field"
-					v-model="typed"
-					type="search"
-					class="sf sf-field"
-				/>
+				<SfTextField :id="`${id}-search`" ref="field" v-model="typed" type="search" />
 			</div>
 			<div v-if="canFilter" role="group" aria-label="Show" class="sl-cluster sf-gap-xs">
 				<SfChip :selected="!isUnused" :aria-pressed="!isUnused" @click="isUnused = false">
@@ -62,6 +56,7 @@
 import SfChip from '#/components/SfChip.vue'
 import SfButton from '#/components/ui/SfButton.vue'
 import SfStatusDisplay from '#/components/ui/SfStatusDisplay.vue'
+import SfTextField from '#/components/ui/SfTextField.vue'
 import { usePictures, type Picture } from '#/services/pictures'
 import { uploadAddress } from '@sitefreq/shared/uploads'
 import { computed, ref, useId, useTemplateRef, watch } from 'vue'
@@ -77,7 +72,7 @@ const emit = defineEmits<{ pick: [picture: Picture] }>()
 
 const id = useId()
 const typed = ref('')
-const field = useTemplateRef<HTMLInputElement>('field')
+const field = useTemplateRef('field')
 defineExpose({ focusSearch: () => field.value?.focus() })
 const isUnused = ref(false)
 

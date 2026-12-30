@@ -1,6 +1,8 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 import {
+	box,
+	css,
 	fakeReplies,
 	moveTo,
 	Refusal,
@@ -286,7 +288,6 @@ test('a line too long for its box scrolls in it, and typing in it stays in sight
 }) => {
 	await page.setViewportSize({ width: 390, height: 800 })
 	const { menu, writeMenu } = await openData(page, themeClass)
-	const area = menu.locator('code')
 	await writeMenu(JSON.stringify([{ title: 'A long title '.repeat(12), to: '/a' }]))
 	expect(
 		await page.evaluate(() => document.documentElement.scrollWidth),
@@ -295,18 +296,59 @@ test('a line too long for its box scrolls in it, and typing in it stays in sight
 
 	for (let i = 0; i < 60; i++) await page.keyboard.press('ArrowLeft')
 	await page.keyboard.type('typed in the middle of the line')
-	// How far the cursor is inside what shows, at its nearer side.
-	const inside = await area.evaluate((area) => {
+	// How far the cursor is inside what shows, at its nearer side, where the theme fades it.
+	const inside = await menu.evaluate((area) => {
 		const cursor = getSelection()!.getRangeAt(0).getBoundingClientRect()
 		const { left, right } = area.getBoundingClientRect()
 		return Math.min(cursor.left - left, right - cursor.right)
 	})
-	expect(inside).toBeGreaterThanOrEqual(0)
+	expect(inside, 'clear of the fade').toBeGreaterThanOrEqual(59)
 	// Chrome makes code that scrolls a stop for the keyboard: pressed, it's still the box typed in.
-	await area.click({ position: { x: 20, y: 10 } })
+	await menu.click({ position: { x: 60, y: 20 } })
 	await expect(menu).toBeFocused()
 	await page.keyboard.type('pressed')
 	await expect(menu).toContainText('pressed')
+})
+
+test('what is cut off in a field fades, and its box never does', async ({ page, themeClass }) => {
+	const { title, menu, writeMenu } = await openData(page, themeClass)
+	const fade = (area: Locator) => css(area, 'mask-image')
+	const boxOf = (area: Locator) => area.locator('xpath=ancestor::*[contains(@class, "sf-")][1]')
+
+	await expect.poll(() => fade(title), 'it all fits').toBe('none')
+	await title.fill('A long title '.repeat(20))
+	await title.evaluate((field) => (field.scrollLeft = field.scrollWidth))
+	await expect.poll(() => fade(title), 'more to the left').not.toBe('none')
+	const atEnd = await fade(title)
+	await title.evaluate((field) => (field.scrollLeft = 0))
+	await expect.poll(() => fade(title), 'more to the right').not.toBe(atEnd)
+	expect(await fade(title)).not.toBe('none')
+	expect(await fade(boxOf(title))).toBe('none')
+
+	await writeMenu('[]')
+	await expect.poll(() => fade(menu), 'it all fits').toBe('none')
+	await writeMenu(JSON.stringify(Array(30).fill(contact), null, 2) + 'long'.repeat(60))
+	await menu.evaluate((area) => area.scrollTo(0, 0))
+	await settle(page)
+	const atStart = await fade(menu)
+	expect(atStart, 'more to the right and below').not.toBe('none')
+	await menu.evaluate((area) => area.scrollTo(0, area.scrollHeight))
+	await expect.poll(() => fade(menu), 'more above, and none below').not.toBe(atStart)
+	expect(await fade(boxOf(menu))).toBe('none')
+})
+
+test('a text field is pressed and dragged from its very edge', async ({ page, themeClass }) => {
+	const { title } = await openData(page, themeClass)
+	await title.fill('Words')
+	await title.blur()
+	const { left, right, top, bottom } = await box(title)
+	const middle = (top + bottom) / 2
+	await page.mouse.move(right - 2, middle)
+	await page.mouse.down()
+	await page.mouse.move(left + 2, middle, { steps: 5 })
+	await page.mouse.up()
+	await page.keyboard.type('Others')
+	await expect(title).toHaveValue('Others')
 })
 
 test('a title somebody else saved since is asked about, and Cancel keeps both', async ({
@@ -498,4 +540,21 @@ test("a value a block's setting can't show is said as it's written, with its pag
 	expect(added.get('home')!.value).toBe(9)
 	await writeIn('home', 'Value', '3')
 	await expect(warning).toHaveCount(0)
+})
+
+test.describe('in high contrast', () => {
+	test.use({ forcedColors: 'active' })
+
+	test('a text field shows it has focus with a ring', async ({
+		page,
+		themeClass,
+		browserName,
+	}) => {
+		test.skip(browserName === 'webkit', 'Safari has no high contrast of its own')
+		const { title } = await openData(page, themeClass)
+		const ring = () => css(title, 'outline-style')
+		expect(await ring()).toBe('none')
+		await title.focus()
+		expect(await ring()).toBe('solid')
+	})
 })

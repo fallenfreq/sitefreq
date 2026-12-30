@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import SfButton from '#/components/ui/SfButton.vue'
+import SfTextField from '#/components/ui/SfTextField.vue'
 import { useAccountForm } from '#/composables/useAccountForm'
 import { type AccountProfile } from '#/composables/useAccountProfile'
 import { genderOptions, languageOptions } from '#/utils/accountOptions'
@@ -20,19 +21,19 @@ const { form, saving, saveSuccess, saveError, saveAccount } = useAccountForm(
 		>
 			<label class="sl-stack sf-gap-2xs">
 				<span class="sf-text-sm">First name</span>
-				<input v-model="form.firstName" class="sf sf-field" />
+				<SfTextField v-model="form.firstName" />
 			</label>
 			<label class="sl-stack sf-gap-2xs">
 				<span class="sf-text-sm">Last name</span>
-				<input v-model="form.lastName" class="sf sf-field" />
+				<SfTextField v-model="form.lastName" />
 			</label>
 			<label class="sl-stack sf-gap-2xs">
 				<span class="sf-text-sm">Display name</span>
-				<input v-model="form.displayName" class="sf sf-field" />
+				<SfTextField v-model="form.displayName" />
 			</label>
 			<label class="sl-stack sf-gap-2xs">
 				<span class="sf-text-sm">Nickname</span>
-				<input v-model="form.nickname" class="sf sf-field" />
+				<SfTextField v-model="form.nickname" />
 			</label>
 			<label class="sl-stack sf-gap-2xs">
 				<span class="sf-text-sm">Preferred language</span>

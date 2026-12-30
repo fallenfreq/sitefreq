@@ -4,10 +4,9 @@
 			<SfIconButton icon="plus" tooltip="New page" @click="onNewPage" />
 		</template>
 
-		<input
+		<SfTextField
 			v-model="search"
 			type="search"
-			class="sf sf-field"
 			placeholder="Search by name or slug…"
 			aria-label="Search pages"
 		/>
@@ -143,6 +142,7 @@ import SfIconButton from '#/components/ui/SfIconButton.vue'
 import SfMenuItem from '#/components/ui/SfMenuItem.vue'
 import SfPageShell from '#/components/ui/SfPageShell.vue'
 import SfPopover from '#/components/ui/SfPopover.vue'
+import SfTextField from '#/components/ui/SfTextField.vue'
 import { oldAddressSlugMessage, useListItemActions } from '#/composables/useListItemActions'
 import { editorPageLink, pageLink } from '#/router/pageLinks'
 import { noAnswer } from '#/services/failureKinds'

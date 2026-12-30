@@ -256,6 +256,8 @@ Code is written in one kind of box: JSON on the Data page and for a block's list
 - **A long line scrolls, or wraps** with "Wrap long lines", in the box's "⋮" menu or, for the [code view](glossary.md#code-view), the
   editor's. It's one choice for every code box, as it's how someone likes to read code, and that browser
   remembers it.
+- **It fades at a side with more to scroll to,** but on the left, where the numbers are in front of the code. The cursor is
+  kept clear of the fade. The [code view](glossary.md#code-view) doesn't fade: its lines scroll inside its coloured box, which would fade too.
 - **It opens in full screen,** and shrinks back by the same button in the same corner, or by Esc, with the code, the cursor
   and Undo as they were. The [code view](glossary.md#code-view) fills the page already.
 - **Its buttons are beside the code,** never over it, and Tab reaches them after it.

@@ -2,11 +2,11 @@
 	<div class="toolbar-reveal">
 		<ToolbarButton :tooltip="tooltip" :icon="iconName" @click="toggle" />
 		<template v-if="revealed">
-			<input
+			<SfTextField
 				ref="inputEl"
 				v-model="localUrl"
 				type="url"
-				class="toolbar-url-input sf sf-field sf-size-xs sf-text-xs"
+				class="toolbar-url-input sf-size-xs sf-text-xs"
 				:aria-label="tooltip"
 				:placeholder="placeholder ?? 'https://'"
 				@keydown.enter.prevent="apply"
@@ -19,7 +19,8 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue'
+import SfTextField from '#/components/ui/SfTextField.vue'
+import { nextTick, ref, useTemplateRef, watch } from 'vue'
 import ToolbarButton from './ToolbarButton.vue'
 
 const props = defineProps<{
@@ -34,7 +35,7 @@ const props = defineProps<{
 
 const revealed = ref(false)
 const localUrl = ref(props.initialUrl)
-const inputEl = ref<HTMLInputElement | null>(null)
+const inputEl = useTemplateRef('inputEl')
 
 watch(
 	() => props.initialUrl,
@@ -80,7 +81,7 @@ const remove = () => {
 	}
 
 	/* Structural only — chrome (bg, colour, border, radius, padding, focus)
-	   comes from `sf sf-field sf-size-xs sf-text-xs` on the input. */
+	   comes from the field, and its `sf-size-xs sf-text-xs`. */
 	.toolbar-url-input {
 		width: 180px;
 	}

@@ -116,6 +116,8 @@ sf-content-frame   A frame round something a person works in that takes focus in
   for its colour.
 - `sf-field` goes with `sf` on an `<input>`, `<select>` or `<textarea>`, and without it on any other
   element a person types in (`contenteditable`), such as a code editor's. A checkbox, radio or range wears `sf` alone.
+  A one-line field that marks its hidden sides (`sf-is-overflow-*`) wears it on a box round the `<input>`, and the
+  `<input>` is the [scroll area](../../glossary.md#scroll-area) in it (`sl-scroll-x`, with no marker of its own).
 - `sf-content-frame` goes on the box round something with parts of its own, which keep their own
   padding, and with `sf-on-focus-within`. A box that is itself typed in is a field (`sf-field`).
 - A scrim's place on the screen (fixed, over everything) is the component's.

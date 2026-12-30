@@ -66,17 +66,17 @@
 				language="json"
 				size="xs"
 				:control="{ id: controlId, 'aria-label': attrKey }"
-				:model-value="String(value ?? '')"
+				:model-value="String(shown ?? '')"
 				@update:model-value="onTyped"
 			/>
-			<input
+			<SfTextField
 				v-else
 				:id="controlId"
 				ref="inputEl"
 				type="text"
-				class="attr-input sf sf-field sf-size-2xs"
-				:value="value as string"
-				@input="onTyped(($event.target as HTMLInputElement).value)"
+				class="attr-input sf-size-2xs"
+				:model-value="String(shown ?? '')"
+				@update:model-value="onTyped"
 				@keydown.enter.prevent="($event.target as HTMLInputElement).blur()"
 			/>
 
@@ -95,7 +95,8 @@ export type RowControl =
 </script>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, useId } from 'vue'
+import SfTextField from '#/components/ui/SfTextField.vue'
+import { computed, onMounted, onUnmounted, ref, shallowRef, useId } from 'vue'
 import CodeField from '../CodeField.vue'
 import StyleAttrEditor from './StyleAttrEditor.vue'
 import ToolbarButton from './ToolbarButton.vue'
@@ -123,11 +124,12 @@ const controlId = useId()
 const inputEl = ref<{ focus: () => void } | null>(null)
 
 // What's typed is written once typing stops, or as it's left; removed, what's waiting goes with it.
-let waiting: { typed: string; timer: ReturnType<typeof setTimeout> } | undefined
+const waiting = shallowRef<{ typed: string; timer: ReturnType<typeof setTimeout> }>()
+const shown = computed(() => waiting.value?.typed ?? props.value)
 const takeWaiting = () => {
-	const typed = waiting?.typed
-	clearTimeout(waiting?.timer)
-	waiting = undefined
+	const typed = waiting.value?.typed
+	clearTimeout(waiting.value?.timer)
+	waiting.value = undefined
 	return typed
 }
 const writeTyped = () => {
@@ -137,7 +139,7 @@ const writeTyped = () => {
 const onTyped = (typed: string) => {
 	takeWaiting()
 	if (typed === (props.value ?? '')) return
-	waiting = { typed, timer: setTimeout(writeTyped, 600) }
+	waiting.value = { typed, timer: setTimeout(writeTyped, 600) }
 }
 const onRemove = () => {
 	takeWaiting()

@@ -14,12 +14,11 @@
 
 		<form class="sl-stack sf-gap-xs" @submit.prevent="onDescribe">
 			<label :for="`${id}-description`">Description, for people who can't see it</label>
-			<input
+			<SfTextField
 				:id="`${id}-description`"
 				v-model="description"
 				type="text"
 				maxlength="1000"
-				class="sf sf-field"
 			/>
 			<p class="sf-text-sm sf-loudness-1">
 				Offered the next time it's added to a page. Pages using it already keep theirs.
@@ -79,6 +78,7 @@
 <script setup lang="ts">
 import SfButton from '#/components/ui/SfButton.vue'
 import SfStatusDisplay from '#/components/ui/SfStatusDisplay.vue'
+import SfTextField from '#/components/ui/SfTextField.vue'
 import { editorPageLink } from '#/router/pageLinks'
 import {
 	useDeletePicture,

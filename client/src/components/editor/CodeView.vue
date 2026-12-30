@@ -6,7 +6,7 @@
 		size="xl"
 		:attributes="ATTRIBUTES"
 		:problems-in="problemsIn"
-		:extensions="[ScrollClearOfEditorTopBar]"
+		:extensions="EXTENSIONS"
 		@created="editorStore.codeViewOpened"
 	/>
 </template>
@@ -25,6 +25,8 @@ import { useEditorStore } from '#/stores/editorStore'
 // own. It opens with the store's `code` and the cursor where the page's was (`codeViewOpened`), taking
 // the keys, and keeps `code` up to date. Its box sits as the page's does (slLayout.ts).
 const editorStore = useEditorStore()
+// The cursor stays clear of the line numbers, which are in front of code scrolled along.
+const EXTENSIONS = [ScrollClearOfEditorTopBar.configure({ left: 60 })]
 const ATTRIBUTES = { 'aria-label': 'Code view', class: PAGE_DOCUMENT }
 const faultsOf = settingFaultsIn(usePageComponents(), useAllSiteData())
 const problemsIn = (code: string) => {

@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import FormField from '#/components/input/FormField.vue'
 import SfButton from '#/components/ui/SfButton.vue'
+import SfTextField from '#/components/ui/SfTextField.vue'
 import { type AccountProfile } from '#/composables/useAccountProfile'
 import { useEmailChange } from '#/composables/useEmailChange'
 import { computed } from 'vue'
@@ -54,19 +55,14 @@ const canVerify = computed(() => emailStatus.value !== 'verifying' && !!verifica
 		<template v-if="emailStatus === 'idle' || emailStatus === 'sending'">
 			<div class="sl-columns sl-collapse-sm sf-gap-sm">
 				<FormField v-slot="{ control }" label="New email address">
-					<input v-model="newEmail" type="email" class="sf sf-field" v-bind="control" />
+					<SfTextField v-model="newEmail" type="email" v-bind="control" />
 				</FormField>
 				<FormField
 					v-slot="{ control }"
 					label="Confirm new email address"
 					:problem="mismatch ? 'Addresses do not match' : null"
 				>
-					<input
-						v-model="confirmEmail"
-						type="email"
-						class="sf sf-field"
-						v-bind="control"
-					/>
+					<SfTextField v-model="confirmEmail" type="email" v-bind="control" />
 				</FormField>
 			</div>
 			<p
@@ -117,9 +113,8 @@ const canVerify = computed(() => emailStatus.value !== 'verifying' && !!verifica
 			</p>
 			<div class="sl-cluster sl-align-y-end sf-gap-sm">
 				<FormField v-slot="{ control }" class="verification-code" label="Verification code">
-					<input
+					<SfTextField
 						v-model="verificationCode"
-						class="sf sf-field"
 						autocomplete="one-time-code"
 						v-bind="control"
 					/>
