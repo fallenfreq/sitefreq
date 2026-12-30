@@ -87,7 +87,7 @@ const CASES: {
 	},
 	{
 		name: "the code box's edge at rest",
-		html: '<div class="sf-field sf-code-block">code</div>',
+		html: '<div class="sf-content-frame hljs">code</div>',
 		part: 'edge',
 		least: 3,
 	},

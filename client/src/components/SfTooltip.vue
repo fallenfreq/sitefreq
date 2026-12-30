@@ -4,6 +4,7 @@
 		:style="`anchor-name: ${anchor}`"
 		@mouseenter="onEnter"
 		@mouseleave="onLeave"
+		@mousedown="onLeave"
 		@touchstart.passive="onTouchStart"
 		@touchend="onTouchEnd"
 		@touchcancel="onTouchEnd"
@@ -69,6 +70,7 @@ const onEnter = () => {
 	}, props.delay ?? 400)
 }
 
+// Pressed too: it has said what the control does, and one that moves as it's pressed is never left.
 const onLeave = () => {
 	if (timer) {
 		clearTimeout(timer)

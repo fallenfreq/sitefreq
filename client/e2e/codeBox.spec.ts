@@ -1,0 +1,285 @@
+import type { Locator, Page } from '@playwright/test'
+import type { TiptapEditorHTMLElement } from '@tiptap/vue-3'
+import { expect, test } from './fixtures'
+import { finishFades, openTests, selectBlock, settle } from './helpers'
+
+// The code box (CodeBox.vue, CodeField.vue), in the Style box and the code view: numbered lines, lines
+// that wrap or scroll, and full screen (docs/editor.md, "The code box").
+
+test.beforeEach(async ({ page, themeClass }) => {
+	await openTests(page, themeClass)
+})
+
+const panel = (page: Page) => page.locator('.toolbar-panel:popover-open')
+const style = (page: Page) => page.getByRole('textbox', { name: 'Style', exact: true })
+const codeView = (page: Page) => page.getByRole('textbox', { name: 'Code view' })
+
+const setPage = (page: Page, html: string) =>
+	page.evaluate((html) => {
+		document
+			.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
+			.editor!.commands.setContent(html)
+	}, html)
+
+async function openStyle(page: Page, css = 'color: red') {
+	await setPage(page, `<p id="styled" style="${css}">Styled</p>`)
+	await selectBlock(page, 'styled')
+	await page
+		.locator('.floating-toolbar')
+		.getByRole('button', { name: /^Attributes/ })
+		.click()
+	await expect(style(page)).toContainText('color')
+}
+
+async function openCodeView(page: Page, html: string) {
+	await setPage(page, html)
+	await page.getByRole('button', { name: 'Code view' }).click()
+	await expect(codeView(page)).toBeFocused()
+}
+
+/** Each line's number, with whether it's on the line it numbers. */
+const numbers = (box: Locator) =>
+	box.evaluate((box) => {
+		const { view, state } = (box as TiptapEditorHTMLElement).editor!
+		let from = 1
+		const starts = state.doc.textContent.split('\n').map((line) => {
+			const at = from
+			from += line.length + 1
+			return view.coordsAtPos(at, 1)
+		})
+		return [...box.querySelectorAll<HTMLElement>('[data-line]')].map((numbered, i) => {
+			const { top, bottom } = numbered.getBoundingClientRect()
+			const { top: lineTop, bottom: lineBottom } = starts[i]!
+			const isOnItsLine = Math.max(top, lineTop) < Math.min(bottom, lineBottom)
+			return `${numbered.dataset['line']} ${isOnItsLine ? 'on its line' : 'elsewhere'}`
+		})
+	})
+const allRight = (count: number) => Array.from({ length: count }, (_, i) => `${i + 1} on its line`)
+
+/** The column of numbers, as drawn, just short of the code. */
+const numberColumn = async (page: Page, box: Locator) => {
+	const code = (await box.locator('code').boundingBox())!
+	const { x } = (await box.locator('pre').boundingBox())!
+	return page.screenshot({
+		clip: { x, y: code.y, width: code.x - x - 2, height: code.height },
+		caret: 'hide',
+	})
+}
+
+const turnWrapOn = async (page: Page) => {
+	await panel(page).getByRole('button', { name: 'Code options' }).click()
+	await page.getByRole('button', { name: 'Wrap long lines' }).click()
+}
+
+test('each line has its number, as it is typed, and typing goes where it should', async ({
+	page,
+}) => {
+	await openStyle(page)
+	await style(page).click()
+	await page.keyboard.press('ControlOrMeta+a')
+	await page.keyboard.type('color: red;')
+	await page.keyboard.press('Enter')
+	await page.keyboard.press('Enter')
+	await page.keyboard.type('margin: 0;')
+	expect(await numbers(style(page))).toEqual(allRight(3))
+	// On to the empty line between, and to a line's start, where a number is.
+	await page.keyboard.press('ArrowUp')
+	await page.keyboard.type('padding: 0;')
+	await expect(style(page)).toHaveText('color: red;\npadding: 0;\nmargin: 0;')
+	const { length } = 'padding: 0;'
+	for (let i = 0; i < length; i++) await page.keyboard.press('ArrowLeft')
+	await page.keyboard.type('/**/')
+	await expect(style(page)).toHaveText('color: red;\n/**/padding: 0;\nmargin: 0;')
+	for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowLeft')
+	await page.keyboard.type(' ')
+	await expect(style(page), 'left over a number is one step').toHaveText(
+		'color: red; \n/**/padding: 0;\nmargin: 0;',
+	)
+	await page.keyboard.press('ArrowRight')
+	await page.keyboard.press('Backspace')
+	await expect(style(page), 'Backspace at a line’s start joins it on').toHaveText(
+		'color: red; /**/padding: 0;\nmargin: 0;',
+	)
+	expect(await numbers(style(page))).toEqual(allRight(2))
+})
+
+test('the cursor goes through numbered lines one step at a time', async ({ page }) => {
+	await openCodeView(page, '<p>One</p>')
+	await page.keyboard.press('ControlOrMeta+a')
+	await page.keyboard.type('ab')
+	for (const key of ['Enter', 'Enter', 'c', 'd', 'Enter']) await page.keyboard.press(key)
+	const at = () =>
+		codeView(page).evaluate(
+			(box) => (box as TiptapEditorHTMLElement).editor!.state.selection.head,
+		)
+	const walk = async (key: string) => {
+		const seen: number[] = []
+		for (let i = 0; i < 7; i++) {
+			await page.keyboard.press(key)
+			await settle(page)
+			seen.push(await at())
+		}
+		return seen
+	}
+	expect(await at()).toBe(8)
+	expect(await walk('ArrowLeft')).toEqual([7, 6, 5, 4, 3, 2, 1])
+	expect(await walk('ArrowRight')).toEqual([2, 3, 4, 5, 6, 7, 8])
+	expect(await numbers(codeView(page))).toEqual(allRight(4))
+})
+
+test('a number is never copied with the code, nor read out', async ({ page }) => {
+	await openCodeView(page, '<p>One</p><p>Two</p>')
+	await page.keyboard.press('ControlOrMeta+a')
+	const copied = await codeView(page).evaluate((box) => {
+		const data = new DataTransfer()
+		box.dispatchEvent(
+			new ClipboardEvent('copy', { clipboardData: data, bubbles: true, cancelable: true }),
+		)
+		return data.getData('text/plain')
+	})
+	expect(copied.trim()).toBe('<p>One</p>\n<p>Two</p>')
+	expect(await codeView(page).ariaSnapshot()).not.toMatch(/\d/)
+})
+
+test('long lines wrap in every box once chosen, and still do after a reload', async ({
+	page,
+	themeClass,
+}) => {
+	const long = `color: red; font-family: ${'a-font, '.repeat(12)}serif`
+	await openStyle(page, long)
+	const scrolls = () =>
+		style(page)
+			.locator('code')
+			.evaluate((code) => code.scrollWidth > code.clientWidth)
+	expect(await scrolls()).toBe(true)
+	await finishFades(page)
+	const before = await numberColumn(page, style(page))
+	await style(page)
+		.locator('code')
+		.evaluate((code) => (code.scrollLeft = 200))
+	expect(
+		(await numberColumn(page, style(page))).equals(before),
+		'the number stays while its line scrolls',
+	).toBe(true)
+
+	await turnWrapOn(page)
+	await expect.poll(scrolls).toBe(false)
+	expect(await numbers(style(page))).toEqual(allRight(1))
+
+	await page.reload()
+	await openTests(page, themeClass)
+	await openCodeView(page, `<p>${'A long paragraph. '.repeat(30)}</p><p>After</p>`)
+	expect(
+		await codeView(page)
+			.locator('code')
+			.evaluate((code) => code.scrollWidth > code.clientWidth),
+	).toBe(false)
+	const shown = await numbers(codeView(page))
+	expect(shown).toEqual(allRight(shown.length))
+	await page.getByRole('button', { name: 'Editor actions' }).click()
+	const wrap = page.getByRole('button', { name: 'Wrap long lines' })
+	await expect(wrap).toHaveAttribute('aria-pressed', 'true')
+	await wrap.click()
+	await expect
+		.poll(() =>
+			codeView(page)
+				.locator('code')
+				.evaluate((code) => code.scrollWidth > code.clientWidth),
+		)
+		.toBe(true)
+})
+
+test('full screen and back keep the code, its cursor and its Undo, and the panel open', async ({
+	page,
+}) => {
+	await openStyle(page)
+	await style(page).click()
+	await page.keyboard.press('ControlOrMeta+a')
+	await page.keyboard.type('color: green')
+	for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowLeft')
+	await panel(page).getByRole('button', { name: 'Full screen', exact: true }).click()
+	const dialog = page.getByRole('dialog', { name: 'Style' })
+	await expect(dialog).toBeVisible()
+	await expect(style(page)).toBeFocused()
+	// The cursor is put back a frame after the keys: sooner than anyone types.
+	await settle(page)
+	await page.keyboard.type('dark')
+	await expect(style(page)).toHaveText('color: darkgreen')
+	await expect(page.locator('#styled')).toHaveCSS('color', 'rgb(0, 100, 0)')
+
+	await dialog.getByRole('button', { name: 'Exit full screen' }).click()
+	await expect(dialog).toBeHidden()
+	await expect(page.getByRole('tooltip'), 'its button moved from under the pointer').toHaveCount(
+		0,
+	)
+	await expect(panel(page)).toBeVisible()
+	await expect(style(page)).toBeFocused()
+	await settle(page)
+	await page.keyboard.type('X')
+	await expect(style(page), 'the cursor where it was').toHaveText('color: darkXgreen')
+	await page.keyboard.press('ControlOrMeta+z')
+	await expect(style(page)).not.toContainText('X')
+})
+
+test('one Esc closes one thing: the menu, then full screen, then the panel', async ({ page }) => {
+	await openStyle(page)
+	const dialog = page.getByRole('dialog', { name: 'Style' })
+	const wrap = page.getByRole('button', { name: 'Wrap long lines' })
+	const fullScreen = panel(page).getByRole('button', { name: 'Full screen', exact: true })
+	await fullScreen.click()
+	const menu = dialog.getByRole('button', { name: 'Code options' })
+	await menu.click()
+	await expect(wrap).toBeVisible()
+	await page.keyboard.press('Escape')
+	await expect(wrap).toBeHidden()
+	await expect(dialog).toBeVisible()
+	await page.keyboard.press('Escape')
+	await expect(dialog).toBeHidden()
+	await expect(panel(page)).toBeVisible()
+
+	// With the focus on nothing: pressed between the buttons.
+	await fullScreen.click()
+	await expect(style(page)).toBeFocused()
+	await settle(page)
+	const { x, y, width, height } = (await menu.boundingBox())!
+	await page.mouse.click(x + width / 2, y + height + 100)
+	await expect(style(page)).not.toBeFocused()
+	await page.keyboard.press('Escape')
+	await expect(dialog).toBeHidden()
+	await expect(panel(page)).toBeVisible()
+	await page.keyboard.press('Escape')
+	await expect(panel(page)).toBeHidden()
+})
+
+test('Tab goes from the code to its buttons', async ({ page, browserName }) => {
+	const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+	await openStyle(page)
+	await style(page).click()
+	await page.keyboard.press(tab)
+	await expect(panel(page).getByRole('button', { name: 'Code options' })).toBeFocused()
+	await page.keyboard.press(tab)
+	const fullScreen = panel(page).getByRole('button', { name: 'Full screen', exact: true })
+	await expect(fullScreen).toBeFocused()
+	await page.keyboard.press('Enter')
+	await expect(page.getByRole('dialog', { name: 'Style' })).toBeVisible()
+})
+
+test('the buttons never cover the code, and stay in their corners', async ({ page }) => {
+	await openStyle(page, `color: red; font-family: ${'a-font, '.repeat(40)}serif`)
+	const inCorners = async () => {
+		await settle(page)
+		const code = (await style(page).boundingBox())!
+		const menu = (await page.getByRole('button', { name: 'Code options' }).boundingBox())!
+		const screen = (await page.getByRole('button', { name: /full screen/i }).boundingBox())!
+		expect(menu.x).toBeGreaterThanOrEqual(code.x + code.width - 0.5)
+		expect(screen.x).toBeGreaterThanOrEqual(code.x + code.width - 0.5)
+		expect(menu.y + menu.height).toBeLessThanOrEqual(screen.y + 0.5)
+		expect(Math.abs(menu.y - code.y)).toBeLessThan(20)
+		expect(Math.abs(screen.y + screen.height - code.y - code.height)).toBeLessThan(20)
+	}
+	await inCorners()
+	await turnWrapOn(page)
+	await inCorners()
+	await page.getByRole('button', { name: 'Full screen', exact: true }).click()
+	await inCorners()
+})

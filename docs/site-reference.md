@@ -897,7 +897,7 @@ takes SfButton's props too (`loudness`, `disabled`…), which go to the button.
 
 **Props**
 
-- `icon` (`"check" | "edit" | "settings" | "plus" | "arrow-left" | "three-dot" | "drag-handle" | "x" | "spinner" | "trash" | "eye" | "eye-off" | "chevron-down"`, required): The icon it shows.
+- `icon` (`"check" | "edit" | "settings" | "plus" | "arrow-left" | "three-dot" | "drag-handle" | "x" | "spinner" | "trash" | "eye" | "eye-off" | "chevron-down" | "full-screen" | "exit-full-screen"`, required): The icon it shows.
 - `tooltip` (`string`, required): What it does, in a few words: its tooltip, and its name for screen readers.
 - `size` (`"2xs" | "xs" | "sm" | "md" | "lg" | "xl"`, optional, default `"xs"`): Its size, as SfButton's.
 

@@ -3,7 +3,7 @@ id: T-333
 name: 'The code box: full screen, line numbers and wrapping'
 epic: Editor
 type: feature
-state: unstarted
+state: started
 priority:
 created: 2026-12-30
 completed:
@@ -33,15 +33,25 @@ Its look is wrong in places too (seen in Chrome under the Root theme, 2026-12-30
 - **The space inside suits the box's size:** the Style box has some above and below its code, and the code view has more,
   by a bigger size class rather than padding of its own (owner, 2026-12-30).
 
-## Now
+## Decided (owner, 2026-12-30)
 
-The box is `CodeBox.vue`, and `CodeField.vue` for one that's a field, which grows to half the screen, then scrolls (T-003). The
-full screen is all in `StyleAttrEditor.vue`: a dialog left in place, so it opens over the panel without closing it.
+- **Wrapping is one choice for every code box,** remembered in the browser, and off to begin with: it's down to how someone
+  likes to read code, so it isn't set again in each box. The cost: a narrow box can't wrap while a wide one doesn't.
+- **Lines are numbered in every box at every size,** the Style box in the panel too: wrapped in a narrow box, the number is
+  what shows where a line begins. The cost there is about a tenth of its width.
+- **Wrapping is in a ⋮ menu at the top right, and full screen is a button at the bottom right:** ⋮ is always last in its
+  corner, and people look for full screen at the bottom. They share a narrow column beside the code, so they never cover
+  it; a row above the code left an empty band there. The code view's wrapping is in the editor's own ⋮ menu.
+- **Built from what's there:** the app's own components and composables wherever they fit, nothing written twice.
 
-## Questions when picked up
+## How
 
-- Whether wrapping is remembered, for all the boxes or each, and what it starts as.
-- Whether the Style box needs numbers in the panel, where it's 258 px wide, or only in full screen.
-- A line number is never copied or saved with the code, nor read out before each line by a screen reader, and stays beside its
-  line when that wraps. The box is ProseMirror's, with no line numbers of its own (T-318 says why not a code editor
-  library).
+- The field is a frame round something with parts of its own (`sf-content-frame`) now that it has buttons, and its code
+  has the code block's own look, as the code view's does.
+- For full screen the box itself moves into a dialog beside it, the one a question to the user opens in (`ModalScreen.vue`).
+- A number is drawn by the style from its line's first character. As an item of its own in the code, Chrome's cursor
+  stopped at it and went no further.
+
+## Limits
+
+- Not tried on a phone's own keyboard.

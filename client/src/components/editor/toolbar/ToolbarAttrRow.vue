@@ -62,8 +62,9 @@
 			<CodeField
 				v-else-if="shownIn.is === 'json'"
 				ref="inputEl"
-				class="attr-input sf-size-2xs"
+				class="attr-input"
 				language="json"
+				size="xs"
 				:control="{ id: controlId, 'aria-label': attrKey }"
 				:model-value="String(value ?? '')"
 				@update:model-value="onTyped"
@@ -172,6 +173,11 @@ onUnmounted(writeTyped)
 
 	.attr-checkbox {
 		flex-shrink: 0;
+	}
+
+	/* Code stays short here, as the panel scrolls too: full screen has room for more. */
+	.attr-field :deep(.code-field) {
+		max-block-size: 150px;
 	}
 
 	.attr-default-badge {

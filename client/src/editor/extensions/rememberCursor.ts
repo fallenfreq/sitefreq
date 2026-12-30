@@ -1,3 +1,4 @@
+import { keepInBrowser, keptInBrowser } from '#/utils/keptInBrowser'
 import { Selection } from '@tiptap/pm/state'
 import { Extension } from '@tiptap/vue-3'
 import { underEditorTopBar } from './scrollClearOfEditorTopBar'
@@ -39,20 +40,9 @@ export const RememberCursor = Extension.create<{ key: () => string | null }, { r
 	},
 })
 
-// The browser may refuse its storage (a private window, blocked site data): then nothing is kept.
+// With none kept, the page opens at its top.
 const read = (key: string | null) => {
-	if (!key) return null
-	try {
-		const kept = Number(localStorage.getItem(`cursor:${key}`))
-		return Number.isInteger(kept) && kept > 0 ? kept : null
-	} catch {
-		return null
-	}
+	const kept = key ? Number(keptInBrowser(`cursor:${key}`)) : 0
+	return Number.isInteger(kept) && kept > 0 ? kept : null
 }
-const write = (key: string, at: number) => {
-	try {
-		localStorage.setItem(`cursor:${key}`, String(at))
-	} catch {
-		// Not kept: the page opens at its top next time.
-	}
-}
+const write = (key: string, at: number) => keepInBrowser(`cursor:${key}`, String(at))

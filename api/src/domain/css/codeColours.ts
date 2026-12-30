@@ -20,8 +20,8 @@ export function codeColoursOf(name: string): [string, string][] | undefined {
 /** The colours a main theme has with no scheme of its own. */
 export const USUAL_CODE_COLOURS = codeColoursOf('ros-pine-dawn') ?? []
 
-// Over an element's own look (`sf-element`), as a field for code has code's background and not a
-// field's, and under a variant, a context, a state or a colour put on the block.
+// Over an element's own look (`sf-element`), as a code field's frame has code's background and not a
+// frame's, and under a variant, a context, a state or a colour put on the block.
 export const CODE_COLOURS = `@layer sf-bundle {
 ${CODE_RULES.replace(/^/gm, '\t')}
 }

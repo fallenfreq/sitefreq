@@ -246,6 +246,20 @@ What a [component block](glossary.md#component-block) can be given, such as a Co
   number and a tick box take no saved data there: it's written in the [code view](glossary.md#code-view), and the panel then has a text box,
   as it does for a value that doesn't fit.
 
+## The code box
+
+Code is written in one kind of box: JSON on the Data page and for a block's list in the
+[Attributes panel](glossary.md#attributes-panel), CSS in its Style box, and a page's HTML in the
+[code view](glossary.md#code-view).
+
+- **Its lines are numbered.** A number stays beside its line when that scrolls or wraps, and is never copied, saved or read out.
+- **A long line scrolls, or wraps** with "Wrap long lines", in the box's "⋮" menu or, for the [code view](glossary.md#code-view), the
+  editor's. It's one choice for every code box, as it's how someone likes to read code, and that browser
+  remembers it.
+- **It opens in full screen,** and shrinks back by the same button in the same corner, or by Esc, with the code, the cursor
+  and Undo as they were. The [code view](glossary.md#code-view) fills the page already.
+- **Its buttons are beside the code,** never over it, and Tab reaches them after it.
+
 ## Adding a picture
 
 The toolbar's picture button, or `/image`, opens a panel beside the toolbar: the picture's

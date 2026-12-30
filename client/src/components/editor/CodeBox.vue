@@ -1,44 +1,54 @@
 <template>
-	<EditorContent v-if="editor" :editor="editor" />
+	<EditorContent
+		v-if="editor"
+		class="code-box"
+		:class="{ 'code-box--wraps': codeBox.wraps }"
+		:editor="editor"
+	/>
 </template>
 
 <script setup lang="ts">
 import type { ControlAttributes } from '#/components/input/controlAttributes'
+import type { ButtonSize } from '#/components/ui/SfButton.vue'
 import { CodeBlockExtension } from '#/config/editor/codeBlockExtension'
 import type { languages } from '#/config/editor/lowlight'
 import { codeProblems, type CodeProblem } from '#/editor/extensions/codeProblems'
 import { CursorBeforeFocus } from '#/editor/extensions/cursorBeforeFocus'
+import { LineNumbers } from '#/editor/extensions/lineNumbers'
 import { OwnLook } from '#/editor/extensions/ownLook'
 import { PressKeepsPage } from '#/editor/extensions/pressKeepsPage'
+import { useCodeBoxStore } from '#/stores/codeBoxStore'
 import type { Editor } from '@tiptap/core'
 import { Document } from '@tiptap/extension-document'
 import { Text } from '@tiptap/extension-text'
 import { UndoRedo } from '@tiptap/extensions'
+import { Decoration, DecorationSet } from '@tiptap/pm/view'
 import { EditorContent, useEditor, type Extensions } from '@tiptap/vue-3'
 import { watch } from 'vue'
 
-// Code to edit, coloured, with an undo of its own: the page's code block, in an editor with nothing
-// else. The page editor's code view, and a field (CodeField.vue). Tab goes on to the next control, in
-// Chrome by way of code that scrolls, which it makes a stop for the arrow keys (typing there still
-// goes in the code).
+// Code to edit, coloured, its lines numbered, with an undo of its own: the page's code block, in an
+// editor with nothing else. The page editor's code view, and a field (CodeField.vue). Tab goes on to
+// the next control, in Chrome by way of code that scrolls, which it makes a stop for the arrow keys
+// (typing there still goes in the code).
 const code = defineModel<string>({ required: true })
 const {
 	language,
 	attributes,
-	isBare = false,
+	size,
 	problemsIn,
 	extensions = [],
 } = defineProps<{
 	language: keyof typeof languages
 	/** The attributes of the part typed in, with what a screen reader calls it. */
 	attributes: ControlAttributes
-	/** The part typed in has the look of code, so the code block in it has none. */
-	isBare?: boolean
+	/** The space round the code. No size means the theme's for a code block. */
+	size?: ButtonSize | undefined
 	/** What's wrong in the code, marked where it is once typing stops. Taken as the box is made. */
 	problemsIn?: ((code: string) => readonly CodeProblem[]) | undefined
 	/** What the place it's in needs besides. */
 	extensions?: Extensions
 }>()
+const codeBox = useCodeBoxStore()
 const emit = defineEmits<{ created: [editor: Pick<Editor, 'commands' | 'state' | 'view'>] }>()
 
 const blockOf = (text: string) => ({
@@ -55,7 +65,6 @@ const editor = useEditor({
 		// document of only code can't hold.
 		CodeBlockExtension.extend({
 			addKeyboardShortcuts: () => ({}),
-			...(isBare && { ownLook: () => ({ translate: 'no' }) }),
 		}).configure({
 			defaultLanguage: language,
 		}),
@@ -63,6 +72,7 @@ const editor = useEditor({
 		OwnLook,
 		CursorBeforeFocus,
 		PressKeepsPage,
+		LineNumbers,
 		...(problemsIn ? [codeProblems(problemsIn)] : []),
 		...extensions,
 	],
@@ -71,6 +81,11 @@ const editor = useEditor({
 	injectCSS: false,
 	editorProps: {
 		attributes: () => ({ ...attributes, 'aria-multiline': 'true' }),
+		decorations: ({ doc }) =>
+			DecorationSet.create(
+				doc,
+				size ? [Decoration.node(0, doc.content.size, { class: `sf-size-${size}` })] : [],
+			),
 		// Escape does nothing in code, so it's left to what the box is in, such as a panel it closes:
 		// ProseMirror would take it, and does nothing with a key said to be handled here.
 		handleDOMEvents: { keydown: (_, { key }) => key === 'Escape' },
@@ -80,9 +95,9 @@ const editor = useEditor({
 		code.value = editor.getText()
 	},
 })
-// ProseMirror reads its attributes as it draws, so a change of ours has it draw again.
+// ProseMirror reads these as it draws, so a change of ours has it draw again.
 watch(
-	() => attributes,
+	() => [attributes, size],
 	() => editor.value?.setOptions({}),
 )
 // Changed from outside, as when a save tidies it.
@@ -95,6 +110,33 @@ defineExpose({ focus: () => editor.value?.commands.focus() })
 
 <style>
 @layer ui {
+	/* A number is out of its line, in a column beside the code: long lines scroll, and wrap,
+	   clear of it. */
+	.code-box pre {
+		--code-numbers: calc(var(--code-line-digits) * 1ch + 1.5ch);
+		position: relative;
+	}
+	.code-box pre > code {
+		margin-inline-start: var(--code-numbers);
+	}
+	.code-line-number::before {
+		/* After the slash, what a screen reader has: nothing. */
+		content: attr(data-line) / '';
+		position: absolute;
+		inline-size: var(--code-numbers);
+		margin-inline-start: calc(-1 * var(--code-numbers));
+		padding-inline-end: 1.5ch;
+		/* The scheme's quieter text, whatever the character it's drawn from has. */
+		color: var(--code-base04);
+		font-style: normal;
+		font-weight: normal;
+		text-align: end;
+		pointer-events: none;
+	}
+	.code-box--wraps pre > code {
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
 	.code-problem {
 		text-decoration: underline wavy rgb(var(--sf-danger_ink));
 		text-underline-offset: 0.2em;

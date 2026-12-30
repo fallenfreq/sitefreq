@@ -1,5 +1,6 @@
 import { hasRole } from '#/services/session'
 import { usePageThemesStore } from '#/stores/pageThemesStore'
+import { keepInBrowser, keptInBrowser } from '#/utils/keptInBrowser'
 import { DARK_MODE_KEPT_AS, type KeptDarkMode } from '@sitefreq/shared/darkMode'
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
@@ -133,17 +134,12 @@ function crossFade(change: () => void): void {
 	else change()
 }
 
-// A browser set to block site data throws on any use of its storage. Nothing is then remembered.
 function keep(darkMode: KeptDarkMode): void {
-	try {
-		localStorage.setItem(DARK_MODE_KEPT_AS, JSON.stringify(darkMode))
-	} catch {
-		// Not kept.
-	}
+	keepInBrowser(DARK_MODE_KEPT_AS, JSON.stringify(darkMode))
 }
 function keptDarkMode(): KeptDarkMode {
 	try {
-		const kept: unknown = JSON.parse(localStorage.getItem(DARK_MODE_KEPT_AS) ?? 'null')
+		const kept: unknown = JSON.parse(keptInBrowser(DARK_MODE_KEPT_AS) ?? 'null')
 		if (isKept(kept)) return kept
 	} catch {
 		// None.

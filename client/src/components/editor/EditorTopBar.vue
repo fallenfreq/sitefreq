@@ -115,6 +115,7 @@
 					<li v-if="store.couldSave && !store.isFrame">
 						<PageFrameChoice :is-open="isMenuOpen" />
 					</li>
+					<li v-if="isCodeView"><WrapLinesMenuItem /></li>
 					<li><SfMenuItem disabled>Settings</SfMenuItem></li>
 					<li><SfMenuItem to="/docs">Docs</SfMenuItem></li>
 					<!-- A setting (Dark mode), apart from the actions above. -->
@@ -161,6 +162,7 @@ import CodeViewToggle from './CodeViewToggle.vue'
 import EditorExitButton from './EditorExitButton.vue'
 import NodePath from './NodePath.vue'
 import PageFrameChoice from './PageFrameChoice.vue'
+import WrapLinesMenuItem from './WrapLinesMenuItem.vue'
 
 const props = defineProps<{ editor: Editor }>()
 

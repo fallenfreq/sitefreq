@@ -21,6 +21,8 @@ const icons = {
 	eye: 'visibility',
 	'eye-off': 'visibility_off',
 	'chevron-down': 'expand_more',
+	'full-screen': 'open_in_full',
+	'exit-full-screen': 'close_fullscreen',
 } as const
 
 export type IconName = keyof typeof icons

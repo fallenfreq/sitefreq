@@ -190,6 +190,8 @@ test('what is wrong is said on a save, then as it changes, until it is right', a
 	const { title, menu, writeMenu, saveIn, problemIn, sent } = await openData(page, themeClass)
 	const save = saveIn('Main menu')
 	const problem = problemIn('Main menu')
+	// The frame stands for what's typed in it, so it has the look.
+	const frame = page.getByRole('form', { name: 'Main menu' }).locator('.sf-content-frame')
 	await writeMenu('[\n  { "title": "A" "to": "/a" }\n]')
 	await expect(problem, 'not before a save').toHaveCount(0)
 	await save.click()
@@ -199,16 +201,16 @@ test('what is wrong is said on a save, then as it changes, until it is right', a
 	await expect(menu).toHaveAttribute('aria-invalid', 'true')
 	await expect(menu).toHaveAccessibleDescription(/Line 2: a comma/)
 	await expect(page.locator('[aria-live]').getByText('Line 2: a comma')).toBeAttached()
-	await expect(menu).toContainClass('sf-is-error')
+	await expect(frame).toContainClass('sf-is-error')
 	// Read, but not what a menu takes: still wrong, and it says so with no save.
 	await writeMenu('[{ "titel": "A", "to": "/a" }]')
 	await expect(problem).toContainText('Item 1 has "titel", which it doesn\'t take.')
 	await expect(menu).toHaveAttribute('aria-invalid', 'true')
-	await expect(menu).toContainClass('sf-is-error')
+	await expect(frame).toContainClass('sf-is-error')
 	await writeMenu('[]')
 	await expect(problem, 'right').toHaveCount(0)
 	await expect(menu).not.toHaveAttribute('aria-invalid')
-	await expect(menu).not.toContainClass('sf-is-error')
+	await expect(frame).not.toContainClass('sf-is-error')
 	expect(sent, 'nothing wrong was sent').toEqual([])
 	await save.click()
 	await expect.poll(() => sent).toEqual([{ id: 'mainMenu', value: [] }])
@@ -301,7 +303,7 @@ test('a line too long for its box scrolls in it, and typing in it stays in sight
 	})
 	expect(inside).toBeGreaterThanOrEqual(0)
 	// Chrome makes code that scrolls a stop for the keyboard: pressed, it's still the box typed in.
-	await area.click({ position: { x: 100, y: 10 } })
+	await area.click({ position: { x: 20, y: 10 } })
 	await expect(menu).toBeFocused()
 	await page.keyboard.type('pressed')
 	await expect(menu).toContainText('pressed')
@@ -332,6 +334,25 @@ test('a title somebody else saved since is asked about, and Cancel keeps both', 
 	await question.getByRole('button', { name: 'Save over it' }).click()
 	await expect(savedIn('Site title')).toHaveText('Saved')
 	expect(sent).toEqual([{ id: 'siteTitle', value: 'Mine' }])
+})
+
+test('Esc on a question over code in full screen closes only the question', async ({
+	page,
+	themeClass,
+}) => {
+	const { writeMenu } = await openData(page, themeClass)
+	await writeMenu('[]')
+	await page.getByRole('button', { name: 'Full screen', exact: true }).first().click()
+	const code = page.getByRole('dialog', { name: 'Main menu' })
+	await expect(code).toBeVisible()
+	await moveTo(page, '/examples/code-page')
+	const question = page.getByRole('dialog', { name: 'Leave without saving your changes?' })
+	await expect(question).toBeVisible()
+	await page.keyboard.press('Escape')
+	await expect(question).toBeHidden()
+	await expect(code).toBeVisible()
+	await page.keyboard.press('Escape')
+	await expect(code).toBeHidden()
 })
 
 test('leaving with a change unsaved asks once, whichever part it is in', async ({

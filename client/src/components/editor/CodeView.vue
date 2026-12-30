@@ -3,6 +3,7 @@
 		v-model="editorStore.code"
 		class="page-content"
 		language="html"
+		size="xl"
 		:attributes="ATTRIBUTES"
 		:problems-in="problemsIn"
 		:extensions="[ScrollClearOfEditorTopBar]"

@@ -4255,7 +4255,7 @@ test("a block's own look is drawn, never saved, copied or written in the code vi
 	])
 	await expect
 		.soft(shownEditor(page).locator('pre'), "the code view's own code block")
-		.toHaveClass('sf hljs')
+		.toContainClass('sf hljs')
 })
 
 // It used to drop what it couldn't read without a word: a marquee came back as a paragraph.
