@@ -26,18 +26,34 @@ async function openData(page: Page, themeClass: string | null) {
 	const text = (value: Json) =>
 		typeof value === 'string' ? value : JSON.stringify(value, null, 2)
 	const sent: { id: string; value: Json }[] = []
+	const added = new Map<string, { type: Json; value: Json; version: number }>()
+	const listed = (id: string) => {
+		const { type, value, version } = added.get(id)!
+		return {
+			id,
+			label: id,
+			help: null,
+			type: JSON.stringify(type, null, 2),
+			editedAs: typeof value === 'string' ? 'text' : 'json',
+			text: text(value),
+			version,
+		}
+	}
 	await steadyRequests(page)
 	await fakeReplies(page, {
 		'session.get': { name: 'Admin', email: 'admin@example.test', roles: ['admin'] },
-		'publicSiteData.get': () => ({
-			siteTitle: kept.siteTitle.value,
-			mainMenu: kept.mainMenu.value,
-		}),
+		'publicSiteData.get': () =>
+			JSON.stringify({
+				siteTitle: kept.siteTitle.value,
+				mainMenu: kept.mainMenu.value,
+				...Object.fromEntries([...added].map(([id, { value }]) => [id, value])),
+			}),
 		'adminSiteData.list': () => [
 			{
 				id: 'siteTitle',
 				label: 'Site title',
 				help: 'What it is for.',
+				type: null,
 				editedAs: 'text',
 				text: text(kept.siteTitle.value),
 				version: kept.siteTitle.version,
@@ -46,20 +62,51 @@ async function openData(page: Page, themeClass: string | null) {
 				id: 'mainMenu',
 				label: 'Main menu',
 				help: 'How it is written.',
+				type: null,
 				editedAs: 'json',
 				text: text(kept.mainMenu.value),
 				version: kept.mainMenu.version,
 			},
+			...[...added.keys()].map(listed),
 		],
+		'adminSiteData.add': (_, input) => {
+			const { id, type, value } = input as { id: string; type: string; value: string }
+			if (added.has(id))
+				return new Refusal('CONFLICT', `There's already an entry called ${id}.`)
+			added.set(id, { type: JSON.parse(type), value: JSON.parse(value), version: 1 })
+			return listed(id)
+		},
+		'adminSiteData.saveAdded': (_, input) => {
+			const { id, type, value, newVersion } = input as {
+				id: string
+				type: string
+				value: string
+				newVersion: number
+			}
+			added.set(id, {
+				type: JSON.parse(type),
+				value: JSON.parse(value),
+				version: newVersion,
+			})
+			return listed(id)
+		},
+		'adminSiteData.delete': (_, input) => {
+			const { id } = input as { id: string }
+			if (id === 'used')
+				return new Refusal('BAD_REQUEST', 'Pages use used: “About”. Take it off them.')
+			added.delete(id)
+			return { id }
+		},
 		'adminSiteData.save': (_, input) => {
-			const { id, value, version, newVersion } = input as {
+			const { id, version, newVersion, ...sentAs } = input as {
 				id: 'siteTitle' | 'mainMenu'
-				value: Json
+				value: string
 				version: number
 				newVersion: number
 			}
 			if (version !== kept[id].version)
 				return new Refusal('CONFLICT', 'This was saved somewhere else after you opened it')
+			const value: Json = JSON.parse(sentAs.value)
 			sent.push({ id, value })
 			kept[id] = { value, version: newVersion }
 			return { text: text(value), version: newVersion }
@@ -75,6 +122,14 @@ async function openData(page: Page, themeClass: string | null) {
 		sent,
 		title,
 		menu,
+		added,
+		part,
+		/** Writes over what's in a code box. */
+		writeIn: async (name: string, box: string, written: string) => {
+			await part(name).getByRole('textbox', { name: box }).click()
+			await page.keyboard.press('ControlOrMeta+a')
+			await page.keyboard.type(written)
+		},
 		saveIn: (name: string) => part(name).getByRole('button', { name: /^Sav/ }),
 		problemIn: (name: string) => part(name).locator('.sf-variant-danger'),
 		savedIn: (name: string) => part(name).getByRole('status'),
@@ -302,4 +357,77 @@ test('opened again after a save, it has what was saved', async ({ page, themeCla
 	await expect(title).toHaveCount(0)
 	arrive?.()
 	await expect(title).toHaveValue('After')
+})
+
+// Entries an admin adds (T-316).
+
+test('an entry is added as text, given a type of its own, and saved by it', async ({
+	page,
+	themeClass,
+}) => {
+	const { added, part, writeIn, saveIn, savedIn } = await openData(page, themeClass)
+	const name = part('Add an entry').getByRole('textbox', { name: 'Name' })
+	await name.fill('Company')
+	await name.press('Enter')
+	await expect(part('Add an entry').locator('.sf-variant-danger')).toContainText('small letters')
+	expect(added.size, 'nothing wrong was sent').toBe(0)
+	await name.fill('company')
+	await name.press('Enter')
+	const company = part('company')
+	await expect(company.getByRole('textbox', { name: 'Value' })).toHaveValue('')
+	await expect(name).toHaveValue('')
+
+	const type = {
+		type: 'object',
+		properties: { phone: { type: 'string' } },
+		required: ['phone'],
+	}
+	await writeIn('company', 'Type', JSON.stringify(type))
+	// No longer text, so its value is JSON.
+	await writeIn('company', 'Value', '{ "fone": "1" }')
+	await saveIn('company').click()
+	await expect(company.locator('.sf-variant-danger').first()).toContainText(
+		'required property "phone"',
+	)
+	expect(added.get('company')?.version).toBe(1)
+	await writeIn('company', 'Value', '{ "phone": "01234" }')
+	await saveIn('company').click()
+	await expect(savedIn('company')).toHaveText('Saved')
+	expect(added.get('company')).toEqual({ type, value: { phone: '01234' }, version: 2 })
+	await expect(company).toContainText('In a page: {{company.phone}}')
+})
+
+test('a type that is not one is said and marked where it is', async ({ page, themeClass }) => {
+	const { added, part, writeIn, saveIn } = await openData(page, themeClass)
+	await part('Add an entry').getByRole('textbox', { name: 'Name' }).fill('hours')
+	await part('Add an entry').getByRole('button', { name: 'Add' }).click()
+	await expect(part('hours')).toBeVisible()
+	await writeIn('hours', 'Type', '{ "type": "strng" }')
+	await saveIn('hours').click()
+	const type = part('hours').getByRole('textbox', { name: 'Type' })
+	await expect(type).toHaveAttribute('aria-invalid', 'true')
+	await expect(type.locator('[title]').first()).toHaveText('"strng"')
+	expect(added.get('hours')?.version, 'not saved').toBe(1)
+})
+
+test('an entry is deleted once asked, and one pages use stays, saying which', async ({
+	page,
+	themeClass,
+}) => {
+	const { part } = await openData(page, themeClass)
+	const add = async (name: string) => {
+		await part('Add an entry').getByRole('textbox', { name: 'Name' }).fill(name)
+		await part('Add an entry').getByRole('button', { name: 'Add' }).click()
+		await expect(part(name)).toBeVisible()
+	}
+	const remove = async (name: string) => {
+		await part(name).getByRole('button', { name: 'Delete' }).click()
+		await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
+	}
+	await add('spare')
+	await add('used')
+	await remove('spare')
+	await expect(part('spare')).toHaveCount(0)
+	await remove('used')
+	await expect(part('used').getByRole('alert')).toContainText('Pages use used: “About”.')
 })

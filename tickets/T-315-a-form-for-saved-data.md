@@ -18,7 +18,7 @@ code, so this is for the MVP (T-304).
 
 ## What it should do
 
-- The Data page shows an entry as a form, made from what its component says it takes. It isn't a menu
+- The Data page shows an entry as a form, made from its type (a JSON Schema, T-316). It isn't a menu
   editor: it knows text, groups of fields, and lists you can add to, remove from, reorder and nest.
 - It handles lists one level deep (a menu's groups). Anything deeper opens as JSON, as some of VS Code's
   settings are changed only in its JSON file.
@@ -29,7 +29,8 @@ code, so this is for the MVP (T-304).
   themes page orders themes), so it works on a phone and by keyboard. Dragging can be added on top.
 - An address naming no published page is marked.
 - The same form edits a component's own settings in the editor, once a setting can be a list or a group of
-  fields (T-300). So it's made from what a component says it takes, and knows nothing of the Data page.
+  fields (T-003), from the shape read from the component's types. So it's made from a JSON Schema, and knows
+  nothing of the Data page.
   Agreed with the owner, 2026-12-29.
 
 ## Questions when picked up

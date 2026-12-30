@@ -33,7 +33,8 @@ built pages beside it.
       browser drew (T-279). `siteData/` reads and saves the site's saved data.
     - `domain/`: the design system: themes, tokens, rules, the stylesheet and the seed.
       `domain/siteData/` is the site's saved data (docs/sites.md, "Its saved data"): `entries.ts` has
-      each entry, what it takes and what it starts with.
+      each of the platform's entries, what it takes and what it starts with, `addedEntries.ts` what one an
+      admin adds may be, and `pageUses.ts` which pages use what.
       `domain/stylesheetBuilder.ts` (`@sitefreq/api/stylesheetBuilder`) builds the stylesheet with
       no database, so an admin's browser runs it to rebuild it after an update (T-201). So do
       `drawingCut.ts` (`@sitefreq/api/drawingCut`), which cuts a drawing into its frame and part and

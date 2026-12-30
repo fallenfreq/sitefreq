@@ -9,11 +9,9 @@ import {
 	SERVER_DRAWN_ATTRIBUTE,
 	SITE_DATA_ID,
 } from '@sitefreq/shared/pageDocument'
-import superjson from 'superjson'
 import { DRAWING_END_MARK, joinDrawing } from '../../domain/drawingCut.js'
 import { scriptSafeJson } from '../../domain/drawingKeys.js'
 import { frameToSend, type StoredFrame } from '../../domain/pageFrames.js'
-import type { SiteData } from '../../domain/siteData/entries.js'
 import type { PublicPageHead } from '../../routes/publicPageHead.js'
 import { superjsonWithStoredJson } from '../storedJson.js'
 import { newMarker, type StreamAt, textWithStreams } from '../textWithStreams.js'
@@ -41,7 +39,7 @@ export interface PageDocumentParts {
 	siteOrigin: string
 	/** The site's saved data, which the header and footer show; none if it couldn't be read, and the
 	 * app then asks for it. */
-	siteData: SiteData | null
+	siteData: string | null
 	/** The site's default page frame, or null where it has none; not given if it couldn't be read, and
 	 * the app then asks for it. */
 	defaultFrame?: StoredFrame | null
@@ -89,10 +87,7 @@ export async function pageDocument(
 		.on('head', {
 			element(head) {
 				head.append(headTags(parts.head) + siteOriginTag(parts.siteOrigin), { html: true })
-				if (siteData)
-					head.append(dataScript(SITE_DATA_ID, superjson.stringify(siteData)), {
-						html: true,
-					})
+				if (siteData) head.append(dataScript(SITE_DATA_ID, siteData), { html: true })
 				if (defaultFrame !== undefined)
 					head.append(
 						dataScript(

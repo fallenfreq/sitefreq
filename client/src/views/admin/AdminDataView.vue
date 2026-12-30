@@ -1,5 +1,9 @@
 <template>
 	<SfPageShell title="Data">
+		<p class="sf-loudness-1">
+			What’s kept in one place and shown in many. Anyone can read it: it’s sent with every
+			page.
+		</p>
 		<SfStatusDisplay v-if="isPending" state="loading" />
 		<SfStatusDisplay
 			v-else-if="isLoadingError"
@@ -14,13 +18,38 @@
 				:aria-labelledby="`${entry.id}-label`"
 				@submit.prevent="saveEntry(entry)"
 			>
+				<!-- One an admin added has a type of its own to write, above its value. -->
+				<template v-if="entry.type !== null">
+					<h2 :id="`${entry.id}-label`" class="sf-heading-3">{{ entry.label }}</h2>
+					<p v-if="inPages(entry).length" class="sf-text-sm sf-loudness-1">
+						In a page:
+						<template v-for="(written, i) in inPages(entry)" :key="written"
+							>{{ i ? ', ' : '' }}<code class="sf">{{ written }}</code></template
+						>
+					</p>
+					<FormField
+						:id="`${entry.id}-type`"
+						v-slot="{ control }"
+						label="Type"
+						help="A JSON Schema, which the value is checked by."
+						:problem="entry.typeRefusal"
+					>
+						<CodeField
+							v-model="entry.type"
+							language="json"
+							:control="control"
+							:problems-in="problemsInType"
+							@update:model-value="onEdited(entry)"
+						/>
+					</FormField>
+				</template>
 				<FormField
-					:id="entry.id"
+					:id="entry.type === null ? entry.id : `${entry.id}-value`"
 					v-slot="{ control }"
-					:label="entry.label"
-					:help="entry.help"
+					:label="entry.type === null ? entry.label : 'Value'"
+					:help="entry.help ?? ''"
 					:problem="entry.refusal"
-					is-heading
+					:is-heading="entry.type === null"
 				>
 					<input
 						v-if="entry.editedAs === 'text'"
@@ -58,6 +87,15 @@
 					>
 						{{ entry.state === 'saving' ? 'Saving…' : 'Save' }}
 					</SfButton>
+					<SfButton
+						v-if="entry.type !== null"
+						variant="danger"
+						:disabled="isSaving"
+						:aria-describedby="`${entry.id}-label`"
+						@click="deleteEntry(entry)"
+					>
+						Delete
+					</SfButton>
 					<span
 						v-if="entry.state === 'saved'"
 						class="sf-text-sm sf-variant-success"
@@ -65,6 +103,33 @@
 					>
 						Saved
 					</span>
+				</div>
+			</form>
+
+			<form
+				class="sf-depth-1 sl-stack sf-gap-sm"
+				aria-labelledby="add-entry-label"
+				@submit.prevent="addEntry"
+			>
+				<h2 id="add-entry-label" class="sf-heading-3">Add an entry</h2>
+				<FormField
+					id="new-entry"
+					v-slot="{ control }"
+					label="Name"
+					help="Small letters, numbers and _, such as opening_hours. It can’t be changed later."
+					:problem="addProblem"
+				>
+					<input
+						v-model="newName"
+						class="sf sf-field"
+						autocapitalize="none"
+						autocomplete="off"
+						v-bind="control"
+						@input="addProblem = null"
+					/>
+				</FormField>
+				<div class="sl-cluster">
+					<SfButton type="submit" :disabled="isSaving">Add</SfButton>
 				</div>
 			</form>
 		</template>
@@ -77,8 +142,23 @@ import FormField from '#/components/input/FormField.vue'
 import SfButton from '#/components/ui/SfButton.vue'
 import SfPageShell from '#/components/ui/SfPageShell.vue'
 import SfStatusDisplay from '#/components/ui/SfStatusDisplay.vue'
-import { problemsIn, useDataEntries } from '#/composables/useDataEntries'
+import { useDataEntries, type OpenEntry } from '#/composables/useDataEntries'
+import { problemsIn, problemsInType, writtenInPages } from '#/siteData/writtenEntry'
 
-// The site's saved data (T-304): an entry each, as the server lists them.
-const { entries, isPending, isLoadingError, isSaving, saveEntry, onEdited } = useDataEntries()
+// The site's saved data (T-304): an entry each, as the server lists them, and a way to add more (T-316).
+const {
+	entries,
+	isPending,
+	isLoadingError,
+	isSaving,
+	saveEntry,
+	onEdited,
+	newName,
+	addProblem,
+	addEntry,
+	deleteEntry,
+} = useDataEntries()
+
+const inPages = ({ id, savedType, savedText }: OpenEntry) =>
+	savedType === null ? [] : writtenInPages(id, savedType, savedText)
 </script>

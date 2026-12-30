@@ -37,7 +37,7 @@ const THEMES = { on: ['theme-root', 'theme-dark'], light: 'theme-root', dark: 't
 const start = `<!--${PAGE_START_MARK}-->`
 const end = `<!--${PAGE_END_MARK}-->`
 // A new site's title and menu.
-const SITE_DATA = await siteDataFingerprint({ siteTitle: 'My site', mainMenu: [] })
+const SITE_DATA = await siteDataFingerprint({ json: '{"siteTitle":"My site","mainMenu":[]}' })
 // The page frame every site starts with, the default (T-300).
 const MAIN_FRAME = { pageId: 1, version: 1 }
 const drawing = (frameWords, part) => ({
@@ -196,7 +196,7 @@ test('nothing is listed while the stylesheet says nothing of the themes', async 
 	assert.deepEqual(await notCurrent(), {
 		releaseStamp: BUILD,
 		publishedThemes: null,
-		siteData: { siteTitle: 'My site', mainMenu: [] },
+		siteData: '{"siteTitle":"My site","mainMenu":[]}',
 		siteDataFingerprint: SITE_DATA,
 		defaultFrame: await caller.publicPages.defaultFrame(),
 		pages: [],
@@ -296,7 +296,7 @@ test("the site's title or menu changed lists everything again, and what was draw
 	assert.deepEqual((await listed()).pages, [])
 	await caller.adminSiteData.save({
 		id: 'siteTitle',
-		value: 'Ada',
+		value: '"Ada"',
 		version: 0,
 		newVersion: 1,
 		savedFrom: randomUUID(),
@@ -305,7 +305,7 @@ test("the site's title or menu changed lists everything again, and what was draw
 	await storePage('about', drawing('Home', '<p>About</p>'))
 	assert.deepEqual((await listed()).pages, ['about'])
 	const { siteData, siteDataFingerprint } = await notCurrent()
-	assert.equal(siteData.siteTitle, 'Ada')
+	assert.equal(JSON.parse(siteData).siteTitle, 'Ada')
 	await storePage('about', drawing('Ada', '<p>About</p>'), { siteDataFingerprint })
 	assert.deepEqual((await listed()).pages, [])
 })

@@ -3,14 +3,17 @@ import { drizzle } from 'drizzle-orm/d1'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
+import { siteDataEntryId } from '../dist/domain/siteData/entries.js'
 import { createMemoryD1 } from '../dist/node/d1Memory.js'
 import { appRouter } from '../dist/routes/appRouter.js'
+import { readTestAddresses } from './appRoutes.mjs'
 
 // The site's saved data (T-304): what each entry takes, in the words an admin is told, and saving it.
 
 const callerOf = (db, roles) =>
 	appRouter.createCaller({
 		db,
+		appAddresses: readTestAddresses,
 		session: { checkedUser: async () => (roles ? { roles } : null) },
 	})
 function site() {
@@ -19,13 +22,13 @@ function site() {
 	const save = (id, value, order = {}) =>
 		admin.adminSiteData.save({
 			id,
-			value,
+			value: JSON.stringify(value),
 			version: 0,
 			newVersion: 1,
 			savedFrom: randomUUID(),
 			...order,
 		})
-	const get = () => callerOf(db, null).publicSiteData.get()
+	const get = async () => JSON.parse(await callerOf(db, null).publicSiteData.get())
 	return { db, admin, save, get }
 }
 const listed = async (admin, id) =>
@@ -37,8 +40,22 @@ test('a new site has a title and an empty menu, with nothing saved', async () =>
 	assert.deepEqual(
 		(await admin.adminSiteData.list()).map(({ help, ...entry }) => entry),
 		[
-			{ id: 'siteTitle', label: 'Site title', editedAs: 'text', text: 'My site', version: 0 },
-			{ id: 'mainMenu', label: 'Main menu', editedAs: 'json', text: '[]', version: 0 },
+			{
+				id: 'siteTitle',
+				label: 'Site title',
+				type: null,
+				editedAs: 'text',
+				text: 'My site',
+				version: 0,
+			},
+			{
+				id: 'mainMenu',
+				label: 'Main menu',
+				type: null,
+				editedAs: 'json',
+				text: '[]',
+				version: 0,
+			},
 		],
 	)
 })
@@ -137,4 +154,165 @@ test('a save from an older version is refused, and one sent again after a lost a
 	await assert.rejects(save('siteTitle', 'Late', { savedFrom: mine, newVersion: 1 }), movedOn)
 	await save('siteTitle', 'Theirs', { version: 2, newVersion: 3 })
 	assert.equal((await get()).siteTitle, 'Theirs')
+})
+
+// The entries an admin adds (T-316).
+const group = (properties) => ({
+	type: 'object',
+	properties,
+	required: Object.keys(properties),
+	additionalProperties: false,
+})
+const text = { type: 'string' }
+const companyType = group({ phone: text, constructor: text })
+const company = { phone: '01234', constructor: 'Smith Ltd' }
+
+function siteWithEntries() {
+	const { db, admin, get } = site()
+	const sent = (id, type, value) => ({
+		id,
+		type: JSON.stringify(type),
+		value: JSON.stringify(value),
+		savedFrom: randomUUID(),
+	})
+	const add = (id, type, value) => admin.adminSiteData.add(sent(id, type, value))
+	const saveAdded = (id, type, value, version = 1) =>
+		admin.adminSiteData.saveAdded({
+			...sent(id, type, value),
+			version,
+			newVersion: version + 1,
+		})
+	const remove = (id) => admin.adminSiteData.delete({ id })
+	const page = (name, ...content) =>
+		admin.adminPages.create({
+			name,
+			contentJson: JSON.stringify({ type: 'doc', content: [{ type: 'paragraph', content }] }),
+			savedFrom: randomUUID(),
+			newVersion: 1,
+		})
+	return { db, admin, get, add, saveAdded, remove, page }
+}
+const words = (text, ...marks) => ({ type: 'text', text, marks })
+
+test('an entry added has its own type, and is given to everyone as it was written', async () => {
+	const { admin, get, add } = siteWithEntries()
+	assert.deepEqual(await add('company', companyType, company), {
+		id: 'company',
+		label: 'company',
+		help: null,
+		type: JSON.stringify(companyType, null, 2),
+		editedAs: 'json',
+		text: JSON.stringify(company, null, 2),
+		version: 1,
+	})
+	const { editedAs, text: shown } = await add('opening_hours', text, '9 to 5')
+	assert.deepEqual({ editedAs, shown }, { editedAs: 'text', shown: '9 to 5' })
+	assert.deepEqual(await get(), {
+		siteTitle: 'My site',
+		mainMenu: [],
+		company,
+		opening_hours: '9 to 5',
+	})
+	assert.deepEqual(
+		(await admin.adminSiteData.list()).map(({ id }) => id),
+		['siteTitle', 'mainMenu', 'company', 'opening_hours'],
+	)
+})
+
+test('a value its type does not take, and a type that is not one, are refused with the place', async () => {
+	const { get, add, saveAdded } = siteWithEntries()
+	const refusals = [
+		[companyType, { phone: 1, constructor: 'a' }, /phone: Instance type "number" is invalid/],
+		[
+			companyType,
+			{ constructor: 'a' },
+			/The value: Instance does not have required property "phone"/,
+		],
+		[{ type: 'array', items: text }, ['a', 2], /item 2: Instance type "number"/],
+		[group({}), { nme: 1 }, /nme: Its type doesn't have this name\./],
+		[{ type: 'strng' }, 'a', /type: /],
+		[{ type: 'object', required: 'phone' }, {}, /required: /],
+		[[], 'a', /The type isn't a JSON Schema/],
+		[
+			group({ a: { $ref: '#/definitions/none' } }),
+			{ a: 1 },
+			/The type can't be used: Unresolved \$ref/,
+		],
+	]
+	for (const [type, value, message] of refusals)
+		await assert.rejects(add('company', type, value), { code: 'BAD_REQUEST', message })
+	await add('company', companyType, company)
+	await assert.rejects(saveAdded('company', companyType, {}), { code: 'BAD_REQUEST' })
+	assert.deepEqual((await get()).company, company)
+})
+
+test("an entry's name is one the platform's never has, and is used once", async () => {
+	const { add } = siteWithEntries()
+	for (const name of ['openingHours', 'siteTitle', '1st', 'a b', 'a.b', '', '__proto__'])
+		await assert.rejects(add(name, text, 'a'), { code: 'BAD_REQUEST' }, name)
+	await add('constructor', text, 'a')
+	await assert.rejects(add('constructor', text, 'b'), {
+		code: 'CONFLICT',
+		message: "There's already an entry called constructor.",
+	})
+})
+
+test("every one of the platform's names has a capital, so an added one never meets it", () => {
+	for (const id of siteDataEntryId.options) assert.match(id, /[A-Z]/)
+})
+
+test('an entry is saved in order, and one deleted since does not come back', async () => {
+	const { get, add, saveAdded, remove } = siteWithEntries()
+	await add('phone', text, '1')
+	assert.equal((await saveAdded('phone', { type: 'number' }, 2)).version, 2)
+	await assert.rejects(saveAdded('phone', text, '3'), { code: 'CONFLICT' })
+	await remove('phone')
+	await remove('phone')
+	await assert.rejects(saveAdded('phone', text, '3', 2), { code: 'NOT_FOUND' })
+	assert.deepEqual(await get(), { siteTitle: 'My site', mainMenu: [] })
+})
+
+test('a change that takes away a value pages show is refused, naming them', async () => {
+	const { get, add, saveAdded, remove, page } = siteWithEntries()
+	await add('company', companyType, company)
+	const link = { type: 'link', attrs: { href: 'tel:{{company.phone}}' } }
+	await page('Contact', words('Ring us', link))
+	await page('About', words('{{company.phone}} {{company.fone}}'))
+	await page('Help', words('{{company.phone}}', { type: 'code' }))
+	const refusal = (toDo) => ({
+		code: 'BAD_REQUEST',
+		message: `Pages use company.phone: “About”, “Contact”. Take it off them before you ${toDo}.`,
+	})
+	await assert.rejects(remove('company'), refusal('delete this'))
+	await assert.rejects(saveAdded('company', {}, { constructor: 'a' }), refusal('save this'))
+	await assert.rejects(saveAdded('company', {}, { phone: ['a'] }), refusal('save this'))
+	await assert.rejects(saveAdded('company', {}, { phone: '' }), refusal('save this'))
+	// The misspelt one had no value to take away.
+	await saveAdded('company', companyType, { ...company, phone: '5' })
+	assert.equal((await get()).company.phone, '5')
+})
+
+test('a page that no longer uses a value lets it go', async () => {
+	const { admin, add, remove, page } = siteWithEntries()
+	await add('phone', text, '1')
+	const { pageId } = await page('Contact', words('{{phone}}'))
+	await assert.rejects(remove('phone'), { code: 'BAD_REQUEST' })
+	await admin.adminPages.save({
+		pageId,
+		contentJson: '{"type":"doc","content":[{"type":"paragraph"}]}',
+		version: 1,
+		newVersion: 2,
+		savedFrom: randomUUID(),
+	})
+	await remove('phone')
+})
+
+test('all entries together have a limit, as every page is sent them', async () => {
+	const { add, saveAdded } = siteWithEntries()
+	await add('one', text, 'a'.repeat(60_000))
+	const tooMuch =
+		/^TRPCError: All entries together would be 1\d\d,\d+ bytes\. They can be at most 100,000/
+	await assert.rejects(add('two', text, 'a'.repeat(60_000)), tooMuch)
+	await add('two', text, 'a')
+	await assert.rejects(saveAdded('two', text, 'a'.repeat(60_000)), tooMuch)
 })

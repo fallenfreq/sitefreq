@@ -1,17 +1,9 @@
-import SlashCommands from '#/components/editor/SlashCommands.vue'
 import { holdsBlocks } from '#/editor/ownParts'
 import { getBlockName, getHeadingName, getNodeAlias } from '#/utils/editor/nodeRegistry'
-import { type Editor, type Range } from '@tiptap/core'
+import { type Editor } from '@tiptap/core'
 import { TextSelection, type Transaction } from '@tiptap/pm/state'
-import { type SuggestionOptions, type SuggestionProps } from '@tiptap/suggestion'
-import { VueRenderer } from '@tiptap/vue-3'
-
-type Command = (props: { editor: Editor; range: Range }) => void
-// A row of the slash menu (SlashCommands.vue).
-export interface SlashItem {
-	title: string
-	command: Command
-}
+import { type SuggestionOptions } from '@tiptap/suggestion'
+import { menuOf, type MenuItem } from './menu'
 
 // Writing goes on after a block nothing goes in, in a paragraph: with it or the next block selected,
 // what's typed would take its place.
@@ -27,7 +19,7 @@ const cursorAfter = (tr: Transaction) => {
 
 // The menu names each block as the breadcrumbs do (getNodeAlias); bold, italic and a link, which
 // aren't blocks, go by what they do. The page components are the editor's own (componentBlocks.ts).
-const componentItems = (editor: Editor): SlashItem[] =>
+const componentItems = (editor: Editor): MenuItem[] =>
 	editor.storage.componentBlocks.components.map((value) => ({
 		title: getBlockName(editor, value.uuid),
 		command: ({ editor, range }) => {
@@ -64,24 +56,10 @@ const promptForLinkURL = (callback: (url: string) => void) => {
 	if (url) callback(url)
 }
 
-// Each menu opened gets its own list id: Vue counts its ids (useId) per render root, and TipTap
-// renders each menu as a root of its own.
-let menusOpened = 0
-
-// The menu's own props alone, checked against them (VueRenderer takes any): TipTap's other
-// suggestion props would land on the menu as attributes.
-const menuProps = (props: SuggestionProps<SlashItem>, listId: string) =>
-	({
-		items: props.items,
-		editor: props.editor,
-		range: props.range,
-		listId,
-	}) satisfies InstanceType<typeof SlashCommands>['$props']
-
-const suggestionOptions: Omit<SuggestionOptions<SlashItem>, 'editor'> = {
-	items: ({ query, editor }): SlashItem[] => {
-		const generateHeadingItems = (): SlashItem[] => {
-			const items: SlashItem[] = []
+const suggestionOptions: Omit<SuggestionOptions<MenuItem>, 'editor'> = {
+	items: ({ query, editor }): MenuItem[] => {
+		const generateHeadingItems = (): MenuItem[] => {
+			const items: MenuItem[] = []
 			for (let i = 1; i <= 3; i++) {
 				items.push({
 					title: getHeadingName(i),
@@ -97,7 +75,7 @@ const suggestionOptions: Omit<SuggestionOptions<SlashItem>, 'editor'> = {
 			return items
 		}
 
-		const items: SlashItem[] = [
+		const items: MenuItem[] = [
 			{
 				title: getNodeAlias('paragraph'),
 				command: ({ editor, range }) =>
@@ -198,44 +176,7 @@ const suggestionOptions: Omit<SuggestionOptions<SlashItem>, 'editor'> = {
 			.filter((item) => item.title.toLowerCase().startsWith(query.toLowerCase()))
 			.slice(0, 7)
 	},
-	// What's typed from the slash; the menu is placed against it (SlashCommands.vue).
-	decorationClass: 'slash-typed',
-	// The menu puts itself in the page and places itself (SlashCommands.vue).
-	render: () => {
-		let component: VueRenderer | null = null
-		let listId = ''
-
-		return {
-			onStart: (props) => {
-				listId = `slash-menu-${++menusOpened}`
-				component = new VueRenderer(SlashCommands, {
-					props: menuProps(props, listId),
-					editor: props.editor,
-				})
-			},
-
-			onUpdate: (props) => {
-				// While it works the items out TipTap sends an update without them (loading), then
-				// one with them; ours come at once, so the first would only swap the list for
-				// "No Commands" and back on every keystroke.
-				if (props.loading) return
-				component?.updateProps(menuProps(props, listId))
-			},
-
-			onKeyDown: (props) => {
-				if (props.event.key === 'Escape') {
-					component?.destroy()
-					return true
-				}
-				return component?.ref?.onKeyDown(props.event) ?? false
-			},
-
-			onExit: () => {
-				component?.destroy()
-				component = null
-			},
-		}
-	},
+	...menuOf('Commands'),
 }
 
 export default suggestionOptions

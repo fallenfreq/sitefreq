@@ -9,6 +9,7 @@ import { cantKeepWords, cantReadWords } from '#/editor/codeViewProblems'
 import { contentToSave } from '#/editor/contentToSave'
 import { CODE_START } from '#/editor/extensions/codeProblems'
 import { underEditorTopBar } from '#/editor/extensions/scrollClearOfEditorTopBar'
+import { withDataAsText } from '#/editor/savedData/pieces'
 import { rereadDefaultFrame } from '#/pageFrames/defaultFrame'
 import { editorPageLink, pageLink } from '#/router/pageLinks'
 import { newSaveKey, nextVersion, saveOver, type SaveKey } from '#/saving/saveOver'
@@ -23,7 +24,8 @@ import { slugOfParts } from '@sitefreq/api/publicPageReads'
 import { FRAME_PAGE_ID } from '@sitefreq/shared/pageFrames'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
-import { NodeSelection, Selection } from '@tiptap/pm/state'
+import { EditorState, NodeSelection, Selection } from '@tiptap/pm/state'
+import { Transform } from '@tiptap/pm/transform'
 import { createDocument, elementFromString, type Editor } from '@tiptap/vue-3'
 import { defineStore } from 'pinia'
 import { computed, nextTick, ref, shallowReactive, shallowRef, watch } from 'vue'
@@ -60,6 +62,12 @@ export interface OpenPage extends SaveKey {
 	// Closes the message that a refused save wasn't saved over, which the next save or leaving the
 	// page makes untrue.
 	closeNotSaved: (() => void) | null
+}
+
+// The page and its selection with saved data as it's written, as the code view shows it.
+const asCodeShows = (state: EditorState): EditorState => {
+	const { doc, selection } = withDataAsText(state.tr)
+	return EditorState.create({ doc, selection })
 }
 
 export const useEditorStore = defineStore('editor', () => {
@@ -205,9 +213,15 @@ export const useEditorStore = defineStore('editor', () => {
 			await nextTick()
 			if (editor.value !== from) return
 			const { doc } = from.state
-			// Where the code puts it, or else where it was.
+			// Where the code puts it, or else where it was. The code has saved data as it's written, so
+			// it's found on the page with it so, and carried back.
+			const asText = withDataAsText(new Transform(doc))
 			const selection =
-				(cursor && cursorFromCode(written, cursor, doc))
+				(cursor
+					&& cursorFromCode(written, cursor, asText.doc)?.map(
+						doc,
+						asText.mapping.invert(),
+					))
 				?? Selection.near(doc.resolve(Math.min(was.from, doc.content.size)))
 			// The toolbar works on a block selected, not one around it, as on one the warnings'
 			// count goes to (EditorTopBar).
@@ -235,7 +249,7 @@ export const useEditorStore = defineStore('editor', () => {
 		// Writing the page's own HTML fails only by a bug, which the app's error handling shows
 		// (start.ts).
 		const top = lineOnScreen(from.view, from.state.selection.from)
-		const { code: written, cursor } = await codeWithCursor(from.state)
+		const { code: written, cursor } = await codeWithCursor(asCodeShows(from.state))
 		// Another page opened meanwhile.
 		if (editor.value !== from) return
 		code.value = written
@@ -332,7 +346,9 @@ export const useEditorStore = defineStore('editor', () => {
 		}
 		// The page as it's sent: what's typed while it saves stays unsaved.
 		const doc = open.editor.state.doc
-		const contentJson = JSON.stringify(contentToSave(open.editor.getJSON()))
+		const contentJson = JSON.stringify(
+			contentToSave(withDataAsText(new Transform(doc)).doc.toJSON()),
+		)
 		try {
 			if (open.pageId !== null) {
 				open.saveStatus = 'saving'

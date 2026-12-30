@@ -58,6 +58,10 @@
 			"types": "./dist/domain/themeInstall.d.ts",
 			"default": "./dist/domain/themeInstall.js"
 		},
+		"./addedDataEntries": {
+			"types": "./dist/domain/siteData/addedEntries.d.ts",
+			"default": "./dist/domain/siteData/addedEntries.js"
+		},
 		"./siteDataEntries": {
 			"types": "./dist/domain/siteData/entries.d.ts",
 			"default": "./dist/domain/siteData/entries.js"
@@ -114,6 +118,7 @@
 		"properties:longhands": "node scripts/themePropertyLonghands.mjs"
 	},
 	"dependencies": {
+		"@cfworker/json-schema": "4.2.0",
 		"@eslint/css-tree": "4.1.2",
 		"@sitefreq/design-system": "workspace:*",
 		"@sitefreq/shared": "workspace:*",

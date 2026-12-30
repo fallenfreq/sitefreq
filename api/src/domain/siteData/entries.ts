@@ -1,11 +1,12 @@
-// The site's saved data: each entry the platform has, what it takes and what it starts with. A new
-// one is added here, and the type check names the other places that list them; the Data page and every
-// page's copy follow.
+// The platform's own entries of the site's saved data, which its code reads by name: what each takes and
+// starts with. A new one is added here, its name with a capital in it, so it never meets one an admin added
+// (addedEntries.ts); the type check names the other places that list them, and the Data page and every page's
+// copy follow.
 import { STARTING_SITE_DATA } from '@sitefreq/shared/siteData'
 import { z } from 'zod'
 import { type Menu, menu } from './menu.js'
 
-/** The site's saved data, which an admin changes on the Data page: each entry's value, by its id. */
+/** The platform's entries, which an admin changes on the Data page: each one's value, by its id. */
 export interface SiteData {
 	/** The site's title. */
 	siteTitle: string

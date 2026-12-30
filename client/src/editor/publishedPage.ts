@@ -11,7 +11,10 @@ import {
 	InvalidContent,
 	type DrawnBlock,
 } from '#/editor/pageRenderer/index'
+import { useAllSiteData } from '#/siteData/siteData'
+import { fillPage } from '@sitefreq/shared/dataInText'
 import { resolveExtensions } from '@tiptap/core'
+import { isAllowedUri } from '@tiptap/extension-link'
 import { Table } from '@tiptap/extension-table'
 import {
 	h,
@@ -90,7 +93,8 @@ export const contentDocumentKey: InjectionKey<Document> = Symbol('contentDocumen
 export const contentRefusedKey: InjectionKey<(refusal: InvalidContent) => void> =
 	Symbol('contentRefused')
 
-/** Draws a page's saved content, or nothing for content the editor wouldn't open. */
+/** Draws a page's saved content, the site's saved data in its places (T-316), or nothing for content the
+ * editor wouldn't open. It follows the data's changes. */
 type DrawPage = (
 	content: unknown,
 	/** Told of content it wouldn't open, in place of `contentRefusedKey`: a page frame's. */
@@ -115,6 +119,7 @@ export function providePublishedPages(): DrawPage {
 	if (!document)
 		throw new Error("The app was made without the document a page's content is built in")
 	const refused = inject(contentRefusedKey, null)
+	const siteData = useAllSiteData()
 	const components = usePageComponents()
 	const extensions = getContentExtensions({ components })
 	const resolved = resolveExtensions(extensions)
@@ -134,7 +139,9 @@ export function providePublishedPages(): DrawPage {
 	onBeforeUnmount(() => renderer.destroy())
 	const draw: DrawPage = (content, onRefused = refused ?? undefined) => {
 		try {
-			return renderer.render(content)
+			return renderer.render(
+				fillPage(content, siteData, (address) => !!isAllowedUri(address)),
+			)
 		} catch (error) {
 			if (!(error instanceof InvalidContent)) throw error
 			onRefused?.(error)

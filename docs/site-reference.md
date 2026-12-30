@@ -276,7 +276,7 @@ Throws for a value it doesn't take, so the editor refuses a block holding one.
 
 ### SiteData
 
-The site's saved data, which an admin changes on the Data page: each entry's value, by its id.
+The platform's entries, which an admin changes on the Data page: each one's value, by its id.
 
 #### Properties
 

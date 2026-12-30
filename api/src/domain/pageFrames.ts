@@ -8,6 +8,7 @@ import { alias, type SQLiteColumn } from 'drizzle-orm/sqlite-core'
 import { type Db, writeTogether } from '../db.js'
 import { sitePages } from '../schemas/page.js'
 import { NotFoundError, ValidationError } from './errors.js'
+import { pagesInWords } from './pageNames.js'
 
 /** A frame at a version: what a drawing says it was drawn in. */
 export interface FrameVersion {
@@ -139,8 +140,6 @@ export const frameNotNeeded = (db: Db, contentJson: string | null): SQL | undefi
 				),
 			)
 
-const NAMED_AT_MOST = 5
-
 /** Says why a page wasn't taken as no frame, if that's why: it's the default, or pages use it. */
 export async function refuseNeededFrame(db: Db, pageId: number, toDo: string): Promise<void> {
 	const [[frame], users] = await db.batch([
@@ -159,10 +158,8 @@ export async function refuseNeededFrame(db: Db, pageId: number, toDo: string): P
 			`This is the default page frame. Use another as the default before you ${toDo}.`,
 		)
 	if (users.length === 0) return
-	const more = users.length - NAMED_AT_MOST
-	const names = users.slice(0, NAMED_AT_MOST).map(({ name }) => `“${name}”`)
 	throw new ValidationError(
-		`Pages use this page frame: ${names.join(', ')}${more > 0 ? ` and ${more} more` : ''}. Give them another before you ${toDo}.`,
+		`Pages use this page frame: ${pagesInWords(users.map(({ name }) => name))}. Give them another before you ${toDo}.`,
 	)
 }
 

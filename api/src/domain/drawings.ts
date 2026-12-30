@@ -45,7 +45,6 @@ import {
 	type StoredFrame,
 } from './pageFrames.js'
 import { type PublishedThemes, publishedThemes } from './publishedThemes.js'
-import type { SiteData } from './siteData/entries.js'
 import { readSiteData, siteDataFingerprint } from './siteData/siteData.js'
 
 /** Why there's no drawing (schemas/drawing.ts). */
@@ -62,7 +61,8 @@ export type DrawingOutcome =
 export interface NotCurrent {
 	releaseStamp: string
 	publishedThemes: PublishedThemes | null
-	siteData: SiteData
+	/** Every entry's value, as JSON text. */
+	siteData: string
 	siteDataFingerprint: string
 	/** The frame of every page that chose none, and of every collection; none, the platform's own. */
 	defaultFrame: PageFrame | null
@@ -120,7 +120,7 @@ export async function listNotCurrent(
 	const dataFingerprint = await siteDataFingerprint(siteData)
 	const drawnWith = {
 		releaseStamp,
-		siteData,
+		siteData: siteData.json,
 		siteDataFingerprint: dataFingerprint,
 		defaultFrame: asPageFrame(defaultFrame),
 	}

@@ -107,7 +107,7 @@ test('a site with empty settings starts with the defaults', async ({ page, theme
 	// No home page, whatever the test database holds.
 	await fakeReplies(page, {
 		'Pages.getBySlug': null,
-		'publicSiteData.get': { siteTitle: 'My site', mainMenu: [] },
+		'publicSiteData.get': JSON.stringify({ siteTitle: 'My site', mainMenu: [] }),
 		'publicPages.defaultFrame': null,
 	})
 	await withoutSavedData(page)

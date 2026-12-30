@@ -34,6 +34,9 @@ export const sitePages = sqliteTable(
 		}),
 		// The frame for everything that chooses none: every site starts with one (…_main_frame).
 		isDefaultFrame: integer('is_default_frame', { mode: 'boolean' }).notNull().default(false),
+		// The paths of the saved data in its words and links (T-316), a JSON list: written with each save,
+		// from the content (domain/siteData/pageUses.ts), as `is_frame` is.
+		dataPaths: text('data_paths').notNull().default('[]'),
 	},
 	(t) => [
 		uniqueIndex('site_pages_slug_unique').on(t.slug),

@@ -11,6 +11,7 @@ import type { InvalidContent } from '#/editor/pageRenderer/index'
 import { setDefaultFrame } from '#/pageFrames/defaultFrame'
 import { pageLink } from '#/router/pageLinks'
 import { createSiteApp } from '#/siteApp'
+import { readSiteData } from '#/siteData/siteData'
 import { usePageThemesStore } from '#/stores/pageThemesStore'
 import { collectionFingerprint } from '@sitefreq/api/collectionFingerprint'
 import { cutDrawing, MAX_DRAWING_BYTES } from '@sitefreq/api/drawingCut'
@@ -63,7 +64,7 @@ async function drawAt(
 		// so any address does.
 		head: createHead(),
 		siteOrigin: location.origin,
-		siteData,
+		siteData: readSiteData(siteData),
 		onContentRefused: (refusal) => void (refusedContent ??= refusal),
 	})
 	setDefaultFrame(queryClient, defaultFrame)

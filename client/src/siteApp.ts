@@ -8,7 +8,7 @@ import { contentDocumentKey, contentRefusedKey } from '#/editor/publishedPage'
 import { createSiteRouter } from '#/router/index'
 import { pagePlace } from '#/router/pagePlace'
 import { joinRoutes } from '#/router/routes'
-import { siteDataKey, type SiteData } from '#/siteData/siteData'
+import { siteDataKey, type AllSiteData } from '#/siteData/siteData'
 import type { SiteSettings } from '#/siteSettings'
 import { VueQueryPlugin, type QueryClient } from '@tanstack/vue-query'
 import { createPinia, type Pinia } from 'pinia'
@@ -39,7 +39,7 @@ export function createSiteApp(
 		siteOrigin: string
 		/** The site's saved data: reactive in a browser, where it's filled in and changed; as it was read
 		 * where a page is drawn ahead of time. */
-		siteData: SiteData
+		siteData: AllSiteData
 		/** Told when a page's content can't be drawn, which the page then says; where a page is drawn
 		 * ahead of time, so the admin is told. */
 		onContentRefused?: (refusal: InvalidContent) => void

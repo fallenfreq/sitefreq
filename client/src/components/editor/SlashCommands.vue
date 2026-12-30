@@ -1,7 +1,7 @@
 <template>
 	<!-- A list of options for what's typed after the slash: the cursor stays in the editor, the
 	     arrow keys and the pointer move the highlight, Enter or a press picks. Open while TipTap
-	     shows it (suggestion.ts), placed against what's typed; in the page from the start, so it
+	     shows it (menu.ts), placed against what's typed; in the page from the start, so it
 	     can open. -->
 	<Teleport to="body">
 		<SfPopover class="slash-menu sf-size-xs" :anchor="anchor" :open="true">
@@ -9,14 +9,14 @@
 				v-if="items.length"
 				:id="listId"
 				v-model:highlighted="highlighted"
-				label="Commands"
+				:label="label"
 				:options="items"
 				:option-key="(item) => item.title"
 				@pick="pick"
 			>
 				<template #default="{ option }">{{ option.title }}</template>
 			</SfOptionList>
-			<div v-else class="slash-empty sf-loudness-1 sf-size-xs">No Commands</div>
+			<div v-else class="slash-empty sf-loudness-1 sf-size-xs">No {{ label }}</div>
 		</SfPopover>
 	</Teleport>
 </template>
@@ -25,14 +25,16 @@
 import SfOptionList from '#/components/ui/SfOptionList.vue'
 import SfPopover from '#/components/ui/SfPopover.vue'
 import { useHighlightedOption } from '#/composables/useHighlightedOption'
-import type { SlashItem } from '#/editor/extensions/commands/suggestion'
+import type { MenuItem } from '#/editor/extensions/commands/menu'
 import type { SuggestionProps } from '@tiptap/suggestion'
 import { watchPostEffect } from 'vue'
 
 const props = defineProps<
-	Pick<SuggestionProps<SlashItem>, 'items' | 'editor' | 'range'> & {
-		// Set once, when the menu opens (suggestion.ts).
+	Pick<SuggestionProps<MenuItem>, 'items' | 'editor' | 'range'> & {
+		// Set once, when the menu opens (menu.ts).
 		listId: string
+		/** What it lists, as a screen reader is told: `Commands`. */
+		label: string
 	}
 >()
 
@@ -65,7 +67,7 @@ watchPostEffect((onCleanup) => {
 	})
 })
 
-// TipTap passes the editor's keys in through here (suggestion.ts).
+// TipTap passes the editor's keys in through here (menu.ts).
 defineExpose({ onKeyDown })
 </script>
 

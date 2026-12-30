@@ -7,7 +7,7 @@ state: unstarted
 priority:
 created: 2026-12-29
 completed:
-related: [T-279, T-300, T-304, T-315]
+related: [T-003, T-279, T-300, T-304, T-315]
 ---
 
 ## Who it's for and the problem
@@ -16,31 +16,41 @@ Site owners and page builders. A company's name, phone number or address is type
 change means finding and editing each one. The owner's idea (2026-12-29).
 
 It's for data several things use, or that's best changed in one place. With page frames (T-300), data only
-one component uses is typed into that component's settings.
+one component uses is typed into that component's settings (T-003).
 
-## Decided (owner, 2026-12-29)
+## Decided (owner, 2026-12-29 and 30)
 
-- **After page frames (T-300):** they show how a component's settings take data, so that's built once.
-  Until then only the title and the menu are shared on Somefreq, and components are given those already.
-- **An admin adds entries of their own on the Data page** (T-304), beside Site title and Main menu. An entry
-  is any JSON; plain text is JSON too, typed in a plain text box as the title is.
-- **It's written `{{data.company.phone}}`,** the same wherever text is written: in a sentence, and in a
-  link's address (`tel:{{data.company.phone}}`), so the words and the number dialled change together. Nothing
-  makes a link by itself.
-- **A path or a whole entry.** A sentence or an address takes a path that ends in text or a number. A
-  component's setting can take a whole object or list (`{{data.mainMenu}}`).
-- **`data.` comes first,** as a frame will probably want others (`{{page.name}}`).
-- **No schemas for an admin to write.** A component says what its settings take, and data given to one is
-  checked by that. A save that takes away a value pages use is refused, and so is deleting its entry; the
-  message names the pages.
+- **An admin adds entries of their own on the Data page** (T-304), beside Site title and Main menu. It's an
+  advanced feature: whoever adds one writes its type as well as its value.
+- **An entry's type is its own,** a JSON Schema, and its value is JSON, checked against it as it's saved. The
+  type names no component, and no component names data: components can come one by one from a store, with no
+  place for a type they share. A new entry starts as plain text, edited in a text box as the title is.
+- **The platform's two have their types in its code,** as code reads them by name: an admin changes only
+  their values.
+- **JSON Schema, not a TypeScript type:** the browser and the server can both check it with a small
+  library, it can say more ("not empty"), and T-315's form can be made from it. A TypeScript type would need
+  its whole compiler in the browser.
+- **It's written `{{company.phone}}`,** the same wherever text is written: in a sentence, and in a
+  link's address (`tel:{{company.phone}}`). Nothing makes a link by itself. The page is saved with it as
+  it's written.
+- **A sentence or an address takes a path that ends in text or a number.** Not into a list by number, as a
+  list's order changes.
+- **No `data.` first,** as every one would have it (2026-12-30). An admin's entry has a lower-case name
+  (`opening_hours`) and the platform's a capital in it (`mainMenu`), so one the platform adds, or something a frame
+  may want such as the page's name, never meets an admin's.
+- **In the editor a sentence shows the real words as one piece,** as an icon is, and typing `{{` offers what
+  can go there. The code view shows what's written.
+- **`{{…}}` in inline code or a code block is plain text.**
+- **A value that isn't there** (pasted from another site) shows as it's written in the editor, marked as a
+  problem. A visitor sees nothing in its place, and a link with it in its address is only its words.
+- **A save that takes away a value pages use is refused,** and so is deleting its entry; the message names the
+  pages.
+- **Changing an entry redraws every page drawn ahead of time,** as the title does: a component's code can read
+  any entry, so which pages to leave can't be told.
+- **Every entry is sent with every page,** so anyone can read it: the Data page says so. Together they're at
+  most 100,000 bytes, as a page frame is.
 
-## Questions when picked up
+## Not in it
 
-- In the editor, does a sentence show the real words as one piece, as an icon is, and how is that kept in
-  the saved page? The code view shows what's written above.
-- What a visitor and the editor show for a value that isn't there (pasted from another site).
-- Whether a path can go into a list by number: a list's order changes, so probably not.
-- `{{…}}` meant as plain text, as in code.
-- Changing an entry redraws every page drawn ahead of time, as the title does, or only those using it. A
-  page drawn is one or two of Cloudflare's 1,000 free storage writes a day.
-- Every entry is in the source of every page, so anyone can read it: the Data page says so.
+Saved data in a component's setting (`{{mainMenu}}`) is T-003, once settings are read from each component's
+own types. A form for an entry is T-315.

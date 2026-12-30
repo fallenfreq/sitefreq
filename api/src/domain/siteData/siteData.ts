@@ -1,20 +1,26 @@
-// Reading and saving the site's saved data (T-304).
-import canonicalize from 'canonicalize'
+// Reading and saving the site's saved data (T-304, T-316).
+import type { DataValues } from '@sitefreq/shared/dataInText'
+import { and, eq } from 'drizzle-orm'
 import type { Db } from '../../db.js'
 import { siteData } from '../../schemas/siteData.js'
 import { hexDigest } from '../digest.js'
-import { ConflictError, ValidationError } from '../errors.js'
+import { ConflictError, NotFoundError, ValidationError } from '../errors.js'
 import { type SaveOrder, takesSave } from '../saveOrder.js'
+import { isTextType, MAX_DATA_BYTES, valueRefusals } from './addedEntries.js'
 import {
 	type Entry,
+	type EntryRefusal,
 	type SiteData,
 	siteDataEntries,
 	siteDataEntryId,
 	type SiteDataEntryId,
 	takenBy,
 } from './entries.js'
+import { refuseGaps } from './pageUses.js'
 
-type StoredRow = Pick<typeof siteData.$inferSelect, 'entryId' | 'value'>
+type StoredRow = typeof siteData.$inferSelect
+
+const isPlatforms = (id: string): id is SiteDataEntryId => siteDataEntryId.safeParse(id).success
 
 // An entry's value from the rows, checked as it was when it was saved: read, it has its type.
 function valueIn<Value>(
@@ -26,20 +32,43 @@ function valueIn<Value>(
 	return row ? takes.parse(JSON.parse(row.value)) : startsAs
 }
 
-const valuesIn = (rows: readonly StoredRow[]): SiteData => ({
-	siteTitle: valueIn(rows, 'siteTitle', siteDataEntries.siteTitle),
-	mainMenu: valueIn(rows, 'mainMenu', siteDataEntries.mainMenu),
-})
+/** Every entry's value, as the server reads and sends them. */
+export interface AllSiteData {
+	/** The platform's, which code reads by name. */
+	platforms: SiteData
+	/** All of them, by name, as JSON text: an added entry's is as it's stored, never encoded again. */
+	json: string
+}
+
+function allIn(rows: readonly StoredRow[]): AllSiteData {
+	const platforms: SiteData = {
+		siteTitle: valueIn(rows, 'siteTitle', siteDataEntries.siteTitle),
+		mainMenu: valueIn(rows, 'mainMenu', siteDataEntries.mainMenu),
+	}
+	const added = rows
+		.filter(({ entryId }) => !isPlatforms(entryId))
+		.map(({ entryId, value }) => `,${JSON.stringify(entryId)}:${value}`)
+	return { platforms, json: `${JSON.stringify(platforms).slice(0, -1)}${added.join('')}}` }
+}
+
+const readRows = (db: Db) => db.select().from(siteData).orderBy(siteData.entryId)
 
 /** Every entry's value. */
-export const readSiteData = async (db: Db): Promise<SiteData> =>
-	valuesIn(await db.select({ entryId: siteData.entryId, value: siteData.value }).from(siteData))
+export const readSiteData = async (db: Db): Promise<AllSiteData> => allIn(await readRows(db))
+
+/** What tells one set of values from another, for what's drawn from them (schemas/drawing.ts). */
+export const siteDataFingerprint = ({ json }: AllSiteData): Promise<string> =>
+	hexDigest('SHA-256', json)
 
 /** An entry as the Data page edits it. */
 export interface EditedEntry {
-	id: SiteDataEntryId
+	id: string
+	/** Its name there: the platform's own words, or the name it was added with. */
 	label: string
-	help: string
+	/** What it's for and how it's written; none for one an admin added. */
+	help: string | null
+	/** Its type as it's written, for one an admin added; the platform's are in code. */
+	type: string | null
 	editedAs: 'text' | 'json'
 	/** A line of text, or the JSON as it's written. */
 	text: string
@@ -50,24 +79,131 @@ export interface EditedEntry {
 const written = (value: unknown, editedAs: EditedEntry['editedAs']) =>
 	editedAs === 'text' && typeof value === 'string' ? value : JSON.stringify(value, null, 2)
 
-/** Every entry, to edit. */
+function addedEntry({ entryId, value, type, version }: StoredRow & { type: string }): EditedEntry {
+	const parsedType: unknown = JSON.parse(type)
+	const editedAs = isTextType(parsedType) ? 'text' : 'json'
+	return {
+		id: entryId,
+		label: entryId,
+		help: null,
+		type: JSON.stringify(parsedType, null, 2),
+		editedAs,
+		text: written(JSON.parse(value), editedAs),
+		version,
+	}
+}
+
+/** Every entry, to edit: the platform's, then those added, by name. */
 export async function listEntries(db: Db): Promise<EditedEntry[]> {
-	const rows = await db.select().from(siteData)
-	return siteDataEntryId.options.map((id) => {
+	const rows = await readRows(db)
+	const platforms = siteDataEntryId.options.map((id): EditedEntry => {
 		const { label, help, editedAs, startsAs } = siteDataEntries[id]
 		const row = rows.find(({ entryId }) => entryId === id)
 		return {
 			id,
 			label,
 			help,
+			type: null,
 			editedAs,
-			text: row ? written(JSON.parse(row.value), editedAs) : written(startsAs, editedAs),
+			text: written(row ? JSON.parse(row.value) : startsAs, editedAs),
 			version: row?.version ?? 0,
 		}
 	})
+	const added = rows.flatMap((row) =>
+		row.type === null ? [] : [addedEntry({ ...row, type: row.type })],
+	)
+	return [...platforms, ...added]
 }
 
-/** Saves an entry's value, if it takes it and nobody else has saved it since `order.version`. */
+const refuse = (refusals: readonly EntryRefusal[]) => {
+	if (refusals.length)
+		throw new ValidationError(refusals.map(({ message }) => message).join('\n'))
+}
+
+// Refuses more than all entries may have together.
+function refuseTooMuch(rows: readonly StoredRow[]) {
+	const bytes = new TextEncoder().encode(rows.map(({ value }) => value).join('')).length
+	if (bytes > MAX_DATA_BYTES)
+		throw new ValidationError(
+			`All entries together would be ${bytes.toLocaleString('en-GB')} bytes. They can be at most ${MAX_DATA_BYTES.toLocaleString('en-GB')}, as they're sent with every page.`,
+		)
+}
+
+const valuesOf = (rows: readonly StoredRow[]): DataValues => {
+	const values: unknown = JSON.parse(allIn(rows).json)
+	if (typeof values !== 'object' || values === null) throw new Error('The entries are a group')
+	return { ...values }
+}
+
+// Refuses a change that leaves a page with a gap, or the data too large: the rows now, and after it.
+async function refuseHarm(
+	db: Db,
+	now: readonly StoredRow[],
+	after: readonly StoredRow[],
+	toDo: string,
+) {
+	refuseTooMuch(after)
+	await refuseGaps(db, valuesOf(now), valuesOf(after), toDo)
+}
+
+/** An added entry as it's sent: its type and its value, parsed. */
+export interface AddedValue {
+	type: unknown
+	value: unknown
+}
+
+/** Adds an entry, unless there's one of that name. */
+export async function addEntry(
+	db: Db,
+	id: string,
+	{ type, value }: AddedValue,
+	savedFrom: string,
+): Promise<EditedEntry> {
+	refuse(valueRefusals(type, value))
+	const row = {
+		entryId: id,
+		value: JSON.stringify(value),
+		type: JSON.stringify(type),
+		version: 1,
+		savedFrom,
+	}
+	refuseTooMuch([...(await readRows(db)), row])
+	const [added] = await db.insert(siteData).values(row).onConflictDoNothing().returning()
+	if (!added) throw new ConflictError(`There's already an entry called ${id}.`)
+	return addedEntry(row)
+}
+
+const movedOn = () => new ConflictError('This was saved somewhere else after you opened it')
+
+/** Saves an added entry's type and value, if nobody else has saved it since `order.version`. */
+export async function saveAddedEntry(
+	db: Db,
+	id: string,
+	{ type, value }: AddedValue,
+	order: SaveOrder,
+): Promise<EditedEntry> {
+	refuse(valueRefusals(type, value))
+	const rows = await readRows(db)
+	const saving = {
+		value: JSON.stringify(value),
+		type: JSON.stringify(type),
+		version: order.newVersion,
+		savedFrom: order.savedFrom,
+	}
+	const after = rows.map((row) => (row.entryId === id ? { ...row, ...saving } : row))
+	await refuseHarm(db, rows, after, 'save this')
+	const [saved] = await db
+		.update(siteData)
+		.set(saving)
+		.where(and(eq(siteData.entryId, id), takesSave(siteData, order)))
+		.returning({ version: siteData.version })
+	if (saved) return addedEntry({ entryId: id, ...saving })
+	if (!rows.some(({ entryId }) => entryId === id))
+		throw new NotFoundError('This entry was deleted somewhere else')
+	throw movedOn()
+}
+
+/** Saves one of the platform's entries, if it takes the value and nobody else has saved it since. */
 export async function saveEntry(
 	db: Db,
 	id: SiteDataEntryId,
@@ -76,13 +212,17 @@ export async function saveEntry(
 ): Promise<Pick<EditedEntry, 'text' | 'version'>> {
 	const { editedAs } = siteDataEntries[id]
 	const taken = takenBy(id, value)
-	if ('refusals' in taken)
-		throw new ValidationError(taken.refusals.map(({ message }) => message).join('\n'))
+	if ('refusals' in taken) {
+		refuse(taken.refusals)
+		throw new Error('A value is taken, or refused with why')
+	}
 	const row = {
 		value: JSON.stringify(taken.value),
 		version: order.newVersion,
 		savedFrom: order.savedFrom,
 	}
+	const others = (await readRows(db)).filter(({ entryId }) => entryId !== id)
+	refuseTooMuch([...others, { entryId: id, type: null, ...row }])
 	const [saved] = await db
 		.insert(siteData)
 		.values({ entryId: id, ...row })
@@ -92,13 +232,18 @@ export async function saveEntry(
 			setWhere: takesSave(siteData, order),
 		})
 		.returning({ version: siteData.version })
-	if (!saved) throw new ConflictError('This was saved somewhere else after you opened it')
+	if (!saved) throw movedOn()
 	return { text: written(taken.value, editedAs), version: saved.version }
 }
 
-/** What tells one set of values from another, for what's drawn from them (schemas/drawing.ts). */
-export function siteDataFingerprint(values: SiteData): Promise<string> {
-	const text = canonicalize(values)
-	if (text === undefined) throw new Error('Site data is always JSON')
-	return hexDigest('SHA-256', text)
+/** Deletes an entry an admin added, unless a page shows a value of it. One already gone is done. */
+export async function deleteEntry(db: Db, id: string): Promise<void> {
+	const rows = await readRows(db)
+	await refuseHarm(
+		db,
+		rows,
+		rows.filter(({ entryId }) => entryId !== id),
+		'delete this',
+	)
+	await db.delete(siteData).where(eq(siteData.entryId, id))
 }

@@ -103,8 +103,15 @@ const marksFor = (doc: PMNode, warnings: readonly PageWarning[]) => {
 	)
 }
 
+/** A check of something other than the page rules', whose warnings show beside theirs. */
+export interface OtherCheck {
+	check: (doc: PMNode) => readonly PageWarning[]
+	/** Told how to run the checks again when what it goes by changes; answers with how to stop. */
+	onChange: (again: () => void) => () => void
+}
+
 /** The plugin; `wearsOf` gives what each block always wears, asked once the page is drawn. */
-export const pageWarningsPlugin = (wearsOf: () => Wears) =>
+export const pageWarningsPlugin = (wearsOf: () => Wears, others: readonly OtherCheck[] = []) =>
 	new Plugin<Warnings>({
 		key,
 		state: {
@@ -135,7 +142,12 @@ export const pageWarningsPlugin = (wearsOf: () => Wears) =>
 				queued = false
 				if (gone || !check) return
 				wears ??= wearsOf()
-				view.dispatch(withWarnings(view.state.tr, check(view.state.doc, wears)))
+				const { tr, doc } = view.state
+				const found = [
+					...check(doc, wears),
+					...others.flatMap((other) => other.check(doc)),
+				]
+				view.dispatch(withWarnings(tr, found))
 			}
 			const queue = () => {
 				if (queued) return
@@ -146,22 +158,26 @@ export const pageWarningsPlugin = (wearsOf: () => Wears) =>
 				check = rules.checkPage
 				queue()
 			})
+			const stops = others.map(({ onChange }) => onChange(queue))
 			return {
 				update: (_, before) => {
 					if (view.state.doc !== before.doc) queue()
 				},
 				destroy: () => {
 					gone = true
+					for (const stop of stops) stop()
 				},
 			}
 		},
 	})
 
-export const PageWarnings = Extension.create({
+export const PageWarnings = Extension.create<{ others: readonly OtherCheck[] }>({
 	name: 'pageWarnings',
+
+	addOptions: () => ({ others: [] }),
 
 	addProseMirrorPlugins() {
 		const { editor } = this
-		return [pageWarningsPlugin(() => blockWearsIn(editor))]
+		return [pageWarningsPlugin(() => blockWearsIn(editor), this.options.others)]
 	},
 })

@@ -273,12 +273,38 @@ not Workers'.
 
 ## Its saved data
 
-What a site shows on every page and its admin changes without code: its title and its main menu. Each is
-an entry on the admin's Data page, saved as JSON in the database, and is plain data: what an entry's
-values mean is up to the component that's given them. The title is text; the menu is a list the nav
-takes as its links (a title, and an address or the links it opens; an icon if it likes).
+What a site keeps in one place and shows in many, changed without code: its title, its main menu, and any
+entries an admin adds. Each is on the admin's Data page, saved as JSON in the database, and is plain data:
+what an entry's values mean is up to what shows them. The title is text; the menu is a list the nav takes as
+its links (a title, and an address or the links it opens; an icon if it likes).
 
-[`useSiteData()`](site-reference.md#usesitedata) gives every entry to any component of the site's, and
+**An entry an admin adds** has a name, a type and a value. Its type is a
+[JSON Schema](https://json-schema.org) (draft 7), which its value is checked by as it's written and as it's
+saved; it names no component, and no component names data. A new entry is text, `{ "type": "string" }`. A
+company's details, as its type and its value:
+
+```json
+{
+	"type": "object",
+	"properties": { "phone": { "type": "string" }, "email": { "type": "string" } },
+	"required": ["phone", "email"]
+}
+```
+
+```json
+{ "phone": "01234 567890", "email": "hello@example.com" }
+```
+
+- **A page writes it `{{company.phone}}`,** in a sentence or a link's address (docs/editor.md, "Saved data in
+  a page").
+- **Its name** takes small letters, numbers and `_`, and stays as it's made. The platform's entries each have a
+  capital in theirs (`mainMenu`), so one an update brings never meets it.
+- **A change that would take away a value a page shows is refused,** and so is deleting its entry; the
+  message names the pages.
+- **Anyone can read every entry,** as they're all sent with every page: at most 100,000 bytes together.
+- **A misspelt word in a type is passed over,** as JSON Schema says: `"requierd"` asks for nothing.
+
+[`useSiteData()`](site-reference.md#usesitedata) gives the platform's entries to any component of the site's, and
 follows changes, so a nav of the site's own shows the same menu its own way ("Its page frames"):
 
 ```vue
@@ -297,8 +323,9 @@ const siteData = useSiteData()
 ```
 
 The server puts them in every page, so the first thing drawn has them; a tab already open shows a change
-once it's reloaded. Until an admin saves one, the title is "My site" and the menu is empty. A save is
-checked against what the entry takes, so a release that takes less brings a migration of what's saved.
+once it's reloaded. Until an admin saves one, the title is "My site" and the menu is empty. A save of the
+platform's is checked against what its code takes, so a release that takes less brings a migration of what's
+saved.
 
 ## Its page frames
 

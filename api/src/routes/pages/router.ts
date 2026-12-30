@@ -24,6 +24,7 @@ import {
 } from '../../domain/pageFrames.js'
 import { recordPicturesUsed } from '../../domain/pictures.js'
 import { makesNewer, takesSave } from '../../domain/saveOrder.js'
+import { dataPathsValue } from '../../domain/siteData/pageUses.js'
 import {
 	addressOf,
 	conflictIfSlugTaken,
@@ -260,6 +261,7 @@ export const adminPagesRouter = router({
 			const { name, contentJson, savedFrom, newVersion } = input
 			const tagIds = input.tagIds ?? []
 			const asFrame = frameValues(contentJson)
+			const usesData = dataPathsValue(contentJson)
 			const frameId = asFrame.isFrame ? null : (input.frameId ?? null)
 			if (frameId !== null) await mustBeFrame(ctx.db, frameId)
 			// A slug whose address is taken (server/appAddresses.ts) is skipped, as one in use is.
@@ -286,6 +288,7 @@ export const adminPagesRouter = router({
 								slug,
 								isFrame: asFrame.isFrame,
 								frameId,
+								...usesData,
 								...(input.imageUrl != null ? { imageUrl: input.imageUrl } : {}),
 							})
 							.onConflictDoUpdate({
@@ -297,6 +300,7 @@ export const adminPagesRouter = router({
 									updatedAt: new Date(),
 									isFrame: asFrame.isFrame,
 									frameId,
+									...usesData,
 								},
 								setWhere: lt(sitePages.version, newVersion),
 							})
@@ -343,6 +347,7 @@ export const adminPagesRouter = router({
 		.mutation(async ({ input, ctx }) => {
 			const { pageId, contentJson, version, newVersion, savedFrom } = input
 			const asFrame = frameValues(contentJson)
+			const usesData = dataPathsValue(contentJson)
 			const [, [saved]] = await ctx.db.batch([
 				// The key goes with the save, as one page has it: another page has it only if a new
 				// page's try made that page after this one moved on (create), and this editor makes no
@@ -359,6 +364,7 @@ export const adminPagesRouter = router({
 						savedFrom,
 						updatedAt: new Date(),
 						...asFrame,
+						...usesData,
 					})
 					.where(
 						and(

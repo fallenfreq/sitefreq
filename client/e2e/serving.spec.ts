@@ -194,14 +194,6 @@ function dropRows(stored: Stored): void {
 const field = (value: Json | undefined, name: string): Json | undefined =>
 	value !== null && typeof value === 'object' && !Array.isArray(value) ? value[name] : undefined
 
-// JSON with its names in order, as the server fingerprints it (RFC 8785, for plain text).
-const inOneForm = (value: Json): string =>
-	JSON.stringify(value, (_name, part: Json) =>
-		part && typeof part === 'object' && !Array.isArray(part)
-			? Object.fromEntries(Object.entries(part).sort(([a], [b]) => (a < b ? -1 : 1)))
-			: part,
-	)
-
 /**
  * Draws these pages and collections on an admin's page, as its server would list them, and stores
  * each drawing as the store call would: its frame in the database, its part, and a page's content
@@ -217,7 +209,7 @@ async function drawAndStore(page: Page, slugs: { pages: string[]; collections: s
 	const siteData = field(field(field(read, 'result'), 'data'), 'json') ?? null
 	const frameRead: Json = await (await page.request.get('/trpc/publicPages.defaultFrame')).json()
 	const defaultFrame = field(field(field(frameRead, 'result'), 'data'), 'json') ?? null
-	const siteDataFingerprint = createHash('sha256').update(inOneForm(siteData)).digest('hex')
+	const siteDataFingerprint = createHash('sha256').update(String(siteData)).digest('hex')
 	const ids = (table: string, id: string, list: string[]) =>
 		rows(
 			sql(

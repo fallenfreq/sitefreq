@@ -15,7 +15,11 @@ const THEMES = { on: ['theme-root', 'theme-dark'], light: 'theme-root', dark: 't
 
 // The site's saved data as the server lists it, not as the page drawing them has it.
 const SITE_DATA = {
-	siteData: { siteTitle: 'Drawn title', mainMenu: [{ title: 'Drawn link', to: '/' }] },
+	siteData: JSON.stringify({
+		siteTitle: 'Drawn title',
+		mainMenu: [{ title: 'Drawn link', to: '/' }],
+		company: { phone: '01234' },
+	}),
 	siteDataFingerprint: 'as listed',
 	defaultFrame: null,
 }

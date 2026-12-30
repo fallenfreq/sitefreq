@@ -45,8 +45,12 @@ import { RememberCursor } from '#/editor/extensions/rememberCursor'
 import { ScrollClearOfEditorTopBar } from '#/editor/extensions/scrollClearOfEditorTopBar'
 import { UpdateAttributesAt } from '#/editor/extensions/updateAttributesAt'
 import { PAGE_DOCUMENT } from '#/editor/pageDocument'
+import { dataCheck } from '#/editor/savedData/dataWarnings'
+import { withSavedData } from '#/editor/savedData/savedData'
 import { framePageDraws } from '#/pageFrames/framePageDraws'
 import FramePagePlace from '#/pageFrames/FramePagePlace.vue'
+import { useAllSiteData } from '#/siteData/siteData'
+import { useFreshSiteData } from '#/siteData/useFreshSiteData'
 import { useDragHandleStore } from '#/stores/dragHandleStore'
 import { useEditorStore } from '#/stores/editorStore'
 import { useMultiSelectStore } from '#/stores/multiSelectStore'
@@ -73,6 +77,10 @@ const toolbarItems: ToolbarItem[] = defaultToolbarItems
 const dragHandleStore = useDragHandleStore()
 const multiSelectStore = useMultiSelectStore()
 
+// The site's saved data, which the page shows values of.
+const siteData = useAllSiteData()
+useFreshSiteData()
+
 const editor = useEditor({
 	extensions: [
 		MultiSelectExtension,
@@ -91,7 +99,10 @@ const editor = useEditor({
 				dragHandleStore.setFrozenTargetPos(null)
 			},
 		}),
-		...getContentExtensions({ components: usePageComponents(), tableNodeSelection: true }),
+		...withSavedData(
+			getContentExtensions({ components: usePageComponents(), tableNodeSelection: true }),
+			() => siteData,
+		),
 		Placeholder.configure({
 			includeChildren: true,
 			showOnlyCurrent: false,
@@ -107,7 +118,7 @@ const editor = useEditor({
 		ScrollClearOfEditorTopBar,
 		CursorBeforeFocus,
 		PressKeepsPage,
-		PageWarnings,
+		PageWarnings.configure({ others: [dataCheck(siteData)] }),
 		PasteNotice,
 		PictureUploads,
 		EmptyBlocks,

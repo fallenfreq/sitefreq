@@ -206,6 +206,29 @@ over fewer selected cells is cut to fit them. A paste or drop that loses all it 
 written into its address, which TipTap's pictures refuse) puts nothing in, and is said all the
 same: ProseMirror marks a paste that changes nothing, and stops a drop that would.
 
+## Saved data in a page
+
+A value of the site's saved data (docs/sites.md, "Its saved data") is written `{{company.phone}}` in a sentence or a
+link's address (`tel:{{company.phone}}`), by the names that lead to it, and the page is saved with it so. A visitor
+sees the value, as if it had been typed.
+
+- **In the editor it's one piece** showing its value, as an icon is one: a press selects it, and Backspace takes it
+  whole. Typing `{{` lists the values a sentence can show. The [code view](glossary.md#code-view) shows it as it's
+  written.
+- **Text becomes a piece wherever it comes from**: typed, pasted, the [code view](glossary.md#code-view) or a page opened. In code, inline or
+  a block, it's plain text, so that's how to write one that isn't filled in.
+- **It leads to a text or a number**, never a group or a list, nor into a list, as a list's order changes.
+- **A value the data hasn't got,** or that's empty, shows as it's written, with a [problem](glossary.md#problem) on it. A visitor sees
+  nothing there, and a link with one in its address, or with an address no link can have, is only its words. One
+  written with spaces inside (`{{ company.phone }}`) names nothing, and is a problem too.
+- **A copy pasted into a page is still the data,** in code too. Another program gets the value where it takes
+  formatting (an email, a document), and `{{company.phone}}` where it takes only plain text.
+- **The data is read again on coming back to the tab**, as an entry is often added in another.
+
+Accepted limits: one with part of it in bold is plain text; a name typed between braces already there (`{{}}`) is
+taken from its first letter, so it's typed from left to right; and a value goes into an address as it is, not encoded for
+what follows a `?`.
+
 ## Adding a picture
 
 The toolbar's picture button, or `/image`, opens a panel beside the toolbar: the picture's

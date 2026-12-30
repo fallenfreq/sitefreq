@@ -15,7 +15,7 @@ import { hasRole, holdSignInUntil, whenSignInKnown } from '#/services/session'
 import { rebuildStylesheetIfDue } from '#/services/stylesheetRebuild'
 import { notify } from '#/services/toast'
 import { createSiteApp } from '#/siteApp'
-import { siteDataInPage, startingSiteData } from '#/siteData/siteData'
+import { siteDataInPage, startingSiteData, takeSiteData } from '#/siteData/siteData'
 import type { SiteSettings } from '#/siteSettings'
 import { useDarkModeStore } from '#/stores/darkModeStore'
 import { usePageThemesStore } from '#/stores/pageThemesStore'
@@ -49,7 +49,7 @@ export function startSite(site: SiteSettings): void {
 		? Promise.resolve()
 		: trpc.publicSiteData.get
 				.query()
-				.then((read) => void Object.assign(siteData, read), console.error)
+				.then((read) => takeSiteData(siteData, read), console.error)
 	const { app, router, pinia } = createSiteApp(site, {
 		createApp: drawnPage ? createSSRApp : createApp,
 		history: createNumberedWebHistory(import.meta.env.BASE_URL),

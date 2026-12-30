@@ -32,6 +32,7 @@ floor rises: T-189.
 - `src/editor/extensions/`: what the editor (TipTap) adds to its blocks and marks.
 - `src/services/`: the API's data as the pages use it, who's signed in, toasts and prompts, and
   what an error says (`errors.ts`; how failures are worded and shown: `docs/errors.md`).
+- `src/editor/savedData/`: a page's saved data in the editor (docs/editor.md, "Saved data in a page").
 - `src/siteData/`: the site's saved data in the app (docs/sites.md, "Its saved data");
   `src/saving/`: leaving and saving ("Saving work").
 - `src/stores/`, `src/composables/`: shared state and behaviour.
