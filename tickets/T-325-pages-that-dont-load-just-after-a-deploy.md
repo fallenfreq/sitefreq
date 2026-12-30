@@ -3,10 +3,10 @@ id: T-325
 name: "Pages that don't load just after a deploy"
 epic: 'Split: updating a site'
 type: bug
-state: started
+state: done
 priority:
 created: 2026-12-29
-completed:
+completed: 2026-12-30
 related: [T-142, T-162, T-237, T-314]
 ---
 
@@ -72,3 +72,7 @@ minutes first, as no browser tells it apart from the code not loading.
 
 Breaking for sites: each drops its own "couldn't load" script from its `index.html` in the same
 update, or both run.
+
+Live 2026-12-30 in Sitefreq 0.6.0 (0acf9a76), on Somefreq (main 02608a5, its own script dropped in
+851cfb2). Checked on somefreq.com in Chrome and WebKit: the app's file missing twice, the page
+reloaded, said it was being updated on the third load, then showed.
