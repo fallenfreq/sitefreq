@@ -244,9 +244,10 @@ test('a page drawn first and again after the rest of the batch comes out the sam
 	expect(stored[3]?.outcome).toEqual(stored[0]?.outcome)
 })
 
-test('a page whose content its blocks refuse has no drawing, and the admin is told which page and which block', async ({
+test('a page whose content its blocks refuse has no drawing, the admin is told which page and which block, and it is reported', async ({
 	page,
 }) => {
+	const reports = reportsSent(page)
 	const stack = '535f350e-b2d6-4675-a371-cb582fee557c'
 	const stored = await drawAsAdmin(page, [
 		// A stack holds blocks, not words.
@@ -262,6 +263,12 @@ test('a page whose content its blocks refuse has no drawing, and the admin is to
 		/The page “Broken” couldn't be drawn for visitors: .*<layout-stack>/,
 	)
 	await expect(told).toBeVisible()
+	// The editor can't open it either: only the site's code can put it right.
+	await expect.poll(() => reports.length).toBe(1)
+	expect(reports[0]).toMatchObject({
+		problem: "broken wasn't drawn",
+		message: expect.stringContaining('<layout-stack>'),
+	})
 })
 
 // Reported too, for the site's logs (T-301): a drawing that broke is a bug, ours or a component's,
