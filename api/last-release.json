@@ -1,7 +1,7 @@
 {
-	"platform": "0.6.0",
-	"spec": "0.2.3",
-	"lastChangeForThemes": "0.2.0",
+	"platform": "0.7.0",
+	"spec": "0.3.0",
+	"lastChangeForThemes": "0.7.0",
 	"names": {
 		"class": [
 			"sf",
@@ -38,7 +38,9 @@
 			"sf-is-edge-left",
 			"sf-is-edge-right",
 			"sf-is-edge-top",
+			"sf-is-entering",
 			"sf-is-error",
+			"sf-is-leaving",
 			"sf-is-loading",
 			"sf-is-nested",
 			"sf-is-overflow-bottom",
@@ -147,7 +149,6 @@
 			"--sf-border_color",
 			"--sf-danger",
 			"--sf-danger_ink",
-			"--sf-fade_duration",
 			"--sf-fg_inverted",
 			"--sf-fg_on_accent",
 			"--sf-fg_on_danger",
@@ -169,6 +170,7 @@
 			"--sf-leading-relaxed",
 			"--sf-leading-snug",
 			"--sf-leading-tight",
+			"--sf-motion_duration",
 			"--sf-opacity-1",
 			"--sf-opacity-2",
 			"--sf-opacity-3",
@@ -2832,8 +2834,8 @@
 	"tokenDefaults": [
 		"--sf-accent",
 		"--sf-accent_ink",
-		"--sf-fade_duration",
-		"--sf-fg_on_accent"
+		"--sf-fg_on_accent",
+		"--sf-motion_duration"
 	],
 	"places": {
 		"accent-color": "anyRule",
@@ -3116,11 +3118,11 @@
 		"z-index": "decorations"
 	},
 	"themeFileFormatHash": "9e476030504ccefbb8545a0af0422fc2920e63e5c65f748fe2dc98eaf962752f",
-	"specPackageHash": "2a53112f594f063d29f82f9752c0b6ddf505ce4f16d4acf6b9cd722d7b12ac65",
+	"specPackageHash": "bf4bf7a3d51cc2b83ace5a15fc1c4b44650450a8842a5550fd4b817ab22c5064",
 	"platformThemes": {
 		"01000000-0000-7000-8000-000000000000": {
-			"version": "2.135.7",
-			"fileHash": "025cb3797cdab1065af6bba415c5ae9060018bd09e2caed8e50c052540478136",
+			"version": "2.135.8",
+			"fileHash": "fd289c3e3149fd70c39d39e4a01df2baa35310b06b256a166b95b28686a2e375",
 			"interface": {
 				"class": "theme-root",
 				"parts": {
@@ -3372,8 +3374,8 @@
 			}
 		},
 		"01000000-0000-7000-8000-000000000001": {
-			"version": "1.0.4",
-			"fileHash": "f30f1c8c489a58251af8a3a92270e10cdfd427ad69d5aab747935d3eec11541a",
+			"version": "1.0.5",
+			"fileHash": "1fe75afd12154ba4131531698bc109bddc60fbd5d2ed1a508f72d67a4d05d193",
 			"interface": {
 				"class": "theme-dark",
 				"parts": {},
