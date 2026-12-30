@@ -185,6 +185,32 @@ namespace_id = "1001"
 simple = { limit = 10, period = 60 }
 ```
 
+## Logs
+
+An admin reads the site's recent logs on its Logs page (`/admin/logs`): newest first, 50 at a time
+back as far as the logs are kept, problems only (errors and warnings) unless that's turned off. Each
+entry says when, its level, whether the server or a visitor's browser logged it, its text, and the
+page it's about. An entry reaches the logs up to a minute after it happens.
+
+The page reads them through one reader (`api/src/logs/`), put together in `api/src/logs/index.ts`,
+the one place naming its provider; another provider is one more file in `api/src/providers/`.
+Cloudflare's (`api/src/providers/cloudflareLogs.ts`) reads Workers Logs, which the free plan keeps 7
+days, with these settings. Without the first three, the page says the logs aren't connected; staging needs them in its
+`[previews.vars]` too, as a preview takes none of the top's ("Staging").
+
+| Setting                   | Kind     | What it is                                                         |
+| ------------------------- | -------- | ------------------------------------------------------------------ |
+| `CLOUDFLARE_READ_TOKEN`   | secret   | A read-only key to the site's Cloudflare account                   |
+| `CLOUDFLARE_ACCOUNT_ID`   | variable | The account the Worker is on                                       |
+| `CLOUDFLARE_WORKER_NAME`  | variable | The Worker's `name` in `wrangler.toml`                             |
+| `CLOUDFLARE_PREVIEW_NAME` | variable | Staging's alone (`[previews.vars]`): its preview's name, `staging` |
+
+The key is an account API token (Manage Account → Account API Tokens → Create Token, from scratch)
+with the one permission **Observability Read**, for the site's account. Staging and live are one
+Worker, so their entries are in the same logs: live's page shows those of no preview, staging's
+those of its own. A preview keeps secrets of its own, so the key is set for both: `wrangler secret put
+CLOUDFLARE_READ_TOKEN`, and `wrangler preview base-config secret put CLOUDFLARE_READ_TOKEN`.
+
 ## Settings
 
 Variables are the site's `wrangler.toml`'s `[vars]`. Secrets are set in the dashboard or with
@@ -196,6 +222,7 @@ Somefreq's map key, are read by its calls (docs/sites.md, "Its calls").
 | Setting                                                                                  | What it is                             |
 | ---------------------------------------------------------------------------------------- | -------------------------------------- |
 | `OIDC_*`, `APP_ORIGINS`, `SESSION_SECRET*`, `ZITADEL_PROJECT_ID`, `DEV_INSECURE_COOKIES` | Signing in: `docs/auth.md`, "Settings" |
+| `CLOUDFLARE_*`                                                                           | The Logs page: "Logs"                  |
 
 ## Setting a site up
 

@@ -105,7 +105,9 @@ reason beside a control that can't be used, and the server refuses by them.
   it met says, for the page to report (`client/src/drawing/realm.ts`).
 - **What a report holds:** which problem, the error's message with its causes, its stack, the page's
   address and build stamp; added by the server, the browser, Sitefreq's version and the signed-in
-  account's ID, never its email. Never the page or a paste itself, though a message may quote a few
+  account's ID, never its email, and a mark that it's from a browser, which the site's Logs page
+  reads, as the logs keep the fields logged but not always the text (docs/hosting.md, "Logs").
+  Never the page or a paste itself, though a message may quote a few
   words of what it was handling. They go to the site's own Cloudflare account, beside the database
   that already holds anything a message might quote.
 - **What stops a flood:** a browser sends each problem once a page load, and at most 10. The server

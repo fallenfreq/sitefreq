@@ -81,6 +81,8 @@ test('a report is logged once, with the account from the sign-in and not the rep
 			browser: 'Test browser',
 			sitefreqVersion: 'string',
 			account: '2938475610',
+			// So its entry says where it came from (T-332).
+			from: 'browser',
 		},
 	)
 	assert.deepEqual(limits.counted, ['203.0.113.7', '203.0.113.7'], 'counted by the address')

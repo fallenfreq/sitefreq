@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { fromOurPages } from '../auth/http.js'
 import { authFromEnv, type RequestSession } from '../auth/index.js'
 import type { WaitUntil } from '../auth/sessions.js'
+import { markedFromBrowser } from '../logs/index.js'
 import { PLATFORM_VERSION } from '../version.js'
 import type { ServerEnv } from './index.js'
 
@@ -80,6 +81,8 @@ export async function takeReport(
 		browser: request.headers.get('User-Agent'),
 		sitefreqVersion: PLATFORM_VERSION,
 		account: user?.subject ?? null,
+		// Last, so nothing before it can replace it.
+		...markedFromBrowser,
 	})
 	return new Response(null, { status: 204 })
 }

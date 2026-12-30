@@ -2,6 +2,7 @@ import type { AnyRouter } from '@trpc/server'
 import { mergeRouters, router } from '../config/trpc.js'
 import { accountRouter } from './account/router.js'
 import { drawingsRouter } from './drawings/router.js'
+import { adminLogsRouter } from './logs/router.js'
 import { adminPagesRouter, publicPagesRouter } from './pages/router.js'
 import { adminPicturesRouter } from './pictures/router.js'
 import { sessionRouter } from './session/router.js'
@@ -34,6 +35,8 @@ const appRouter = router({
 	siteDesign: siteDesignRouter,
 
 	drawings: drawingsRouter,
+
+	adminLogs: adminLogsRouter,
 })
 
 export { appRouter }
@@ -48,3 +51,4 @@ export type JoinedCalls<SiteCalls extends AnyRouter> = ReturnType<
 // module.
 export type { AccountProfile } from '../auth/provider.js'
 export type { SiteData } from '../domain/siteData/entries.js'
+export type { LogRow } from '../logs/rows.js'
