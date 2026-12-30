@@ -26,6 +26,7 @@ related:
         T-303,
         T-306,
         T-326,
+        T-332,
     ]
 ---
 
@@ -40,6 +41,16 @@ needs a way for them.
 
 From T-181 and T-232: the platform's theme releases are installed by first setup, and a newer one when an
 admin publishes it from the themes page, not by the plan's install/update step or a migration.
+
+## Found when T-332 was picked up (2026-12-30)
+
+- A site's read-only Cloudflare key can be made by code: Cloudflare's API makes account API tokens
+  (`POST /accounts/{account_id}/tokens`) from the same JSON the dashboard's review step shows. T-332's
+  logs key is `{"name": …, "policies": [{"effect": "allow", "permission_groups": [{"id":
+"42ef6300d09f4177b9b2ca522c418847"}], "resources": {"com.cloudflare.api.account.<account id>": "*"}}]}`
+  (Observability Read; "Workers Observability" is marked legacy). To find out: what setup signs in with
+  that may make tokens (wrangler's own sign-in, or a one-time key the owner makes), and T-326's
+  permission on the same key.
 
 ## Found when stage 2 was checked against the plan (2026-12-26)
 
