@@ -3,7 +3,7 @@ id: T-325
 name: "Pages that don't load just after a deploy"
 epic: 'Split: updating a site'
 type: bug
-state: unstarted
+state: started
 priority:
 created: 2026-12-29
 completed:
@@ -49,4 +49,26 @@ to refresh, as it may have unsaved edits (client/README.md, "New versions").
 - How many tries, and how far apart: measure a few deploys, as one was measured here.
 - Whether a missing file is answered 404 to a signed-in browser too. Before 0.4.0 the server answered it
   with the app's page and 200; since T-314 it's 404 signed out. client/README.md, "New versions", still
-  says the first.
+  says the first. (Answered below.)
+
+## What was built (2026-12-30)
+
+Measured on a throwaway Worker shaped like Somefreq's, three deploys: new files still missing on
+some servers 26, 66 and 50 s after the deploy finished, both ways round (a new page without its
+files, an old page whose files had gone). A missing file is answered with the site's page, 404
+signed out and 200 signed in, never kept by the browser (`no-cache`).
+
+Owner's choices: the platform's build adds the script to every site's page, and a site keeps only its
+"Loading…" with the id `app-loading`. While that's on the page, code that fails to load reloads it:
+1 s, doubling, at most 15 s apart, for 2 minutes, then "This page couldn't load. Refresh to try
+again.". The first reload says nothing new; from the second, "This page is being updated. Trying
+again…", from each load's first paint. Offline, or an error thrown in the app's code, gives the
+words at once. The first page's own code missing counts too: the app isn't shown. Once the app has
+started, nothing changed (docs/sites.md, "Its page").
+
+Accepted limits (owner, 2026-12-30): in Safari a page's own code that failed stays failed in that
+tab until Safari has WebKit's fix (bug 270357); an error thrown in a page's own code reloads for the 2
+minutes first, as no browser tells it apart from the code not loading.
+
+Breaking for sites: each drops its own "couldn't load" script from its `index.html` in the same
+update, or both run.

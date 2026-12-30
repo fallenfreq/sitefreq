@@ -5,6 +5,12 @@
 // so `../public` holds in both).
 import { APP_ROUTES_FILE, SERVER_WORDS } from '@sitefreq/shared/appRoutes'
 import { DARK_MODE_KEPT_AS, DARK_THEME_CLASS } from '@sitefreq/shared/darkMode'
+import {
+	APP_LOADING_ID,
+	BEING_UPDATED,
+	COULD_NOT_LOAD,
+	FIRST_LOAD_ROUND_KEPT_AS,
+} from '@sitefreq/shared/firstLoad'
 import { NONCE_PLACEHOLDER } from '@sitefreq/shared/pageDocument'
 import { STAMP_FILE, STAMP_META } from '@sitefreq/shared/stamp'
 import {
@@ -60,6 +66,104 @@ const FIRST_THEME = `{
 	if (theme && theme !== on[0]) document.documentElement.classList.add(theme)
 }`
 
+// Until the app starts, while the site's page says "Loading…" (its APP_LOADING_ID), code of the app's
+// that fails to load reloads the page, as a new deploy reaches Cloudflare's servers one by one for a
+// minute or so (T-325): 1 s, doubling, at most 15 s apart, for up to 2 minutes, then the page says
+// it couldn't load. From the second reload on it says it's being updated, from its first paint. An
+// error thrown in the code, or no connection, says it couldn't load at once. Counted: a module
+// script at this site's address that fails to load, an error thrown in a file at this site's
+// address, and code the app asks for that doesn't load (Vite's vite:preloadError). Not a script of
+// any other kind failing to load (Cloudflare's own, which an ad blocker may refuse), another
+// site's, or a script written in the page. A page drawn ahead of time, or the app once started, is
+// left to the app (start.ts). The reloads are counted per tab, in sessionStorage; the app clears
+// them once it's shown.
+const FIRST_LOAD = `{
+	const settings = ${JSON.stringify({
+		keptAs: FIRST_LOAD_ROUND_KEPT_AS,
+		messageId: APP_LOADING_ID,
+		couldNotLoad: COULD_NOT_LOAD,
+		beingUpdated: BEING_UPDATED,
+		firstWait: 1000,
+		longestWait: 15_000,
+		longestRound: 120_000,
+		leftAfter: 60_000,
+	})}
+	const keep = (round) => {
+		try {
+			if (round) sessionStorage.setItem(settings.keptAs, JSON.stringify(round))
+			else sessionStorage.removeItem(settings.keptAs)
+			return true
+		} catch {
+			return false
+		}
+	}
+	let round = null
+	try { round = JSON.parse(sessionStorage.getItem(settings.keptAs)) } catch {}
+	// A reload waits at most 15 s: one asked for over a minute ago was left (a tab come back from
+	// its history), and its round is over.
+	if (!(typeof round?.since === 'number' && typeof round.last === 'number' && typeof round.tries === 'number' && Date.now() - round.last < settings.leftAfter)) {
+		round = null
+		keep(null)
+	}
+	const message = () => document.getElementById(settings.messageId)
+	// At once, not after the site's page has hidden it a moment: its animations in #app that end
+	// are finished (one that never ends, a spinner, can't be).
+	const say = (element, words) => {
+		element.textContent = words
+		for (const animation of element.closest('#app')?.getAnimations({ subtree: true }) ?? [])
+			if (animation.effect?.getComputedTiming().endTime !== Infinity) animation.finish()
+	}
+	const giveUp = (element) => {
+		keep(null)
+		say(element, settings.couldNotLoad)
+	}
+	// Once the page is read, its "Loading…" is there, text and all, before the app's code runs.
+	if (round?.tries >= 2) {
+		const sayBeingUpdated = () => {
+			const element = message()
+			if (element) say(element, settings.beingUpdated)
+		}
+		if (document.readyState === 'loading')
+			document.addEventListener('readystatechange', sayBeingUpdated, { once: true })
+		else sayBeingUpdated()
+	}
+	// Once a load: its other failures change nothing.
+	let failedOnce = false
+	const failed = (isMissing) => {
+		const element = message()
+		if (!element || failedOnce) return
+		failedOnce = true
+		if (!isMissing || !navigator.onLine) return giveUp(element)
+		const now = Date.now()
+		const next = { since: round?.since ?? now, last: now, tries: (round?.tries ?? 0) + 1 }
+		if (now - next.since >= settings.longestRound || !keep(next)) return giveUp(element)
+		if (next.tries >= 2) say(element, settings.beingUpdated)
+		setTimeout(() => {
+			const element = message()
+			if (!element) return
+			if (!navigator.onLine) return giveUp(element)
+			location.reload()
+		}, Math.min(settings.firstWait * 2 ** (next.tries - 1), settings.longestWait))
+	}
+	addEventListener(
+		'error',
+		(event) => {
+			const { target } = event
+			const thrown = event instanceof ErrorEvent
+			const from = thrown
+				? event.filename
+				: target instanceof HTMLScriptElement && target.type === 'module'
+					? target.src
+					: ''
+			if (!from) return
+			const url = new URL(from)
+			if (url.origin === location.origin && url.pathname !== location.pathname) failed(!thrown)
+		},
+		true,
+	)
+	addEventListener('vite:preloadError', () => failed(true))
+}`
+
 // Where `wrangler dev` runs the site's Worker, as the site's Wrangler config says. Wrangler is loaded
 // only when asked, so a build doesn't wait for it.
 async function workerAddress(siteRoot: string): Promise<string> {
@@ -113,6 +217,8 @@ function platformPage(): Plugin {
 					// otherwise can start the app first, and the colour fades then play from no theme.
 					{ tag: 'link', attrs: { rel: 'stylesheet', href: STYLESHEET_PATH } },
 					{ tag: 'script', children: FIRST_THEME },
+					// Above the app's code, so it hears that code fail to load.
+					{ tag: 'script', children: FIRST_LOAD },
 					{ tag: 'link', attrs: { rel: 'stylesheet', href: TEXT_FONTS } },
 				].map((tag) => ({ ...tag, injectTo: 'head' }))
 			},

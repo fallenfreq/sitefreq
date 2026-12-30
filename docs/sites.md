@@ -52,8 +52,9 @@ export default defineConfig({ plugins: sitefreq() })
 
 The setup builds the platform's code with the site's and adds what every page needs to the site's
 `index.html`: its light or dark theme from the first paint (the one last chosen, else as the device
-asks), the text fonts and the theme's stylesheet, and on each of its scripts the nonce the server
-swaps for each answer's own ("Its server"). The site's `index.html` holds only what's its own: its
+asks), the text fonts and the theme's stylesheet, what the page does if the app's code doesn't load
+("Its page"), and on each of its scripts the nonce the server swaps for each answer's own ("Its
+server"). The site's `index.html` holds only what's its own: its
 favicon, the `#app` box with what it shows until the app starts ("Its page"), and its start. Not its
 title: the server writes each page's, in place of any it has ("Its server"). The platform's public
 files (the editor demo's pictures) are served beside the site's, at the same addresses, so a site
@@ -67,10 +68,8 @@ doesn't, as tabs still open load the old files.
 Until the app's code has arrived, which on a slow phone takes seconds, only the site's `index.html`
 can show anything. What's in its `#app` box shows until the app starts, and mounting the app
 replaces it, as Vue does with any app. The app is mounted once its first page is ready, that page's
-own code included, so a site says "Loading…" there, as the app does. Shown only once the page has
-been loading 200 ms, so a fast load never flashes it. If the app's code doesn't load (offline, or a
-file gone after a deploy) or the app stops before it starts, the page says it couldn't load, in the
-app's words:
+own code included, so a site says "Loading…" there, as the app does, in an element with the id
+`app-loading`. Shown only once the page has been loading 200 ms, so a fast load never flashes it:
 
 ```html
 <!-- index.html -->
@@ -84,31 +83,6 @@ app's words:
 			}
 		}
 	</style>
-	<script>
-		// The app's code didn't load, or stopped with an error before the app started: the page
-		// says so in place of its "Loading…", which the app replaces once it starts. Counted: a
-		// module script (the app's code) that fails to load, or an error thrown in a file at this
-		// site's address. Not a script of any other kind failing to load (Cloudflare's own, which an
-		// ad blocker may refuse), another site's, or a script written in the page.
-		addEventListener(
-			'error',
-			(event) => {
-				const { target } = event
-				const from =
-					event instanceof ErrorEvent
-						? event.filename
-						: target instanceof HTMLScriptElement && target.type === 'module'
-							? target.src
-							: ''
-				const message = document.getElementById('app-loading')
-				if (!message || !from) return
-				const url = new URL(from)
-				if (url.origin === location.origin && url.pathname !== location.pathname)
-					message.textContent = "This page couldn't load. Refresh to try again."
-			},
-			true,
-		)
-	</script>
 </head>
 <body>
 	<div id="app">
@@ -124,6 +98,31 @@ app's words:
 	<script type="module" src="/src/main.ts"></script>
 </body>
 ```
+
+If the app's code doesn't load, the platform's script in the page (from the build, "Its build")
+puts its own words in `#app-loading`, and finishes any animation in `#app` that ends, so they show
+at once:
+
+- **A file that's missing reloads the page.** Just after a deploy, the new version reaches
+  Cloudflare's servers one by one, and a browser can get a page from one and ask another for files
+  it hasn't yet, or has dropped: for 26 to 84 s in the deploys measured (T-325). Nothing can be
+  unsaved before the app starts, so a reload loses nothing. It waits 1 s, doubling, at most 15 s
+  apart. From the second reload on the page says "This page is being updated. Trying again…".
+- **After 2 minutes of reloads,** or offline, or if the app's code stops with an error before the
+  app starts, the page says "This page couldn't load. Refresh to try again.", in the app's words.
+
+Counted: a module script at the site's address (the app's code) that fails to load, code the app
+asks for that doesn't load, and an error thrown in a file at the site's address. Not a script of
+any other kind failing to load (Cloudflare's own, which an ad blocker may refuse), another
+site's, or a script written in the page. Accepted limit: an error thrown as the first page's own
+code runs is told apart from that code not loading by no browser, so it reloads too, for 2 minutes,
+before the words. Accepted limit until Safari has WebKit's fix: there, a page's own code that
+failed to load stays failed in that tab, reloads included, so it says it couldn't load after the 2
+minutes; a new tab loads it (WebKit bug 270357). A site with no `app-loading` element gets none of
+this:
+its page shows what it has until the app starts. Once the app has started, a page whose code
+doesn't load says so with a Refresh button, and never reloads by itself (client/README.md, "New
+versions").
 
 Its classes come from the theme's stylesheet, which the build puts in the page's head, ahead of
 the box, so it looks as the app's own does. A site may show something else there, or nothing. A

@@ -1,6 +1,7 @@
 import { NoAnswerError } from '#/services/publishedPageRead'
 import { notify } from '#/services/toast'
 import type { AppRouter } from '@sitefreq/api/appRouter'
+import { COULD_NOT_LOAD } from '@sitefreq/shared/firstLoad'
 import { TRPCClientError } from '@trpc/client'
 
 // A field the server refused, named as the page labels it; any other goes by the input's own name.
@@ -70,7 +71,7 @@ export function notifyNotLoaded(error: unknown): void {
 	if (typeof error === 'object' && error !== null) shown.add(error)
 	console.error(error)
 	notify({
-		message: "This page couldn't load. Refresh to try again.",
+		message: COULD_NOT_LOAD,
 		variant: 'warning',
 		duration: 0,
 		action: { label: 'Refresh', onClick: () => location.reload() },

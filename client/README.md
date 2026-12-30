@@ -63,10 +63,10 @@ Vue Router's first navigation is done (`src/start.ts`), so the page's own code h
 then. A page drawn ahead of time shows its drawing instead, which the app takes over (Vue's
 hydration) with the data it was drawn from, fresh for its first minute. One that failed is mounted
 too, saying why, but not one sent to sign in: the site's page
-still says "Loading…" as the browser leaves. If the app's code doesn't load, or the app stops
-before it starts, the site's page says it couldn't load. After that a page shows its own (the
-editor's "Loading editor…"); later pages keep the one before until the next is ready, as Vue
-Router does. With the app's or a page's code held, Playwright's WebKit drew none of it until the
+still says "Loading…" as the browser leaves. If the app's code doesn't load, the site's page
+reloads, or says it couldn't load (docs/sites.md, "Its page"): the app isn't mounted. After that
+a page shows its own (the editor's "Loading editor…"); later pages keep the one before until the
+next is ready, as Vue Router does. With the app's or a page's code held, Playwright's WebKit drew none of it until the
 code arrived, where Chrome drew it (measured 2026-12-27).
 
 ## Saving work
@@ -89,10 +89,13 @@ questions' words. A form that sends only the fields changed (the account's) need
 A tab runs the version it opened. Each page's code is a file of its own, loaded when the page is
 first opened, and its name changes with each version; a deploy replaces every file. So in a tab
 open from before a deploy, a page it hasn't opened yet can't load: live answers the missing file
-with the site's page itself. Vite's documented fix (`vite:preloadError`, in `src/start.ts`) shows
-"This page couldn't load. Refresh to try again." with a Refresh button, which loads the new
-version (`src/services/errors.ts`). It never reloads by itself, so the editor asks before unsaved
-edits go.
+with the site's page itself (404 signed out, 200 signed in), which the browser refuses as code.
+Vite's documented fix (`vite:preloadError`, in `src/start.ts`) shows "This page couldn't load.
+Refresh to try again." with a Refresh button, which loads the new version
+(`src/services/errors.ts`). It never reloads by itself, so the editor asks before unsaved
+edits go. Only before the app has started does the page reload by itself, when nothing can be
+unsaved: just after a deploy, a file may not have reached every server yet (docs/sites.md, "Its
+page").
 
 ## Checks
 

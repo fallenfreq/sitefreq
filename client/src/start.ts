@@ -23,6 +23,7 @@ import { useThemeTokensStore } from '#/stores/themeTokensStore'
 import { takeOverDrawnPage } from '#/takeOver/drawnPage'
 import { hydrateFreshData } from '#/takeOver/freshData'
 import { trpc } from '#/trpc'
+import { APP_LOADING_ID, FIRST_LOAD_ROUND_KEPT_AS } from '@sitefreq/shared/firstLoad'
 import { SITE_ORIGIN_META_NAME } from '@sitefreq/shared/pageDocument'
 import { createHead } from '@unhead/vue/client'
 import { createApp, createSSRApp, shallowReactive } from 'vue'
@@ -81,8 +82,14 @@ export function startSite(site: SiteSettings): void {
 		notifyError(reason)
 	})
 	// Code a page needs that couldn't load, as after a deploy, says so with a Refresh button: Vite's
-	// documented fix (client/README.md, "New versions").
-	window.addEventListener('vite:preloadError', (event) => notifyNotLoaded(event.payload))
+	// documented fix (client/README.md, "New versions"). Before the app is shown, while the site's
+	// page says "Loading…", the platform's script in the page reloads it or says it couldn't load
+	// (docs/sites.md, "Its page"), and the app isn't shown.
+	let notLoadedBeforeShown = false
+	window.addEventListener('vite:preloadError', (event) => {
+		if (document.getElementById(APP_LOADING_ID)) notLoadedBeforeShown = true
+		else notifyNotLoaded(event.payload)
+	})
 	app.use(globalKeyPlugin)
 	// The first render knows the page's themes: those a drawing was drawn with, else the
 	// stylesheet's, which has loaded before the app starts.
@@ -136,10 +143,17 @@ export function startSite(site: SiteSettings): void {
 	// and the site's page still says "Loading…". Dark mode follows the browser from the first render;
 	// a drawing, drawn light, follows it once it's taken over.
 	const mount = () => {
+		if (notLoadedBeforeShown) return
 		if (!drawnPage) useDarkModeStore(pinia).start()
 		app.mount('#app')
 		if (drawnPage) useDarkModeStore(pinia).start()
 		mounted.resolve(undefined)
+		// Any reloads it took to get here are over (docs/sites.md, "Its page").
+		try {
+			sessionStorage.removeItem(FIRST_LOAD_ROUND_KEPT_AS)
+		} catch {
+			// Storage refused: the page kept nothing.
+		}
 	}
 	void Promise.all([router.isReady(), siteDataKnown]).then(mount, async (failure: unknown) => {
 		if (isNavigationFailure(failure, NavigationFailureType.aborted)) return

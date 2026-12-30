@@ -60,28 +60,186 @@ test("the site's page says it is loading until the app starts, which replaces it
 
 const couldNotLoad = (page: Page) =>
 	page.getByText("This page couldn't load. Refresh to try again.", { exact: true })
+const beingUpdated = (page: Page) =>
+	page.getByText('This page is being updated. Trying again…', { exact: true })
 
-test("the site's page says it couldn't load when the app's code doesn't arrive or isn't code", async ({
+const appCode = /\/assets\/index-[\w-]+\.js$/
+// As the server answers a file it hasn't: with the site's page, never kept by the browser unasked
+// (WebKit otherwise reloads the failed answer from its cache).
+const sitePage = {
+	contentType: 'text/html',
+	headers: { 'Cache-Control': 'private, no-cache' },
+	body: '<!doctype html><title>x</title>',
+}
+
+// Just after a deploy, a file of the new version may not have reached the server asked yet, for a
+// minute or so (T-325): the page reloads by itself until it has.
+test("a file of the app's code missing, as just after a deploy, reloads the page until it's there", async ({
+	page,
+	browserName,
+}) => {
+	await steadyRequests(page)
+	let loads = 0
+	// Each held until let go.
+	const held = () => {
+		let letGo!: () => void
+		const promise = new Promise<undefined>((resolve) => (letGo = () => resolve(undefined)))
+		return { promise, letGo }
+	}
+	const second = held()
+	const third = held()
+	// The site's page hides its "Loading…" a minute, not 200 ms: only the page's own words show at once.
+	await page.route(
+		(url) => url.pathname === '/examples/code-page',
+		async (route) => {
+			const answer = await route.fetch()
+			const body = (await answer.text()).replace(
+				'0s 200ms both hidden-at-first',
+				'0s 60s both hidden-at-first',
+			)
+			await route.fulfill({ response: answer, body })
+		},
+	)
+	await page.route(appCode, async (route) => {
+		loads += 1
+		if (loads === 2) await second.promise
+		if (loads === 3) await third.promise
+		await (loads < 3 ? route.fulfill(sitePage) : route.fallback())
+	})
+	await page.goto('/examples/code-page')
+	// The first reload says nothing new.
+	await expect.poll(() => loads).toBe(2)
+	await expect(loading(page)).toBeAttached()
+	await expect(beingUpdated(page)).toHaveCount(0)
+	// From the second it says the page is being updated, and again as the next load starts.
+	second.letGo()
+	await expect(beingUpdated(page)).toBeAttached()
+	await expect.poll(() => loads).toBe(3)
+	// Shown from the load's start, with no hidden moment: in Chrome, as WebKit draws nothing and
+	// plays no animation until the app's code arrives.
+	if (browserName === 'chromium') await expect(beingUpdated(page)).toBeVisible()
+	else await expect(beingUpdated(page)).toBeAttached()
+	await expect(loading(page)).toHaveCount(0)
+	third.letGo()
+	await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+	await expect(couldNotLoad(page)).toHaveCount(0)
+})
+
+test("the site's page says it couldn't load once its reloads have run 2 minutes, whether the app's code doesn't arrive or isn't code", async ({
 	page,
 }) => {
 	await steadyRequests(page)
-	const appCode = /\/assets\/index-[\w-]+\.js$/
-	// The network failed.
-	await page.route(appCode, (route) => route.abort())
-	await page.goto('/examples/code-page')
-	// The site's page says it: the app never started.
-	await expect(couldNotLoad(page)).toHaveCount(1)
-	await expect(page.getByRole('main')).toHaveCount(0)
-	await expect(loading(page)).toHaveCount(0)
-	// The file is gone, as after a deploy, and the server answers with the site's page.
-	await page.unroute(appCode)
-	await page.route(appCode, (route) =>
-		route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>x</title>' }),
+	// Time moves only as the check moves it.
+	await page.clock.install()
+	await page.clock.pauseAt(Date.now() + 1000)
+	for (const answer of ['network failed', 'not code'] as const) {
+		let loads = 0
+		await page.route(appCode, (route) => {
+			loads += 1
+			return answer === 'network failed' ? route.abort() : route.fulfill(sitePage)
+		})
+		await page.goto('/examples/code-page')
+		// A second at a time, until it says so.
+		let seconds = 0
+		await expect
+			.poll(
+				async () => {
+					await page.clock.runFor(1000)
+					seconds += 1
+					return couldNotLoad(page).count()
+				},
+				{ message: answer, timeout: 90_000, intervals: [50] },
+			)
+			.toBe(1)
+		expect(seconds, answer).toBeGreaterThanOrEqual(120)
+		expect(loads, answer).toBeGreaterThan(5)
+		await expect(couldNotLoad(page), answer).toHaveCount(1)
+		await expect(page.getByRole('main')).toHaveCount(0)
+		await expect(loading(page)).toHaveCount(0)
+		await page.unroute(appCode)
+	}
+})
+
+// A site may show something that never stops moving while it loads.
+test("a spinner in the site's page doesn't stop its reloads", async ({ page }) => {
+	await steadyRequests(page)
+	await page.route(
+		(url) => url.pathname === '/examples/code-page',
+		async (route) => {
+			const answer = await route.fetch()
+			const body = (await answer.text()).replace(
+				'Loading…</p>',
+				'Loading…</p><span style="animation: 1s infinite hidden-at-first">*</span>',
+			)
+			await route.fulfill({ response: answer, body })
+		},
 	)
+	let loads = 0
+	await page.route(appCode, (route) => {
+		loads += 1
+		return route.fulfill(sitePage)
+	})
+	// Time moves only as the check moves it, a second at a time.
+	await page.clock.install()
+	await page.clock.pauseAt(Date.now() + 1000)
+	await page.goto('/examples/code-page')
+	await expect
+		.poll(
+			async () => {
+				await page.clock.runFor(1000)
+				return loads
+			},
+			{ intervals: [50] },
+		)
+		.toBeGreaterThanOrEqual(3)
+	await expect(beingUpdated(page)).toBeAttached()
+})
+
+test("offline, the site's page says it couldn't load at once", async ({ page }) => {
+	await steadyRequests(page)
+	await page.addInitScript(() =>
+		Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false }),
+	)
+	let loads = 0
+	await page.route(appCode, (route) => {
+		loads += 1
+		return route.abort()
+	})
 	await page.goto('/examples/code-page')
 	await expect(couldNotLoad(page)).toHaveCount(1)
-	await expect(page.getByRole('main')).toHaveCount(0)
-	await expect(loading(page)).toHaveCount(0)
+	// No reload: a first one would have come after 1 s.
+	await page.waitForTimeout(1500)
+	expect(loads).toBe(1)
+	await expect(couldNotLoad(page)).toHaveCount(1)
+})
+
+test("the first page's own code missing reloads the page too, with no toast", async ({
+	page,
+	browserName,
+}) => {
+	// Accepted limit until Safari has WebKit's fix (owner, 2026-12-30): a page's code fetched ahead
+	// of time (modulepreload) that failed stays failed in that tab, reloads included
+	// (https://bugs.webkit.org/show_bug.cgi?id=270357). Passing here means it's shipped.
+	test.fail(browserName === 'webkit', 'WebKit keeps a failed modulepreload until the tab closes')
+	await steadyRequests(page)
+	const editorCode = /\/assets\/TiptapEditorDemo-[\w-]+\.js$/
+	let loads = 0
+	await page.route(editorCode, (route) => {
+		loads += 1
+		return loads === 1 ? route.fulfill(sitePage) : route.fallback()
+	})
+	// Held still, so the page waits to reload: meanwhile the app isn't shown, and the site's page
+	// still says "Loading…".
+	await page.clock.install()
+	await page.clock.pauseAt(Date.now() + 1000)
+	await page.goto('/editor')
+	await expect.poll(() => loads).toBe(1)
+	await page.waitForTimeout(1500)
+	await expect(loading(page)).toBeAttached()
+	await page.clock.resume()
+	await expect(page.locator('.tiptap.page-document').first()).toBeVisible()
+	expect(loads).toBe(2)
+	await expect(couldNotLoad(page)).toHaveCount(0)
 })
 
 test("a script that isn't the site's code failing doesn't make the site's page say it couldn't load", async ({

@@ -16,6 +16,7 @@
 		"./darkMode": "./darkMode.ts",
 		"./docs": "./docs.ts",
 		"./elementsHoldingBlocks": "./elementsHoldingBlocks.ts",
+		"./firstLoad": "./firstLoad.ts",
 		"./glossary": "./glossary.ts",
 		"./pageDocument": "./pageDocument.ts",
 		"./pageFrames": "./pageFrames.ts",
@@ -62,6 +63,10 @@
 			"./docs": {
 				"types": "./dist/docs.d.ts",
 				"default": "./dist/docs.js"
+			},
+			"./firstLoad": {
+				"types": "./dist/firstLoad.d.ts",
+				"default": "./dist/firstLoad.js"
 			},
 			"./elementsHoldingBlocks": {
 				"types": "./dist/elementsHoldingBlocks.d.ts",
