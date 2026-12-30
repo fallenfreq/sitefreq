@@ -18,12 +18,23 @@ test('an address is what the app would show there, matched without a warning', (
 	assert.deepEqual(kind('/caf%C3%A9'), { kind: 'page', slug: 'café' })
 	assert.deepEqual(kind('/home'), { kind: 'page', slug: 'home' })
 	assert.deepEqual(kind('/c/work'), { kind: 'collection', slug: 'work' })
+	// A page's slug of several parts, each read as one is (T-308).
+	assert.deepEqual(kind('/about/team'), { kind: 'page', slug: 'about/team' })
+	assert.deepEqual(kind('/About/Caf%C3%A9/'), { kind: 'page', slug: 'About/Café' })
 	// No address is kept for a page's address before T-303: /preview is free.
 	assert.deepEqual(kind('/preview'), { kind: 'page', slug: 'preview' })
-	// What no route matches has no page: the app's not-found route takes it.
+	// Any address no fixed route has is a page's, under the platform's first parts too: no page
+	// can have it (takenBy), so it shows none, as the not-found route would.
 	for (const pathname of ['/preview/about', '/a/b/c', '/admin/nope'])
-		assert.deepEqual(kind(pathname), { kind: 'none' }, pathname)
-	for (const pathname of ['/glossary', '/Glossary', '/admin/pages', '/docs/a/b', '/editor'])
+		assert.deepEqual(kind(pathname), { kind: 'page', slug: pathname.slice(1) }, pathname)
+	for (const pathname of [
+		'/glossary',
+		'/Glossary',
+		'/admin/pages',
+		'/docs/a/b',
+		'/editor',
+		'/editor/a/b',
+	])
 		assert.deepEqual(kind(pathname), { kind: 'app', owner: 'platform' }, pathname)
 	// A site's code page wins over a made page at its address, as in the app, and over the
 	// not-found route written before it.
@@ -57,9 +68,26 @@ test("a slug's address is taken by the platform's first parts, the server's, a c
 	])
 		assert.equal(taken(slug)?.owner, 'platform', slug)
 	assert.deepEqual(taken('GLOSSARY'), { address: '/glossary', owner: 'platform' })
-	for (const slug of ['contact', 'blog', 'shopping'])
+	// The platform has every address under its first parts.
+	for (const slug of ['admin/team', 'C/x', 'trpc/x', 'docs/a/b'])
+		assert.equal(taken(slug)?.owner, 'platform', slug)
+	assert.deepEqual(taken('Admin/Team'), { address: '/admin/team', owner: 'platform' })
+	for (const slug of ['contact', 'blog', 'shopping', 'blog/2', 'shop/a'])
 		assert.deepEqual(taken(slug), { address: `/${slug}`, owner: 'site' }, slug)
-	for (const slug of ['about', 'home', 'notes', 'demo', 'administer', 'café', 'preview'])
+	// A site's route has only the addresses it matches: /contact/team isn't /contact's.
+	for (const slug of [
+		'about',
+		'home',
+		'notes',
+		'demo',
+		'administer',
+		'café',
+		'preview',
+		'about/team',
+		'home/x',
+		'contact/team',
+		'demo/maps',
+	])
 		assert.equal(taken(slug), undefined, slug)
 	assert.equal(
 		addressTakenMessage(taken('contact')),

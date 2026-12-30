@@ -2,7 +2,7 @@
 // the sitemap.
 import { createMemoryHistory, createRouter } from 'vue-router'
 import type { PublicPageAddresses } from '../routes/publicPageHead.js'
-import { publicPagePaths } from '../routes/publicPageReads.js'
+import { pageLink, publicPagePaths } from '../routes/publicPageReads.js'
 
 /** The site's own address (`https://example.com`): the first of `APP_ORIGINS`. */
 export const siteOrigin = (appOrigins: readonly string[], request: Request): string =>
@@ -17,7 +17,7 @@ const publicPageRouter = createRouter({
 
 /** The public pages' addresses as Vue Router writes them. */
 export const publicPageAddresses: PublicPageAddresses = {
-	page: (slug) => publicPageRouter.resolve({ name: 'page', params: { slug } }).path,
+	page: (slug) => publicPageRouter.resolve(pageLink(slug)).path,
 	collection: (collectionSlug) =>
 		publicPageRouter.resolve({ name: 'collection', params: { collectionSlug } }).path,
 }

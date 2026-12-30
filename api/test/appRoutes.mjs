@@ -1,6 +1,7 @@
 // The app's routes as a site's build writes them (T-303): the platform's, and a site's own, for
 // the tests whose calls read what an address is (`appAddresses` in their context).
 import { NOT_FOUND_PATH } from '@sitefreq/shared/appRoutes'
+import { publicPagePaths } from '../dist/routes/publicPageReads.js'
 import { appAddresses } from '../dist/server/appAddresses.js'
 
 const platform = (path, more = {}) => ({ path, owner: 'platform', ...more })
@@ -13,7 +14,8 @@ export const appRoutes = [
 	platform('/admin', { children: [platform('pages')] }),
 	platform('/c/:collectionSlug'),
 	platform('/editor'),
-	platform('/:slug'),
+	platform('/editor/:slug+'),
+	platform(publicPagePaths.page),
 	platform(NOT_FOUND_PATH),
 	site('/contact'),
 	site('/blog/:page?'),
@@ -27,7 +29,8 @@ export const appRoutes = [
  * the part. */
 export const platformParts = appRoutes
 	.filter(
-		({ owner, path }) => owner === 'platform' && path !== '/:slug' && path !== NOT_FOUND_PATH,
+		({ owner, path }) =>
+			owner === 'platform' && path !== publicPagePaths.page && path !== NOT_FOUND_PATH,
 	)
 	.map(({ path }) => path.split('/')[1])
 

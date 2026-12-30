@@ -3,8 +3,10 @@
 // (`PublicPageReadOutputs`) is its procedure's output, or for a page, the server's own address for it
 // (`PublishedPage`), which every copy of the read is held to. The reads themselves stay on their own
 // side: the browser's through its calls file (trpc.ts), the server's through its own caller.
+import { slugParts } from '@sitefreq/shared/slug'
 import type { DehydratedState } from '@tanstack/query-core'
 import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server'
+import type { RouteLocationNamedRaw } from 'vue-router'
 import type { PageFrame } from '../domain/pageFrames.js'
 import type { PublishedThemes } from '../domain/publishedThemes.js'
 import type { AppRouter } from './appRouter.js'
@@ -23,11 +25,24 @@ export const publicPagePaths = {
 	/** The home page. */
 	home: '/',
 	/** A published page by its slug, below any fixed address (server/appAddresses.ts). The home
-	 * page is drawn at `/` only. */
-	page: '/:slug',
+	 * page is drawn at `/` only. Its slug may have several parts (`/about/team`), as Vue Router's
+	 * repeatable parameter matches them: written by `pageLink`, read back by `slugOfParts`. */
+	page: '/:slug+',
 	/** A collection by its slug. */
 	collection: '/c/:collectionSlug',
 } as const
+
+/** A made page at its own address, by the route named for it (as the keys above name them): from
+ * its slug's parts, as from a whole slug Vue Router would write its `/` as `%2F`. */
+export const pageLink = (slug: string): RouteLocationNamedRaw => ({
+	name: 'page',
+	params: { slug: slugParts(slug) },
+})
+
+/** A slug from its route parameter as Vue Router matched it: a page's parts joined with `/` (at
+ * its own address or the editor's), a collection's as it is. */
+export const slugOfParts = (param: string | readonly string[] | undefined): string =>
+	typeof param === 'string' ? param : (param ?? []).join('/')
 
 // The keys of the reads of pages end `false`: an admin's page keeps its own copy of the same read,
 // with unpublished pages, under the key ending `true`.

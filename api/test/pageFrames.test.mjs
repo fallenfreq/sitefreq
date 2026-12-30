@@ -58,7 +58,8 @@ function site({ roles = ['admin'] } = {}) {
 				await publishedPage(
 					new Request(`https://example.com/page-content/${slug}`),
 					{ DB: binding },
-					slug,
+					// Its parts, as the server's dispatch splits them.
+					slug.split('/'),
 				)
 			).text(),
 		)

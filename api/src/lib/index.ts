@@ -1,4 +1,11 @@
-import { isSlug, notASlug, slugCase, slugify } from '@sitefreq/shared/slug'
+import {
+	isPageSlug,
+	isSlug,
+	notAPageSlug,
+	notASlug,
+	slugCase,
+	slugify,
+} from '@sitefreq/shared/slug'
 import { eq, getColumnTable, inArray } from 'drizzle-orm'
 import type { SQLiteColumn, SQLiteTable } from 'drizzle-orm/sqlite-core'
 import { z } from 'zod'
@@ -9,13 +16,18 @@ import { ConflictError, NotFoundError, ValidationError } from '../domain/errors.
 // trimmed, then not empty, its length counted once trimmed.
 export const nameRule = (column: z.ZodString) => z.string().trim().pipe(column.min(1))
 
-// What a slug column accepts (a page's, a collection's): what a slug may hold, in a slug's case
+// What a collection's slug column accepts: what a slug may hold, in a slug's case
 // (@sitefreq/shared/slug), its length counted after that.
 export const slugRule = (column: z.ZodString) =>
 	z.string().overwrite(slugCase).pipe(column.min(1).refine(isSlug, notASlug))
 
+// What a page's slug column accepts: as a collection's, with `/` between parts (`about/team`), its
+// length that of the whole.
+export const pageSlugRule = (column: z.ZodString) =>
+	z.string().overwrite(slugCase).pipe(column.min(1).refine(isPageSlug, notAPageSlug))
+
 /** What a read by address takes: any text, as a visitor can type any address (`/about.html`), read
- * by the rule a slug is saved by (`slugRule`) as the slug it names, or null when it can't be one.
+ * by the rule a slug is saved by (`slugRule`, `pageSlugRule`) as the slug it names, or null when it can't be one.
  * The read then answers that nothing is there, as for a slug no row has, rather than refusing it. */
 export const addressOf = (rule: z.ZodType<string>) =>
 	z.string().transform((text) => {

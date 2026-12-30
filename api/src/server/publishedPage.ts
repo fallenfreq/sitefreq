@@ -1,4 +1,5 @@
-// GET /page-content/<slug>: a published page with its content, as a visitor's browser reads it
+// GET /page-content/<slug>, each of the slug's parts a part of the address
+// (`/page-content/about/team`): a published page with its content, as a visitor's browser reads it
 // (T-306). Its own address rather than a call: a page's content is stored as JSON text, and a call's
 // answer would encode it again as a string inside its own JSON, which on Cloudflare costs about 5 ms
 // a megabyte. Here the stored text goes into the answer as it is (storedJson.ts). Its details are
@@ -22,11 +23,11 @@ const headers = {
 	'X-Content-Type-Options': 'nosniff',
 }
 
-// The slug the address names, by the rule `getBySlug` reads by; null when it can't be one.
-function slugIn(address: string): string | null {
+// The slug the address's parts name, by the rule `getBySlug` reads by; null when it can't be one.
+function slugIn(parts: readonly string[]): string | null {
 	let text: string
 	try {
-		text = decodeURIComponent(address)
+		text = parts.map(decodeURIComponent).join('/')
 	} catch {
 		return null
 	}
@@ -36,7 +37,7 @@ function slugIn(address: string): string | null {
 export async function publishedPage(
 	request: Request,
 	env: ServerEnv,
-	address: string,
+	parts: readonly string[],
 ): Promise<Response> {
 	if (request.method !== 'GET' && request.method !== 'HEAD')
 		return new Response('Method Not Allowed', { status: 405, headers: { Allow: 'GET, HEAD' } })
@@ -45,7 +46,7 @@ export async function publishedPage(
 	// None is an answer, as `getBySlug`'s null is, not a fault: a site's first visit asks for its home
 	// page before there is one. That an address shows no page is the document's 404 (appPage.ts).
 	const none = () => new Response(superjson.stringify(null), { headers })
-	const slug = slugIn(address)
+	const slug = slugIn(parts)
 	if (slug === null) return none()
 	try {
 		const db = drizzle(platformEnv(env).DB)

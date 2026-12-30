@@ -204,11 +204,15 @@ test('a page in a frame of its own never shows the default, and each keeps its o
 	themeClass,
 }) => {
 	await steadyRequests(page)
-	const landing = { ...storedPage('landing', 'Landing', [text('Welcome')]), isFrame: false }
+	// At an address of several parts, its frame is found by the whole slug (T-308).
+	const landing = {
+		...storedPage('guide/landing', 'Landing', [text('Welcome')]),
+		isFrame: false,
+	}
 	const about = { ...storedPage('about-us', 'About', [text('About us')]), isFrame: false }
 	await fakeReplies(page, {
 		'Pages.getBySlug': (address) =>
-			slugAsked(address) === 'landing'
+			slugAsked(address) === 'guide/landing'
 				? { ...landing, frame: frame(7, text('Only this'), place) }
 				: { ...about, frame: null },
 	})
@@ -219,7 +223,7 @@ test('a page in a frame of its own never shows the default, and each keeps its o
 			if (document.querySelector('.site-nav')) Object.assign(window, { navs: 1 })
 		}).observe(document, { childList: true, subtree: true })
 	})
-	await page.goto('/landing')
+	await page.goto('/guide/landing')
 	await useTheme(page, themeClass)
 	await expect(page.getByText('Only this', { exact: true })).toBeVisible()
 	await expect(page.getByRole('main')).toHaveText('Welcome')

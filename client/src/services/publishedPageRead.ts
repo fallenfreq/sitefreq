@@ -4,6 +4,7 @@
 // which adds its own rules. Public content, so it's read without the sign-in cookie.
 import type { PublicPageReadOutputs } from '@sitefreq/api/publicPageReads'
 import { SERVER_WORDS } from '@sitefreq/shared/appRoutes'
+import { slugParts } from '@sitefreq/shared/slug'
 import superjson from 'superjson'
 
 /** A read the server didn't answer: the connection dropped (the cause, a TypeError, as fetch
@@ -23,7 +24,9 @@ export async function readPublishedPage(
 	let response: Response
 	let text: string
 	try {
-		response = await fetch(`/${SERVER_WORDS.publishedPage}/${encodeURIComponent(slug)}`, {
+		// Each of the slug's parts a part of the address, as a page's own address has them.
+		const parts = slugParts(slug).map(encodeURIComponent).join('/')
+		response = await fetch(`/${SERVER_WORDS.publishedPage}/${parts}`, {
 			signal: stop.signal,
 			credentials: 'omit',
 		})

@@ -49,11 +49,9 @@
 				</h2>
 				<ul class="sf">
 					<li v-for="page in pages" :key="page.pageId">
-						<RouterLink
-							class="sf"
-							:to="{ name: 'editor-page', params: { slug: page.slug } }"
-							>{{ page.name }}</RouterLink
-						>
+						<RouterLink class="sf" :to="editorPageLink(page.slug)">{{
+							page.name
+						}}</RouterLink>
 					</li>
 				</ul>
 				<p>
@@ -81,6 +79,7 @@
 <script setup lang="ts">
 import SfButton from '#/components/ui/SfButton.vue'
 import SfStatusDisplay from '#/components/ui/SfStatusDisplay.vue'
+import { editorPageLink } from '#/router/pageLinks'
 import {
 	useDeletePicture,
 	useDescribePicture,

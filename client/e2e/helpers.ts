@@ -552,12 +552,13 @@ export const useDefaultFrame = (page: Page, blocks: Json[]) =>
 		return route.fulfill({ response: answer, body })
 	})
 
-/** A published page's own address, where the browser reads it with its content (T-306). */
-export const PUBLISHED_PAGE_ADDRESS = '**/page-content/*'
+/** A published page's own address, where the browser reads it with its content (T-306), its slug's
+ * parts the address's (T-308). */
+export const PUBLISHED_PAGE_ADDRESS = '**/page-content/**'
 
 /** The slug a published page's address asks for. */
 export const slugAsked = (address: string) =>
-	decodeURIComponent(new URL(address).pathname.split('/').pop() ?? '')
+	new URL(address).pathname.split('/').slice(2).map(decodeURIComponent).join('/')
 
 /** The answer at a published page's address for a faked `publicPages.getBySlug` reply: its stored
  * `contentJson` put in as the server puts it, as it is (api/src/server/storedJson.ts); none, null,

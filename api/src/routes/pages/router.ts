@@ -31,7 +31,7 @@ import {
 	insertWithUniqueSlug,
 	mustExist,
 	nameRule,
-	slugRule,
+	pageSlugRule,
 } from '../../lib/index.js'
 import { sitePages } from '../../schemas/page.js'
 import { sitePageTags } from '../../schemas/pageTag.js'
@@ -53,7 +53,7 @@ const isJson = (text: string) => {
 // Each input picks the columns it takes.
 const pageInput = createSelectSchema(sitePages, {
 	name: nameRule,
-	slug: slugRule,
+	slug: pageSlugRule,
 	// zod's own http(s) rule, which also asks for the `//`.
 	imageUrl: (column) => column.pipe(z.url({ protocol: z.regexes.httpProtocol })),
 	// Its size in bytes, which is what D1 limits (2,000,000 a value).

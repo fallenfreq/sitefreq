@@ -10,6 +10,7 @@ import { contentToSave } from '#/editor/contentToSave'
 import { CODE_START } from '#/editor/extensions/codeProblems'
 import { underEditorTopBar } from '#/editor/extensions/scrollClearOfEditorTopBar'
 import { rereadDefaultFrame } from '#/pageFrames/defaultFrame'
+import { editorPageLink, pageLink } from '#/router/pageLinks'
 import { newSaveKey, nextVersion, saveOver, type SaveKey } from '#/saving/saveOver'
 import { noAnswer, notifyError } from '#/services/errors'
 import { showPrompt } from '#/services/promptModal'
@@ -18,6 +19,7 @@ import { notify } from '#/services/toast'
 import { useDragHandleStore } from '#/stores/dragHandleStore'
 import { trpc } from '#/trpc'
 import { cantKeep } from '#/utils/editor/cantKeep'
+import { slugOfParts } from '@sitefreq/api/publicPageReads'
 import { FRAME_PAGE_ID } from '@sitefreq/shared/pageFrames'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
@@ -267,8 +269,7 @@ export const useEditorStore = defineStore('editor', () => {
 		if (outcome === 'gone') notify({ variant: 'danger', message: 'This page has been deleted' })
 		if (outcome === 'not-over') {
 			// The page at its own address, read-only, so the page isn't edited in a third place.
-			const other =
-				open.slug && router.resolve({ name: 'page', params: { slug: open.slug } }).href
+			const other = open.slug && router.resolve(pageLink(open.slug)).href
 			open.closeNotSaved = notify({
 				variant: 'warning',
 				message: 'Not saved. Your edits are still here.',
@@ -293,9 +294,9 @@ export const useEditorStore = defineStore('editor', () => {
 	// the save can't cancel it.
 	const showAddress = async ({ slug }: OpenPage) => {
 		const shown = router.currentRoute.value
-		if (!slug || shown.params['slug'] === slug) return
+		if (!slug || slugOfParts(shown.params['slug']) === slug) return
 		if (router.options.history.location !== shown.fullPath) return
-		await router.replace({ name: 'editor-page', params: { slug } })
+		await router.replace(editorPageLink(slug))
 	}
 
 	const save = async () => {

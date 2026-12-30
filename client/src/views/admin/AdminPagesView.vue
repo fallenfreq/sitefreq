@@ -107,14 +107,10 @@
 				</template>
 				<template #actions>
 					<li>
-						<SfMenuItem :to="{ name: 'editor-page', params: { slug: page.slug } }"
-							>Edit</SfMenuItem
-						>
+						<SfMenuItem :to="editorPageLink(page.slug)">Edit</SfMenuItem>
 					</li>
 					<li>
-						<SfMenuItem :to="{ name: 'page', params: { slug: page.slug } }"
-							>View</SfMenuItem
-						>
+						<SfMenuItem :to="pageLink(page.slug)">View</SfMenuItem>
 					</li>
 					<li>
 						<SfMenuItem @click="crud.onRename(page.pageId, page.name || page.slug)">
@@ -148,6 +144,7 @@ import SfMenuItem from '#/components/ui/SfMenuItem.vue'
 import SfPageShell from '#/components/ui/SfPageShell.vue'
 import SfPopover from '#/components/ui/SfPopover.vue'
 import { useListItemActions } from '#/composables/useListItemActions'
+import { editorPageLink, pageLink } from '#/router/pageLinks'
 import { noAnswer } from '#/services/errors'
 import { useAllPages } from '#/services/pages'
 import { useAllTags } from '#/services/tags'

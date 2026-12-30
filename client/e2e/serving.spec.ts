@@ -118,6 +118,9 @@ interface Stored {
 	page: string
 	/** A page whose slug holds letters beyond ASCII. */
 	accented: string
+	/** Pages whose slugs have several parts (T-308): one drawn, one not. */
+	parts: string
+	partsNotDrawn: string
 	renamed: string
 	/** A page in a page frame of its own, and that frame (T-300). */
 	framed: string
@@ -131,6 +134,8 @@ function storeRows(info: TestInfo): Stored {
 	const stored = {
 		page: `served-${suffix}`,
 		accented: `café-${suffix}`,
+		parts: `guide-${suffix}/first-steps`,
+		partsNotDrawn: `guide-${suffix}/not-drawn`,
 		renamed: `renamed-${suffix}`,
 		framed: `framed-${suffix}`,
 		frame: `frame-${suffix}`,
@@ -143,6 +148,8 @@ function storeRows(info: TestInfo): Stored {
 		[
 			pageRow(stored.page, 'Served page', longContent('Words drawn ahead of time')),
 			pageRow(stored.accented, 'Café page', longContent('Coffee drawn ahead of time')),
+			pageRow(stored.parts, 'First steps', longContent('A guide drawn ahead of time')),
+			pageRow(stored.partsNotDrawn, 'Not drawn', longContent('A guide read by the app')),
 			pageRow(stored.renamed, 'Before the rename', longContent('A page to rename')),
 			pageRow(stored.framed, 'Framed page', longContent('In a frame of its own')),
 			pageRow(stored.frame, 'Frame', FRAME),
@@ -162,7 +169,15 @@ function storeRows(info: TestInfo): Stored {
 }
 
 function dropRows(stored: Stored): void {
-	const slugs = [stored.page, stored.accented, stored.renamed, stored.framed, ...stored.cards]
+	const slugs = [
+		stored.page,
+		stored.accented,
+		stored.parts,
+		stored.partsNotDrawn,
+		stored.renamed,
+		stored.framed,
+		...stored.cards,
+	]
 		.map(quoted)
 		.join(', ')
 	sql(
@@ -326,7 +341,14 @@ test.beforeAll(async ({ browser }, info) => {
 	stored = storeRows(info)
 	const page = await browser.newPage()
 	await drawAndStore(page, {
-		pages: [stored.page, stored.accented, stored.renamed, stored.framed, ...stored.cards],
+		pages: [
+			stored.page,
+			stored.accented,
+			stored.parts,
+			stored.renamed,
+			stored.framed,
+			...stored.cards,
+		],
 		collections: [stored.collection],
 	})
 	await page.close()
@@ -395,6 +417,24 @@ test('a page is found and answered with its drawing by its address, in any alpha
 	await expect(capitals.view.getByText('Words drawn ahead of time')).toBeVisible()
 })
 
+test('a page whose slug has several parts is answered drawn at its address, and read by the app by its parts undrawn', async ({
+	page,
+}) => {
+	const drawn = await fetched(page, `/${stored.parts}`)
+	expect(drawn.status).toBe(200)
+	await expect(drawn.view).toHaveTitle(`First steps · ${TITLE}`)
+	await expect(drawn.view.getByText('A guide drawn ahead of time')).toBeVisible()
+	await expect(drawn.view.locator('link[rel="canonical"]')).toHaveAttribute(
+		'href',
+		`http://localhost:8789/${stored.parts}`,
+	)
+	const read = page.waitForResponse(`**/page-content/${stored.partsNotDrawn}`)
+	await page.goto(`/${stored.partsNotDrawn}`)
+	expect((await read).status()).toBe(200)
+	await expect(page.getByText('A guide read by the app')).toBeVisible()
+	await expect(page).toHaveTitle(`Not drawn · ${TITLE}`)
+})
+
 test('an address naming nothing published answers 404; any other address, the app', async ({
 	page,
 }) => {
@@ -407,7 +447,7 @@ test('an address naming nothing published answers 404; any other address, the ap
 		`/${'a'.repeat(300)}`,
 		'/caf%E0',
 		'/c/%E0%A4%A',
-		// No route matches them.
+		// No fixed route has them, and no page can (a platform word comes first in two).
 		'/foo/bar',
 		'/admin/nope',
 		'/preview/about',
@@ -419,7 +459,7 @@ test('an address naming nothing published answers 404; any other address, the ap
 	expect(index.headers()['location']).toMatch(/^(http:\/\/localhost:8789)?\/$/)
 })
 
-// An old site's address (`/about.html`) can't be a slug, no route matches `/foo/bar`, and no
+// An old site's address (`/about.html`) can't be a slug, no page is at `/foo/bar`, and no
 // collection is at `/c/no-such-collection`: the app says the page isn't there, as the server does,
 // rather than that it failed to load it.
 test("an address that can't be a page's says the page isn't there", async ({ page }) => {
@@ -527,6 +567,7 @@ test('a page drawn in a page frame of its own is answered and taken over in it, 
 test('the sitemap lists what is published, at the site’s own address', async ({ page }) => {
 	const sitemap = await (await page.request.get('/sitemap.xml')).text()
 	expect(sitemap).toContain(`<loc>http://localhost:8789/${stored.page}</loc>`)
+	expect(sitemap).toContain(`<loc>http://localhost:8789/${stored.parts}</loc>`)
 	expect(sitemap).toContain(`<loc>http://localhost:8789/c/${stored.collection}</loc>`)
 	expect(await (await page.request.get('/robots.txt')).text()).toContain(
 		'Sitemap: http://localhost:8789/sitemap.xml',

@@ -66,18 +66,22 @@ import { useIsAdmin } from '#/composables/useIsAdmin'
 import { useOpenItem } from '#/composables/useOpenItem'
 import { usePage } from '#/composables/usePage'
 import { usePublicPageHead } from '#/composables/usePublicPageHead'
+import { pageLink } from '#/router/pageLinks'
 import { usePagesByCollection } from '#/services/pages'
 import { trpc } from '#/trpc'
 import type { GridItem } from '#/utils/collectionPlaceholders'
-import { paramString } from '#/utils/router'
 import NotFoundView from '#/views/NotFoundView.vue'
-import { publicPageReads, type PublicPageReadOutputs } from '@sitefreq/api/publicPageReads'
+import {
+	publicPageReads,
+	slugOfParts,
+	type PublicPageReadOutputs,
+} from '@sitefreq/api/publicPageReads'
 import { useQuery } from '@tanstack/vue-query'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 const route = useRoute()
-const collectionSlug = computed(() => paramString(route.params['collectionSlug']))
+const collectionSlug = computed(() => slugOfParts(route.params['collectionSlug']))
 const isAdmin = useIsAdmin()
 
 const {
@@ -101,7 +105,7 @@ const gridItems = computed<GridItem[]>(() =>
 		imageUrl: p.imageUrl ?? '',
 		title: p.name || p.slug,
 		slug: p.slug,
-		to: { name: 'page', params: { slug: p.slug } },
+		to: pageLink(p.slug),
 	})),
 )
 

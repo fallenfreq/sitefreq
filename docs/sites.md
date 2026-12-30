@@ -170,12 +170,15 @@ Open Graph tags) and the data it was drawn from, and the app takes it over as it
 naming nothing published answers 404. Signed in, the app as before. `/sitemap.xml` and
 `/robots.txt` are made from what's published, unless the site has its own file of either name.
 
-A published page is at `/<its slug>`. The server matches an address with the app's own routes, the platform's and the site's,
+A published page is at `/<its slug>`, which may have several parts, each a slug (`/about/team`, with
+no page needed at `/about`). The server matches an address with the app's own routes, the platform's and the site's,
 which the site's build writes among its files, so it ranks it as the app does: a site's route wins
 over a page at the same address, and a page can't be given an address a route has (the pages list
-says so of one whose address a route added since takes). A site's own files are served before the
-server is asked, so a file or folder at the top of the site's public files with no dot in its name
-(a page's slug can't hold one) takes that address from a page of the same slug. Any other address that no
+says so of one whose address a route added since takes). The platform has every address under its
+routes' first parts (`/admin/team`); a site's route has only the addresses it matches. A site's own
+files are served before the server is asked, so a file or folder in the site's public files at a
+page's address, with no dot in its name (a page's slug can't hold one), takes that address from the
+page. Any other address that no
 route or published page has answers 404, `/favicon.ico` among them: a site names its icon in its page's head
 (`<link rel="icon">`), or a browser asks for that one.
 

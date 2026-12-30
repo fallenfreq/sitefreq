@@ -18,7 +18,7 @@ test("the platform's routes, then the site's, each as written and whose it is", 
 		{ path: '/Notes/today', owner: 'site', sensitive: true, strict: true },
 	])
 	assert.deepEqual(routes.slice(-3), site)
-	const page = routes.find(({ path }) => path === '/:slug')
+	const page = routes.find(({ path }) => path === '/:slug+')
 	assert.equal(page?.owner, 'platform')
 	// A nested route keeps its place, its address as written.
 	const admin = routes.find(({ path }) => path === '/admin')

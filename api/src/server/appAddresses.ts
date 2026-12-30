@@ -1,8 +1,8 @@
 // What an address is to the server (T-303): matched with the app's own routes, the platform's and
 // the site's, which the site's build writes among its files (APP_ROUTES_FILE), so the server ranks
-// an address as the app's router does. A made page is at `/<slug>`, below any fixed address: where
-// a code page and a made page have the same address, the code page wins, here as in the app. A
-// page's slug is refused where it's written if its address is taken (`takenBy`).
+// an address as the app's router does. A made page is at `/<slug>`, its slug of one part or
+// several (`/about/team`), below any fixed address: where a code page and a made page have the
+// same address, the code page wins, here as in the app. A page's slug is refused where it's written if its address is taken (`takenBy`).
 import {
 	APP_ROUTES_FILE,
 	type AppRouteRecord,
@@ -10,10 +10,10 @@ import {
 	NOT_FOUND_PATH,
 	SERVER_WORDS,
 } from '@sitefreq/shared/appRoutes'
-import { slugCase } from '@sitefreq/shared/slug'
+import { slugCase, slugParts } from '@sitefreq/shared/slug'
 import { createMemoryHistory, createRouter, type RouteRecordRaw } from 'vue-router'
 import { z } from 'zod'
-import { HOME_SLUG, publicPagePaths } from '../routes/publicPageReads.js'
+import { HOME_SLUG, publicPagePaths, slugOfParts } from '../routes/publicPageReads.js'
 import { publicPageAddresses } from './siteAddresses.js'
 
 // Cloudflare's static files send `/index` to `/`, from the site's index.html, before the server
@@ -43,9 +43,6 @@ export interface AppAddresses {
 	/** The address a page with this slug would find taken; none when it's free. */
 	takenBy: (slug: string) => TakenAddress | undefined
 }
-
-const slugOf = (param: string | readonly string[] | undefined) =>
-	typeof param === 'string' ? param : ''
 
 // The file as the build writes it.
 const appRouteRecord: z.ZodType<AppRouteRecord> = z
@@ -110,9 +107,9 @@ export function appAddresses({ platformParts, routes }: AppRoutesFileContent): A
 				case publicPagePaths.home:
 					return { kind: 'home' }
 				case publicPagePaths.page:
-					return { kind: 'page', slug: slugOf(params['slug']) }
+					return { kind: 'page', slug: slugOfParts(params['slug']) }
 				case publicPagePaths.collection:
-					return { kind: 'collection', slug: slugOf(params['collectionSlug']) }
+					return { kind: 'collection', slug: slugOfParts(params['collectionSlug']) }
 				case NOT_FOUND_PATH:
 					return { kind: 'none' }
 			}
@@ -120,14 +117,17 @@ export function appAddresses({ platformParts, routes }: AppRoutesFileContent): A
 	}
 
 	function takenBy(slug: string): TakenAddress | undefined {
-		const word = slugCase(slug)
-		if (platformWords.has(word)) return { address: `/${word}`, owner: 'platform' }
+		const whole = slugCase(slug)
+		const address = `/${whole}`
+		// The platform has every address under its first parts (`admin/team`); a site's route only
+		// those it matches (`contact/team` is free beside `/contact`).
+		if (platformWords.has(slugParts(whole)[0] ?? '')) return { address, owner: 'platform' }
 		// The home page's own address is `/`; its slug is free.
-		if (word === HOME_SLUG) return undefined
+		if (whole === HOME_SLUG) return undefined
 		// As a browser sends it: encoded, as the app writes a page's address.
-		const found = resolve(publicPageAddresses.page(word))
+		const found = resolve(publicPageAddresses.page(whole))
 		if (found.kind === 'page' || found.kind === 'none') return undefined
-		return { address: `/${word}`, owner: found.kind === 'app' ? found.owner : 'platform' }
+		return { address, owner: found.kind === 'app' ? found.owner : 'platform' }
 	}
 
 	return { resolve, takenBy }

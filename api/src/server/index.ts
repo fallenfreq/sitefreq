@@ -64,7 +64,7 @@ export function createSiteServer(settings: SiteServerSettings = {}): ExportedHan
 					if (rest.length === 1) return upload(request, env, waitUntil, rest[0] ?? '')
 					break
 				case SERVER_WORDS.publishedPage:
-					if (rest.length === 1) return publishedPage(request, env, rest[0] ?? '')
+					if (rest.length > 0) return publishedPage(request, env, rest)
 					break
 				case SERVER_WORDS.maintainerDocs:
 					return maintainerDocs(request, env, waitUntil, rest.join('/'))

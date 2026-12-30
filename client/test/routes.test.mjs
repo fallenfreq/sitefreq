@@ -118,6 +118,6 @@ test("a route under one of the server's own first segments is refused", () => {
 
 test("a made page's address and the not-found route are the platform's routes with no first word of their own", () => {
 	const routes = joinRoutes()
-	assert.equal(routes.find(({ name }) => name === 'page')?.path, '/:slug')
+	assert.equal(routes.find(({ name }) => name === 'page')?.path, '/:slug+')
 	assert.equal(routes.find(({ name }) => name === 'not-found')?.path, NOT_FOUND_PATH)
 })

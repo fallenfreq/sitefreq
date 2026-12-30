@@ -57,10 +57,9 @@
 							</template>
 							<SfMenu>
 								<li v-for="page in frame.pages" :key="page.pageId">
-									<SfMenuItem
-										:to="{ name: 'editor-page', params: { slug: page.slug } }"
-										>{{ page.name || page.slug }}</SfMenuItem
-									>
+									<SfMenuItem :to="editorPageLink(page.slug)">{{
+										page.name || page.slug
+									}}</SfMenuItem>
 								</li>
 							</SfMenu>
 						</SfPopover>
@@ -71,14 +70,10 @@
 				</template>
 				<template #actions>
 					<li>
-						<SfMenuItem :to="{ name: 'editor-page', params: { slug: frame.slug } }"
-							>Edit</SfMenuItem
-						>
+						<SfMenuItem :to="editorPageLink(frame.slug)">Edit</SfMenuItem>
 					</li>
 					<li>
-						<SfMenuItem :to="{ name: 'page', params: { slug: frame.slug } }"
-							>View</SfMenuItem
-						>
+						<SfMenuItem :to="pageLink(frame.slug)">View</SfMenuItem>
 					</li>
 					<li v-if="!frame.isDefaultFrame">
 						<SfMenuItem @click="setDefault.mutate(frame.pageId)">
@@ -121,6 +116,7 @@ import SfPopover from '#/components/ui/SfPopover.vue'
 import { useListItemActions } from '#/composables/useListItemActions'
 import { useReloadingMutation } from '#/composables/useReloadingMutation'
 import { rereadDefaultFrame } from '#/pageFrames/defaultFrame'
+import { editorPageLink, pageLink } from '#/router/pageLinks'
 import { useAllPages } from '#/services/pages'
 import { trpc } from '#/trpc'
 import { useQueryClient } from '@tanstack/vue-query'

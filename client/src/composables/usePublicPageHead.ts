@@ -1,3 +1,4 @@
+import { pageLink } from '#/router/pageLinks'
 import { useSiteData } from '#/siteData/siteData'
 import {
 	publicPageHead,
@@ -21,7 +22,7 @@ export function usePublicPageHead(reads: MaybeRefOrGetter<PublicPageHeadReads>):
 	const router = useRouter()
 	// As the router writes them, without the app's base: the server's are from `/`.
 	const addresses: PublicPageAddresses = {
-		page: (slug) => router.resolve({ name: 'page', params: { slug } }).path,
+		page: (slug) => router.resolve(pageLink(slug)).path,
 		collection: (collectionSlug) =>
 			router.resolve({ name: 'collection', params: { collectionSlug } }).path,
 	}

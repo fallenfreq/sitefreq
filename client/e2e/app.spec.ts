@@ -2605,6 +2605,65 @@ test("the pages list says when a page's address is taken", async ({ page, themeC
 	await expect(rowOf('Page 2').getByText('choose another')).toHaveCount(0)
 })
 
+// A page's slug may have several parts (T-308): typed whole in the slug box, it's sent in a slug's
+// case, and the page's links go to its address of as many parts.
+test("a page's slug of several parts is typed in the slug box, and its links go to it", async ({
+	page,
+	themeClass,
+}) => {
+	await steadyRequests(page)
+	let slug = 'team'
+	const sent: Json[] = []
+	await fakeReplies(page, {
+		'session.get': { name: 'Admin', email: 'admin@example.test', roles: ['admin'] },
+		'adminPages.list': () => [
+			{
+				pageId: 1,
+				slug,
+				name: 'Stored',
+				imageUrl: null,
+				published: true,
+				createdAt: null,
+				updatedAt: null,
+			},
+		],
+		'adminTags.list': [],
+		'adminPages.listTagAssignments': [],
+		'adminPages.update': (_address, input) => {
+			sent.push(input)
+			slug = 'about/team'
+			return null
+		},
+		'Pages.getBySlug': (_address, input) =>
+			input !== null
+			&& typeof input === 'object'
+			&& !Array.isArray(input)
+			&& input['slug'] === slug
+				? oneParagraph
+				: null,
+	})
+	await page.goto('/admin/pages')
+	await useTheme(page, themeClass)
+	const changeSlug = async (typed: string) => {
+		await page.getByRole('button', { name: 'Actions' }).click()
+		await page.getByRole('button', { name: 'Change slug' }).locator('visible=true').click()
+		await page.locator('dialog[open] input').fill(typed)
+		await page.keyboard.press('Enter')
+	}
+	await changeSlug('About/Team')
+	await expect.poll(() => sent).toEqual([{ pageId: 1, slug: 'about/team' }])
+	await page.getByRole('button', { name: 'Actions' }).click()
+	await expect(page.getByRole('link', { name: 'View' }).locator('visible=true')).toHaveAttribute(
+		'href',
+		'/about/team',
+	)
+	await page.getByRole('link', { name: 'Edit' }).locator('visible=true').click()
+	await expect(page).toHaveURL(/\/editor\/about\/team$/)
+	await expect(page.locator('.tiptap.page-document p').first()).toHaveText('A paragraph.')
+	await page.goto('/about/team')
+	await expect(page.getByText('A paragraph.')).toBeVisible()
+})
+
 /** An admin's page, signed in, with pages whose names and addresses are wider than a phone. */
 async function openAdmin(page: Page, themeClass: string | null, path: string) {
 	await steadyRequests(page)

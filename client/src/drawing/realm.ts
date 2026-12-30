@@ -9,6 +9,7 @@ import { HOME_SLUG } from '#/composables/usePage'
 import { joinPageComponents } from '#/config/editor/pageComponents'
 import type { InvalidContent } from '#/editor/pageRenderer/index'
 import { setDefaultFrame } from '#/pageFrames/defaultFrame'
+import { pageLink } from '#/router/pageLinks'
 import { createSiteApp } from '#/siteApp'
 import { usePageThemesStore } from '#/stores/pageThemesStore'
 import { collectionFingerprint } from '@sitefreq/api/collectionFingerprint'
@@ -134,7 +135,7 @@ async function draw({ job, ...drawnWith }: DrawingAsked): Promise<DrawingAnswer>
 			})
 			if (page?.pageId !== job.pageId) return nothing(`The page ${slug} isn't published now`)
 			const outcome = await drawAt(
-				slug === HOME_SLUG ? { name: 'home' } : { name: 'page', params: { slug } },
+				slug === HOME_SLUG ? { name: 'home' } : pageLink(slug),
 				queryClient,
 				drawnWith,
 			)

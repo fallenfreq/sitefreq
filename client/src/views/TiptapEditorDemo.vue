@@ -6,7 +6,7 @@ import { newFrameContent } from '#/pageFrames/defaultFrame'
 import { useLeaveGuard } from '#/saving/leaveGuard'
 import { notifyError } from '#/services/errors'
 import { useEditorStore } from '#/stores/editorStore'
-import { paramString } from '#/utils/router'
+import { slugOfParts } from '@sitefreq/api/publicPageReads'
 import { useQueryClient } from '@tanstack/vue-query'
 import type { Content, Editor } from '@tiptap/vue-3'
 import { ref, shallowRef, watch } from 'vue'
@@ -22,14 +22,14 @@ const store = useEditorStore()
 // Only what the address opens counts (what whatOpens reads), not its hash.
 const opens = (at: RouteLocationNormalized) =>
 	JSON.stringify([
-		paramString(at.params['slug']),
+		slugOfParts(at.params['slug']),
 		at.query['seed'],
 		at.query['autoTag'],
 		at.query['frame'],
 	])
 // Saving a new page gives it an address; that's the page already open, so it stays.
 const isOpenPage = (at: RouteLocationNormalized) => {
-	const slug = paramString(at.params['slug'])
+	const slug = slugOfParts(at.params['slug'])
 	return slug !== '' && slug === store.page?.slug
 }
 const opened = ref(0)
@@ -101,7 +101,7 @@ async function whatOpens(): Promise<Opening | string> {
 		}
 	const raw = Number(autoTag)
 	const tag = Number.isInteger(raw) && raw > 0 ? raw : null
-	const slug = paramString(route.params['slug'])
+	const slug = slugOfParts(route.params['slug'])
 	if (!slug) return { content: '', page: null, autoTag: tag }
 	const page = await store.fetchPage(slug)
 	if (!page) return "There's no page at this address."

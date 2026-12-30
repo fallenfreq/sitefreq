@@ -83,6 +83,27 @@ test('a slug holds letters and numbers in any alphabet, lowercased and composed'
 	}
 })
 
+test("a page's slug may have several parts, each a slug; a collection's has one", async () => {
+	const page = await addPage('Team')
+	await admin.adminPages.update({ pageId: page.pageId, slug: 'About/Team' })
+	assert.equal((await admin.adminPages.getBySlug({ slug: 'about/team' }))?.pageId, page.pageId)
+	for (const slug of ['about//team', '/about', 'about/', 'about/a b', 'about/a.b']) {
+		await assert.rejects(admin.adminPages.update({ pageId: page.pageId, slug }), {
+			code: 'BAD_REQUEST',
+			message: /with \/ between its parts/,
+		})
+	}
+	// The platform has every address under its first parts.
+	await assert.rejects(admin.adminPages.update({ pageId: page.pageId, slug: 'admin/team' }), {
+		code: 'BAD_REQUEST',
+		message: "The address /admin/team is the platform's: choose another",
+	})
+	const tag = await admin.adminTags.create({ name: 'Parts' })
+	await assert.rejects(admin.adminTags.update({ tagId: tag.tagId, slug: 'a/b' }), {
+		code: 'BAD_REQUEST',
+	})
+})
+
 // A visitor can type any address: one that can't be a slug names nothing, so a read by address
 // answers as for a slug no row has, by the rule a slug is saved by, rather than refusing it.
 test("a read by an address that can't be a slug finds nothing, rather than refusing it", async () => {

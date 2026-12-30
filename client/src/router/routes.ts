@@ -105,8 +105,9 @@ export const platformRoutes: readonly RouteRecordRaw[] = [
 		component: () => import('../views/TiptapEditorDemo.vue'),
 	},
 	{
-		// A stored page, for admins. The same view as /editor: moving between the two keeps it.
-		path: '/editor/:slug',
+		// A stored page, for admins, by its slug's parts as a page's own address has them. The same
+		// view as /editor: moving between the two keeps it.
+		path: '/editor/:slug+',
 		name: 'editor-page',
 		meta: { signIn: true, role: 'admin', editor: true },
 		component: () => import('../views/TiptapEditorDemo.vue'),

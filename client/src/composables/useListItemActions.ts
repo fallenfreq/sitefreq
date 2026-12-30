@@ -1,7 +1,6 @@
 import { useReloadingMutation } from '#/composables/useReloadingMutation'
 import { showConfirm, showPrompt } from '#/services/promptModal'
-import { notify } from '#/services/toast'
-import { isSlug, notASlug, slugCase } from '@sitefreq/shared/slug'
+import { slugCase } from '@sitefreq/shared/slug'
 import { useQueryClient } from '@tanstack/vue-query'
 
 type Save<T> = (input: T) => Promise<unknown>
@@ -38,12 +37,8 @@ export function useListItemActions(options: {
 
 	const onChangeSlug = async (id: number, currentSlug: string) => {
 		const slug = await showPrompt(slugMsg(currentSlug), slugCase)
-		if (!slug) return
-		if (!isSlug(slug)) {
-			notify({ message: notASlug, variant: 'danger' })
-			return
-		}
-		changeSlug.mutate({ id, slug })
+		// What a slug may be is the server's to say: one it refuses says why.
+		if (slug) changeSlug.mutate({ id, slug })
 	}
 
 	const onPublish = (id: number, published: boolean) => publish.mutate({ id, published })

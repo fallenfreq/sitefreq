@@ -1,7 +1,7 @@
 // A slug names a page or a collection in its addresses (a collection's /c/<slug>, a page's
-// /<slug>): letters and numbers in any alphabet, each with its accents and other marks,
-// and hyphens. The api makes one from a name and checks each one it's sent; the client checks
-// one typed in before sending it.
+// /<slug>, whose slug may have several parts): letters and numbers in any alphabet, each with its
+// accents and other marks, and hyphens. The api makes one from a name and checks each one it's
+// sent; the client puts one typed in into a slug's case.
 
 // What shows nothing: the selector that makes ❤ an emoji (❤️), joiners, a Hangul filler.
 const invisible = /\p{Default_Ignorable_Code_Point}/gu
@@ -16,8 +16,21 @@ export function isSlug(text: string) {
 	return slug.test(text)
 }
 
-// What's said when text isn't a slug: by the api when it refuses one, by the client before sending.
+// What's said when text isn't a slug, by the api when it refuses one.
 export const notASlug = 'Slug may only contain letters, numbers, and hyphens'
+
+/** A page's slug as the parts of its address (`about/team` is `about`, `team`): a page's slug may
+ * have several, a collection's has one (T-308). */
+export const slugParts = (slug: string): string[] => slug.split('/')
+
+// A page's slug: one or more slugs with `/` between, so none empty and none at either end.
+export function isPageSlug(text: string) {
+	return slugParts(text).every(isSlug)
+}
+
+// What's said when text isn't a page's slug.
+export const notAPageSlug =
+	'Slug may only contain letters, numbers, and hyphens, with / between its parts'
 
 // A slug's case, for one made from a name and one sent in alike, so an address in capitals finds
 // its page: lowercased, without the dot İ leaves on its i (İstanbul makes istanbul), in Unicode's

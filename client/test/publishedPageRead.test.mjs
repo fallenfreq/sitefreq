@@ -33,6 +33,12 @@ test('a found page is read back as the server wrote it, from its address, withou
 	assert.equal(asked[0].options.credentials, 'omit')
 })
 
+test("a page's slug of several parts is read from as many parts of the address", async () => {
+	const asked = answering(() => new Response(superjson.stringify(null)))
+	await readPublishedPage('guide/café', 1000)
+	assert.equal(asked[0].url, `/page-content/guide/${encodeURIComponent('café')}`)
+})
+
 test("a page not there is null; any other answer is no answer, as a call's from before tRPC is, not asked again", async () => {
 	answering(() => new Response(superjson.stringify(null)))
 	assert.equal(await readPublishedPage('gone', 1000), null)

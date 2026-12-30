@@ -1,7 +1,7 @@
 import { HOME_SLUG, usePage } from '#/composables/usePage'
 import { useDefaultFrame } from '#/pageFrames/defaultFrame'
 import { bareFrame, platformFrame } from '#/pageFrames/frames'
-import { paramString } from '#/utils/router'
+import { slugOfParts } from '@sitefreq/api/publicPageReads'
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import type { RouteLocationNormalizedLoaded, RouteLocationResolved } from 'vue-router'
 
@@ -18,7 +18,7 @@ export function useShownFrame(
 	const slug = computed(() => {
 		const { name, params } = toValue(route)
 		if (name === 'home') return HOME_SLUG
-		return name === 'page' ? paramString(params['slug']) : null
+		return name === 'page' ? slugOfParts(params['slug']) : null
 	})
 	const { page, notFound, loadFailed } = usePage(slug)
 	const defaultFrame = useDefaultFrame()

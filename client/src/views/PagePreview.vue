@@ -7,7 +7,7 @@
 		<Teleport v-if="isAdmin" to="body">
 			<RouterLink
 				class="preview-edit sf sf-button sf-depth-2 sf-is-overlay sf-size-xs sf-on-hover"
-				:to="{ name: 'editor-page', params: { slug: route.params['slug'] } }"
+				:to="editorPageLink(slug())"
 			>
 				Edit
 			</RouterLink>
@@ -25,13 +25,15 @@ import SfStatusDisplay from '#/components/ui/SfStatusDisplay.vue'
 import { useIsAdmin } from '#/composables/useIsAdmin'
 import { usePage } from '#/composables/usePage'
 import { usePublicPageHead } from '#/composables/usePublicPageHead'
-import { paramString } from '#/utils/router'
+import { editorPageLink } from '#/router/pageLinks'
 import NotFoundView from '#/views/NotFoundView.vue'
+import { slugOfParts } from '@sitefreq/api/publicPageReads'
 import { useRoute } from 'vue-router'
 
 const route = useRoute()
 const isAdmin = useIsAdmin()
-const { page, notFound, loadFailed } = usePage(() => paramString(route.params['slug']))
+const slug = () => slugOfParts(route.params['slug'])
+const { page, notFound, loadFailed } = usePage(slug)
 usePublicPageHead(() => ({ route: 'page', page: page.value }))
 </script>
 

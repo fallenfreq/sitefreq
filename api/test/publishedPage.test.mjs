@@ -58,7 +58,8 @@ async function site() {
 			{
 				DB: binding,
 			},
-			address,
+			// Its parts, as the server's dispatch splits them.
+			address.split('/'),
 		)
 	return { db, caller, kv, page, ask }
 }
@@ -109,6 +110,18 @@ test('the address finds a page by the rule getBySlug reads by', async () => {
 		assert.equal(answer.status, 200, address)
 		assert.deepEqual(superjson.parse(await answer.text()).content, content('Greek'))
 	}
+})
+
+test("a page's slug of several parts is found by the address's parts", async () => {
+	const { caller, page, ask } = await site()
+	const made = await page('First steps', 'Guide')
+	await caller.adminPages.update({ pageId: made.pageId, slug: 'guide/first-steps' })
+	for (const address of ['guide/first-steps', 'Guide/First-Steps', 'guide/first%2Dsteps']) {
+		const answer = await ask(address)
+		assert.deepEqual(superjson.parse(await answer.text())?.content, content('Guide'), address)
+	}
+	for (const address of ['guide', 'guide/first-steps/', 'guide//first-steps'])
+		assert.equal(superjson.parse(await (await ask(address)).text()), null, address)
 })
 
 test('an unpublished, missing or impossible page is none, not a fault, and a HEAD reads nothing', async () => {
