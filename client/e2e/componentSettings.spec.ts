@@ -302,6 +302,7 @@ test('a progress bar shows a number out of its most, which can be saved data, an
 	await site(page, [
 		{ type: PROGRESS_BAR, attrs: { value: '{{raised}}', max: '5000', label: 'Raised so far' } },
 		{ type: PROGRESS_BAR, attrs: { value: '30', label: 'Places taken' } },
+		{ type: PROGRESS_BAR, attrs: { value: '30', max: '0', label: 'Out of nothing' } },
 		{ type: PROGRESS_BAR, attrs: { value: '30' } },
 		{
 			type: COVER,
@@ -315,8 +316,10 @@ test('a progress bar shows a number out of its most, which can be saved data, an
 	const bar = (name: string) => page.getByRole('progressbar', { name, exact: true })
 	await expect(bar('Raised so far')).toHaveAttribute('aria-valuenow', '64')
 	await expect(bar('Places taken')).toHaveAttribute('aria-valuenow', '30')
+	// A most it doesn't take gives way to its own, 100.
+	await expect(bar('Out of nothing')).toHaveAttribute('aria-valuenow', '30')
 	// One without its name isn't shown.
-	await expect(page.getByRole('progressbar')).toHaveCount(3)
+	await expect(page.getByRole('progressbar')).toHaveCount(4)
 	// In a box as wide as what's in it, it has a width of its own.
 	expect((await bar('In a cover').boundingBox())?.width).toBeGreaterThan(100)
 })

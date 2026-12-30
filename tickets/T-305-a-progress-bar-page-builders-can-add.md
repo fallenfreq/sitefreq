@@ -20,7 +20,8 @@ saved pages it can't be taken out.
 
 - **The same component as the upload bar** (`SfProgressBar`), registered as the block `progress-bar`.
 - **It gets `max`**, 100 unless given, so a total from saved data shows as it is: `value="{{raised}}" max="5000"`.
-  The app's own bars pass none and stay as they were. A `max` of 0 or less shows an empty bar.
+  The app's own bars pass none and stay as they were. A `max` of 0 or less is refused where settings are
+  checked (`@exclusiveMinimum 0`): the editor marks it, and the bar uses 100.
 - **`label` stays required**, as a bar is announced by it; one without it isn't shown to visitors (T-003).
 - **It's announced as a progress bar**, as the upload bar is, not as a meter.
 - **It has a width of its own, 10em, as the browser's `<progress>` has.** Without one, in a box as wide as what's in

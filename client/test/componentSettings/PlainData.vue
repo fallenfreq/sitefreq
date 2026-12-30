@@ -18,6 +18,8 @@ withDefaults(
 		three?: string[]
 		/** @minLength 5 */
 		five?: string
+		/** @exclusiveMinimum 0 */
+		positive?: number
 		hours?: Record<string, string>
 		comments?: Comment[]
 		json?: Json

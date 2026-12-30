@@ -12,6 +12,11 @@ interface TextSchema {
 	/** What it takes, in words, said when it doesn't. */
 	description?: string
 }
+interface NumberSchema {
+	type: 'number'
+	/** What it has to be more than. */
+	exclusiveMinimum?: number
+}
 interface ListSchema {
 	type: 'array'
 	items: DataSchema
@@ -29,7 +34,8 @@ export type DataSchema =
 	| { anyOf: readonly DataSchema[] }
 	/** One of `definitions`, for a type that holds itself. */
 	| { $ref: string }
-	| { type: 'number' | 'boolean' }
+	| { type: 'boolean' }
+	| NumberSchema
 	| TextSchema
 	| ListSchema
 	| GroupSchema
@@ -109,6 +115,16 @@ const inText = ({ pattern, minLength = 0, description }: TextSchema, value: stri
 	return [{ path: [], what: `is ${shown(value)}, which it doesn't take${why}` }]
 }
 
+const inNumber = ({ exclusiveMinimum }: NumberSchema, value: number): Fault[] =>
+	exclusiveMinimum === undefined || value > exclusiveMinimum
+		? []
+		: [
+				{
+					path: [],
+					what: `is ${shown(value)}: it takes a number more than ${exclusiveMinimum}`,
+				},
+			]
+
 const inList = (
 	{ items, minItems = 0 }: ListSchema,
 	value: readonly unknown[],
@@ -153,11 +169,13 @@ function inPart(schema: DataSchema, value: unknown, whole: WholeSchema): Fault[]
 					? []
 					: option.type === 'string'
 						? inText(option, String(value))
-						: option.type === 'array' && Array.isArray(value)
-							? inList(option, value, whole)
-							: option.type === 'object' && isGroup(value)
-								? inGroup(option, value, whole)
-								: [],
+						: option.type === 'number' && typeof value === 'number'
+							? inNumber(option, value)
+							: option.type === 'array' && Array.isArray(value)
+								? inList(option, value, whole)
+								: option.type === 'object' && isGroup(value)
+									? inGroup(option, value, whole)
+									: [],
 		}
 	})
 	if (tried.some(({ faults }) => !faults.length)) return []

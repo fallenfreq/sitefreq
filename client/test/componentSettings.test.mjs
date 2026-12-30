@@ -72,6 +72,7 @@ test("a prop's type is read in full, wherever it's written", () => {
 		},
 		three: { type: 'array', items: { type: 'string' }, minItems: 3 },
 		five: { type: 'string', minLength: 5 },
+		positive: { type: 'number', exclusiveMinimum: 0 },
 		hours: {
 			type: 'object',
 			properties: {},
@@ -145,6 +146,8 @@ test("what's wrong is said where it is, by the type it's nearest", () => {
 	assert.deepEqual(said('address', 'http://a'), ['is "http://a", which it doesn\'t take'])
 	assert.deepEqual(said('three', ['a']), ['has fewer than 3 items'])
 	assert.deepEqual(said('five', 'abc'), ['has fewer than 5 characters'])
+	assert.deepEqual(said('positive', 0), ['is 0: it takes a number more than 0'])
+	assert.deepEqual(said('positive', 0.5), [])
 	assert.deepEqual(said('json', { a: [1, { b: [undefined] }] }), [
 		'a 1 b 0 is undefined: it takes null, true or false, text, a number, a list […] or a group {…}',
 	])
