@@ -3,10 +3,10 @@ id: T-016
 name: Entering and leaving are the theme's
 epic: Theme and classes
 type: feature
-state: unstarted
+state: done
 priority:
 created: 2026-10-18
-completed:
+completed: 2026-12-30
 related: [T-174, T-327, T-329, T-330]
 ---
 
@@ -76,6 +76,16 @@ Components say what's happening; the theme draws it; code owns only the timing.
   `overlay`, `allow-discrete`; the spec says so). Safari and Firefox lack `overlay`: check WebKit.
 - With a block selected, the drag handle doesn't leave when the grace ends: it moves to the
   toolbar, at once (it used to fade out first). T-327 decides how it should move.
+
+## Done
+
+Components write no motion. What appears wears `sf-is-entering` as it first shows, what goes wears
+`sf-is-leaving` until it has gone (a popover from the moment it starts closing), and the theme draws
+both. `--sf-fade_duration` became `--sf-motion_duration`, the base every motion length is worked out
+from, 0 s by default. Root sets 0.2 s: hover and press fade over it, floating boxes fade in and out
+and slide from the bottom or right edge over 1.5 times it, a thumb moves over it, and the page's
+cross-fade takes 2.5 times it. The drag handle's 2 s wait is only behaviour now. Released as Sitefreq
+0.7.0 (spec 0.3.0) and live on Somefreq with Root 2.135.8, 2026-12-30.
 
 ## Limits found while building (2026-12-30)
 
