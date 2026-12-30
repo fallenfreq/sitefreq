@@ -30,6 +30,8 @@ const comingAndGoing = (page: Page) =>
 // it wears sf-is-entering, and whether anything on it is already moving. The browser works out an
 // opening popover's look as it opens, so one that takes the class only after is first drawn without
 // it, and the class arriving then starts a transition rather than being where one starts from.
+// It's recorded in a frame after the popover opens, which can come after a check sees it open, so
+// it's read with `expect.poll`.
 const watchFirstFrameOpen = (page: Page, selector: string) =>
 	page.evaluate((selector) => {
 		const look = () => {
@@ -75,10 +77,12 @@ test('a menu comes in as it opens and goes as it closes, closed by a click outsi
 	await watchFirstFrameOpen(page, '.popover-box')
 	const menu = await openMenu(page)
 	// Drawn as it comes in from its first frame, so the theme's transition runs as the class comes off.
-	expect(await firstFrameOpen(page), 'first frame open').toEqual({
-		entering: true,
-		moving: false,
-	})
+	await expect
+		.poll(() => firstFrameOpen(page), { message: 'first frame open' })
+		.toEqual({
+			entering: true,
+			moving: false,
+		})
 	await expect(menu).not.toHaveClass(/sf-is-entering/)
 	const opening = await comingAndGoing(page)
 	expect(opening[0], 'first drawn coming in').toBe('sf-is-entering, hidden')
@@ -104,10 +108,12 @@ test('a tooltip comes in as it opens and goes as it closes', async ({ page, them
 	// Found by its role and words once it has closed too.
 	const tooltip = page.locator('[role="tooltip"]', { hasText: 'Code view' })
 	await expect(tooltip).toBeVisible()
-	expect(await firstFrameOpen(page), 'first frame open').toEqual({
-		entering: true,
-		moving: false,
-	})
+	await expect
+		.poll(() => firstFrameOpen(page), { message: 'first frame open' })
+		.toEqual({
+			entering: true,
+			moving: false,
+		})
 	await expect(tooltip).not.toHaveClass(/sf-is-entering/)
 
 	await page.mouse.move(5, 500)
