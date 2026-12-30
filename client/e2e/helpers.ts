@@ -556,6 +556,7 @@ export async function fakeReplies(page: Page, given: Record<string, Reply>): Pro
 /** The platform's nav and footer as a page holds them (client/src/config/editor/editorComponents.ts). */
 export const SITE_NAV = '4b8e6d13-0f7a-4c52-9e31-a6d85c2f7b04'
 export const SITE_FOOTER = 'e90c3a7f-6b24-4d18-8a5e-1f3d9b7c0e62'
+export const PROGRESS_BAR = '23fdca2f-47d1-4fb4-8b0e-42baa9ea65ab'
 
 /** Makes a page frame holding these blocks the site's default in every page the server answers, as when
  * an admin chose it (T-300). */

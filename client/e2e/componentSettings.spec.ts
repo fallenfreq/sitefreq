@@ -3,6 +3,7 @@ import { SITE_DATA_ID } from '@sitefreq/shared/pageDocument'
 import { expect, test } from './fixtures'
 import {
 	fakeReplies,
+	PROGRESS_BAR,
 	settle,
 	SITE_NAV,
 	steadyRequests,
@@ -16,6 +17,7 @@ import {
 // No check can sign in, so the admin's session and the calls are faked.
 
 const COLUMNS = '13c6b633-ee82-4bc9-951d-fc52b933eec9'
+const COVER = '7f0b8f26-3f14-4d3e-9a2b-c1d5e8f47b90'
 const TEAM_LIST = '7a4c9e15-2d8b-4b36-8f07-c1e5a3d96b42'
 const TEAM_BOX = 'c83f5b20-6e9d-4a71-b254-9d0e7f1a8c36'
 
@@ -31,6 +33,7 @@ async function site(page: Page, content: Json[]) {
 		mainMenu: [{ title: 'About', to: '/about' }],
 		team: [AL],
 		footer_menu: [{ title: 'Privacy', to: '/privacy' }],
+		raised: 3200,
 	}
 	const saves: string[] = []
 	const stored = { pageId: 5, version: 1, frameId: null, isFrame: false, imageUrl: null }
@@ -290,4 +293,30 @@ test('a visitor sees what fits, and a second nav with a menu and a name of its o
 	await expect(page.getByText('Jo')).toHaveCount(0)
 	await expect(page.getByText('Not seen')).toHaveCount(0)
 	await expect(page.locator('team-list, team-box')).toHaveCount(0)
+})
+
+test('a progress bar shows a number out of its most, which can be saved data, and has a width', async ({
+	page,
+	themeClass,
+}) => {
+	await site(page, [
+		{ type: PROGRESS_BAR, attrs: { value: '{{raised}}', max: '5000', label: 'Raised so far' } },
+		{ type: PROGRESS_BAR, attrs: { value: '30', label: 'Places taken' } },
+		{ type: PROGRESS_BAR, attrs: { value: '30' } },
+		{
+			type: COVER,
+			content: [{ type: PROGRESS_BAR, attrs: { value: '1', label: 'In a cover' } }],
+		},
+		{ type: COLUMNS, attrs: { columns: '2' }, content: [paragraph('Last')] },
+	])
+	await page.goto('/team?settings=own-component')
+	await page.locator('.page-document').filter({ hasText: 'Last' }).first().waitFor()
+	await useTheme(page, themeClass)
+	const bar = (name: string) => page.getByRole('progressbar', { name, exact: true })
+	await expect(bar('Raised so far')).toHaveAttribute('aria-valuenow', '64')
+	await expect(bar('Places taken')).toHaveAttribute('aria-valuenow', '30')
+	// One without its name isn't shown.
+	await expect(page.getByRole('progressbar')).toHaveCount(3)
+	// In a box as wide as what's in it, it has a width of its own.
+	expect((await bar('In a cover').boundingBox())?.width).toBeGreaterThan(100)
 })
