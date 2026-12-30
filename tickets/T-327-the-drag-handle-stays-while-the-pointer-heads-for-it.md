@@ -62,8 +62,10 @@ jumps to the toolbar. Both are menu aim done with timers, and both go.
 
 Accepted limits: a slow move from far right on a wide desktop block loses it; a block inside the
 hovered one takes it when crossed; with focus elsewhere it stays as it was until focus returns.
-Seen, older than this ticket: after a drop it stays over whichever block took the dragged one's
-place until the pointer moves.
+
+Fixed after it went live (owner, 2026-12-30), older than this ticket: after a drop the handle stayed
+over whichever block took the dragged one's place until the pointer moved. Now it goes with the
+block dropped, into its toolbar.
 
 ## Live
 

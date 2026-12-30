@@ -162,6 +162,9 @@ const onDragstart = (event: DragEvent) => {
 	// Lock the target so hover changes during the drag don't move the handle.
 	// PM selection is intentionally NOT mutated — toolbar items stay stable.
 	store.setFrozenTargetPos(pos)
+	// The pointer isn't followed during a drag, so the block it was over isn't known after it:
+	// the handle is then the selected block's, the one dropped (or dragged, if nothing moved).
+	store.setHoverNodePos(null)
 	dragged = { pos, doc: view.state.doc }
 	store.setIsDragging(true)
 

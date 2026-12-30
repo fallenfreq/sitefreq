@@ -466,6 +466,9 @@ test('the drag handle stays while the pointer heads for it', async ({ page }) =>
 	await page.mouse.move(last.left + 50, last.bottom - 3, { steps: 5 })
 	await page.mouse.up()
 	await expect.poll(order, 'it drags that block').toBe('one two four three')
+	// Dropped, it's selected, and the handle went with it into its toolbar, with no going and coming.
+	await expect(handle).toHaveClass(/sf-is-contained/)
+	await expect(handle, 'it moved with the block').not.toHaveAttribute('data-went')
 
 	// From the selected block (the one dropped) to its handle in the toolbar's slot: it never goes.
 	await page.locator('#aim-three').evaluate((el) => el.scrollIntoView({ block: 'center' }))
@@ -589,7 +592,9 @@ test('a block dragged by its handle lands where it is let go, and the page stays
 		)
 		const block = page.locator(`#${id}`)
 		await block.evaluate((el) => el.scrollIntoView({ block: 'center' }))
-		await block.hover({ position: { x: 5, y: 5 } })
+		// At its right end: the toolbar of a block dropped under it can still cover its left end.
+		const { right, top, height } = await box(block)
+		await page.mouse.move(right - 10, top + height / 2)
 		await expect
 			.poll(async () => Math.round((await box(block)).top - (await box(handle)).bottom))
 			.toBe(10)

@@ -71,6 +71,13 @@ test('the drag handle goes where it is and comes where its block is', async ({
 	const handle = page.locator('.floating-drag-handle-wrapper')
 	const block = page.locator('.tiptap.page-document > *').nth(3)
 	await block.scrollIntoViewIfNeeded()
+	// It starts in the toolbar's slot, as the block above is selected.
+	await page
+		.locator('.tiptap.page-document > *')
+		.nth(2)
+		.click({ position: { x: 5, y: 5 } })
+	await expect(handle).toHaveClass(/sf-is-contained/)
+	await expect(handle).not.toHaveClass(/sf-is-entering|sf-is-leaving/)
 	await watchComingAndGoing(page, '.floating-drag-handle-wrapper')
 	const { left, top, width } = await box(block)
 	await page.mouse.move(left + width / 2, top + 5)
