@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
-import { settle, steadyRequests } from './helpers'
+import { finishFades, settle, steadyRequests } from './helpers'
 
 // A fade restarted every frame where an element's colour comes from a fading parent's, so text
 // finished fading at different times (T-174). Each element fades each colour once.
@@ -60,6 +60,9 @@ test('hovering a row with a switch in it fades each colour once', async ({ page 
 	await page.getByRole('button', { name: 'Editor actions' }).click()
 	const row = page.getByRole('list').filter({ hasText: 'Dark mode' }).getByText('Dark mode')
 	await expect(row).toBeVisible()
+	// Come in first: WebKit on Linux starts the menu's own fade-in again when the pointer reaches it
+	// midway, as its hover look names other properties to fade.
+	await finishFades(page)
 	await countFades(page)
 	await row.hover()
 	expect(await mostFadesStarted(page)).toBe(1)

@@ -90,6 +90,8 @@ Components say what's happening; the theme draws it; code owns only the timing.
   floating sample is drawn as it starts coming in or ends going, so it shows nothing. Showing the
   transition there is T-330.
 - A menu open inside the toolbar as the toolbar goes vanishes without fading.
+- WebKit on Linux (not Safari) starts a menu's fade-in again if the pointer reaches it midway, as
+  its hover look names more properties to fade: at most a slightly longer fade.
 - In Chrome, at a page's end, the page is longer by the bar of unpublished changes while it slides
   away (0.3 s): nothing on screen moves, only the scrollbar. Clipping its holder would cut its
   shadow.

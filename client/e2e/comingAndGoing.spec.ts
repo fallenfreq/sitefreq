@@ -51,18 +51,15 @@ test('a menu comes in as it opens and goes as it closes, closed by a click outsi
 	expect(opening.at(-1), 'then there').toBe('neither')
 
 	await clickOutside(page)
-	// The theme keeps it showing while it goes, where the browser can: WebKit 26 hides it at once,
-	// so there's nothing to wait for.
-	if (await page.evaluate(() => CSS.supports('overlay: auto'))) {
-		await expect(menu).toHaveClass(/sf-is-leaving/)
-		expect(
-			await menu.evaluate((el) => getComputedStyle(el).display),
-			'still shown as it starts going',
-		).not.toBe('none')
-	}
 	await expect(menu).toBeHidden()
 	// Gone, it is no longer on its way out.
 	await expect(menu).not.toHaveClass(/sf-is-leaving/)
+	// Read from what it wore, as going takes only as long as the theme's fade.
+	const going = (await comingAndGoing(page)).slice(opening.length)
+	// It takes the class while still shown. The theme keeps it showing while it goes, where the
+	// browser can: WebKit 26 hides it at once.
+	expect(going[0], 'it took the class as it started going').toBe('sf-is-leaving')
+	expect(going.at(-1), 'then neither, gone').toBe('neither, hidden')
 })
 
 test('the drag handle stays as it is through its wait, then goes to the toolbar', async ({

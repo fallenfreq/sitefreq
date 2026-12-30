@@ -8,6 +8,7 @@ import {
 	box,
 	css,
 	expectOnCorner,
+	finishFades,
 	holdClock,
 	moveTo,
 	nodePosition,
@@ -4959,6 +4960,9 @@ test('a picker taller than its limit fades where there is more', async ({ page }
 	await expect.poll(() => css(area, 'mask-image'), 'a fade where there is more').not.toBe('none')
 	const atTop = await css(area, 'mask-image')
 	const last = menu.getByRole('button').last()
+	// Come in, as a person would wait for it: WebKit on Linux reads a box from before a scroll
+	// while the panel is still fading in.
+	await finishFades(page)
 	await last.scrollIntoViewIfNeeded()
 	const [shown, row] = await Promise.all([box(area), box(last)])
 	expect(row.bottom, 'the last row in view in the panel').toBeLessThanOrEqual(shown.bottom + 1)
