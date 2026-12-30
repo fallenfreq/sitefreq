@@ -411,8 +411,9 @@ component never knows which (docs/editor.md, "A component's settings"):
   false); one with none, for a setting it requires, isn't drawn, nor what's in it, and the editor says why. So it needs no checks of its own.
 - **A property the type doesn't name is accepted,** as TypeScript accepts one, so one list can go to components that
   each show some of it. `name?: never` refuses one.
-- **A property's comment can ask more of it,** with `@pattern` (a regular expression), `@minLength`, for a list
-  `@minItems`, and for a number `@exclusiveMinimum` (what it has to be more than). The comment's words say what a pattern takes, where a value doesn't fit it.
+- **A property's comment can ask more of it,** with `@pattern` (a regular expression), `@minLength`, for a
+  list `@minItems`, and for a number `@exclusiveMinimum` (what it has to be more than). The comment's words
+  say what a pattern takes, where a value doesn't fit it.
 - **A change of its type reaches pages as they're drawn again,** after the site's next deploy: an admin is told
   of each setting that no longer fits, with its pages. A prop renamed or taken away loses what pages gave it, at
   each page's next save.
