@@ -38,6 +38,16 @@ test('a slug the admin chooses that another row has answers 409', async () => {
 	await assert.rejects(admin.adminTags.create({ name: 'Other', slug: news.slug }), taken)
 })
 
+// The test site's /shop matches every address that starts with it: /shop-2, /shopping.
+test("a name whose every address a site's route takes is refused, not looked at for ever", async () => {
+	await assert.rejects(addPage('Shop'), {
+		code: 'BAD_REQUEST',
+		message: 'Every address made from this name is taken: choose another name',
+	})
+	// A route of one address leaves the next number.
+	assert.equal((await addPage('Blog')).slug, 'blog-2')
+})
+
 test('a slug made from a name fits its column, so its address takes it', async () => {
 	const long = 'a'.repeat(256)
 	const first = await addPage(long)

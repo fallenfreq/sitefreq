@@ -74,10 +74,12 @@ const withinLength = (slug: string, ending: string, length = Infinity) =>
 // A slug made from a name: the name's own or, while that's taken, with -2, -3… added, each within
 // the slug column's length so the row's address accepts it. One read finds which of the next 50
 // are taken (D1 binds at most 100 values a query), then the first free one is inserted. The
-// unique index still decides: one another request takes meanwhile moves this on to the next. It
-// always ends, as each round moves 50 on and there are only so many rows. A slug `isTaken` names
-// (a platform word, for a page), or the column `alsoInUse` holds (a page's old addresses), is
-// skipped as one in use is; that column is read by its own query, so each keeps to 50 bound values.
+// unique index still decides: one another request takes meanwhile moves this on to the next. A
+// slug `isTaken` names (a platform word, for a page), or the column `alsoInUse` holds (a page's old
+// addresses), is skipped as one in use is; that column is read by its own query, so each keeps to
+// 50 bound values. It always ends: there are only so many rows, and a round whose every slug
+// `isTaken` names is refused, taking that rule to claim every number (a site's route matching every
+// address that starts `/shop`).
 export async function insertWithUniqueSlug<T>(
 	db: Db,
 	insert: (slug: string) => Promise<T>,
@@ -106,6 +108,10 @@ export async function insertWithUniqueSlug<T>(
 			])
 		).flat()
 		const takenSlugs = new Set(taken.map((row) => row.slug))
+		if (candidates.every(isTaken))
+			throw new ValidationError(
+				'Every address made from this name is taken: choose another name',
+			)
 		for (const candidate of candidates.filter((c) => !takenSlugs.has(c) && !isTaken(c))) {
 			try {
 				return await insert(candidate)

@@ -3,7 +3,7 @@ id: T-331
 name: A new page whose every possible slug is taken never ends
 epic: Small clean-ups
 type: bug
-state: unstarted
+state: started
 priority:
 created: 2026-12-30
 completed:
@@ -19,8 +19,10 @@ search: when a site route claims every one (a route `/shop` with `end: false` ma
 until it's cut off, and the page isn't made. Found by T-309's checks (the test site's own `/shop`),
 2026-12-30; no live site has such a route today.
 
-## Questions when picked up
+## What was built (2026-12-30)
 
-- Whether a slug a route claims by its start should be refused with the route's message (as a
-  slug chosen in the slug prompt is), rather than moved on to -2.
-- Or the search stops after a number of tries with a message to choose a slug.
+With T-309, at the owner's ask. The search ends: a round of 50 numbers all taken by an address
+rule is taken to mean that rule claims every number, and the page isn't made: "Every
+address made from this name is taken: choose another name", which the editor shows as the save's
+refusal. A route of one address (`/blog`) still leaves the next number (`blog-2`). Marked done once
+it's live.
