@@ -1,6 +1,6 @@
 {
 	"name": "@sitefreq/api",
-	"version": "0.7.2-rc.2",
+	"version": "0.7.2",
 	"type": "module",
 	"engines": {
 		"node": ">=24"
