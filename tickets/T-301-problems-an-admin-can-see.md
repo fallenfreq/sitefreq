@@ -7,7 +7,7 @@ state: unstarted
 priority:
 created: 2026-12-28
 completed:
-related: [T-279]
+related: [T-279, T-332]
 ---
 
 ## What
@@ -15,7 +15,7 @@ related: [T-279]
 The owner's idea (2026-12-28): problems that people meet in their browser are sent to the server
 and kept in Cloudflare's logs, beside the server's own, so the site's owner sees them in
 Cloudflare's dashboard. Today they never leave the browser's console (`docs/errors.md`, "Known
-issues"). Later, an admin could see them in the app too.
+issues"). Showing them in the admin, from any log provider, is T-332.
 
 ## First cases, from T-279
 
