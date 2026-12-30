@@ -16,6 +16,10 @@ export const PAGE_DATA_ID = 'sitefreq-page-data'
  * menu), in every page the server answers. */
 export const SITE_DATA_ID = 'sitefreq-site-data'
 
+/** The id of the `<script type="application/json">` holding the site's default page frame (T-300), or
+ * null where it has none, in every page the server answers. */
+export const DEFAULT_FRAME_ID = 'sitefreq-default-frame'
+
 /** The name of the `<meta>` holding the site's own address (`https://example.com`), which the app's
  * pages make their canonical addresses with, as the server's answer does: one address, whichever
  * one the page was opened at. */

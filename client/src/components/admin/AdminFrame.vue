@@ -12,6 +12,7 @@ import { RouterView } from 'vue-router'
 // routes.ts).
 const pages = [
 	{ title: 'Pages', icon: 'description', to: '/admin/pages' },
+	{ title: 'Page frames', icon: 'web_asset', to: '/admin/frames' },
 	{ title: 'Pictures', icon: 'image', to: '/admin/pictures' },
 	{ title: 'Tags', icon: 'sell', to: '/admin/collections' },
 	{ title: 'Data', icon: 'database', to: '/admin/data' },

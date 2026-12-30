@@ -22,6 +22,8 @@ declare module 'vue-router' {
 		role?: string
 		// The page is the editor, which brings its own bars in place of the site's header and footer.
 		editor?: boolean
+		// The page is always in the platform's own page frame, whatever the site's default is.
+		platformFrame?: boolean
 	}
 }
 

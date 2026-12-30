@@ -7,10 +7,11 @@ import { siteTags } from './tag.js'
 // has it, and its part, what lay between the frame's marks (drawingCut.ts), kept in the site's
 // drawing storage (T-306, domain/drawingKeys.ts), which its row names. Each outcome, a drawing
 // or why there's none, records what it was drawn from: the release that drew it, what the stylesheet
-// says about themes (the text `site_design.published_themes` holds), the site's saved data and the
-// page's or collection's own inputs. It counts only while they're unchanged. A page or collection has one outcome at most.
+// says about themes (the text `site_design.published_themes` holds), the site's saved data, the page
+// frame it's in (T-300) and the page's or collection's own inputs. It counts only while they're unchanged. A page or collection has one outcome at most.
 
-// What a frame is drawn from: the release, the themes and its HTML, hashed into its key, so a frame
+// A drawn frame: what's drawn round a page's place, whichever page frame (a page, page.ts) it's of.
+// What it's drawn from: the release, the themes and its HTML, hashed into its key, so a frame
 // drawn the same by another release, or with other themes, is a row of its own.
 export const siteFrames = sqliteTable('site_frames', {
 	frameKey: text('frame_key', { length: 64 }).primaryKey(),
@@ -36,6 +37,10 @@ const drawnWith = () => ({
 	// The site's saved data, which the frame shows (its title, its menu), as its fingerprint
 	// (siteDataFingerprint). None for a drawing from before it was kept, so never current.
 	siteDataFingerprint: text('site_data_fingerprint', { length: 64 }).notNull().default(''),
+	// The page frame it was drawn in (T-300), at its version then; neither for the platform's own, or
+	// for none (a page that's a frame itself). Not a reference: a drawing says what was true.
+	framePageId: integer('frame_page_id'),
+	frameVersion: integer('frame_version'),
 })
 
 // Where a drawing's part is: its key in the drawing storage, written once (drawingKeys.ts).

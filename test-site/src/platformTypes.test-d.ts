@@ -17,7 +17,7 @@ import { trpc as siteTrpc } from './trpc'
 
 // What a site hands the platform.
 
-// @ts-expect-error A nav is a component.
+// @ts-expect-error The nav is a block of a page frame's, not a setting.
 export const navigation: SiteSettings = { navigation: 42 }
 // @ts-expect-error The title is saved data, not a setting.
 export const title: SiteSettings = { title: 'Test site' }

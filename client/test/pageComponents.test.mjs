@@ -86,3 +86,16 @@ test("an editor without a site's component can't open a page holding it", () => 
 	const platformOnly = getSchema(getContentExtensions({ components: joinPageComponents() }))
 	assert.equal(platformOnly.nodes[siteCard.uuid], undefined)
 })
+
+test('a component nothing goes in is written as its tag alone, and one that holds blocks with a place for them', () => {
+	const siteNav = { ...siteCard, content: '' }
+	const written = (component) => {
+		const schema = getSchema(
+			getContentExtensions({ components: joinPageComponents([component]) }),
+		)
+		const type = schema.nodes[component.uuid]
+		return { isLeaf: type.isLeaf, holes: type.spec.toDOM(type.create()).filter((p) => p === 0) }
+	}
+	assert.deepEqual(written(siteNav), { isLeaf: true, holes: [] })
+	assert.deepEqual(written(siteCard), { isLeaf: false, holes: [0] })
+})

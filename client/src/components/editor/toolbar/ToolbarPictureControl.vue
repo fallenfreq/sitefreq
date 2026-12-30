@@ -59,21 +59,17 @@
 			/>
 		</div>
 	</ToolbarPanelItem>
-	<!-- Over the page, not in the toolbar, which cuts off what's wider than it; and over the editor's
-	     bars, which are over a page's other panels. -->
-	<Teleport to="body">
-		<div class="picture-picker">
-			<StackableSheet
-				mobile-height="85%"
-				desktop-width="min(40rem, 60%)"
-				:open="isLooking"
-				label="Your pictures"
-				@close="onLookedEnough"
-			>
-				<PictureGrid v-if="isLooking" @pick="onPickUploaded" />
-			</StackableSheet>
-		</div>
-	</Teleport>
+	<!-- Over the editor's bars, which are over a page's other panels. -->
+	<StackableSheet
+		style="--z-panel: var(--z-modal)"
+		mobile-height="85%"
+		desktop-width="min(40rem, 60%)"
+		:open="isLooking"
+		label="Your pictures"
+		@close="onLookedEnough"
+	>
+		<PictureGrid v-if="isLooking" @pick="onPickUploaded" />
+	</StackableSheet>
 </template>
 
 <script setup lang="ts">
@@ -184,9 +180,6 @@ const onAddress = () => {
 @layer ui {
 	.picture-panel {
 		inline-size: min(22rem, 80vw);
-	}
-	.picture-picker {
-		--z-panel: var(--z-modal);
 	}
 }
 </style>

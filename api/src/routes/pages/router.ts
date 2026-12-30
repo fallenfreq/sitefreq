@@ -1,5 +1,5 @@
 import { uploadsIn } from '@sitefreq/shared/uploads'
-import { and, desc, eq, inArray, lt, ne, type SQLWrapper } from 'drizzle-orm'
+import { and, desc, eq, getColumns, inArray, lt, ne, type SQLWrapper } from 'drizzle-orm'
 import type { BatchItem } from 'drizzle-orm/batch'
 import { createSelectSchema } from 'drizzle-orm/zod'
 import { z } from 'zod'
@@ -8,6 +8,20 @@ import { type Db, writeTogether } from '../../db.js'
 import { pagePrefix } from '../../domain/drawingKeys.js'
 import { forgetDrawings } from '../../domain/drawings.js'
 import { ConflictError, NotFoundError, ValidationError } from '../../domain/errors.js'
+import {
+	asPageFrame,
+	chooseDefaultFrame,
+	chooseFrame,
+	deletePage,
+	frameColumns,
+	frameInRow,
+	frameNotNeeded,
+	frames,
+	frameValues,
+	mustBeFrame,
+	readDefaultFrame,
+	refuseNeededFrame,
+} from '../../domain/pageFrames.js'
 import { recordPicturesUsed } from '../../domain/pictures.js'
 import { makesNewer, takesSave } from '../../domain/saveOrder.js'
 import {
@@ -93,8 +107,20 @@ const listColumns = {
 
 /** A published page's details, as a visitor reads them: without the editor's key, which only the
  * editor uses; with the version, which isn't secret and says when its content changed. Its content
- * is read from the server's own address for it (server/publishedPage.ts). */
-export const publishedPageColumns = { ...listColumns, version: sitePages.version }
+ * and its page frame are read from the server's own address for it (server/publishedPage.ts). */
+export const publishedPageColumns = {
+	...listColumns,
+	version: sitePages.version,
+	isFrame: sitePages.isFrame,
+}
+
+// What the admin lists show besides: which pages are page frames, and where each is used.
+const adminListColumns = {
+	...listColumns,
+	isFrame: sitePages.isFrame,
+	frameId: sitePages.frameId,
+	isDefaultFrame: sitePages.isDefaultFrame,
+}
 
 export const publicPagesRouter = router({
 	// A lookup that finds nothing returns null: TanStack Query treats undefined data as an error.
@@ -110,6 +136,12 @@ export const publicPagesRouter = router({
 				.get()) ?? null
 		)
 	}),
+
+	// The default page frame, for a page that came without it, and after an admin changes it; null
+	// where the site has none, and pages are in the platform's own.
+	defaultFrame: publicProcedure.query(async ({ ctx }) =>
+		asPageFrame(await readDefaultFrame(ctx.db)),
+	),
 
 	list: publicProcedure.query(({ ctx }) =>
 		ctx.db
@@ -140,16 +172,28 @@ export const publicPagesRouter = router({
 })
 
 export const adminPagesRouter = router({
+	// With the page frame it chose, as a published page's address answers it.
 	getBySlug: adminProcedure.input(pageAddress).query(async ({ input: { slug }, ctx }) => {
 		if (slug === null) return null
-		return (await ctx.db.select().from(sitePages).where(eq(sitePages.slug, slug)).get()) ?? null
+		const row = await ctx.db
+			.select({ ...getColumns(sitePages), ...frameColumns })
+			.from(sitePages)
+			.leftJoin(frames, eq(frames.pageId, sitePages.frameId))
+			.where(eq(sitePages.slug, slug))
+			.get()
+		if (!row) return null
+		const { framePageId, frameVersion, frameContentJson, ...page } = row
+		return {
+			...page,
+			frame: asPageFrame(frameInRow({ framePageId, frameVersion, frameContentJson })),
+		}
 	}),
 
 	// Each with what's said if its address is taken (server/appAddresses.ts): by a code page the
 	// site added since, or a platform page an update added.
 	list: adminProcedure.query(async ({ ctx }) => {
 		const [pages, addresses] = await Promise.all([
-			ctx.db.select(listColumns).from(sitePages).orderBy(desc(sitePages.updatedAt)),
+			ctx.db.select(adminListColumns).from(sitePages).orderBy(desc(sitePages.updatedAt)),
 			ctx.appAddresses(),
 		])
 		return pages.map((page) => {
@@ -205,11 +249,19 @@ export const adminPagesRouter = router({
 			pageInput
 				.pick({ name: true, imageUrl: true, contentJson: true })
 				.partial({ imageUrl: true })
-				.extend({ tagIds: collectionIds.optional(), ...saveInput }),
+				.extend({
+					tagIds: collectionIds.optional(),
+					// The page frame chosen before the first save; none is the default.
+					frameId: pageInput.shape.pageId.optional(),
+					...saveInput,
+				}),
 		)
 		.mutation(async ({ input, ctx }) => {
 			const { name, contentJson, savedFrom, newVersion } = input
 			const tagIds = input.tagIds ?? []
+			const asFrame = frameValues(contentJson)
+			const frameId = asFrame.isFrame ? null : (input.frameId ?? null)
+			if (frameId !== null) await mustBeFrame(ctx.db, frameId)
 			// A slug whose address is taken (server/appAddresses.ts) is skipped, as one in use is.
 			const addresses = await ctx.appAddresses()
 			// A page with this editor's key is an earlier try's, which landed and lost its answer: this
@@ -232,6 +284,8 @@ export const adminPagesRouter = router({
 								savedFrom,
 								version: newVersion,
 								slug,
+								isFrame: asFrame.isFrame,
+								frameId,
 								...(input.imageUrl != null ? { imageUrl: input.imageUrl } : {}),
 							})
 							.onConflictDoUpdate({
@@ -241,6 +295,8 @@ export const adminPagesRouter = router({
 									name,
 									version: newVersion,
 									updatedAt: new Date(),
+									isFrame: asFrame.isFrame,
+									frameId,
 								},
 								setWhere: lt(sitePages.version, newVersion),
 							})
@@ -286,6 +342,7 @@ export const adminPagesRouter = router({
 		)
 		.mutation(async ({ input, ctx }) => {
 			const { pageId, contentJson, version, newVersion, savedFrom } = input
+			const asFrame = frameValues(contentJson)
 			const [, [saved]] = await ctx.db.batch([
 				// The key goes with the save, as one page has it: another page has it only if a new
 				// page's try made that page after this one moved on (create), and this editor makes no
@@ -296,11 +353,18 @@ export const adminPagesRouter = router({
 					.where(and(eq(sitePages.savedFrom, savedFrom), ne(sitePages.pageId, pageId))),
 				ctx.db
 					.update(sitePages)
-					.set({ contentJson, version: newVersion, savedFrom, updatedAt: new Date() })
+					.set({
+						contentJson,
+						version: newVersion,
+						savedFrom,
+						updatedAt: new Date(),
+						...asFrame,
+					})
 					.where(
 						and(
 							eq(sitePages.pageId, pageId),
 							takesSave(sitePages, { version, newVersion, savedFrom }),
+							frameNotNeeded(ctx.db, contentJson),
 						),
 					)
 					.returning({ version: sitePages.version }),
@@ -312,6 +376,8 @@ export const adminPagesRouter = router({
 			])
 			if (saved) return saved
 			await mustExist(ctx.db, sitePages.pageId, pageId, 'Page not found')
+			if (!asFrame.isFrame)
+				await refuseNeededFrame(ctx.db, pageId, 'take its frame-page block out')
 			throw new ConflictError(movedOn)
 		}),
 
@@ -376,15 +442,32 @@ export const adminPagesRouter = router({
 			return { pageId }
 		}),
 
+	// The page frame a page is shown in, or the default (null).
+	setFrame: adminProcedure
+		.input(
+			z.object({
+				pageId: pageInput.shape.pageId,
+				frameId: pageInput.shape.pageId.nullable(),
+			}),
+		)
+		.mutation(async ({ input: { pageId, frameId }, ctx }) => {
+			await chooseFrame(ctx.db, pageId, frameId)
+			return { pageId }
+		}),
+
+	// The page frame for everything that chooses none, or the platform's own (null).
+	setDefaultFrame: adminProcedure
+		.input(z.object({ pageId: pageInput.shape.pageId.nullable() }))
+		.mutation(async ({ input: { pageId }, ctx }) => {
+			await chooseDefaultFrame(ctx.db, pageId)
+			return { pageId }
+		}),
+
 	// Answers with what it deleted, as the other changes do, never the database's own reply.
 	delete: adminProcedure
 		.input(pageInput.pick({ pageId: true }))
 		.mutation(async ({ input, ctx }) => {
-			const deleted = await ctx.db
-				.delete(sitePages)
-				.where(eq(sitePages.pageId, input.pageId))
-				.returning({ pageId: sitePages.pageId })
-				.get()
+			const deleted = await deletePage(ctx.db, input.pageId)
 			if (!deleted) throw new NotFoundError('Page not found')
 			const kept = drawingKeeping(ctx)
 			if (kept) forgetDrawings(kept, pagePrefix(deleted.pageId))

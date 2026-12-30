@@ -96,7 +96,7 @@ test('a title saved shows in the tab, and Enter saves it', async ({ page, themeC
 	await expect(savedIn('Site title')).toHaveText('Saved')
 	expect(sent).toEqual([{ id: 'siteTitle', value: 'After' }])
 	await expect(page).toHaveTitle('After')
-	await expect(page.locator('.app-footer')).toContainText('After')
+	await expect(page.getByRole('contentinfo')).toContainText('After')
 })
 
 test('a menu saved shows in the header: a page, a group and another site', async ({

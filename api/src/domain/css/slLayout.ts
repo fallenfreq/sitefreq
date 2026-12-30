@@ -99,8 +99,8 @@ export const GAP_LAYOUT_SELECTOR = GAP_LAYOUTS.map((name) => `.${name}`).join(',
 // Fixed CSS with a child or sibling combinator goes through forBlocks, so it also reaches the
 // blocks in a component's content box (nodeViewSelectors.ts). Every theme rule goes through it too
 // (generateCss.ts).
-export const forBlocks = (selector: string, shown = '', only = ''): string =>
-	throughNodeViews(selector, GAP_LAYOUT_SELECTOR, shown, only, `:not(${OUT_OF_FLOW})`)
+export const forBlocks = (selector: string, shown = '', only = '', from = ''): string =>
+	throughNodeViews(selector, GAP_LAYOUT_SELECTOR, shown, only, `:not(${OUT_OF_FLOW})`, from)
 
 // The margin before an inset's line: the set margin, or half the width left over past the
 // column's limit if that's more. One sum for an inset's tracks, sl-inset-line's padding and a
@@ -124,6 +124,13 @@ export const PLACED_SIDEWAYS = `.sl-over:is(${ALIGNED_SIDEWAYS})`
 // A document: the box for a page's blocks, which whatever draws a page marks page-document (the
 // client's PAGE_DOCUMENT), in the editor and on published pages.
 export const DOCUMENT = '.page-document'
+
+// What a component block with nothing in it draws (a nav, or a page frame's place for a page, which
+// holds the whole app's page), by the marks the client puts on its box (editor/ownParts.ts): the
+// component's own screen, not the document's blocks, so the document's rules for what's deep in it leave
+// it out, and those for app screens take it in. A document inside it, the page shown in a frame, is a
+// document again. Matches the parts, not the box. Only ever used inside :not(…), :is(…) or :where(…).
+export const OWN_PARTS = `[data-own-parts] *, [data-frame-page] *:not([data-frame-page] ${DOCUMENT} *)`
 
 // A document that's an inset's item: the box it's mounted in, which whatever shows a page marks
 // page-content, as the inset's own item, and the document in it. Its top-level blocks are the
@@ -217,9 +224,9 @@ export const shownIn = (band: WidthBand): string =>
 export const IN_BOX_SIZED_BY_CONTENT = `:is(td, th, .sl-cluster, .sl-cover, ${ALIGNED_SIDEWAYS}) *`
 const AUTO_SPLIT_COLUMN = forBlocks('.sl-split:not([style*="--sl-template"]) > :first-child')
 export const SIZED_BY_CONTENT_SELECTOR = [
-	`${DOCUMENT} ${IN_BOX_SIZED_BY_CONTENT}`,
-	`${DOCUMENT} ${AUTO_SPLIT_COLUMN}`,
-	`${DOCUMENT} ${AUTO_SPLIT_COLUMN} *`,
+	`${DOCUMENT} ${IN_BOX_SIZED_BY_CONTENT}:not(${OWN_PARTS})`,
+	`${DOCUMENT} ${AUTO_SPLIT_COLUMN}:not(${OWN_PARTS})`,
+	`${DOCUMENT} ${AUTO_SPLIT_COLUMN} *:not(${OWN_PARTS})`,
 ].join(', ')
 
 export const COLLAPSE_HOST_SELECTOR = COLLAPSE_HOSTS.map((name) => `.${name}`).join(', ')

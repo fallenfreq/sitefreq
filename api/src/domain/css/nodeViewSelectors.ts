@@ -16,6 +16,8 @@
 //     inside :has(), whose blocks may query another width.
 //   - Given only (a compound selector), the element the selector finds must match it too: it's
 //     added to the last compound selector, before any pseudo-element.
+//   - Given from (a compound selector), so must the element the selector starts from: a test a browser
+//     then makes only of the few elements that wear the rule's class, not of every element.
 // Inserted tests have no specificity (:where) and a selector's alternatives share one, so a
 // rewritten selector keeps the specificity it was written with.
 // Selectors it can't map faithfully throw SelectorUnfit: :has() inside :has() (the browser drops
@@ -43,6 +45,7 @@ interface Context {
 	shown: string
 	only: string
 	inFlow: string
+	from: string
 	inHas: boolean
 }
 
@@ -65,15 +68,16 @@ interface Block {
 // stepAside: the layouts whose content box is `display: contents`, as a selector list. shown:
 // what counts as a shown block, as a compound selector. only: what the element found must also
 // match, as a compound selector. inFlow: what counts as a block in the flow, as a compound
-// selector.
+// selector. from: what the element it starts from must also match, as a compound selector.
 export function throughNodeViews(
 	selector: string,
 	stepAside = '',
 	shown = '',
 	only = '',
 	inFlow = '',
+	from = '',
 ): string {
-	const ctx: Context = { stepAside, shown, only, inFlow, inHas: false }
+	const ctx: Context = { stepAside, shown, only, inFlow, from, inHas: false }
 	try {
 		return mapList(selector, ctx, false).join(', ')
 	} catch (error) {
@@ -84,7 +88,7 @@ export function throughNodeViews(
 
 function mapList(list: string, ctx: Context, relative: boolean): string[] {
 	const out = splitList(list).flatMap((complex) => {
-		const steps = afterShown(parseSteps(complex, ctx, relative), ctx)
+		const steps = startingFrom(afterShown(parseSteps(complex, ctx, relative), ctx), ctx)
 		let last: Block | null = null
 		for (const [i, step] of steps.entries()) {
 			if (step.compound.pseudoElement && i < steps.length - 1)
@@ -100,6 +104,15 @@ function mapList(list: string, ctx: Context, relative: boolean): string[] {
 }
 
 // ─── Mapping ─────────────────────────────────────────────────────────────
+
+function startingFrom(steps: Step[], ctx: Context): Step[] {
+	if (!ctx.from || ctx.inHas) return steps
+	return steps.map((step, i) =>
+		i > 0
+			? step
+			: { ...step, compound: { ...step.compound, text: step.compound.text + ctx.from } },
+	)
+}
 
 function afterShown(steps: Step[], ctx: Context): Step[] {
 	if (!ctx.shown || ctx.inHas) return steps

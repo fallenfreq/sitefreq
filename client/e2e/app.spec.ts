@@ -124,8 +124,8 @@ test("the editor shows its own bars, never the site's header or footer", async (
 		const seen = { header: false, footer: false }
 		Object.assign(window, { seen })
 		new MutationObserver(() => {
-			seen.header ||= document.querySelector('.app-header') !== null
-			seen.footer ||= document.querySelector('.app-footer') !== null
+			seen.header ||= document.querySelector('header .site-nav') !== null
+			seen.footer ||= document.querySelector('footer') !== null
 		}).observe(document, { childList: true, subtree: true })
 	})
 	await openTests(page, themeClass)
@@ -136,8 +136,8 @@ test("the editor shows its own bars, never the site's header or footer", async (
 	expect((await box(page.locator('.editor-top-bar'))).top, 'the bars at the top').toBe(0)
 	// Leaving brings them back.
 	await moveTo(page, '/examples/code-page')
-	await expect(page.locator('.app-header')).toBeVisible()
-	await expect(page.locator('.app-footer')).toBeVisible()
+	await expect(page.getByRole('banner')).toBeVisible()
+	await expect(page.getByRole('contentinfo')).toBeVisible()
 })
 
 test('while writing, the page scrolls on until its last line sits under the bars', async ({
@@ -167,10 +167,9 @@ test('while writing, the page scrolls on until its last line sits under the bars
 	const end = () =>
 		page.evaluate(() => {
 			const content = document.querySelector('main')!.getBoundingClientRect()
-			const footer = document.querySelector('.app-footer')!.getBoundingClientRect()
-			const margin = parseFloat(
-				getComputedStyle(document.querySelector('.app-frame')!).rowGap,
-			)
+			const footer = document.querySelector('footer')!.getBoundingClientRect()
+			// The page margin, which the header has above it.
+			const margin = document.querySelector('header')!.getBoundingClientRect().top + scrollY
 			return { content: content.bottom, footer, margin }
 		})
 	await fakeReplies(page, {
@@ -242,11 +241,11 @@ test("a stored page's blocks are drawn with their own look", async ({ page }) =>
 		]),
 	})
 	await page.goto('/')
-	await expect(page.locator('.page-content h1')).toHaveClass('sf sf-heading-1')
-	await expect(page.locator('.page-content ul')).toHaveClass('sf')
-	await expect(page.locator('.page-content li')).toHaveClass('sf')
-	await expect(page.locator('.page-content strong')).toHaveClass('sf')
-	await expect(page.locator('.page-content p:has(strong)')).toHaveClass('sf')
+	await expect(page.locator('main .page-content h1')).toHaveClass('sf sf-heading-1')
+	await expect(page.locator('main .page-content ul')).toHaveClass('sf')
+	await expect(page.locator('main .page-content li')).toHaveClass('sf')
+	await expect(page.locator('main .page-content strong')).toHaveClass('sf')
+	await expect(page.locator('main .page-content p:has(strong)')).toHaveClass('sf')
 })
 
 test("a page in a collection's sheet sits on the sheet's line, and bleeds to its edges", async ({

@@ -50,7 +50,7 @@ export const platformRoutes: readonly RouteRecordRaw[] = [
 		// its parent's).
 		path: '/admin',
 		name: 'admin',
-		meta: { signIn: true, role: 'admin' },
+		meta: { signIn: true, role: 'admin', platformFrame: true },
 		component: () => import('../components/admin/AdminFrame.vue'),
 		redirect: { name: 'admin-pages' },
 		children: [
@@ -58,6 +58,11 @@ export const platformRoutes: readonly RouteRecordRaw[] = [
 				path: 'pages',
 				name: 'admin-pages',
 				component: () => import('../views/admin/AdminPagesView.vue'),
+			},
+			{
+				path: 'frames',
+				name: 'admin-frames',
+				component: () => import('../views/admin/AdminFramesView.vue'),
 			},
 			{
 				path: 'pictures',

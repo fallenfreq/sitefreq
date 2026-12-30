@@ -52,6 +52,14 @@ const PLATFORM_GLOSSARY: readonly Term[] = [
 
 	// The editor's
 	{
+		name: 'Page frame',
+		kind: 'editor',
+		definition:
+			"What's round a page, such as its nav and footer: a page itself, holding a `frame-page` block where each page shown in it goes.",
+		forms: ['page frame', 'page frames'],
+		checked: false,
+	},
+	{
 		name: 'Attributes panel',
 		kind: 'editor',
 		definition:

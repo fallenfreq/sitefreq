@@ -3,13 +3,15 @@
 	<SfStatusDisplay v-else-if="loadFailed" state="error" message="This page couldn't be loaded." />
 	<SfStatusDisplay v-else-if="!page" state="loading" />
 	<template v-else>
-		<RouterLink
-			v-if="isAdmin"
-			class="preview-edit sf sf-button sf-depth-2 sf-is-overlay sf-size-xs sf-on-hover"
-			:to="{ name: 'editor-page', params: { slug: route.params['slug'] } }"
-		>
-			Edit
-		</RouterLink>
+		<!-- In the page's body, as a sheet is (StackableSheet.vue). -->
+		<Teleport v-if="isAdmin" to="body">
+			<RouterLink
+				class="preview-edit sf sf-button sf-depth-2 sf-is-overlay sf-size-xs sf-on-hover"
+				:to="{ name: 'editor-page', params: { slug: route.params['slug'] } }"
+			>
+				Edit
+			</RouterLink>
+		</Teleport>
 		<SfPageShell>
 			<PageContent :page="page" />
 		</SfPageShell>

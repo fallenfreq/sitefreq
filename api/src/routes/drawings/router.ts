@@ -15,6 +15,7 @@ import {
 } from '../../domain/drawings.js'
 import { publishedThemes } from '../../domain/publishedThemes.js'
 import { collectionDrawings, pageDrawingRefusals, pageDrawings } from '../../schemas/drawing.js'
+import { sitePages } from '../../schemas/page.js'
 import { drawingKeeping } from '../drawingKeeping.js'
 import { createPublicPageCaller } from '../publicPageCalls.js'
 
@@ -57,6 +58,8 @@ const outcome = z.discriminatedUnion('kind', [
 const drawnWith = {
 	publishedThemes,
 	siteDataFingerprint: createSelectSchema(pageDrawings).shape.siteDataFingerprint,
+	// The page frame it was drawn in, or none.
+	frame: createSelectSchema(sitePages).pick({ pageId: true, version: true }).nullable(),
 	outcome,
 }
 

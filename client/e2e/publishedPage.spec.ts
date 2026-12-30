@@ -97,7 +97,7 @@ async function publish(page: Page, themeClass: string | null) {
 	)
 	await fakeReplies(page, { 'Pages.getBySlug': storedPage('published', 'Published', content) })
 	await page.goto('/published')
-	await page.locator('.page-document > *').first().waitFor()
+	await page.locator('main .page-document > *').first().waitFor()
 	await useTheme(page, themeClass)
 	await page.evaluate(async () => {
 		await document.fonts.ready
@@ -121,7 +121,7 @@ for (const [seed, name, last] of [
 		await openSeeded(page, seed, last, themeClass)
 		const inEditor = await drawnIn(page, '.page-content:visible > .page-document')
 		await publish(page, themeClass)
-		const published = await drawnIn(page, '.page-content > .page-document')
+		const published = await drawnIn(page, 'main .page-content > .page-document')
 
 		expect(published.blocks.length, 'as many blocks').toBe(inEditor.blocks.length)
 		inEditor.blocks.forEach((block, at) =>

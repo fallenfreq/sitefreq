@@ -6,6 +6,7 @@
 import './assets/main.css'
 
 import { createQueryClient } from '#/config/queryClient'
+import { takeDefaultFrameInPage } from '#/pageFrames/defaultFrame'
 import globalKeyPlugin from '#/plugins/globalKeyPlugin'
 import { createNumberedWebHistory } from '#/router/numberedWebHistory'
 import { notifyError, notifyNotLoaded } from '#/services/errors'
@@ -38,6 +39,7 @@ export function startSite(site: SiteSettings): void {
 	const drawnPage = takeOverDrawnPage(document.getElementById('app'))
 	const queryClient = createQueryClient()
 	if (drawnPage) hydrateFreshData(queryClient, drawnPage.queries)
+	takeDefaultFrameInPage(queryClient)
 	// As the server wrote it in the page, or asked for while the first page gets ready. The app is made
 	// without waiting for it, so a mistake in the site's settings still stops its start.
 	const written = siteDataInPage()

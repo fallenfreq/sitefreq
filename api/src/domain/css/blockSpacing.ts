@@ -3,6 +3,7 @@ import {
 	DOCUMENT_CONTAINER,
 	GAP_LAYOUT_SELECTOR,
 	OUT_OF_FLOW,
+	OWN_PARTS,
 	type WidthBand,
 	shownAlways,
 	shownIn,
@@ -17,6 +18,8 @@ import {
 //     running text — the document, a node view's content box, a plain div block, a quote, a
 //     list item, a task item's content (li[data-checked] > div: the li itself is a layout),
 //     a table cell. Each block that comes after a shown block gets space above it.
+//   What a component draws itself (a nav's lists) isn't the document's, so it gets no space from it
+//     (OWN_PARTS).
 //   A container that wears a layout class isn't a flow container (its gap spaces its
 //     children) — the document included (a drag preview is a document that's a stack) — nor is a
 //     layout's content box, which is `display: contents` (nodeViews.ts).
@@ -32,7 +35,7 @@ const FLOW_CONTAINER =
 
 export function blockSpacing(bands: readonly WidthBand[]): string {
 	const spaced = (shown: string, at: string) => {
-		const block = `:where(${shown}) ~ :where(:not(${OUT_OF_FLOW}))`
+		const block = `:where(${shown}) ~ :where(:not(${OUT_OF_FLOW}, ${OWN_PARTS}))`
 		return `${at}${DOCUMENT}:where(:not(${GAP_LAYOUT_SELECTOR})) > ${block},
 ${at}${DOCUMENT} ${FLOW_CONTAINER} > ${block} { margin-top: var(--sf-spacing-md); }\n`
 	}
@@ -42,7 +45,7 @@ ${at}${DOCUMENT} ${FLOW_CONTAINER} > ${block} { margin-top: var(--sf-spacing-md)
 	)
 	return `@layer reset {
 ${spaced(shownAlways(bands), '\t')}${inBands.join('')}\t/* List items sit closer than blocks. */
-	${DOCUMENT} :where(li) { margin-bottom: var(--sf-spacing-xs); }
+	${DOCUMENT} :where(li:not(${OWN_PARTS})) { margin-bottom: var(--sf-spacing-xs); }
 }
 `
 }

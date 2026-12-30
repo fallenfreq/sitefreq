@@ -18,6 +18,7 @@
 		"./elementsHoldingBlocks": "./elementsHoldingBlocks.ts",
 		"./glossary": "./glossary.ts",
 		"./pageDocument": "./pageDocument.ts",
+		"./pageFrames": "./pageFrames.ts",
 		"./siteData": "./siteData.ts",
 		"./slug": "./slug.ts",
 		"./appRoutes": "./appRoutes.ts",
@@ -81,6 +82,10 @@
 			"./pageDocument": {
 				"types": "./dist/pageDocument.d.ts",
 				"default": "./dist/pageDocument.js"
+			},
+			"./pageFrames": {
+				"types": "./dist/pageFrames.d.ts",
+				"default": "./dist/pageFrames.js"
 			},
 			"./appRoutes": {
 				"types": "./dist/appRoutes.d.ts",

@@ -17,6 +17,7 @@ import type { Context } from '../config/trpc.js'
 import type { Db } from '../db.js'
 import { collectionFingerprint } from '../domain/collectionFingerprint.js'
 import { collectionServing, pageServing } from '../domain/drawings.js'
+import { frameToSend, type FrameVersion, readDefaultFrame } from '../domain/pageFrames.js'
 import type { PublishedThemes } from '../domain/publishedThemes.js'
 import { readSiteData, siteDataFingerprint } from '../domain/siteData/siteData.js'
 import { createPublicPageCaller } from '../routes/publicPageCalls.js'
@@ -70,19 +71,21 @@ export async function appPage(
 	const { policySources = {} } = settings
 	const nonce = newNonce()
 	const db = drizzle(env.DB)
-	const [shell, siteData, answer] = await Promise.all([
+	const [shell, [siteData, defaultFrame], answer] = await Promise.all([
 		readShell(env.ASSETS),
-		readSiteData(db).catch(noneOnFailedRead),
+		Promise.all([readSiteData(db), readDefaultFrame(db)]).catch(noneOnFailedRead),
 		signedIn
 			? null
 			: publicPageAnswer(new URL(request.url), env, db, waitUntil).catch(answerOnFailedReads),
 	])
-	// A drawing shows the title and menu it was drawn with: current only while they're the site's. A
-	// HEAD answer has no body, so nothing stored is asked for.
+	// A drawing shows the title and menu it was drawn with, and the page frame: current only while
+	// they're the site's. A HEAD answer has no body, so nothing stored is asked for.
 	const current =
 		answer?.drawn
 		&& siteData
 		&& request.method !== 'HEAD'
+		&& defaultFrame !== undefined
+		&& (!answer.drawn.inDefaultFrame || isSameFrame(answer.drawn.drawnIn, defaultFrame))
 		&& answer.drawn.siteDataFingerprint === (await siteDataFingerprint(siteData))
 			? answer.drawn
 			: null
@@ -105,6 +108,7 @@ export async function appPage(
 			}),
 			siteOrigin: origin,
 			siteData,
+			...(defaultFrame === undefined ? {} : { defaultFrame }),
 			status: answer?.status ?? 200,
 			...(drawn ? { drawn } : {}),
 			headersOnly: request.method === 'HEAD',
@@ -114,10 +118,13 @@ export async function appPage(
 }
 
 // The page is answered without it, titled as a new site's, and the app asks for it again.
-function noneOnFailedRead(error: unknown): null {
-	console.error("The site's saved data couldn't be read:", error)
-	return null
+function noneOnFailedRead(error: unknown): [null, undefined] {
+	console.error("The site's saved data and default page frame couldn't be read:", error)
+	return [null, undefined]
 }
+
+const isSameFrame = (one: FrameVersion | null, other: FrameVersion | null) =>
+	one?.pageId === other?.pageId && one?.version === other?.version
 
 // A public page whose reads failed is answered as any other address: the app reads again, and says
 // so if it fails too. (An address that can't be a slug isn't a failure: the reads find nothing.)
@@ -195,24 +202,28 @@ async function publicPageAnswer(
 								frame: drawing.frame,
 								partKey: drawing.partKey,
 								siteDataFingerprint: drawing.siteDataFingerprint,
+								drawnIn: drawing.drawnIn,
+								inDefaultFrame: !page.isFrame && drawing.chosenFrame === null,
 								// The page as the browser reads it (PublishedPage), the marker where its
 								// content goes.
 								pageData: {
-									text: superjsonWithStoredJson(
-										(content) =>
-											pageData(
+									text: superjsonWithStoredJson((stored) =>
+										pageData(
+											[
 												[
-													[
-														publicPageReads.page.queryKey({ slug }),
-														{
-															...page,
-															content,
-														} satisfies PublishedPage,
-													],
+													publicPageReads.page.queryKey({ slug }),
+													{
+														...page,
+														content: stored(marker),
+														frame: frameToSend(
+															drawing.chosenFrame,
+															stored,
+														),
+													} satisfies PublishedPage,
 												],
-												themes,
-											),
-										marker,
+											],
+											themes,
+										),
 									),
 									stored: { key: drawing.contentKey, marker },
 								},
@@ -249,6 +260,8 @@ async function publicPageAnswer(
 								frame: drawing.frame,
 								partKey: drawing.partKey,
 								siteDataFingerprint: drawing.siteDataFingerprint,
+								drawnIn: drawing.drawnIn,
+								inDefaultFrame: true,
 								pageData: {
 									text: superjson.stringify(
 										pageData(

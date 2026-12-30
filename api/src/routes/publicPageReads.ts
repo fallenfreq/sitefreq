@@ -5,8 +5,11 @@
 // side: the browser's through its calls file (trpc.ts), the server's through its own caller.
 import type { DehydratedState } from '@tanstack/query-core'
 import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server'
+import type { PageFrame } from '../domain/pageFrames.js'
 import type { PublishedThemes } from '../domain/publishedThemes.js'
 import type { AppRouter } from './appRouter.js'
+
+export type { PageFrame }
 
 type Inputs = inferRouterInputs<AppRouter>
 type Outputs = inferRouterOutputs<AppRouter>
@@ -29,6 +32,8 @@ export const publicPagePaths = {
 // The keys of the reads of pages end `false`: an admin's page keeps its own copy of the same read,
 // with unpublished pages, under the key ending `true`.
 export const publicPageReads = {
+	/** The default page frame, which every answer of the server's comes with; null where there's none. */
+	defaultFrame: { queryKey: () => ['page-frame', 'default'] as const },
 	/** A published page, by its slug; null when there's none. */
 	page: {
 		queryKey: ({ slug }: Inputs['publicPages']['getBySlug']) => ['page', slug, false] as const,
@@ -45,13 +50,18 @@ export const publicPageReads = {
 }
 
 /** A published page as a visitor's browser reads it, from the server's own address for it
- * (server/publishedPage.ts): its details, as `publicPages.getBySlug` gives them, and its content
- * as stored, parsed. Not typed further: the page's renderer checks it. */
-export type PublishedPage = NonNullable<Outputs['publicPages']['getBySlug']> & { content: unknown }
+ * (server/publishedPage.ts): its details, as `publicPages.getBySlug` gives them, its content as
+ * stored, parsed, and the page frame it chose, none being the default. The content isn't typed further:
+ * the page's renderer checks it. */
+export type PublishedPage = NonNullable<Outputs['publicPages']['getBySlug']> & {
+	content: unknown
+	frame: PageFrame | null
+}
 
 /** What each read returns: a page, as its own address answers it; the rest, its procedure's
  * output. */
 export interface PublicPageReadOutputs {
+	defaultFrame: PageFrame | null
 	page: PublishedPage | null
 	collection: Outputs['publicTags']['getBySlug']
 	collectionPages: Outputs['publicPages']['listByCollection']

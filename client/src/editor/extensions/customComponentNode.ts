@@ -1,5 +1,6 @@
 import { type ComponentData } from '#/config/editor/editorComponents'
 import { answerForBox } from '#/editor/componentBoxes'
+import { holdsBlocks, ownPartsMark } from '#/editor/ownParts'
 import { decorationAttributes } from '#/editor/pageRenderer/index'
 import {
 	Node,
@@ -7,20 +8,94 @@ import {
 	VueNodeViewRenderer,
 	mergeAttributes,
 	nodeViewProps,
+	type NodeViewProps,
+	type VueNodeViewRendererOptions,
 } from '@tiptap/vue-3'
-import { defineComponent, h, normalizeClass, onMounted, onUnmounted, ref } from 'vue'
+import { defineComponent, h, normalizeClass, onMounted, onUnmounted, ref, type Ref } from 'vue'
+
+type Box = Ref<{ $el: HTMLElement } | null>
+
+// What a block's box wears besides what its component draws: the page builder's classes, the
+// editor's on the block (its decorations) and the selection outline, which ProseMirror and TipTap add
+// by hand and a redraw removes.
+const useGivenClasses = (props: NodeViewProps, boxRef: Box) => {
+	const given = () => [
+		props.node.attrs['class'],
+		...props.decorations.map((d) => decorationAttributes(d)?.['class']),
+		{ 'ProseMirror-selectednode': props.selected },
+	]
+	// The classes its component drew on the box: what the box wears, less what it's given.
+	const drawnByComponent = () => {
+		const others = new Set(normalizeClass(given()).split(/\s+/))
+		const box = boxRef.value?.$el
+		return box ? [...box.classList].filter((name) => !others.has(name)) : []
+	}
+	// The box ProseMirror keeps for the block is the one drawn first (`nodeDOM`).
+	onMounted(() => {
+		const box = boxRef.value?.$el
+		if (box) answerForBox(box, drawnByComponent)
+	})
+	return given
+}
+
+// A redraw for every change, decorations too: TipTap passes on new decorations only when the block
+// itself changes, and the box draws them.
+const redrawnOnEveryChange: Partial<VueNodeViewRendererOptions> = {
+	update: ({ oldNode, newNode, updateProps }) => {
+		if (newNode.type !== oldNode.type) return false
+		updateProps()
+		return true
+	},
+}
+
+// A block nothing goes in (a nav) is one piece: what's in its box takes no press and no focus, so a
+// press lands on the box, which ProseMirror selects, and no link or button of it works while its page
+// is written.
+const leafView = (data: ComponentData) =>
+	defineComponent({
+		props: nodeViewProps,
+		setup(props) {
+			const boxRef = ref<{ $el: HTMLElement } | null>(null)
+			const given = useGivenClasses(props, boxRef)
+			const hold = () => {
+				for (const part of boxRef.value?.$el.children ?? [])
+					part.toggleAttribute('inert', true)
+			}
+			let observer: MutationObserver | undefined
+			onMounted(() => {
+				hold()
+				observer = new MutationObserver(hold)
+				observer.observe(boxRef.value!.$el, { childList: true })
+			})
+			onUnmounted(() => observer?.disconnect())
+			return () =>
+				h(data.component, {
+					...props.node.attrs,
+					'data-node-view-wrapper': '',
+					...ownPartsMark(data),
+					class: given(),
+					ref: boxRef,
+					// The box can be a link or a button itself (a logo that links home).
+					onClickCapture: (event: MouseEvent) => {
+						event.preventDefault()
+						event.stopImmediatePropagation()
+					},
+				})
+		},
+	})
 
 // Utility function to create a Tiptap node for Vue components
-export function createVueNode({
-	uuid,
-	alias,
-	component,
-	content,
-	props,
-	contentAs,
-	contenteditable = true,
-	atom = false,
-}: ComponentData) {
+export function createVueNode(data: ComponentData) {
+	const {
+		uuid,
+		alias,
+		component,
+		content,
+		props,
+		contentAs,
+		contenteditable = true,
+		atom = false,
+	} = data
 	return Node.create({
 		name: uuid,
 		group: 'block',
@@ -40,12 +115,14 @@ export function createVueNode({
 
 		// Render HTML and allow content inside the component
 		renderHTML({ HTMLAttributes }) {
+			const attributes = mergeAttributes(HTMLAttributes)
 			// '0' means content goes inside
-			return [alias, mergeAttributes(HTMLAttributes), 0]
+			return holdsBlocks(data) ? [alias, attributes, 0] : [alias, attributes]
 		},
 
 		// Add node view for rendering Vue components inside the editor
 		addNodeView() {
+			if (!holdsBlocks(data)) return VueNodeViewRenderer(leafView(data), redrawnOnEveryChange)
 			return VueNodeViewRenderer(
 				defineComponent({
 					props: nodeViewProps,
@@ -128,25 +205,7 @@ export function createVueNode({
 						// touch that moves selects or scrolls without a click, so a tap may wobble.
 						let pressedAt: { x: number; y: number; touch: boolean } | null = null
 
-						// What the box wears besides what its component draws: the page builder's classes,
-						// the editor's on the block (its decorations) and the selection outline, which
-						// ProseMirror and TipTap add by hand and a redraw removes.
-						const given = () => [
-							props.node.attrs['class'],
-							...props.decorations.map((d) => decorationAttributes(d)?.['class']),
-							{ 'ProseMirror-selectednode': props.selected },
-						]
-						// The classes its component drew on the box: what the box wears, less what it's given.
-						const drawnByComponent = () => {
-							const others = new Set(normalizeClass(given()).split(/\s+/))
-							const box = boxRef.value?.$el
-							return box ? [...box.classList].filter((name) => !others.has(name)) : []
-						}
-						// The box ProseMirror keeps for the block is the one drawn first (`nodeDOM`).
-						onMounted(() => {
-							const box = boxRef.value?.$el
-							if (box) answerForBox(box, drawnByComponent)
-						})
+						const given = useGivenClasses(props, boxRef)
 
 						let observer: MutationObserver | undefined
 						onMounted(() => {
@@ -263,15 +322,7 @@ export function createVueNode({
 							)
 					},
 				}),
-				{
-					// A redraw for every change, decorations too: TipTap passes on new decorations only
-					// when the block itself changes, and the box draws them.
-					update: ({ oldNode, newNode, updateProps }) => {
-						if (newNode.type !== oldNode.type) return false
-						updateProps()
-						return true
-					},
-				},
+				redrawnOnEveryChange,
 			)
 		},
 	})

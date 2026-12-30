@@ -1,6 +1,8 @@
 import SlashCommands from '#/components/editor/SlashCommands.vue'
+import { holdsBlocks } from '#/editor/ownParts'
 import { getBlockName, getHeadingName, getNodeAlias } from '#/utils/editor/nodeRegistry'
 import { type Editor, type Range } from '@tiptap/core'
+import { TextSelection, type Transaction } from '@tiptap/pm/state'
 import { type SuggestionOptions, type SuggestionProps } from '@tiptap/suggestion'
 import { VueRenderer } from '@tiptap/vue-3'
 
@@ -11,13 +13,33 @@ export interface SlashItem {
 	command: Command
 }
 
+// Writing goes on after a block nothing goes in, in a paragraph: with it or the next block selected,
+// what's typed would take its place.
+const cursorAfter = (tr: Transaction) => {
+	const { $to } = tr.selection
+	// Put in the middle of a line, or before it: the cursor is in the words after it already.
+	if ($to.parent.isTextblock) return true
+	const line = $to.parent.type.contentMatch.defaultType?.create()
+	if (!$to.nodeAfter?.isTextblock && line) tr.insert($to.pos, line)
+	tr.setSelection(TextSelection.create(tr.doc, $to.pos + 1))
+	return true
+}
+
 // The menu names each block as the breadcrumbs do (getNodeAlias); bold, italic and a link, which
 // aren't blocks, go by what they do. The page components are the editor's own (componentBlocks.ts).
 const componentItems = (editor: Editor): SlashItem[] =>
 	editor.storage.componentBlocks.components.map((value) => ({
 		title: getBlockName(editor, value.uuid),
 		command: ({ editor, range }) => {
-			if (value.content.startsWith('inline')) {
+			if (!holdsBlocks(value)) {
+				editor
+					.chain()
+					.focus()
+					.deleteRange(range)
+					.insertContent({ type: value.uuid })
+					.command(({ tr }) => cursorAfter(tr))
+					.run()
+			} else if (value.content.startsWith('inline')) {
 				editor.chain().focus().deleteRange(range).setNode(value.uuid).run()
 			} else {
 				editor.chain().focus().deleteRange(range).wrapIn(value.uuid).run()

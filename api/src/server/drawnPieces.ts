@@ -1,5 +1,6 @@
 // A current drawing's stored pieces, asked of the site's drawing storage last, once everything else
 // says the drawing is current (T-306).
+import type { FrameVersion } from '../domain/pageFrames.js'
 import type { DrawnPage } from './pageDocument/document.js'
 
 /** A current drawing to answer with, as D1 has it. */
@@ -10,6 +11,10 @@ export interface CurrentDrawing {
 	 * where its marker is (a page's content). */
 	pageData: { text: string; stored?: { key: string; marker: string } }
 	siteDataFingerprint: string
+	/** The page frame it was drawn in, or none. */
+	drawnIn: FrameVersion | null
+	/** Whether that's the default's place: the page chose none. */
+	inDefaultFrame: boolean
 }
 
 /** The drawing with its stored pieces, or none: where the storage hasn't one (a copy written moments

@@ -530,6 +530,25 @@ export async function fakeReplies(page: Page, given: Record<string, Reply>): Pro
 	})
 }
 
+/** The platform's nav and footer as a page holds them (client/src/config/editor/editorComponents.ts). */
+export const SITE_NAV = '4b8e6d13-0f7a-4c52-9e31-a6d85c2f7b04'
+export const SITE_FOOTER = 'e90c3a7f-6b24-4d18-8a5e-1f3d9b7c0e62'
+
+/** Makes a page frame holding these blocks the site's default in every page the server answers, as when
+ * an admin chose it (T-300). */
+export const useDefaultFrame = (page: Page, blocks: Json[]) =>
+	page.route('**/*', async (route) => {
+		if (route.request().resourceType() !== 'document') return route.fallback()
+		const answer = await route.fetch()
+		const frame = { pageId: 900, version: 1, content: { type: 'doc', content: blocks } }
+		const text = superjson.stringify(frame).replaceAll('<', '\\u003c')
+		const body = (await answer.text()).replace(
+			/(<script[^>]*id="sitefreq-default-frame"[^>]*>).*?(<\/script>)/s,
+			(_all, start: string, end: string) => start + text + end,
+		)
+		return route.fulfill({ response: answer, body })
+	})
+
 /** A published page's own address, where the browser reads it with its content (T-306). */
 export const PUBLISHED_PAGE_ADDRESS = '**/page-content/*'
 

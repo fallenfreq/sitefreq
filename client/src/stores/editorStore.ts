@@ -6,8 +6,10 @@ import {
 	type CodeCursor,
 } from '#/editor/codeViewCursor'
 import { cantKeepWords, cantReadWords } from '#/editor/codeViewProblems'
+import { contentToSave } from '#/editor/contentToSave'
 import { CODE_START } from '#/editor/extensions/codeProblems'
 import { underEditorTopBar } from '#/editor/extensions/scrollClearOfEditorTopBar'
+import { rereadDefaultFrame } from '#/pageFrames/defaultFrame'
 import { newSaveKey, nextVersion, saveOver, type SaveKey } from '#/saving/saveOver'
 import { noAnswer, notifyError } from '#/services/errors'
 import { showPrompt } from '#/services/promptModal'
@@ -16,7 +18,8 @@ import { notify } from '#/services/toast'
 import { useDragHandleStore } from '#/stores/dragHandleStore'
 import { trpc } from '#/trpc'
 import { cantKeep } from '#/utils/editor/cantKeep'
-import { useMutation } from '@tanstack/vue-query'
+import { FRAME_PAGE_ID } from '@sitefreq/shared/pageFrames'
+import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import { NodeSelection, Selection } from '@tiptap/pm/state'
 import { createDocument, elementFromString, type Editor } from '@tiptap/vue-3'
@@ -40,6 +43,8 @@ export interface OpenPage extends SaveKey {
 	name: string | null
 	// The name the server has, which a refused rename goes back to.
 	savedName: string | null
+	// The page frame it's shown in; none is the default.
+	frameId: number | null
 	// The collection a new page is saved into.
 	autoTag: number | null
 	// The page as it is, kept up to date as it changes, and as it opened or was last saved: what
@@ -58,6 +63,7 @@ export interface OpenPage extends SaveKey {
 export const useEditorStore = defineStore('editor', () => {
 	// The app's router, as Pinia lets a store take what the app provides.
 	const router = useRouter()
+	const queryClient = useQueryClient()
 	const codeViewDefault = false
 	const isCodeView = ref(codeViewDefault)
 
@@ -88,6 +94,7 @@ export const useEditorStore = defineStore('editor', () => {
 			slug: stored?.slug ?? null,
 			name: stored?.name || null,
 			savedName: stored?.name || null,
+			frameId: stored?.frameId ?? null,
 			autoTag,
 			doc: opened.state.doc,
 			savedDoc: opened.state.doc,
@@ -324,10 +331,7 @@ export const useEditorStore = defineStore('editor', () => {
 		}
 		// The page as it's sent: what's typed while it saves stays unsaved.
 		const doc = open.editor.state.doc
-		const json = open.editor.getJSON()
-		const contentJson = JSON.stringify(
-			json.content?.length ? json : { type: 'doc', content: [{ type: 'paragraph' }] },
-		)
+		const contentJson = JSON.stringify(contentToSave(open.editor.getJSON()))
 		try {
 			if (open.pageId !== null) {
 				open.saveStatus = 'saving'
@@ -350,6 +354,7 @@ export const useEditorStore = defineStore('editor', () => {
 						name,
 						contentJson,
 						tagIds: open.autoTag === null ? undefined : [open.autoTag],
+						frameId: open.frameId ?? undefined,
 						savedFrom: open.savedFrom,
 						newVersion: nextVersion(open, 0),
 					})
@@ -365,6 +370,12 @@ export const useEditorStore = defineStore('editor', () => {
 				open.version = made.version
 			}
 			open.savedDoc = doc
+			// A frame is in none of its own, so the server lets go of the one it chose; and it may be the
+			// site's default, which this tab shows its pages in.
+			if (isFrame.value) {
+				open.frameId = null
+				void rereadDefaultFrame(queryClient)
+			}
 			if (page.value === open) await showAddress(open)
 			// Save's own "Saved" says so (EditorTopBar).
 			open.saveStatus = 'idle'
@@ -401,6 +412,34 @@ export const useEditorStore = defineStore('editor', () => {
 		)
 	}
 
+	// Whether the page on screen is a page frame, as it's written now: it holds the place for a page.
+	const isFrame = computed(() => {
+		let found = false
+		page.value?.doc.descendants((node) => {
+			found ||= node.type.name === FRAME_PAGE_ID
+			return !found && !node.isTextblock
+		})
+		return found
+	})
+
+	const setFrame = useMutation({
+		mutationFn: (input: { pageId: number; frameId: number | null }) =>
+			trpc.adminPages.setFrame.mutate(input),
+	})
+
+	// The page frame it's shown in, or the default (null): stored at once, as a new name is, or with a
+	// new page's first save.
+	const chooseFrame = (frameId: number | null) => {
+		const open = page.value
+		if (!open) return
+		const before = open.frameId
+		open.frameId = frameId
+		if (open.pageId === null) return
+		void setFrame.mutateAsync({ pageId: open.pageId, frameId }).catch(() => {
+			if (open.frameId === frameId) open.frameId = before
+		})
+	}
+
 	/**
 	 * Whether the page on screen has edits Save would keep: whoever edits could save, and it differs
 	 * from how it opened or was last saved (undoing back to that is no edit), or the code view holds
@@ -435,5 +474,7 @@ export const useEditorStore = defineStore('editor', () => {
 		saveUnderWay,
 		hasUnsavedChanges,
 		renamePage,
+		isFrame,
+		chooseFrame,
 	}
 })

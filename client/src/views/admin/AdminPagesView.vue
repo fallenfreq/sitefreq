@@ -172,7 +172,10 @@ const search = ref('')
 
 const filteredPages = computed(() => {
 	const q = search.value.toLowerCase()
-	return (pages.value ?? []).filter((p) => p.name.toLowerCase().includes(q) || p.slug.includes(q))
+	// Page frames have a list of their own (AdminFramesView.vue).
+	return (pages.value ?? []).filter(
+		(p) => !p.isFrame && (p.name.toLowerCase().includes(q) || p.slug.includes(q)),
+	)
 })
 
 const pageTags = computed(() => {

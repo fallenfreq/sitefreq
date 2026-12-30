@@ -9,7 +9,7 @@ import { createSiteRouter } from '#/router/index'
 import { pagePlace } from '#/router/pagePlace'
 import { joinRoutes } from '#/router/routes'
 import { siteDataKey, type SiteData } from '#/siteData/siteData'
-import { siteSettingsKey, type SiteSettings } from '#/siteSettings'
+import type { SiteSettings } from '#/siteSettings'
 import { VueQueryPlugin, type QueryClient } from '@tanstack/vue-query'
 import { createPinia, type Pinia } from 'pinia'
 import type { App, CreateAppFunction, Plugin } from 'vue'
@@ -51,8 +51,6 @@ export function createSiteApp(
 	const app = environment.createApp(AppFrame)
 	// The one list the editor and the pages build their blocks from.
 	app.provide(pageComponentsKey, pageComponents)
-	// Frozen: what the site gave is what every component reads (siteSettings.ts).
-	app.provide(siteSettingsKey, Object.freeze({ ...settings }))
 	app.provide(siteDataKey, environment.siteData)
 	app.provide(contentDocumentKey, environment.contentDocument)
 	app.provide(siteOriginKey, environment.siteOrigin)

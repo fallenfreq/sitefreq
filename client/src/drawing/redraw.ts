@@ -95,7 +95,8 @@ async function redrawNotCurrent(): Promise<void> {
 	try {
 		for (const job of jobs) {
 			realm ??= startedRealm()
-			const asked = { job, themes, siteData: answer.siteData }
+			const { siteData, defaultFrame } = answer
+			const asked = { job, themes, siteData, defaultFrame }
 			let drawn: DrawingAnswer
 			try {
 				drawn = await nextAnswer(realm, asked)

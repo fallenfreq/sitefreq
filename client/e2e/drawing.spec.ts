@@ -17,6 +17,7 @@ const THEMES = { on: ['theme-root', 'theme-dark'], light: 'theme-root', dark: 't
 const SITE_DATA = {
 	siteData: { siteTitle: 'Drawn title', mainMenu: [{ title: 'Drawn link', to: '/' }] },
 	siteDataFingerprint: 'as listed',
+	defaultFrame: null,
 }
 
 // The stamp of the test site's build, as its server reads it.

@@ -1,5 +1,5 @@
 <template>
-	<SfPopover :class="`sf-size-${size}`" align="end" close-on-click>
+	<SfPopover v-model:open="open" :class="`sf-size-${size}`" align="end" close-on-click>
 		<template #trigger="trigger">
 			<SfIconButton
 				v-bind="trigger"
@@ -21,6 +21,8 @@
 import SfIconButton from '#/components/ui/SfIconButton.vue'
 import SfMenu from '#/components/ui/SfMenu.vue'
 import SfPopover from '#/components/ui/SfPopover.vue'
+/** Whether it's open, as its popover says. */
+const open = defineModel<boolean>('open', { default: false })
 withDefaults(
 	defineProps<{
 		tooltip?: string

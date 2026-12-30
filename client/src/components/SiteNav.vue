@@ -123,7 +123,10 @@ const alwaysShownItems = computed(() => items.value.filter((item) => item.always
 
 <style>
 @layer ui {
+	/* As wide as what it's in, even in a box that fits its content (a Cover): it's a container, which
+	   takes no width from its own. */
 	.site-nav {
+		inline-size: 100%;
 		grid-auto-flow: column;
 	}
 

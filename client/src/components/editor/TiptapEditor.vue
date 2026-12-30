@@ -26,6 +26,7 @@ import Commands from '#/editor/extensions/commands/commands'
 import suggestion from '#/editor/extensions/commands/suggestion'
 import { CursorBeforeFocus } from '#/editor/extensions/cursorBeforeFocus'
 import { DragHandle } from '#/editor/extensions/dragHandle'
+import { EmptyBlocks } from '#/editor/extensions/emptyBlocks'
 import { defaultToolbarItems } from '#/editor/extensions/floatingToolbar/defaultItems'
 import {
 	FloatingToolbarExtension,
@@ -44,12 +45,14 @@ import { RememberCursor } from '#/editor/extensions/rememberCursor'
 import { ScrollClearOfEditorTopBar } from '#/editor/extensions/scrollClearOfEditorTopBar'
 import { UpdateAttributesAt } from '#/editor/extensions/updateAttributesAt'
 import { PAGE_DOCUMENT } from '#/editor/pageDocument'
+import { framePageDraws } from '#/pageFrames/framePageDraws'
+import FramePagePlace from '#/pageFrames/FramePagePlace.vue'
 import { useDragHandleStore } from '#/stores/dragHandleStore'
 import { useEditorStore } from '#/stores/editorStore'
 import { useMultiSelectStore } from '#/stores/multiSelectStore'
 import Placeholder from '@tiptap/extension-placeholder'
 import { EditorContent, useEditor, type Content, type Editor } from '@tiptap/vue-3'
-import { onBeforeUnmount, watch } from 'vue'
+import { onBeforeUnmount, provide, watch } from 'vue'
 import CodeView from './CodeView.vue'
 import EditorTopBar from './EditorTopBar.vue'
 import FloatingDragHandle from './FloatingDragHandle.vue'
@@ -62,6 +65,9 @@ const props = defineProps<{ content: Content }>()
 // Once it has taken its content the editor has opened, for the view to open its page with; it
 // closes as it leaves the screen. Content it can't read it refuses, for the view to say so.
 const emit = defineEmits<{ opened: [editor: Editor]; closed: [editor: Editor]; refused: [] }>()
+
+// A page frame's place for a page, while it's written.
+provide(framePageDraws, FramePagePlace)
 
 const toolbarItems: ToolbarItem[] = defaultToolbarItems
 const dragHandleStore = useDragHandleStore()
@@ -104,6 +110,7 @@ const editor = useEditor({
 		PageWarnings,
 		PasteNotice,
 		PictureUploads,
+		EmptyBlocks,
 	],
 	content: '',
 	// TipTap's stylesheet: what's for editing is the app's (tiptap-editing.css), how the text

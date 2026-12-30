@@ -8,6 +8,7 @@
 import { HOME_SLUG } from '#/composables/usePage'
 import { joinPageComponents } from '#/config/editor/pageComponents'
 import type { InvalidContent } from '#/editor/pageRenderer/index'
+import { setDefaultFrame } from '#/pageFrames/defaultFrame'
 import { createSiteApp } from '#/siteApp'
 import { usePageThemesStore } from '#/stores/pageThemesStore'
 import { collectionFingerprint } from '@sitefreq/api/collectionFingerprint'
@@ -48,7 +49,7 @@ const drawingQueryClient = () =>
 async function drawAt(
 	to: RouteLocationRaw,
 	queryClient: QueryClient,
-	{ themes, siteData }: DrawnWith,
+	{ themes, siteData, defaultFrame }: DrawnWith,
 ): Promise<Outcome> {
 	let refusedContent: InvalidContent | undefined
 	const { app, router, pinia } = createSiteApp(site, {
@@ -64,6 +65,7 @@ async function drawAt(
 		siteData,
 		onContentRefused: (refusal) => void (refusedContent ??= refusal),
 	})
+	setDefaultFrame(queryClient, defaultFrame)
 	const { on, light, dark } = themes
 	usePageThemesStore(pinia).drawn = { on, light, dark, isPreview: false }
 	// Vue logs an error and draws on: here it fails the drawing.
@@ -116,6 +118,10 @@ async function drawAt(
 	return { kind: 'drawing', ...cut }
 }
 
+// What a drawing says of the page frame it's in: none for the platform's own.
+const versionOf = (frame: DrawingAsked['defaultFrame']) =>
+	frame && { pageId: frame.pageId, version: frame.version }
+
 // Each route's reads, fetched first, then its drawing, with what it was drawn from.
 async function draw({ job, ...drawnWith }: DrawingAsked): Promise<DrawingAnswer> {
 	const queryClient = drawingQueryClient()
@@ -133,10 +139,12 @@ async function draw({ job, ...drawnWith }: DrawingAsked): Promise<DrawingAnswer>
 				drawnWith,
 			)
 			const { pageId, version, name, imageUrl } = page
+			// A page that's a frame is in none.
+			const frame = page.isFrame ? null : versionOf(page.frame ?? drawnWith.defaultFrame)
 			return {
 				kind: 'page',
 				name,
-				store: { pageId, page: { version, slug, name, imageUrl }, outcome },
+				store: { pageId, page: { version, slug, name, imageUrl }, frame, outcome },
 			}
 		}
 		const [collection, collectionPages] = await Promise.all([
@@ -162,7 +170,12 @@ async function draw({ job, ...drawnWith }: DrawingAsked): Promise<DrawingAnswer>
 		return {
 			kind: 'collection',
 			name: collection.name,
-			store: { tagId: collection.tagId, fingerprint, outcome },
+			store: {
+				tagId: collection.tagId,
+				fingerprint,
+				frame: versionOf(drawnWith.defaultFrame),
+				outcome,
+			},
 		}
 	} catch (error) {
 		return nothing(`${slug} couldn't be drawn: ${said(error)}`)

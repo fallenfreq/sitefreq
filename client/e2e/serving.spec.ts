@@ -1,11 +1,12 @@
 import type { Page, TestInfo } from '@playwright/test'
+import { FRAME_PAGE_ID } from '@sitefreq/shared/pageFrames'
 import { execFileSync } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from './fixtures'
-import { fakeReplies, steadyRequests, type Json } from './helpers'
+import { fakeReplies, SITE_FOOTER, SITE_NAV, steadyRequests, type Json } from './helpers'
 
 // Pages answered with their drawing made ahead of time (T-279), from the test site's own server and
 // database: pages and a collection are stored in it, drawn by an admin's page (its sign-in and the
@@ -91,12 +92,36 @@ const longContent = (first: string) =>
 		],
 	})
 
+// A page frame with a notice above the nav, and the page beside a list of the frame's own.
+const FRAME = JSON.stringify({
+	type: 'doc',
+	content: [
+		paragraph('A notice in the frame'),
+		{ type: SITE_NAV },
+		{
+			type: '13c6b633-ee82-4bc9-951d-fc52b933eec9',
+			attrs: { columns: 2 },
+			content: [
+				{
+					type: 'bulletList',
+					content: [{ type: 'listItem', content: [paragraph('Beside the page')] }],
+				},
+				{ type: FRAME_PAGE_ID },
+			],
+		},
+		{ type: SITE_FOOTER, content: [paragraph('Privacy')] },
+	],
+})
+
 /** What this project's checks store, by its own slugs, so other checks' addresses are untouched. */
 interface Stored {
 	page: string
 	/** A page whose slug holds letters beyond ASCII. */
 	accented: string
 	renamed: string
+	/** A page in a page frame of its own, and that frame (T-300). */
+	framed: string
+	frame: string
 	collection: string
 	cards: string[]
 }
@@ -107,6 +132,8 @@ function storeRows(info: TestInfo): Stored {
 		page: `served-${suffix}`,
 		accented: `café-${suffix}`,
 		renamed: `renamed-${suffix}`,
+		framed: `framed-${suffix}`,
+		frame: `frame-${suffix}`,
 		collection: `served-news-${suffix}`,
 		cards: [1, 2, 3].map((n) => `served-card-${n}-${suffix}`),
 	}
@@ -117,6 +144,10 @@ function storeRows(info: TestInfo): Stored {
 			pageRow(stored.page, 'Served page', longContent('Words drawn ahead of time')),
 			pageRow(stored.accented, 'Café page', longContent('Coffee drawn ahead of time')),
 			pageRow(stored.renamed, 'Before the rename', longContent('A page to rename')),
+			pageRow(stored.framed, 'Framed page', longContent('In a frame of its own')),
+			pageRow(stored.frame, 'Frame', FRAME),
+			`UPDATE site_pages SET is_frame = 1, published = 0 WHERE slug = ${quoted(stored.frame)};`,
+			`UPDATE site_pages SET frame_id = (SELECT page_id FROM site_pages WHERE slug = ${quoted(stored.frame)}) WHERE slug = ${quoted(stored.framed)};`,
 			...stored.cards.map((slug, n) =>
 				pageRow(slug, `Card number ${n + 1}`, longContent(`Card ${n + 1}`)),
 			),
@@ -131,12 +162,14 @@ function storeRows(info: TestInfo): Stored {
 }
 
 function dropRows(stored: Stored): void {
-	const slugs = [stored.page, stored.accented, stored.renamed, ...stored.cards]
+	const slugs = [stored.page, stored.accented, stored.renamed, stored.framed, ...stored.cards]
 		.map(quoted)
 		.join(', ')
 	sql(
 		[
 			`DELETE FROM site_pages WHERE slug IN (${slugs});`,
+			// After the page in it.
+			`DELETE FROM site_pages WHERE slug = ${quoted(stored.frame)};`,
 			`DELETE FROM site_tags WHERE slug = ${quoted(stored.collection)};`,
 			'DELETE FROM site_frames WHERE frame_key NOT IN (SELECT frame_key FROM page_drawings) AND frame_key NOT IN (SELECT frame_key FROM collection_drawings);',
 		].join('\n'),
@@ -186,6 +219,7 @@ async function drawAndStore(page: Page, slugs: { pages: string[]; collections: s
 			publishedThemes,
 			siteData,
 			siteDataFingerprint,
+			defaultFrame: null,
 			pages: ids('site_pages', 'page_id', slugs.pages),
 			collections: ids('site_tags', 'tag_id', slugs.collections),
 		},
@@ -222,7 +256,8 @@ async function drawAndStore(page: Page, slugs: { pages: string[]; collections: s
 			throw new Error(`Not drawn: ${JSON.stringify(outcome)}`)
 		const key = `${Date.now().toString(16)}${n}`.padEnd(64, '0')
 		const frameRow = `INSERT OR IGNORE INTO site_frames (frame_key, html) VALUES (${quoted(key)}, ${quoted(frame)});`
-		const drawnWith = `${quoted(releaseStamp)}, ${quoted(themesText)}, ${quoted(siteDataFingerprint)}`
+		const inFrame = (name: string) => Number(field(field(input, 'frame'), name)) || 'NULL'
+		const drawnWith = `${quoted(releaseStamp)}, ${quoted(themesText)}, ${quoted(siteDataFingerprint)}, ${inFrame('pageId')}, ${inFrame('version')}`
 		if (kind === 'page') {
 			const pageId = Number(field(input, 'pageId'))
 			const stored = pages.get(pageId)
@@ -237,7 +272,7 @@ async function drawAndStore(page: Page, slugs: { pages: string[]; collections: s
 				},
 			)
 			return `${frameRow}
-INSERT OR REPLACE INTO page_drawings (page_id, frame_key, part_key, version, slug, name, image_url, release_stamp, published_themes, site_data_fingerprint)
+INSERT OR REPLACE INTO page_drawings (page_id, frame_key, part_key, version, slug, name, image_url, release_stamp, published_themes, site_data_fingerprint, frame_page_id, frame_version)
 SELECT page_id, ${quoted(key)}, ${quoted(partKey)}, version, slug, name, image_url, ${drawnWith} FROM site_pages WHERE page_id = ${pageId};`
 		}
 		const tagId = Number(field(input, 'tagId'))
@@ -246,7 +281,7 @@ SELECT page_id, ${quoted(key)}, ${quoted(partKey)}, version, slug, name, image_u
 		const partKey = `collection/${tagId}/part/${randomUUID()}`
 		pieces.push({ key: partKey, value: part })
 		return `${frameRow}
-INSERT OR REPLACE INTO collection_drawings (tag_id, frame_key, part_key, fingerprint, release_stamp, published_themes, site_data_fingerprint)
+INSERT OR REPLACE INTO collection_drawings (tag_id, frame_key, part_key, fingerprint, release_stamp, published_themes, site_data_fingerprint, frame_page_id, frame_version)
 VALUES (${tagId}, ${quoted(key)}, ${quoted(partKey)}, ${quoted(fingerprint)}, ${drawnWith});`
 	})
 	putInStorage(pieces)
@@ -289,7 +324,7 @@ test.beforeAll(async ({ browser }, info) => {
 	stored = storeRows(info)
 	const page = await browser.newPage()
 	await drawAndStore(page, {
-		pages: [stored.page, stored.accented, stored.renamed, ...stored.cards],
+		pages: [stored.page, stored.accented, stored.renamed, stored.framed, ...stored.cards],
 		collections: [stored.collection],
 	})
 	await page.close()
@@ -451,6 +486,40 @@ test("a page drawn with a title or menu that isn't the site's now is answered wi
 			.getByRole('link', { name: 'A page in code' }),
 	).toBeVisible()
 	await drawAndStore(page, { pages: [stored.renamed], collections: [] })
+})
+
+test('a page drawn in a page frame of its own is answered and taken over in it, until the frame is saved again', async ({
+	page,
+}) => {
+	const { status, view } = await fetched(page, `/${stored.framed}`)
+	expect(status).toBe(200)
+	await expect(view.getByText('A notice in the frame')).toBeVisible()
+	await expect(view.locator('main').getByText('In a frame of its own')).toBeVisible()
+	await expect(view.locator('footer')).toContainText('Privacy')
+	const messages: string[] = []
+	page.on('console', (message) => messages.push(message.text()))
+	await page.goto(`/${stored.framed}`)
+	await expect.poll(() => appStarted(page)).toBe(true)
+	await expect(page.getByText('A notice in the frame')).toBeVisible()
+	await expect(page.locator('main').getByText('In a frame of its own')).toBeVisible()
+	expect(messages.filter((message) => /hydrat/i.test(message))).toEqual([])
+	// On to a page in the default frame, and back.
+	await page
+		.getByRole('navigation', { name: 'Main' })
+		.getByRole('link', { name: 'A page in code' })
+		.click()
+	await expect(page).toHaveURL(/code-page/)
+	await expect(page.getByText('A notice in the frame')).toHaveCount(0)
+	await page.goBack()
+	await expect(page.getByText('A notice in the frame')).toBeVisible()
+
+	sql(
+		`UPDATE site_pages SET version = version + 1, content_json = replace(content_json, 'A notice', 'Another') WHERE slug = ${quoted(stored.frame)};`,
+	)
+	const { view: after } = await fetched(page, `/${stored.framed}`)
+	await expect(after.locator('#app nav')).toHaveCount(0)
+	await page.goto(`/${stored.framed}`)
+	await expect(page.getByText('Another in the frame')).toBeVisible()
 })
 
 test('the sitemap lists what is published, at the site’s own address', async ({ page }) => {

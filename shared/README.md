@@ -5,6 +5,7 @@ is: TypeScript with no build (Node strips the types, and Vite and Cloudflare's b
 no side builds it and none waits on another's build.
 
 - `slug.ts`: what a slug may hold, and making one from a name.
+- `pageFrames.ts`: the block that makes a page a page frame, and how the server finds it.
 - `docs.ts`: how the docs are written (who a doc is for, its title, how a citation names a doc and
   its sections, the spec's contents), which docs the site shows everyone and which only admins,
   and which files are /docs pages, for the docs' checks, the client's build and the API's.

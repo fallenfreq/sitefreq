@@ -46,7 +46,8 @@ content: string
 ```
 
 What the block holds, as a TipTap content expression: 'block*' (text typed straight in goes
-into a paragraph) or 'inline*'.
+into a paragraph) or 'inline*'. '' for a block nothing goes in, such as a nav: it has no slot, and
+in the editor a press only selects it.
 
 ##### contentAs?
 
@@ -340,40 +341,14 @@ What a site hands the platform at startup. Each is optional; a change needs a re
 
 #### Properties
 
-##### brand?
-
-```ts
-brand?: Component;
-```
-
-The brand in the nav the platform draws when the site gives none. Without it, the site's title,
-linking home.
-
 ##### components?
 
 ```ts
 components?: readonly ComponentData[];
 ```
 
-The site's own page components, after the platform's. Without it, the platform's only.
-
-##### footer?
-
-```ts
-footer?: Component;
-```
-
-The site's footer. Without it, a BasicFooter with the title.
-
-##### navigation?
-
-```ts
-navigation?: Component;
-```
-
-The site's nav, in the header. SiteNav draws the account button; a nav of the site's own draws
-accountLinks its own way. Without it, a SiteNav with the main menu (useSiteData), the brand, the
-account button and the dark mode switch.
+The site's own page components, after the platform's, a nav or footer of its own among them: a page
+frame holds them as any block (docs/sites.md, "Its page frames"). Without it, the platform's only.
 
 ##### routes?
 

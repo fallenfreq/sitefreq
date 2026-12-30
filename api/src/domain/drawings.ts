@@ -32,6 +32,18 @@ import {
 	scriptSafeJson,
 } from './drawingKeys.js'
 import { ConflictError } from './errors.js'
+import {
+	asPageFrame,
+	drawnInFrame,
+	frameColumns,
+	frameInRow,
+	frames,
+	type FrameVersion,
+	isFrameNow,
+	type PageFrame,
+	readDefaultFrame,
+	type StoredFrame,
+} from './pageFrames.js'
 import { type PublishedThemes, publishedThemes } from './publishedThemes.js'
 import type { SiteData } from './siteData/entries.js'
 import { readSiteData, siteDataFingerprint } from './siteData/siteData.js'
@@ -52,6 +64,8 @@ export interface NotCurrent {
 	publishedThemes: PublishedThemes | null
 	siteData: SiteData
 	siteDataFingerprint: string
+	/** The frame of every page that chose none, and of every collection; none, the platform's own. */
+	defaultFrame: PageFrame | null
 	pages: { pageId: number; slug: string }[]
 	collections: { tagId: number; slug: string }[]
 }
@@ -89,6 +103,7 @@ const ofThePageNow = (
 			eq(outcome.imageUrl, sitePages.imageUrl),
 			and(isNull(outcome.imageUrl), isNull(sitePages.imageUrl)),
 		),
+		drawnInFrame(outcome, frames),
 		drawnNow(outcome, releaseStamp),
 	)
 
@@ -101,15 +116,21 @@ export async function listNotCurrent(
 	readCollection: ReadCollection,
 	storage: KVNamespace | undefined,
 ): Promise<NotCurrent> {
-	const siteData = await readSiteData(db)
+	const [siteData, defaultFrame] = await Promise.all([readSiteData(db), readDefaultFrame(db)])
 	const dataFingerprint = await siteDataFingerprint(siteData)
-	const drawnWith = { releaseStamp, siteData, siteDataFingerprint: dataFingerprint }
+	const drawnWith = {
+		releaseStamp,
+		siteData,
+		siteDataFingerprint: dataFingerprint,
+		defaultFrame: asPageFrame(defaultFrame),
+	}
 	const [designs, pages, collections, collectionOutcomes, collectionRefusals] = await db.batch([
 		db.select({ publishedThemes: siteDesign.publishedThemes }).from(siteDesign),
 		db
 			.select({ pageId: sitePages.pageId, slug: sitePages.slug })
 			.from(sitePages)
 			.crossJoin(siteDesign)
+			.leftJoin(frames, isFrameNow)
 			.leftJoin(pageDrawings, ofThePageNow(pageDrawings, releaseStamp, dataFingerprint))
 			.leftJoin(
 				pageDrawingRefusals,
@@ -133,7 +154,12 @@ export async function listNotCurrent(
 			})
 			.from(collectionDrawings)
 			.innerJoin(siteDesign, drawnNow(collectionDrawings, releaseStamp))
-			.where(eq(collectionDrawings.siteDataFingerprint, dataFingerprint)),
+			.where(
+				and(
+					eq(collectionDrawings.siteDataFingerprint, dataFingerprint),
+					drawnInFrame(collectionDrawings, defaultFrame),
+				),
+			),
 		db
 			.select({
 				tagId: collectionDrawingRefusals.tagId,
@@ -141,7 +167,12 @@ export async function listNotCurrent(
 			})
 			.from(collectionDrawingRefusals)
 			.innerJoin(siteDesign, drawnNow(collectionDrawingRefusals, releaseStamp))
-			.where(eq(collectionDrawingRefusals.siteDataFingerprint, dataFingerprint)),
+			.where(
+				and(
+					eq(collectionDrawingRefusals.siteDataFingerprint, dataFingerprint),
+					drawnInFrame(collectionDrawingRefusals, defaultFrame),
+				),
+			),
 	])
 	const themes = themesIn(designs[0]?.publishedThemes)
 	if (!themes) return { ...drawnWith, publishedThemes: null, pages: [], collections: [] }
@@ -167,6 +198,8 @@ interface DrawnWith {
 	releaseStamp: string
 	publishedThemes: PublishedThemes
 	siteDataFingerprint: string
+	/** The page frame it was drawn in, or none: the platform's own, or a page that's a frame. */
+	frame: FrameVersion | null
 	outcome: DrawingOutcome
 }
 
@@ -371,7 +404,7 @@ export async function storePageOutcome(
 				? null
 				: keeping.storage.put(contentKey(pageId, page.version), scriptSafeJson(content)),
 		])
-	const row = { pageId, ...page, ...drawnWith }
+	const row = { pageId, ...page, ...drawnWith, ...drawnFrame(save.frame) }
 	const writes = await outcomeWrites(db, outcome, partKey, drawnWith, {
 		drawing: (frameKey, partKey) =>
 			db
@@ -434,7 +467,7 @@ export async function storeCollectionOutcome(
 	const outcome = await checkedOutcome(save.outcome, bodyContentFault)
 	const partKey = newPartKey(collectionPrefix(tagId))
 	if (outcome.kind === 'drawing') await keeping.storage.put(partKey, outcome.part)
-	const row = { tagId, fingerprint, ...drawnWith }
+	const row = { tagId, fingerprint, ...drawnWith, ...drawnFrame(save.frame) }
 	const writes = await outcomeWrites(db, outcome, partKey, drawnWith, {
 		drawing: (frameKey, partKey) =>
 			db
@@ -476,6 +509,12 @@ export function forgetDrawings(keeping: DrawingKeeping, prefix: string) {
 	)
 }
 
+// What an outcome's row says of the page frame it was drawn in.
+const drawnFrame = (frame: FrameVersion | null) => ({
+	framePageId: frame?.pageId ?? null,
+	frameVersion: frame?.version ?? null,
+})
+
 /** A stored drawing, as it's served: its frame, and where its part is. */
 interface ServedDrawing {
 	/** The frame, with nothing between its marks (drawingCut.ts). */
@@ -485,14 +524,26 @@ interface ServedDrawing {
 	/** The fingerprint of the site's saved data it was drawn with: current only while that's the
 	 * data now, which the server reads for every page. */
 	siteDataFingerprint: string
+	/** The page frame it was drawn in, or none: current only while that's the frame now. */
+	drawnIn: FrameVersion | null
 }
+
+const versionOf = (pageId: number | null, version: number | null): FrameVersion | null =>
+	pageId !== null && version !== null ? { pageId, version } : null
 
 /** What a page is answered with: the themes on, and its drawing by this release with them, if it
  * has one, with the page as it was drawn and where its content is, which the drawing was drawn
  * from (stored for a script: drawingKeys.ts). */
 export interface PageServing {
 	publishedThemes: PublishedThemes | null
-	drawing: (ServedDrawing & { page: PageOutcomeSave['page']; contentKey: string }) | null
+	drawing:
+		| (ServedDrawing & {
+				page: PageOutcomeSave['page']
+				contentKey: string
+				/** The page frame it chose, as it's stored; none is the default. */
+				chosenFrame: StoredFrame | null
+		  })
+		| null
 }
 
 /** What a collection is answered with: the themes on, and its drawing by this release with them, if
@@ -521,15 +572,21 @@ export async function pageServing(
 			slug: pageDrawings.slug,
 			name: pageDrawings.name,
 			imageUrl: pageDrawings.imageUrl,
+			drawnInPageId: pageDrawings.framePageId,
+			drawnInVersion: pageDrawings.frameVersion,
+			chosenFrameId: sitePages.frameId,
+			...frameColumns,
 		})
 		.from(siteDesign)
 		.leftJoin(sitePages, and(eq(sitePages.slug, slug), eq(sitePages.published, true)))
+		.leftJoin(frames, isFrameNow)
 		.leftJoin(
 			pageDrawings,
 			and(
 				eq(pageDrawings.pageId, sitePages.pageId),
 				// Drawn from the content of the version the page is now.
 				eq(pageDrawings.version, sitePages.version),
+				drawnInFrame(pageDrawings, frames),
 				drawnNow(pageDrawings, releaseStamp),
 			),
 		)
@@ -557,6 +614,8 @@ export async function pageServing(
 							imageUrl: row.imageUrl,
 						},
 						contentKey: contentKey(row.pageId, row.version),
+						drawnIn: versionOf(row.drawnInPageId, row.drawnInVersion),
+						chosenFrame: row.chosenFrameId === null ? null : frameInRow(row),
 					}
 				: null,
 	}
@@ -576,6 +635,8 @@ export async function collectionServing(
 			partKey: collectionDrawings.partKey,
 			siteDataFingerprint: collectionDrawings.siteDataFingerprint,
 			fingerprint: collectionDrawings.fingerprint,
+			drawnInPageId: collectionDrawings.framePageId,
+			drawnInVersion: collectionDrawings.frameVersion,
 		})
 		.from(siteDesign)
 		.leftJoin(siteTags, and(eq(siteTags.slug, slug), eq(siteTags.published, true)))
@@ -601,6 +662,7 @@ export async function collectionServing(
 						partKey: row.partKey,
 						fingerprint: row.fingerprint,
 						siteDataFingerprint: row.siteDataFingerprint,
+						drawnIn: versionOf(row.drawnInPageId, row.drawnInVersion),
 					}
 				: null,
 	}

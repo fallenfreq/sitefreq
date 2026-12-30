@@ -1,4 +1,5 @@
 // From api/: pnpm test, which builds dist/ first: the calls are read from it.
+import { FRAME_PAGE_ID } from '@sitefreq/shared/pageFrames'
 import { drizzle } from 'drizzle-orm/d1'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
@@ -113,6 +114,7 @@ async function site({ stamp = BUILD, fault = null, storage = true } = {}) {
 			...(await readPage(slug)),
 			publishedThemes: THEMES,
 			siteDataFingerprint: SITE_DATA,
+			frame: null,
 			outcome,
 			...extra,
 		})
@@ -194,6 +196,7 @@ test('nothing is listed while the stylesheet says nothing of the themes', async 
 		publishedThemes: null,
 		siteData: { siteTitle: 'My site', mainMenu: [] },
 		siteDataFingerprint: SITE_DATA,
+		defaultFrame: null,
 		pages: [],
 		collections: [],
 	})
@@ -265,6 +268,7 @@ test("a collection's outcome holds until its reads change: a page added, renamed
 			fingerprint: await readCollection(slug),
 			publishedThemes: THEMES,
 			siteDataFingerprint: SITE_DATA,
+			frame: null,
 			outcome: drawing('Home', '<ul></ul>'),
 		})
 	await store('news')
@@ -304,6 +308,91 @@ test("the site's title or menu changed lists everything again, and what was draw
 	assert.deepEqual((await listed()).pages, [])
 })
 
+// A page holding the block that marks where a page goes is a frame (T-300).
+const frameJson = (words) =>
+	JSON.stringify({
+		type: 'doc',
+		content: [
+			{ type: 'paragraph', content: [{ type: 'text', text: words }] },
+			{ type: FRAME_PAGE_ID },
+		],
+	})
+
+test('a page frame saved, chosen or made the default lists again only what is shown in it', async () => {
+	const { caller, page, storePage, readCollection, notCurrent, listed } = await site()
+	const { tagId } = await caller.adminTags.create({ name: 'News', published: true })
+	const frame = async (name) =>
+		caller.adminPages.create({
+			name,
+			contentJson: frameJson(name),
+			savedFrom: randomUUID(),
+			newVersion: 1,
+		})
+	const save = ({ pageId, version }, words) =>
+		caller.adminPages.save({
+			pageId,
+			contentJson: frameJson(words),
+			version,
+			newVersion: version + 1,
+			savedFrom: randomUUID(),
+		})
+	const plain = await page('Plain')
+	const landing = await page('Landing')
+	const wide = await frame('Wide')
+	// Draws all that's listed, each in the frame it's in.
+	const drawAll = async (chosen) => {
+		const { pages, collections, defaultFrame } = await notCurrent()
+		const version = (drawn) => drawn && { pageId: drawn.pageId, version: drawn.version }
+		for (const { slug } of pages)
+			await storePage(slug, drawing('Nav', '<p></p>'), {
+				frame: version(slug === 'landing' && chosen ? chosen : defaultFrame),
+			})
+		for (const { slug } of collections)
+			await caller.drawings.storeCollection({
+				stamp: BUILD,
+				tagId,
+				fingerprint: await readCollection(slug),
+				publishedThemes: THEMES,
+				siteDataFingerprint: SITE_DATA,
+				frame: version(defaultFrame),
+				outcome: drawing('Nav', '<ul></ul>'),
+			})
+		assert.deepEqual(await listed(), { pages: [], collections: [] })
+	}
+	await drawAll()
+
+	await caller.adminPages.setFrame({ pageId: landing.pageId, frameId: wide.pageId })
+	assert.deepEqual(await listed(), { pages: ['landing'], collections: [] })
+	await drawAll(wide)
+
+	const { version } = await save(wide, 'Wider')
+	assert.deepEqual(await listed(), { pages: ['landing'], collections: [] })
+	// One drawn in the frame as it was still is.
+	await storePage('landing', drawing('Nav', '<p></p>'), {
+		frame: { pageId: wide.pageId, version: 1 },
+	})
+	assert.deepEqual((await listed()).pages, ['landing'])
+	await drawAll({ pageId: wide.pageId, version })
+
+	const main = await frame('Main')
+	await caller.adminPages.setDefaultFrame({ pageId: main.pageId })
+	assert.deepEqual(await listed(), { pages: ['plain'], collections: ['news'] })
+	assert.deepEqual((await notCurrent()).defaultFrame, {
+		pageId: main.pageId,
+		version: 1,
+		content: JSON.parse(frameJson('Main')),
+	})
+	await drawAll({ pageId: wide.pageId, version })
+	await save(main, 'Main again')
+	assert.deepEqual(await listed(), { pages: ['plain'], collections: ['news'] })
+	await drawAll({ pageId: wide.pageId, version })
+
+	// Back to the platform's own.
+	await caller.adminPages.setDefaultFrame({ pageId: null })
+	assert.deepEqual(await listed(), { pages: ['plain'], collections: ['news'] })
+	assert.equal((await caller.adminPages.getBySlug({ slug: 'plain' })).pageId, plain.pageId)
+})
+
 // ─── Storing ─────────────────────────────────────────────────────────────
 
 test('a store from a page that changed, or with themes no longer on, is refused and stores nothing', async () => {
@@ -317,6 +406,7 @@ test('a store from a page that changed, or with themes no longer on, is refused 
 			...read,
 			publishedThemes: THEMES,
 			siteDataFingerprint: SITE_DATA,
+			frame: null,
 			outcome: drawing('Home', '<p>About</p>'),
 		}),
 		changed,
@@ -335,6 +425,7 @@ test('a store from a page that changed, or with themes no longer on, is refused 
 			...renamed,
 			publishedThemes: THEMES,
 			siteDataFingerprint: SITE_DATA,
+			frame: null,
 			outcome: drawing('Home', '<p>About</p>'),
 		}),
 		changed,
@@ -458,6 +549,7 @@ test('a page or collection deleted takes its outcome with it, and all it kept in
 		fingerprint: await readCollection('news'),
 		publishedThemes: THEMES,
 		siteDataFingerprint: SITE_DATA,
+		frame: null,
 		outcome: drawing('Home', '<ul></ul>'),
 	})
 	// A copy no row names, as a store that failed after writing it leaves.
@@ -541,6 +633,7 @@ test('a collection stored again replaces its part', async () => {
 			fingerprint: await readCollection('news'),
 			publishedThemes: THEMES,
 			siteDataFingerprint: SITE_DATA,
+			frame: null,
 			outcome: drawing('Home', part),
 		})
 	await store('<ul></ul>')

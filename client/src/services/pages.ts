@@ -2,7 +2,7 @@ import { usePageQuery } from '#/composables/usePageQuery'
 import { trpc } from '#/trpc'
 import { publicPageReads, type PublicPageReadOutputs } from '@sitefreq/api/publicPageReads'
 import { useQuery } from '@tanstack/vue-query'
-import { toValue, type MaybeRefOrGetter } from 'vue'
+import { ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
 
 const usePublicPages = () =>
 	useQuery({
@@ -10,10 +10,11 @@ const usePublicPages = () =>
 		queryFn: () => trpc.publicPages.list.query(),
 	})
 
-const useAllPages = () =>
+const useAllPages = ({ enabled = ref(true) }: { enabled?: Ref<boolean> } = {}) =>
 	useQuery({
 		queryKey: ['pages', 'all'],
 		queryFn: () => trpc.adminPages.list.query(),
+		enabled,
 	})
 
 // The pages in a collection; admins also get unpublished ones. Both follow as they change: the

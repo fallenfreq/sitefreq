@@ -27,14 +27,14 @@ save. Until there is one, the home page says "Nothing here yet.", and an admin a
 Create a page named "Home", that opens a new page in the editor. The editor asks for the name on
 the first save, as for any new page. The link doesn't fill it in.
 
-**The site's frame** puts the page margin (`--sf-spacing_page`) above the site's header and
-between the header, the page and the footer, as at the page's sides, so a page adds no space above
-or below of its own. The editor shows its own bars in place of the header and footer, and while the
+**A page's frame** (docs/sites.md, "Its page frames") has the page margin (`--sf-spacing_page`) above it,
+and above and below the page's place in it, as at the page's sides, so a page adds no space above
+or below of its own. The editor shows its own bars in place of the frame, and while the
 page is editable it scrolls on until its last line sits just below the top bar; that space is the
 editor's, not the [theme](glossary.md#theme)'s.
 
 **The editor's screen** is full screen, as page editors' are (WordPress's since 5.4,
-Squarespace, Webflow): the site's header and footer are hidden (the route's `editor` meta), and its
+Squarespace, Webflow): the page's frame is hidden (the route's `editor` meta), and its
 top bar has two rows at every width, so each control is in the same place on a phone and a desktop.
 The page's row holds Exit, the page's name, the warnings, Save, [Code view](glossary.md#code-view)
 and "⋮"; the [breadcrumbs](glossary.md#breadcrumbs) have the second row to themselves, as wide as
@@ -72,6 +72,16 @@ A tool changes a block's settings in place (`updateAttributesAt`), never by writ
 anew, so a block selected whole stays selected and keeps its other settings; only a change of the
 block's kind replaces it. The same goes for a block inside a line of text (an icon, an
 [inline node](glossary.md#inline-node)). A lint rule enforces it (`client/eslint.config.js`).
+
+**A block nothing goes in**, such as a nav, is one piece: a press selects it, and no link or button of it
+works while its page is written. A component that
+holds blocks but has none, as when its only [block](glossary.md#block) was dragged out, shows an Add a block
+button (`emptyBlocks.ts`), which puts in an empty paragraph to type in. A plain box shows none: it can be empty on
+purpose, as a layer over a picture is.
+
+**The empty paragraph at a page's end** is the editor's, there to type the next block in, so it isn't saved
+(`contentToSave.ts`): the editor adds it after a last block that isn't a paragraph each time the page opens.
+An empty line after a paragraph is the author's, and is saved.
 
 **Enter keeps a block's classes.** The [block](glossary.md#block) it makes wears the classes of the
 block it splits, but not its id, so the line after a heading with an `sf-heading-*` class gets it

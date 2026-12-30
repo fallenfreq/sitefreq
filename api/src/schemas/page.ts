@@ -1,4 +1,12 @@
-import { integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
+import { sql } from 'drizzle-orm'
+import {
+	type AnySQLiteColumn,
+	index,
+	integer,
+	sqliteTable,
+	text,
+	uniqueIndex,
+} from 'drizzle-orm/sqlite-core'
 
 export const sitePages = sqliteTable(
 	'site_pages',
@@ -17,10 +25,23 @@ export const sitePages = sqliteTable(
 		// editor makes as it opens a page): what a save is taken by (the pages router's `save`).
 		version: integer('version').notNull().default(1),
 		savedFrom: text('saved_from', { length: 36 }),
+		// Whether it's a page frame (T-300): its content holds the block that marks where a page goes.
+		// Written with each save, from the content (domain/pageFrames.ts), so a list needn't read it.
+		isFrame: integer('is_frame', { mode: 'boolean' }).notNull().default(false),
+		// The frame it's shown in; none is the default. A frame has none.
+		frameId: integer('frame_id').references((): AnySQLiteColumn => sitePages.pageId, {
+			onDelete: 'restrict',
+		}),
+		// The frame for everything that chooses none. With no such row, it's the platform's own.
+		isDefaultFrame: integer('is_default_frame', { mode: 'boolean' }).notNull().default(false),
 	},
 	(t) => [
 		uniqueIndex('site_pages_slug_unique').on(t.slug),
 		uniqueIndex('site_pages_saved_from_unique').on(t.savedFrom),
+		index('site_pages_frame_id_idx').on(t.frameId),
+		uniqueIndex('site_pages_default_frame_unique')
+			.on(t.isDefaultFrame)
+			.where(sql`${t.isDefaultFrame} = 1`),
 	],
 )
 

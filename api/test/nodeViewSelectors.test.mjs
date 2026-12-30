@@ -67,6 +67,16 @@ test('given what counts as shown, "after any block" starts from a shown block', 
 		assert.equal(after(s), map(s), s)
 })
 
+test('given from, the element it starts from must match it, and a block in its :has() needn’t', () => {
+	const from = ':where(.f)'
+	const written = (selector) => throughNodeViews(selector, ASIDE, '', '', '', from)
+	const divided = written('.sf-divide-y > * + *')
+	assert.ok(divided.includes(`.sf-divide-y${from}`))
+	assert.equal(divided.replaceAll(`.sf-divide-y${from}`, '').includes('.sf-divide-y'), false)
+	assert.equal(written('.x'), `.x${from}`)
+	assert.ok(written('.x:has(> .y) > p').includes(`)${from}`))
+})
+
 test('given only, every element found must match it too', () => {
 	const only = ':where(.o)'
 	const found = splitList(throughNodeViews('.sf-divide-y > * + *::before', ASIDE, '', only))

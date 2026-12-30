@@ -1,43 +1,53 @@
 <template>
-	<Transition appear name="slide">
-		<div
-			v-if="open"
-			ref="sheetEl"
-			class="sheet sl-inset sf-depth-3 sf-size-lg"
-			role="dialog"
-			aria-modal="false"
-			:aria-labelledby="label ? titleId : undefined"
-			tabindex="-1"
-			:class="
-				isBelowThreshold
-					? ['sheet--mobile', 'sf-is-edge-bottom']
-					: ['sheet--desktop', 'sf-is-edge-top', 'sf-is-edge-right', 'sf-is-edge-bottom']
-			"
-			@keydown.esc="close"
-		>
-			<!-- Top row stays put while the body scrolls, so the close control never
-			     scrolls away or covers content. -->
-			<div class="sheet-bar sl-cluster sl-align-x-end sf-gap-sm">
-				<p v-if="label" :id="titleId" class="sheet-title sf-text-sm sf-loudness-1">
-					{{ label }}
-				</p>
-				<SfIconButton
-					icon="x"
-					tooltip="Close"
-					class="sf-is-contained"
-					:loudness="1"
-					@click="close"
-				/>
-			</div>
+	<!-- In the page's body: what it's written in can be a container, which holds what's fixed in it in
+	     browsers near our floor. Once mounted, as a page drawn ahead of time has no sheet open. -->
+	<Teleport v-if="isMounted" to="body">
+		<Transition appear name="slide">
+			<div
+				v-if="open"
+				ref="sheetEl"
+				class="sheet sl-inset sf-depth-3 sf-size-lg"
+				role="dialog"
+				aria-modal="false"
+				:aria-labelledby="label ? titleId : undefined"
+				tabindex="-1"
+				v-bind="$attrs"
+				:class="
+					isBelowThreshold
+						? ['sheet--mobile', 'sf-is-edge-bottom']
+						: [
+								'sheet--desktop',
+								'sf-is-edge-top',
+								'sf-is-edge-right',
+								'sf-is-edge-bottom',
+							]
+				"
+				@keydown.esc="close"
+			>
+				<!-- Top row stays put while the body scrolls, so the close control never
+				     scrolls away or covers content. -->
+				<div class="sheet-bar sl-cluster sl-align-x-end sf-gap-sm">
+					<p v-if="label" :id="titleId" class="sheet-title sf-text-sm sf-loudness-1">
+						{{ label }}
+					</p>
+					<SfIconButton
+						icon="x"
+						tooltip="Close"
+						class="sf-is-contained"
+						:loudness="1"
+						@click="close"
+					/>
+				</div>
 
-			<!-- The sheet is an inset whose margin is its padding. The body spans its edges and
-			     carries the line on, so what it shows sits on the sheet's line and a page's blocks
-			     can bleed to the sheet's edges. -->
-			<div class="sheet-body sl-bleed sl-inset sl-scroll-y">
-				<slot />
+				<!-- The sheet is an inset whose margin is its padding. The body spans its edges and
+				     carries the line on, so what it shows sits on the sheet's line and a page's blocks
+				     can bleed to the sheet's edges. -->
+				<div class="sheet-body sl-bleed sl-inset sl-scroll-y">
+					<slot />
+				</div>
 			</div>
-		</div>
-	</Transition>
+		</Transition>
+	</Teleport>
 </template>
 
 <script lang="ts">
@@ -54,6 +64,8 @@ import SfIconButton from '#/components/ui/SfIconButton.vue'
 import { useCollapseBreakpoint } from '#/composables/useCollapseBreakpoint'
 import { nextTick, onMounted, ref, useId, watch } from 'vue'
 const { isBelowThreshold } = useCollapseBreakpoint('md')
+
+defineOptions({ inheritAttrs: false })
 
 const props = defineProps<{
 	/** Its height on a narrow screen, as a CSS length (`85%`). */
@@ -112,7 +124,10 @@ watch(
 )
 
 // Open from the start (e.g. a copied link): nothing to return to, just move focus in.
-onMounted(() => {
+const isMounted = ref(false)
+onMounted(async () => {
+	isMounted.value = true
+	await nextTick()
 	if (props.open) sheetEl.value?.focus()
 })
 </script>

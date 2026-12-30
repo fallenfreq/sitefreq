@@ -31,6 +31,7 @@ import {
 	COLLAPSE_HOST_SELECTOR,
 	DOCUMENT,
 	DOCUMENT_CONTAINER,
+	OWN_PARTS,
 	PLACED_SIDEWAYS,
 	SIZED_BY_CONTENT_SELECTOR,
 	SL_LAYOUT,
@@ -441,13 +442,15 @@ function emitThemeBlocks(
 		// every width leaves hide/show blocks out.
 		//   A rule drawn with ::before or ::after on a block that is itself a container
 		// queries that block, not the box around it.
-		//   "Elsewhere" is tested on the block styled, not the block before: a test on the block
-		// before fails for every block in a document, and the browser then tries each block before
-		// it in turn, so typing in the code view, with its thousands of highlighted pieces, lags.
+		//   Where it is (in a document or elsewhere) is tested on the box the rule starts from (the one
+		// with the lines, in a rule that names it first), not on the block styled, which is every element, nor on the block before: a test
+		// there fails for every block in a document, and the browser then tries each block before it in
+		// turn, so typing in the code view, with its thousands of highlighted pieces, lags.
 		if (written === null || written === forBlocks(sel, '', THEMED_ELEMENT_TOO)) continue
 		for (const band of bands) {
-			const inDocuments = forBlocks(sel, shownIn(band), THEMED_ELEMENT_TOO)
-			const elsewhere = forBlocks(sel, shownIn(band), OUTSIDE_DOCUMENTS + THEMED_ELEMENT_TOO)
+			const at = (place: string) => forBlocks(sel, shownIn(band), THEMED_ELEMENT_TOO, place)
+			const inDocuments = at(IN_DOCUMENTS)
+			const elsewhere = at(OUTSIDE_DOCUMENTS)
 			out += `${indent}@container ${DOCUMENT_CONTAINER} ${band.condition} {\n${rule(inDocuments, `${indent}\t`)}${indent}}\n`
 			out += `${indent}@container ${band.condition} {\n${rule(elsewhere, `${indent}\t`)}${indent}}\n`
 		}
@@ -589,7 +592,10 @@ const columnLayouts = new Set<string>(COLUMN_LAYOUTS)
 const COLLAPSE_FLEX = COLLAPSING_LAYOUTS.filter((name) => !columnLayouts.has(name)).map(
 	(name) => `.${name}`,
 )
-const OUTSIDE_DOCUMENTS = `:where(:not(${DOCUMENT} *))`
+const OUTSIDE_DOCUMENTS = `:where(:not(${DOCUMENT} *), ${OWN_PARTS})`
+const IN_DOCUMENTS = `:where(:not(${OWN_PARTS}))`
+// A component that's one box with nothing in it is a container for its own parts, as on an app screen.
+const HOSTS_OUTSIDE_DOCUMENTS = `:where(:not(${DOCUMENT} *), ${OWN_PARTS}, [data-own-parts])`
 
 // A collapsing layout at a breakpoint stacks: a grid goes to one column, a cluster to a
 // column. The one column can get narrower than what's in it (minmax(0, 1fr), as sl-columns'
@@ -635,7 +641,7 @@ function emitCollapseLayer(
 	let body = `\t${DOCUMENT} { container: ${DOCUMENT_CONTAINER} / inline-size; }\n${neverStacks}`
 	for (const host of [
 		...hostsFor(notSized, COLLAPSE_CLASS_SELECTOR),
-		...hostsFor(`${notSized}${OUTSIDE_DOCUMENTS}`, SWAP_CLASS_SELECTOR),
+		...hostsFor(`${notSized}${HOSTS_OUTSIDE_DOCUMENTS}`, SWAP_CLASS_SELECTOR),
 		`${BLEEDS_FROM_DOCUMENT}:has(${COLLAPSE_CLASS_SELECTOR})`,
 	])
 		body += `\t${host} { container-type: inline-size; }\n`
@@ -660,7 +666,7 @@ function emitCollapseLayer(
 		body += `${each((hidden) => `${hidden}${OUTSIDE_DOCUMENTS}`)} { display: none; }\n`
 		body += '\t}\n'
 		body += `\t@container ${DOCUMENT_CONTAINER} ${band.condition} {\n`
-		body += `${each((hidden) => `:where(${DOCUMENT}) ${hidden}`)} { display: none; }\n`
+		body += `${each((hidden) => `:where(${DOCUMENT}) ${hidden}${IN_DOCUMENTS}`)} { display: none; }\n`
 		body += '\t}\n'
 	}
 	return `@layer sl-layout {\n${body}}\n`

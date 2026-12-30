@@ -567,6 +567,11 @@ A block the editor draws with a Vue component. TipTap's name.
 
 More: [design-system/components/README.md, "Components"](design-system/components/README.md).
 
+### Page frame
+
+What's round a page, such as its nav and footer: a page itself, holding a `frame-page` block where
+each page shown in it goes.
+
 ### Tools
 
 The editor's controls that set classes on a block or on its text: the colours, Corners and the text

@@ -15,12 +15,14 @@ export const RememberCursor = Extension.create<{ key: () => string | null }, { r
 	onCreate() {
 		const kept = read(this.options.key())
 		const { state, view } = this.editor
-		// The nearest place a cursor can go: a picture or a rule kept was selected, not typed in,
-		// and the page may have changed since.
+		// The nearest place to type: a picture or a rule kept was selected, not typed in, and the page may
+		// have changed since. A block selected (a nav that starts a page frame) would go at the first key.
+		// Only a page with no place to type has one selected.
+		const near = state.doc.resolve(Math.min(kept ?? 0, state.doc.content.size))
 		const at =
-			kept === null
-				? Selection.atStart(state.doc)
-				: Selection.near(state.doc.resolve(Math.min(kept, state.doc.content.size)))
+			Selection.findFrom(near, 1, true)
+			?? Selection.findFrom(near, -1, true)
+			?? Selection.near(near)
 		scrollTo(0, 0)
 		if (kept !== null) scrollTo(0, view.coordsAtPos(at.head).top - underEditorTopBar())
 		// Focused at once, and before the cursor goes in. TipTap's focus command, which a cursor put

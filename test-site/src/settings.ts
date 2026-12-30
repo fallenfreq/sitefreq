@@ -18,14 +18,27 @@ const refused = (uuid: ComponentData['uuid'], alias: string): SiteSettings => ({
 	components: [{ uuid, alias, component: {}, props: {}, content: 'block*' }],
 })
 
+const ownNav = (
+	uuid: ComponentData['uuid'],
+	alias: string,
+	component: ComponentData['component'],
+): ComponentData => ({ uuid, alias, component, props: {}, content: '' })
+
 const settingsByName = new Map<string, SiteSettings>([
 	['normal', site],
 	// A site that gives nothing: every default.
 	['empty', {}],
-	// A nav of the site's own, drawing the account links its own way.
-	['own-nav', { navigation: OwnNav }],
-	// A nav of the site's own built on SiteNav, a link's icon a component of the site's.
-	['nav-icon', { navigation: IconNav }],
+	// Navs of the site's own, which a page frame holds: one draws the account links its own way, the
+	// other is built on SiteNav, a link's icon a component of the site's.
+	[
+		'own-navs',
+		{
+			components: [
+				ownNav('1c4e7a92-3b5d-4f60-8a71-5d2e9c0b6f38', 'own-nav', OwnNav),
+				ownNav('92b0d5f7-6e1a-4c83-b4d9-7a3f1e8c2056', 'icon-nav', IconNav),
+			],
+		},
+	],
 	// A page component of the site's own, with a setting of its own.
 	[
 		'own-component',

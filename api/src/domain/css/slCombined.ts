@@ -46,6 +46,11 @@ import {
 //     like an inset, by the mount box (a container, sf-bleed-area); a layout that bleeds from it
 //     collapses by that box (the collapse layer). The mount box and the document pass a bleed on
 //     wherever they are, so a page shown in a side nav takes part.
+//   A page in a page frame (data-frame-page, the client's editor/ownParts.ts) bleeds, so where it
+//     reaches the frame's edges it has the page margin, as any page; beside something it doesn't reach
+//     them (the line is 0), so it has no margins and lines up with its column. The frame's own width
+//     limit isn't handed on: each screen sets its own. As wide as what it's in, whatever that is: a page
+//     takes no width from its content, so in a box that fits its content (a Cover) it would be 0 wide.
 //   Pinned edges — an edge that holds a pinned element has no padding: pinned means flush
 //     to that edge; padding there leaves a strip where content scrolls past beside it.
 //     Other edges keep their padding; they come after the bar's padding so they win.
@@ -126,6 +131,7 @@ export const SL_COMBINED = `@property --sfx-bleed-width {
 	${forBlocks(`${PULLS}.sl-inset-line`)} { padding-inline: max(${LINE_MARGIN}, ${LINE}); }
 	${forBlocks(`:where(.sl-inset) ${PULLS}.sl-inset`)} { --sfx-inset-margin: inherit; --sfx-inset-width: inherit; }
 	${forBlocks(`${PULLS}${RAISED}.sl-inset`)} { --sfx-inset-margin: ${RAISED_MARGIN}; --sfx-inset-width: ${NO_WIDTH_LIMIT}; }
+	[data-frame-page] { inline-size: 100%; --sfx-inset-margin: min(${LINE}, var(--sf-spacing_page)); --sfx-inset-width: initial; }
 	.sl-scroll-x:has(.sl-pin-left) { padding-left: 0; }
 	.sl-scroll-x:has(.sl-pin-right) { padding-right: 0; }
 	.sl-scroll-y:has(.sl-pin-top) { padding-top: 0; }

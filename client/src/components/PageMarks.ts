@@ -1,4 +1,4 @@
-// Marks where the frame's page goes (App.vue), with a comment before it and one after, which a page
+// Marks where the frame's page goes (pageFrames/FrameOutlet.vue), with a comment before it and one after, which a page
 // drawn ahead of time is cut at (`@sitefreq/api/drawingCut`): the frame is stored once, and each
 // page's part on its own. Made with Vue's Comment nodes, as a template's comments are left out of a
 // production build.

@@ -1,5 +1,5 @@
 // What an admin's tab and the drawing realm (realm.ts) send each other: a page or collection to draw,
-// with the themes on and the site's saved data, and what came of it.
+// with the themes on, the site's saved data and its default page frame, and what came of it.
 import type { AppRouter } from '@sitefreq/api/appRouter'
 import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server'
 
@@ -20,15 +20,20 @@ export interface DrawingAsked {
 	job: DrawingJob
 	themes: DrawnThemes
 	siteData: NotCurrent['siteData']
+	defaultFrame: NotCurrent['defaultFrame']
 }
 
 /** What came of a drawing: an outcome to store, with what it was drawn from; or nothing to store,
  * and why, as a read that failed would come out otherwise another time. */
 export type DrawingAnswer =
-	| { kind: 'page'; store: Pick<StorePage, 'pageId' | 'page' | 'outcome'>; name: string }
+	| {
+			kind: 'page'
+			store: Pick<StorePage, 'pageId' | 'page' | 'frame' | 'outcome'>
+			name: string
+	  }
 	| {
 			kind: 'collection'
-			store: Pick<StoreCollection, 'tagId' | 'fingerprint' | 'outcome'>
+			store: Pick<StoreCollection, 'tagId' | 'fingerprint' | 'frame' | 'outcome'>
 			name: string
 	  }
 	| { kind: 'nothing'; why: string }

@@ -2,6 +2,7 @@
 import EditorExitButton from '#/components/editor/EditorExitButton.vue'
 import TiptapEditor from '#/components/editor/TiptapEditor.vue'
 import SfStatusDisplay from '#/components/ui/SfStatusDisplay.vue'
+import { platformFrame } from '#/pageFrames/frames'
 import { useLeaveGuard } from '#/saving/leaveGuard'
 import { notifyError } from '#/services/errors'
 import { useEditorStore } from '#/stores/editorStore'
@@ -18,7 +19,12 @@ const store = useEditorStore()
 // each address opens in a new editor, as arriving does: undo and Save can't reach the page before.
 // Only what the address opens counts (what whatOpens reads), not its hash.
 const opens = (at: RouteLocationNormalized) =>
-	JSON.stringify([paramString(at.params['slug']), at.query['seed'], at.query['autoTag']])
+	JSON.stringify([
+		paramString(at.params['slug']),
+		at.query['seed'],
+		at.query['autoTag'],
+		at.query['frame'],
+	])
 // Saving a new page gives it an address; that's the page already open, so it stays.
 const isOpenPage = (at: RouteLocationNormalized) => {
 	const slug = paramString(at.params['slug'])
@@ -50,7 +56,8 @@ interface Opening {
 }
 
 // What the address opens, worked out before its editor is made so the editor opens with it: the
-// demo, the layout test cases, a stored page, or a new page (autoTag: saved into that collection).
+// demo, the layout test cases, a stored page, a new page frame, or a new page (autoTag: saved into that
+// collection).
 const opening = shallowRef<Opening | null>(null)
 const problem = ref<string | null>(null)
 // Content that isn't a document, or that the editor refuses.
@@ -77,13 +84,14 @@ async function open(at: number) {
 
 // What the address opens, or why it can't (the message).
 async function whatOpens(): Promise<Opening | string> {
-	const { seed, autoTag } = route.query
+	const { seed, autoTag, frame } = route.query
 	if (seed === 'true') return { content: initialContent, page: null, autoTag: null }
 	// The layout test cases (client/e2e), downloaded only when asked for.
 	if (seed === 'tests') {
 		const { default: testContent } = await import('../config/editor/testContent.html?raw')
 		return { content: testContent, page: null, autoTag: null }
 	}
+	if (frame === 'new') return { content: platformFrame, page: null, autoTag: null }
 	const raw = Number(autoTag)
 	const tag = Number.isInteger(raw) && raw > 0 ? raw : null
 	const slug = paramString(route.params['slug'])

@@ -277,18 +277,19 @@ values mean is up to the component that's given them. The title is text; the men
 takes as its links (a title, and an address or the links it opens; an icon if it likes).
 
 [`useSiteData()`](site-reference.md#usesitedata) gives every entry to any component of the site's, and
-follows changes, so a nav of the site's own shows the same menu its own way:
+follows changes, so a nav of the site's own shows the same menu its own way ("Its page frames"):
 
 ```vue
 <script setup lang="ts">
 import { SiteNav, useSiteData } from '@sitefreq/client'
+import SiteLogo from './SiteLogo.vue'
 
 const siteData = useSiteData()
 </script>
 
 <template>
 	<SiteNav :items="siteData.mainMenu">
-		<template #brand>{{ siteData.siteTitle }}</template>
+		<template #brand><SiteLogo /></template>
 	</SiteNav>
 </template>
 ```
@@ -297,9 +298,50 @@ The server puts them in every page, so the first thing drawn has them; a tab alr
 once it's reloaded. Until an admin saves one, the title is "My site" and the menu is empty. A save is
 checked against what the entry takes, so a release that takes less brings a migration of what's saved.
 
-A header or footer draws from the site's code, its themes and its saved data, never from anything else
-in the database: pages drawn ahead of time ("Its server") are drawn again when those change, and
-wouldn't be for anything else.
+## Its page frames
+
+What's round a page, such as its nav and footer, is its page frame. A frame is a page like any other,
+made in the editor, whose content holds the `frame-page` block: each page shown in the frame goes there,
+beside a sidebar as well as between a nav and a footer. Adding the block to a page makes it a frame at its next save,
+and taking it out makes it a page again.
+
+- **Admin > Page frames** lists them, with the pages using each. A new one opens with a nav, the
+  page's place and a footer.
+- **A page is shown in the frame chosen in its editor's "⋮" menu**, or else in the default: the frame an
+  admin made the default, or with none, the platform's own nav and footer. Collections and the site's code
+  pages are in the default.
+- **The admin pages are always in the platform's own**, so a mistake in a frame can't take away the way
+  back to them. A frame that can't be shown gives way to it too, and an admin is told.
+- **A frame that pages use, or the default, can't be deleted or lose its `frame-page`**; the message names
+  the pages. Nor can a frame hold two, be shown in another, or be over 100,000 bytes, as it's sent with every
+  page in it.
+
+Any page takes `site-nav` and `site-footer` from the `/` list as it does any block. A nav or footer of the
+site's own is one of its page components ("Its settings"), with `content: ''` where nothing is written in
+it, as in a nav:
+
+```ts
+// src/site.ts
+export const site: SiteSettings = {
+	components: [
+		{
+			uuid: '1c4e7a92-3b5d-4f60-8a71-5d2e9c0b6f38',
+			alias: 'my-nav',
+			component: MyNav,
+			props: {},
+			content: '',
+		},
+	],
+}
+```
+
+A nav built on [`SiteNav`](site-reference.md#sitenav) gets the account button with it. A nav the site
+writes itself gets none from the platform: it draws [`accountLinks`](site-reference.md#accountlinks)
+its own way.
+
+A component in a frame draws from the site's code, its themes, its saved data and its own settings, never
+from anything else in the database: pages drawn ahead of time ("Its server") are drawn again when those or
+the frame change, and wouldn't be for anything else.
 
 ## Its settings
 
@@ -330,10 +372,6 @@ builds it for Node with the site's own Vite config, then imports it. So it and w
 with no browser: no `window`, `document`, `self` or `location` until a component is used. A
 library it imports that imports a stylesheet fails there, as Node can't import one: the site lists
 it in its Vite config's `ssr.noExternal`, so it's built in, as the platform's own client is.
-
-**A nav of the site's own.** A `navigation` built on [`SiteNav`](site-reference.md#sitenav) gets
-the account button with it. A nav the site writes itself gets none from the platform: it draws
-[`accountLinks`](site-reference.md#accountlinks) its own way.
 
 ## Its keybindings
 

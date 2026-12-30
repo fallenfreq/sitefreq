@@ -5,7 +5,11 @@ import LayoutColumns from '#/components/layout/LayoutColumns.vue'
 import LayoutCover from '#/components/layout/LayoutCover.vue'
 import LayoutSplit from '#/components/layout/LayoutSplit.vue'
 import LayoutStack from '#/components/layout/LayoutStack.vue'
+import SiteFooterBlock from '#/components/SiteFooterBlock.vue'
+import SiteNavBlock from '#/components/SiteNavBlock.vue'
 import { enumAttr } from '#/editor/enumAttr'
+import FramePage from '#/pageFrames/FramePage.vue'
+import { FRAME_PAGE_ID } from '@sitefreq/shared/pageFrames'
 import { type Component } from 'vue'
 
 /**
@@ -37,7 +41,8 @@ interface ComponentData {
 	props: Record<string, PropSpec>
 	/**
 	 * What the block holds, as a TipTap content expression: 'block*' (text typed straight in goes
-	 * into a paragraph) or 'inline*'.
+	 * into a paragraph) or 'inline*'. '' for a block nothing goes in, such as a nav: it has no slot, and
+	 * in the editor a press only selects it.
 	 */
 	content: string
 	/** Edited as one piece, with nothing inside it to edit (TipTap's atom). Without it, false. */
@@ -117,6 +122,28 @@ const editorComponents = {
 			minHeight: enumAttr('default', COVER_MIN_HEIGHT_OPTIONS),
 		},
 		content: 'block*',
+	},
+	SiteNav: {
+		uuid: '4b8e6d13-0f7a-4c52-9e31-a6d85c2f7b04',
+		alias: 'site-nav',
+		component: SiteNavBlock,
+		props: {},
+		content: '',
+	},
+	SiteFooter: {
+		uuid: 'e90c3a7f-6b24-4d18-8a5e-1f3d9b7c0e62',
+		alias: 'site-footer',
+		component: SiteFooterBlock,
+		props: {},
+		content: 'block*',
+	},
+	// Holding one makes a page a page frame (T-300).
+	FramePage: {
+		uuid: FRAME_PAGE_ID,
+		alias: 'frame-page',
+		component: FramePage,
+		props: {},
+		content: '',
 	},
 } satisfies Record<string, ComponentData>
 

@@ -3,11 +3,12 @@
 // answer would encode it again as a string inside its own JSON, which on Cloudflare costs about 5 ms
 // a megabyte. Here the stored text goes into the answer as it is (storedJson.ts). Its details are
 // `publicPages.getBySlug`'s, found by the same address rule, read with the content in one query so
-// both are of one version.
+// both are of one version, and so is the page frame it chose (T-300).
 import { and, eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
 import superjson from 'superjson'
 import { platformEnv } from '../config/envs.js'
+import { frameColumns, frameInRow, frames, frameToSend } from '../domain/pageFrames.js'
 import { pageAddress, publishedPageColumns } from '../routes/pages/router.js'
 import { sitePages } from '../schemas/page.js'
 import type { ServerEnv } from './index.js'
@@ -49,14 +50,24 @@ export async function publishedPage(
 	try {
 		const db = drizzle(platformEnv(env).DB)
 		const page = await db
-			.select({ ...publishedPageColumns, contentJson: sitePages.contentJson })
+			.select({
+				...publishedPageColumns,
+				contentJson: sitePages.contentJson,
+				...frameColumns,
+			})
 			.from(sitePages)
+			.leftJoin(frames, eq(frames.pageId, sitePages.frameId))
 			.where(and(eq(sitePages.slug, slug), eq(sitePages.published, true)))
 			.get()
 		if (!page) return none()
-		const { contentJson, ...details } = page
+		const { contentJson, framePageId, frameVersion, frameContentJson, ...details } = page
+		const frame = frameInRow({ framePageId, frameVersion, frameContentJson })
 		return new Response(
-			superjsonWithStoredJson((content) => ({ ...details, content }), contentJson),
+			superjsonWithStoredJson((stored) => ({
+				...details,
+				content: stored(contentJson),
+				frame: frameToSend(frame, stored),
+			})),
 			{ headers },
 		)
 	} catch (error) {

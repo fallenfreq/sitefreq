@@ -66,16 +66,19 @@ async function site() {
 test('the splice puts the stored JSON where the placeholder was, read back as the value it is', () => {
 	const stored = JSON.stringify(content('Hello'))
 	const at = new Date('2026-12-29T12:00:00Z')
-	const text = superjsonWithStoredJson((placeholder) => ({ at, page: { placeholder } }), stored)
+	const text = superjsonWithStoredJson((put) => ({ at, page: { placeholder: put(stored) } }))
 	assert.deepEqual(superjson.parse(text), { at, page: { placeholder: content('Hello') } })
 	// Copied in, not encoded again.
 	assert.ok(text.includes(stored))
 })
 
 test('the splice refuses a value without the placeholder, or with it twice', () => {
-	assert.throws(() => superjsonWithStoredJson(() => ({}), '{}'), /exactly one place/)
 	assert.throws(
-		() => superjsonWithStoredJson((placeholder) => [placeholder, placeholder], '{}'),
+		() => superjsonWithStoredJson((put) => ({ length: put('{}').length })),
+		/exactly one place/,
+	)
+	assert.throws(
+		() => superjsonWithStoredJson((put) => Array(2).fill(put('{}'))),
 		/exactly one place/,
 	)
 })
@@ -92,7 +95,7 @@ test("a published page's address answers its details and its content as stored",
 	const details = superjson.parse(
 		superjson.stringify(await caller.publicPages.getBySlug({ slug: 'about' })),
 	)
-	assert.deepEqual(read, { ...details, content: content('Hello') })
+	assert.deepEqual(read, { ...details, content: content('Hello'), frame: null })
 })
 
 test('the address finds a page by the rule getBySlug reads by', async () => {
@@ -141,6 +144,7 @@ test("a page's drawing is served with the content it was drawn from, and not onc
 		page: { version: read.version, slug: read.slug, name: read.name, imageUrl: read.imageUrl },
 		publishedThemes: THEMES,
 		siteDataFingerprint: 'site-data',
+		frame: null,
 		outcome: {
 			kind: 'drawing',
 			frame: '<main><!--sf-page--><!--/sf-page--></main>',

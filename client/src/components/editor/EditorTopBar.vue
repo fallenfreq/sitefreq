@@ -96,7 +96,7 @@
 				:loudness="3"
 				class="sl-show-below-xs"
 			>
-				<SfOverflowMenu tooltip="Editor actions">
+				<SfOverflowMenu v-model:open="isMenuOpen" tooltip="Editor actions">
 					<li v-if="shownWarnings" class="sl-show-below-xs">
 						<SfMenuItem
 							:variant="warningVariant"
@@ -111,6 +111,9 @@
 						<SfMenuItem :pressed="isCodeView" @click="store.toggleCodeView"
 							>Code view</SfMenuItem
 						>
+					</li>
+					<li v-if="store.couldSave && !store.isFrame">
+						<PageFrameChoice :is-open="isMenuOpen" />
 					</li>
 					<li><SfMenuItem disabled>Settings</SfMenuItem></li>
 					<li><SfMenuItem to="/docs">Docs</SfMenuItem></li>
@@ -157,6 +160,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import CodeViewToggle from './CodeViewToggle.vue'
 import EditorExitButton from './EditorExitButton.vue'
 import NodePath from './NodePath.vue'
+import PageFrameChoice from './PageFrameChoice.vue'
 
 const props = defineProps<{ editor: Editor }>()
 
@@ -166,6 +170,7 @@ const props = defineProps<{ editor: Editor }>()
 const bar = ref<HTMLElement | null>(null)
 useHeightVariable('--editor-top-bar-height', bar, editorTopBarHeight)
 
+const isMenuOpen = ref(false)
 const store = useEditorStore()
 const darkMode = useDarkModeStore()
 const { page: open, isCodeView } = storeToRefs(store)

@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import { FRAME_PAGE_ID } from '@sitefreq/shared/pageFrames'
 import { expect, test } from './fixtures'
 import {
 	fakeReplies,
@@ -6,6 +7,7 @@ import {
 	steadyRequests,
 	storedPage,
 	typeAtEnd,
+	useDefaultFrame,
 	useTheme,
 	type Json,
 } from './helpers'
@@ -19,6 +21,10 @@ async function openWith(page: Page, settings: string, path: string, themeClass: 
 	await page.goto(`${path}?settings=${settings}`)
 	await useTheme(page, themeClass)
 }
+
+// The test site's own navs (test-site/src/settings.ts, 'own-navs').
+const OWN_NAV = '1c4e7a92-3b5d-4f60-8a71-5d2e9c0b6f38'
+const ICON_NAV = '92b0d5f7-6e1a-4c83-b4d9-7a3f1e8c2056'
 
 const admin = { name: 'Admin', email: 'admin@example.test', roles: ['admin'] }
 
@@ -79,13 +85,14 @@ test('a setting the platform refuses stops startup, saying why', async ({ page }
 	}
 })
 
-/** Takes the site's saved data out of each page the server answers, as when it couldn't read it. */
+/** Takes the site's saved data and default page frame out of each page the server answers, as when it
+ * couldn't read them. */
 const withoutSavedData = (page: Page) =>
 	page.route('**/*', async (route) => {
 		if (route.request().resourceType() !== 'document') return route.fallback()
 		const answer = await route.fetch()
 		const body = (await answer.text()).replace(
-			/<script[^>]*id="sitefreq-site-data"[^>]*>.*?<\/script>/s,
+			/<script[^>]*id="sitefreq-(?:site-data|default-frame)"[^>]*>.*?<\/script>/gs,
 			'',
 		)
 		return route.fulfill({ response: answer, body })
@@ -93,7 +100,7 @@ const withoutSavedData = (page: Page) =>
 
 // A new site that gives nothing gets every default: the title "My site", the platform's nav with it
 // as the brand and no links, its plain footer, and the platform's own pages. A page that came without
-// the site's saved data asks for it. With no home page, the home page
+// the site's saved data and default page frame asks for them. With no home page, the home page
 // says so, and an admin is offered one (docs/editor.md, "The home page").
 test('a site with empty settings starts with the defaults', async ({ page, themeClass }) => {
 	await steadyRequests(page)
@@ -101,15 +108,16 @@ test('a site with empty settings starts with the defaults', async ({ page, theme
 	await fakeReplies(page, {
 		'Pages.getBySlug': null,
 		'publicSiteData.get': { siteTitle: 'My site', mainMenu: [] },
+		'publicPages.defaultFrame': null,
 	})
 	await withoutSavedData(page)
 	await openWith(page, 'empty', '/', themeClass)
 	await expect(page).toHaveTitle('My site')
-	const nav = page.locator('.app-header nav')
+	const nav = page.getByRole('banner').getByRole('navigation')
 	await expect(nav.getByRole('link', { name: 'My site' })).toHaveAttribute('href', '/')
 	await expect(nav.getByRole('button', { name: 'Log in' })).toBeVisible()
 	await expect(nav.getByRole('link'), "the brand, no link of the site's").toHaveCount(1)
-	await expect(page.locator('.app-footer')).toContainText('My site')
+	await expect(page.getByRole('contentinfo')).toContainText('My site')
 	await expect(page.getByText('Nothing here yet.')).toBeVisible()
 	await expect(page.getByText('Create a page named'), 'a visitor').toHaveCount(0)
 
@@ -165,10 +173,11 @@ test("a site's own nav shows the account links for who's signed in, and doesn't 
 	const openAs = async (who: Json, path: string) => {
 		await page.unrouteAll({ behavior: 'wait' })
 		await steadyRequests(page)
+		await useDefaultFrame(page, [{ type: OWN_NAV }, { type: FRAME_PAGE_ID }])
 		// The home page faked too: the test server, which doesn't know who's faked, would refuse an
 		// admin's read and sign them out.
 		if (who) await fakeReplies(page, { 'session.get': who, 'Pages.getBySlug': null })
-		await openWith(page, 'own-nav', path, themeClass)
+		await openWith(page, 'own-navs', path, themeClass)
 	}
 	const shows = (links: string[], who: string) =>
 		expect(nav.getByRole('listitem'), who).toHaveText(['Home', ...links])
@@ -194,9 +203,9 @@ test("a site's own nav shows the account links for who's signed in, and doesn't 
 		['/account', '/account'],
 	]) {
 		const toSignIn = page.waitForRequest((request) => request.url().includes('/auth/login'))
-		await page.goto(`${path}?settings=own-nav`)
+		await page.goto(`${path}?settings=own-navs`)
 		const returnTo = new URL((await toSignIn).url()).searchParams.get('returnTo')
-		expect(returnTo, `a visitor at ${path}`).toBe(`${back}?settings=own-nav`)
+		expect(returnTo, `a visitor at ${path}`).toBe(`${back}?settings=own-navs`)
 		// There before the next is opened, or its going there interrupts it.
 		await page.waitForURL((url) => url.pathname === '/auth/login')
 	}
@@ -208,7 +217,8 @@ test("a site's own nav shows the account links for who's signed in, and doesn't 
 // the link's title alone, not the count twice (navItems.ts, NavLink's icon).
 test("a nav icon of the site's own isn't part of its link's name", async ({ page, themeClass }) => {
 	await steadyRequests(page)
-	await openWith(page, 'nav-icon', '/', themeClass)
+	await useDefaultFrame(page, [{ type: ICON_NAV }, { type: FRAME_PAGE_ID }])
+	await openWith(page, 'own-navs', '/', themeClass)
 	await page.getByRole('button', { name: 'Shop', exact: true }).click()
 	const basket = page
 		.getByRole('navigation')

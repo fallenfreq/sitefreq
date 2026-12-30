@@ -3,6 +3,7 @@
 // time, its drawing in the app's element and the data it was drawn from. One pass of Workers' HTML
 // rewriter over the site's page.
 import {
+	DEFAULT_FRAME_ID,
 	NONCE_PLACEHOLDER,
 	PAGE_DATA_ID,
 	SERVER_DRAWN_ATTRIBUTE,
@@ -11,8 +12,10 @@ import {
 import superjson from 'superjson'
 import { DRAWING_END_MARK, joinDrawing } from '../../domain/drawingCut.js'
 import { scriptSafeJson } from '../../domain/drawingKeys.js'
+import { frameToSend, type StoredFrame } from '../../domain/pageFrames.js'
 import type { SiteData } from '../../domain/siteData/entries.js'
 import type { PublicPageHead } from '../../routes/publicPageHead.js'
+import { superjsonWithStoredJson } from '../storedJson.js'
 import { newMarker, type StreamAt, textWithStreams } from '../textWithStreams.js'
 import { headTags, siteOriginTag } from './headTags.js'
 
@@ -39,6 +42,9 @@ export interface PageDocumentParts {
 	/** The site's saved data, which the header and footer show; none if it couldn't be read, and the
 	 * app then asks for it. */
 	siteData: SiteData | null
+	/** The site's default page frame, or null where it has none; not given if it couldn't be read, and
+	 * the app then asks for it. */
+	defaultFrame?: StoredFrame | null
 	/** 404 where the address names nothing published. */
 	status: 200 | 404
 	drawn?: DrawnPage
@@ -65,7 +71,7 @@ export async function pageDocument(
 	parts: PageDocumentParts,
 	waitUntil: (promise: Promise<unknown>) => void,
 ): Promise<Response> {
-	const { nonce, siteData, drawn } = parts
+	const { nonce, siteData, defaultFrame, drawn } = parts
 	const partMarker = newMarker()
 	const rewriter = new HTMLRewriter()
 		.on('[nonce]', {
@@ -87,6 +93,14 @@ export async function pageDocument(
 					head.append(dataScript(SITE_DATA_ID, superjson.stringify(siteData)), {
 						html: true,
 					})
+				if (defaultFrame !== undefined)
+					head.append(
+						dataScript(
+							DEFAULT_FRAME_ID,
+							superjsonWithStoredJson((stored) => frameToSend(defaultFrame, stored)),
+						),
+						{ html: true },
+					)
 				if (drawn)
 					head.append(dataScript(PAGE_DATA_ID, drawn.pageData.text), { html: true })
 			},

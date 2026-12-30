@@ -4,6 +4,7 @@ import { getContentExtensions, publishedTable, SfTaskItem } from '#/config/edito
 import { type ComponentData } from '#/config/editor/editorComponents'
 import { usePageComponents } from '#/config/editor/pageComponents'
 import { looksOf, markLooksOf } from '#/editor/extensions/ownLook'
+import { ownPartsMark } from '#/editor/ownParts'
 import {
 	asProps,
 	createPageRenderer,
@@ -16,6 +17,7 @@ import {
 	h,
 	inject,
 	onBeforeUnmount,
+	provide,
 	type InjectionKey,
 	type VNode,
 	type VNodeArrayChildren,
@@ -52,22 +54,31 @@ const toDoItem = ({ node, attributes, content }: DrawnBlock): VNode => {
 
 // A component block as its node view draws it (customComponentNode.ts): its component given the
 // block's settings, its box wearing TipTap's marker and the classes the block is drawn with (its
-// own and its look), and its content in TipTap's content box.
-const componentBlock =
-	({ component, contentAs = 'div' }: ComponentData) =>
-	({ node, attributes, content }: DrawnBlock): VNode =>
+// own and its look), and its content in TipTap's content box. With nothing in it, it's given no slot,
+// so it draws as it does with none.
+const componentBlock = (data: ComponentData) => {
+	const { component, contentAs = 'div' } = data
+	return ({ node, attributes, content }: DrawnBlock): VNode =>
 		h(
 			component,
-			{ ...node.attrs, 'data-node-view-wrapper': '', class: attributes['class'] },
 			{
-				default: () =>
-					h(
-						contentAs,
-						{ style: { whiteSpace: 'pre-wrap' }, 'data-node-view-content': '' },
-						content,
-					),
+				...node.attrs,
+				'data-node-view-wrapper': '',
+				...ownPartsMark(data),
+				class: attributes['class'],
 			},
+			node.childCount === 0
+				? {}
+				: {
+						default: () =>
+							h(
+								contentAs,
+								{ style: { whiteSpace: 'pre-wrap' }, 'data-node-view-content': '' },
+								content,
+							),
+					},
 		)
+}
 
 /** The document a page's content is built in, which the app is given where it's made (siteApp.ts):
  * a plain XML one, so it's drawn the same in a browser and where it's drawn ahead of time
@@ -79,11 +90,27 @@ export const contentDocumentKey: InjectionKey<Document> = Symbol('contentDocumen
 export const contentRefusedKey: InjectionKey<(refusal: InvalidContent) => void> =
 	Symbol('contentRefused')
 
+/** Draws a page's saved content, or nothing for content the editor wouldn't open. */
+type DrawPage = (
+	content: unknown,
+	/** Told of content it wouldn't open, in place of `contentRefusedKey`: a page frame's. */
+	refused?: (refusal: InvalidContent) => void,
+) => VNodeArrayChildren | null
+
+const drawPageKey: InjectionKey<DrawPage> = Symbol('drawPage')
+
+/** How a published page is drawn, made once for the app, in its root (providePublishedPages). */
+export function usePublishedPage(): DrawPage {
+	const draw = inject(drawPageKey)
+	if (!draw) throw new Error("The app's root didn't make what its pages are drawn by")
+	return draw
+}
+
 /**
- * Draws a published page's saved content as the editor draws it, with the site's components, or
- * nothing for content the editor wouldn't open. Made and closed with the component using it.
+ * Makes what draws every page's saved content as the editor draws it, with the site's components, for
+ * the app under the component calling it, and closes it with that.
  */
-export function usePublishedPage(): (content: unknown) => VNodeArrayChildren | null {
+export function providePublishedPages(): DrawPage {
 	const document = inject(contentDocumentKey)
 	if (!document)
 		throw new Error("The app was made without the document a page's content is built in")
@@ -105,13 +132,15 @@ export function usePublishedPage(): (content: unknown) => VNodeArrayChildren | n
 		},
 	})
 	onBeforeUnmount(() => renderer.destroy())
-	return (content) => {
+	const draw: DrawPage = (content, onRefused = refused ?? undefined) => {
 		try {
 			return renderer.render(content)
 		} catch (error) {
 			if (!(error instanceof InvalidContent)) throw error
-			refused?.(error)
+			onRefused?.(error)
 			return null
 		}
 	}
+	provide(drawPageKey, draw)
+	return draw
 }
