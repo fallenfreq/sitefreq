@@ -4,5 +4,5 @@
 // property's place made stricter. That one rising is a breaking release of the platform
 // (nextRelease, releaseRecord.ts). The release command (`pnpm sitefreq:release`) sets the two below,
 // never by hand.
-export const PLATFORM_VERSION = '0.8.1'
+export const PLATFORM_VERSION = '0.8.2'
 export const LAST_CHANGE_FOR_THEMES = '0.7.0'
