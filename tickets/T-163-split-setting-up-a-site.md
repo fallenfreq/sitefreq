@@ -55,9 +55,18 @@ piece was set by hand; setup should make them all, as the owner wants as much au
   that has both.
 - Cloudflare's build: deploy command `pnpm cloudflare:deploy`, preview command
   `pnpm cloudflare:preview`, previews on, D1 Edit on the build's key, and the build watch paths.
-- Being told of a failed build (T-341): the queue and its `build.failed` subscription, made with
-  wrangler before the first deploy, and the consumer in `wrangler.toml` (docs/hosting.md, "Failed
-  deployments").
+- Being told of a failed build (T-341; docs/hosting.md, "Failed deployments"), as Somefreq has it:
+    - a queue, `<Worker's name>-deployments` (`wrangler queues create`), made before the first
+      deploy: `wrangler deploy` refuses a consumer of a queue that isn't there;
+    - its event subscription, `build.failed` only, for the Worker (`wrangler queues subscription
+create <queue> --source workersBuilds.worker --worker-name <Worker's name> --events
+build.failed`); it can be made before the Worker exists (tried 2026-12-31);
+    - the consumer at the top of the site's `wrangler.toml` (`[[queues.consumers]]`, that queue). The
+      template (test-site) doesn't carry it yet: whether it does, with the name setup picks, as it
+      carries the other bindings, is this stage's;
+    - Queues: Edit on the build's key, so the deploy can attach the consumer (Cloudflare's own
+      "Workers Builds" key has it; a key made by hand needs it).
+      Nothing else: no key or setting, as the event names the account, Worker and build.
 
 The owner's open question (2026-12-31): whether a site set up for people who don't write code
 should deploy from a GitHub repo through Cloudflare's builds at all. To answer before this stage is

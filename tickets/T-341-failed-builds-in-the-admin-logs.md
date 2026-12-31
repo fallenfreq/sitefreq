@@ -3,10 +3,10 @@ id: T-341
 name: Failed builds in the admin logs
 epic: Bigger work
 type: feature
-state: started
+state: done
 priority:
 created: 2026-12-31
-completed:
+completed: 2026-12-31
 related: [T-332, T-339, T-342]
 ---
 
@@ -69,7 +69,13 @@ docs/sites.md ("Going live by itself") and Somefreq's README. They then say it s
   (Sitefreq's own branches, known only to Cloudflare's file), any other's as a preview's. Owner:
   other branches keep being built; only developers push them, so their failures on the page are
   fine. (First decided as main and staging only, then changed the same day.)
-- Not yet seen: a staging build's dashboard page; the log address assumes it's under the same
-  `/production/builds/<buildUuid>` as main's. Check on staging's first failure.
+- A staging build's page is linked by Cloudflare at `/production/previews/staging/builds/<id>`, but
+  `/production/builds/<id>` opens it too (seen 2026-12-31), so one log address serves every branch.
 - Somefreq's queue `somefreq-deployments` and its subscription (now `build.failed` only) are kept as
   the real ones; the logs key is back to Observability Read alone.
+
+## Done (2026-12-31)
+
+Released in Sitefreq 0.8.8 (0dbeeb08). Live on Somefreq: Renovate's PR 14 carried 0.8.8 and
+Somefreq's consumer and README (2d2b2eb), merged as e60fcf2; its live build passed and the queue
+shows `worker:somefreq` as its consumer.
