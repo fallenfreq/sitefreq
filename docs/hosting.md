@@ -35,8 +35,9 @@ database and settings are in its repo's README (`fallenfreq/somefreq`).
     ```
 
     Other branches are built as previews ("Staging"). The checks run on GitHub, never in
-    Cloudflare's build. A build that fails is told by Cloudflare's notification for it (the
-    account's Notifications, "Workers Builds"), set by whoever owns the site.
+    Cloudflare's build. A build that fails leaves the site on its version before; nothing tells
+    anyone yet but a red cross on its commit in GitHub and the build's log in Cloudflare's
+    dashboard (T-341).
 
 - **Its address:** from its `wrangler.toml`'s `routes`, such as Somefreq's somefreq.com (a custom
   domain: Cloudflare makes its DNS record and certificate). With a route set, the Worker's own

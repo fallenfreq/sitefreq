@@ -601,8 +601,8 @@ is tried by opening the address.
   come from Cloudflare's app), so a release's migrations have applied on staging before it can go
   live. Renovate's pull request then merges itself, by GitHub's auto-merge, once those checks pass,
   and the deploy takes it live. A pre-release never does, as "Ready for live" fails for one; a later real
-  release on the same branch does. A deploy that stops (a migration that fails) is told by the host's
-  notification for a failed build (docs/hosting.md, "The Worker"). A site without the preset goes
+  release on the same branch does. A deploy that stops (a migration that fails) leaves the site on its
+  version before, shown only as a failed build (docs/hosting.md, "The Worker"). A site without the preset goes
   live by hand, as above.
 - **A change Sitefreq needs in the site's own code** (a major release's): commits pushed onto
   Renovate's branch. Renovate then leaves the branch as it is, so no newer version reaches staging,
