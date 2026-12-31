@@ -29,6 +29,7 @@ related:
         T-332,
         T-339,
         T-341,
+        T-342,
     ]
 ---
 
@@ -43,6 +44,17 @@ needs a way for them.
 
 From T-181 and T-232: the platform's theme releases are installed by first setup, and a newer one when an
 admin publishes it from the themes page, not by the plan's install/update step or a migration.
+
+## Email is left for afterwards (owner, 2026-12-31)
+
+Setting up a site doesn't ask about email. An admin turns it on later from the admin area (T-342),
+where Cloudflare's own email could be set up and linked by itself, using the same permission to the
+site's Cloudflare account as this stage's setup.
+
+## The runtime's date (owner, 2026-12-31)
+
+Setup gives a new site the template's own compatibility date (`compatibility_date` in
+`wrangler.toml`), the one the release was checked on. Updates move it on (T-162).
 
 ## Found when T-339 went live (2026-12-31)
 

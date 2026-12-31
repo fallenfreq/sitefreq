@@ -27,6 +27,8 @@ related:
         T-299,
         T-302,
         T-303,
+        T-339,
+        T-342,
     ]
 ---
 
@@ -70,6 +72,21 @@ when this starts:
 - How it writes them, as they're in the site's repo and a change there deploys.
 - What's told an owner until this exists: at least, an admin screen that says what's missing and what
   it's for, as adding a picture does.
+
+## The runtime is kept up to date too (owner, 2026-12-31)
+
+"We should keep things updated": an update moves a site's compatibility date on as well as the
+platform's packages, whenever it can. It's one of the template's own changes (above), as the date is
+in the site's own `wrangler.toml`.
+
+- It says which version of Cloudflare's runtime a site gets, and stays where it is until someone
+  changes it: test-site's and Somefreq's stayed at 2024-08-29 until T-342, whose mail library wouldn't
+  start on it.
+- The date to move to is the template's, the one that release's checks ran on, never simply today's.
+- A release that needs a newer date than a site has must not reach it before the date does, or the
+  site's server doesn't start. A site that takes releases by itself (T-339) needs this most.
+- The platform's own date is moved on with its other dependencies, and a release's browser checks run
+  on it.
 
 ## From T-303 (2026-12-28)
 
