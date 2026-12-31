@@ -166,7 +166,8 @@ const openBox = async (page: Page) => {
 	await page.keyboard.press('Enter')
 	await page.keyboard.type('/image')
 	await page.keyboard.press('Enter')
-	await box(page).waitFor()
+	// It takes the keys a frame after it opens, from a field filled in before then.
+	await expect(box(page).getByLabel('Describe it')).toBeFocused()
 }
 const choose = async (page: Page, file: { name: string; mimeType: string; buffer: Buffer }) => {
 	const picker = page.waitForEvent('filechooser')
