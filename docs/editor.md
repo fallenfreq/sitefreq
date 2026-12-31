@@ -259,12 +259,17 @@ Code is written in one kind of box: JSON on the Data page and for a block's list
 [Attributes panel](glossary.md#attributes-panel), CSS in its Style box, and a page's HTML in the
 [code view](glossary.md#code-view).
 
-- **Its lines are numbered.** A number stays beside its line when that scrolls or wraps, and is never copied, saved or read out.
+- **Its lines are numbered,** in a cell beside the code's, the two drawn as a table's cells, so the room round each is the
+  theme's and follows the box's size. A number stays beside its line when that scrolls or wraps, and is never copied, saved
+  or read out. A press on one puts the cursor at its line's start, and the cursor is kept clear of them as code scrolls under
+  them.
 - **A long line scrolls, or wraps** with "Wrap long lines", in the box's "⋮" menu or, for the [code view](glossary.md#code-view), the
   editor's. It's one choice for every code box, as it's how someone likes to read code, and that browser
   remembers it.
-- **It fades at a side with more to scroll to,** but on the left, where the numbers are in front of the code. The cursor is
-  kept clear of the fade. The [code view](glossary.md#code-view) doesn't fade: its lines scroll inside its coloured box, which would fade too.
+- **It shows its scrollbars,** as code is too big to find your way round without them. The sideways one is under the last
+  line, as in any code block.
+- **A side with more to scroll to is marked,** for a theme to show. The [Root theme](glossary.md#root-theme) doesn't
+  fade a box that shows its scrollbars: on the left, where code goes under the numbers, it draws them solid.
 - **It opens in full screen,** and shrinks back by the same button in the same corner, or by Esc, with the code, the cursor
   and Undo as they were. The [code view](glossary.md#code-view) fills the page already.
 - **The [code view](glossary.md#code-view)'s code is formatted** as it opens, and by "Format code" in the editor's "⋮" menu, which

@@ -66,6 +66,7 @@ export const TOKEN_ONLY_WRITERS: ReadWriters = {
 	part: refusedAsNoToken,
 	parentPart: refusedAsNoToken,
 	specPart: refusedAsNoToken,
+	codeColor: refusedAsNoToken,
 	firstSet: refusedAsNoToken,
 }
 

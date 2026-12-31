@@ -16,7 +16,7 @@ a marker, for themes to style them by. A new marker joins only if it passes the 
 
 Each marker and what it names:
 
-<!-- begin class list: sf sf-chip sf-tag sf-status sf-counter sf-badge sf-menu-item sf-button sf-icon sf-single-line sf-text-block sf-code-block sf-switch sf-thumb sf-track sf-toast sf-drag-handle sf-swatch sf-avatar sf-field sf-scrim sf-content-frame -->
+<!-- begin class list: sf sf-chip sf-tag sf-status sf-counter sf-badge sf-menu-item sf-button sf-icon sf-single-line sf-text-block sf-code-block sf-cell sf-switch sf-thumb sf-track sf-toast sf-drag-handle sf-swatch sf-avatar sf-field sf-scrim sf-content-frame -->
 
 ```text
 sf                 Gives an HTML element the theme's look for that element
@@ -44,6 +44,8 @@ sf-text-block      A <span> or <div> holding running text, which its element doe
                    e.g. a tooltip's words
 sf-code-block      Holds a block of code, which its element doesn't say
                    e.g. a code editor's box
+sf-cell            A cell of a table or grid, which its element doesn't say
+                   e.g. a code editor's line numbers, a grid's row labels
 sf-switch          A control that turns one thing on or off
                    e.g. dark mode
 sf-thumb           The part of a track that moves to show its value
@@ -103,6 +105,8 @@ sf-content-frame   A frame round something a person works in that takes focus in
   `<blockquote>` and `<li>` don't need it. The theme picks its line height.
 - `sf-code-block` is for a box whose element doesn't already say it holds code; `<pre>` doesn't need
   it. With `sf-field`, it's a field for code.
+- `sf-cell` is for a cell whose element doesn't already say it's one; `<td>` and `<th>` don't need
+  it. Each side of a row is a cell, so cells in a row line up.
 - A switch is worn with `sf` on a `<button role="switch">`, whose button rules stay its base
   style. `sf-on-current` marks a switch that's on, and a thumb whose track is on. A thumb may hold
   an icon.

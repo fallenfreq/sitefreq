@@ -29,8 +29,7 @@ import { useEditorStore } from '#/stores/editorStore'
 const editorStore = useEditorStore()
 // On a small screen its margins and padding would take a third of the width.
 const { isBelowThreshold: isSmall } = useCollapseBreakpoint('sm')
-// The cursor stays clear of the line numbers, which are in front of code scrolled along.
-const EXTENSIONS = [ScrollClearOfEditorTopBar.configure({ left: 60 })]
+const EXTENSIONS = [ScrollClearOfEditorTopBar]
 const ATTRIBUTES = { 'aria-label': 'Code view', class: PAGE_DOCUMENT }
 const faultsOf = settingFaultsIn(usePageComponents(), useAllSiteData())
 const problemsIn = (code: string) => {

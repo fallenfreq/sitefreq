@@ -21,6 +21,7 @@ function countingWriters() {
 			part: (name) => as(`var(--part-${name})`),
 			parentPart: (name) => as(`var(--parent-part-${name})`),
 			specPart: (name) => as(`var(${name})`),
+			codeColor: (meaning) => as(`var(--code-${meaning})`),
 			firstSet: (choices) =>
 				as(
 					`var(--first-set, ${choices.map((choice) => cssOfThemeValue(choice, writers)).join(', ')})`,
@@ -130,6 +131,7 @@ test('reads and "first that\'s set" are written by the caller', () => {
 	)
 	assert.equal(write({ parentPart: 'tint' }), 'var(--parent-part-tint)')
 	assert.equal(write({ specPart: '--sf-divider' }), 'var(--sf-divider)')
+	assert.equal(write({ codeColor: 'background' }), 'var(--code-background)')
 	assert.equal(
 		write({ firstSet: [{ part: 'fill' }, 'transparent'] }),
 		'var(--first-set, var(--part-fill), transparent)',

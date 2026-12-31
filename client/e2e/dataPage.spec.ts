@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
+import type { TiptapEditorHTMLElement } from '@tiptap/vue-3'
 import { expect, test } from './fixtures'
 import {
 	box,
@@ -275,9 +276,13 @@ test('a long value scrolls in its box, so its Save stays near', async ({ page, t
 		editor.commands.insertContent('\n'.repeat(80))
 	})
 	await settle(page)
-	const { height } = (await menu.boundingBox())!
+	const { y, height } = (await menu.boundingBox())!
 	expect(height).toBeLessThanOrEqual(page.viewportSize()!.height / 2)
-	expect(await menu.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
+	const lastLine = await menu.evaluate((el) => {
+		const { view, state } = (el as TiptapEditorHTMLElement).editor!
+		return view.coordsAtPos(state.doc.content.size - 1).bottom
+	})
+	expect(lastLine, 'its last line is below the box, to scroll to').toBeGreaterThan(y + height)
 	await saveIn('Main menu').scrollIntoViewIfNeeded()
 	await expect(menu).toBeInViewport()
 })
@@ -296,13 +301,14 @@ test('a line too long for its box scrolls in it, and typing in it stays in sight
 
 	for (let i = 0; i < 60; i++) await page.keyboard.press('ArrowLeft')
 	await page.keyboard.type('typed in the middle of the line')
-	// How far the cursor is inside what shows, at its nearer side, where the theme fades it.
-	const inside = await menu.evaluate((area) => {
-		const cursor = getSelection()!.getRangeAt(0).getBoundingClientRect()
-		const { left, right } = area.getBoundingClientRect()
-		return Math.min(cursor.left - left, right - cursor.right)
+	// What's drawn where the cursor is: the code, in sight in its box, not the numbers in front of it.
+	const there = await menu.evaluate((box) => {
+		const { left, top, bottom } = getSelection()!.getRangeAt(0).getBoundingClientRect()
+		const at = document.elementFromPoint(left + 1, (top + bottom) / 2)
+		if (!at || !box.contains(at)) return 'out of sight'
+		return at.closest('[aria-hidden="true"]') ? 'under the numbers' : 'in sight'
 	})
-	expect(inside, 'clear of the fade').toBeGreaterThanOrEqual(59)
+	expect(there).toBe('in sight')
 	// Chrome makes code that scrolls a stop for the keyboard: pressed, it's still the box typed in.
 	await menu.click({ position: { x: 60, y: 20 } })
 	await expect(menu).toBeFocused()
@@ -343,11 +349,43 @@ test('what is cut off in a field fades, and its box never does', async ({ page, 
 	await fadesAtEachEnd(title, 'scrollLeft')
 	expect(await fade(boxOf(title))).toBe('none')
 
-	await writeMenu('[]')
-	await expect.poll(() => fade(menu), 'it all fits').toBe('none')
-	await writeMenu(`[\n${'1,\n'.repeat(25)}2]`)
-	await fadesAtEachEnd(menu, 'scrollTop')
-	expect(await fade(boxOf(menu))).toBe('none')
+	// A code box shows its scrollbars instead, so its code at the edges, where there's more, is drawn
+	// at full strength: nothing from there out to the box is faded.
+	await writeMenu(`[\n${`"${'A long line '.repeat(12)}",\n`.repeat(25)}2]`)
+	await menu.evaluate((box) =>
+		(box as TiptapEditorHTMLElement).editor!.chain().setTextSelection(1).scrollIntoView().run(),
+	)
+	await settle(page)
+	const fadedAtEdges = await menu.evaluate((box) => {
+		const { left, right, top, bottom } = box.getBoundingClientRect()
+		const { view, state } = (box as TiptapEditorHTMLElement).editor!
+		const lineEnd = view.coordsAtPos(state.doc.textContent.indexOf('",') + 1)
+		const lastLine = view.coordsAtPos(state.doc.content.size - 1)
+		if (lineEnd.right <= right || lastLine.bottom <= bottom) return 'all of it shows'
+		const middle = (top + bottom) / 2
+		// A mask fades where it's less than opaque: a colour in it with an alpha below 1.
+		const fades = (mask: string) =>
+			mask.includes('transparent')
+			|| [...mask.matchAll(/(?:rgba?|color)\(([^()]*)\)/g)].some(([, inner = '']) => {
+				const alpha = inner.includes('/') ? inner.split('/')[1] : inner.split(',')[3]
+				if (alpha === undefined) return false
+				return alpha.trim().endsWith('%') ? parseFloat(alpha) < 100 : parseFloat(alpha) < 1
+			})
+		return [
+			document.elementFromPoint(right - 30, middle),
+			document.elementFromPoint((left + right) / 2, bottom - 8),
+		].map((edge) => {
+			if (!edge || !box.contains(edge)) return 'not the code'
+			for (
+				let at: Element | null = edge;
+				at && at !== box.parentElement;
+				at = at.parentElement
+			)
+				if (fades(getComputedStyle(at).maskImage)) return 'faded'
+			return 'full strength'
+		})
+	})
+	expect(fadedAtEdges, 'the right and the bottom').toEqual(['full strength', 'full strength'])
 })
 
 test('a text field is pressed and dragged from its very edge', async ({ page, themeClass }) => {

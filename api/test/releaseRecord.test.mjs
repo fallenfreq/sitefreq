@@ -598,8 +598,9 @@ test("the format's hash holds no list the record holds: a list changing alone is
 		if (key === 'enum') enums.push(value)
 		return value
 	})
-	// The format's own list, the separators, and no names, roles or named colours.
-	assert.deepEqual(enums, [[',', '/', '+', '-', '*']])
+	// The format's own lists, the separators and what a code colour is for, and no names, roles or
+	// named colours.
+	assert.deepEqual(enums, [[',', '/', '+', '-', '*'], ['background']])
 	assert.doesNotMatch(JSON.stringify(format), /"deprecated"/)
 })
 

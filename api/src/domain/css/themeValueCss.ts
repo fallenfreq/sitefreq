@@ -3,6 +3,7 @@
 // its steps), so the caller writes those and this places them.
 import type { ThemeTokenValue, ThemeValue } from '../themeFile.js'
 import { COLOUR_FUNCTIONS } from '../themeValues.js'
+import type { CodeColourMeaning } from './codeColours.js'
 
 type Piece = Exclude<ThemeValue, readonly unknown[]>
 export type Colour = Extract<Piece, { colorSpace: string }>
@@ -16,6 +17,7 @@ export interface ReadWriters {
 	part: (name: string) => string
 	parentPart: (name: string) => string
 	specPart: (name: string) => string
+	codeColor: (meaning: CodeColourMeaning) => string
 	// Its choices flat: a choice that is itself "first that's set" is its own choices in its place.
 	firstSet: (choices: readonly ThemeValue[]) => string
 }
@@ -45,6 +47,7 @@ function cssOfPiece(piece: Piece, writers: ReadWriters): string {
 	if ('part' in piece) return writers.part(piece.part)
 	if ('parentPart' in piece) return writers.parentPart(piece.parentPart)
 	if ('specPart' in piece) return writers.specPart(piece.specPart)
+	if ('codeColor' in piece) return writers.codeColor(piece.codeColor)
 	if ('function' in piece) return `${piece.function}(${cssOfRun(piece.args, writers)})`
 	if ('group' in piece) return `(${cssOfRun(piece.group, writers)})`
 	return writers.firstSet(

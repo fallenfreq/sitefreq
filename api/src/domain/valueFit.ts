@@ -230,6 +230,7 @@ export class ValueFit {
 					`its parent's part ${name}`,
 				),
 			specPart: (name) => read(specPartType(name), `the spec part ${name}`),
+			codeColor: (meaning) => read('<color>', `the code colours' ${meaning}`),
 			firstSet: (choices) => {
 				const { at, way } = decide(
 					choices.length,

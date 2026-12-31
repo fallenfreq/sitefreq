@@ -83,6 +83,10 @@ test('a token reads only tokens', () => {
 		() => declared({ '--sf-text-xl': { value: { part: 'fill' } } }),
 		/^BuildRefusal: It reads something other than a token$/,
 	)
+	assert.throws(
+		() => declared({ '--sf-text-xl': { value: { codeColor: 'background' } } }),
+		/^BuildRefusal: It reads something other than a token$/,
+	)
 })
 
 test('the token list: one a name, the first enabled theme giving its value, roles left out', () => {

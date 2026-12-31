@@ -38,6 +38,7 @@ explains it; then every class the [tokens](../../glossary.md#token) make.
 - **`sf-single-line`**: Its content is one line of text (element-markers.md)
 - **`sf-text-block`**: A \<span\> or \<div\> holding running text, which its element doesn't say (element-markers.md)
 - **`sf-code-block`**: Holds a block of code, which its element doesn't say (element-markers.md)
+- **`sf-cell`**: A cell of a table or grid, which its element doesn't say (element-markers.md)
 - **`sf-drag-handle`**: The part a person grabs to drag its item (element-markers.md)
 - **`sf-swatch`**: A sample of a colour (element-markers.md)
 - **`sf-tag`**: A short label, for reading only, naming a category the item belongs to (element-markers.md)

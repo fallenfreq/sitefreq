@@ -231,6 +231,13 @@ export const VOCABULARY: readonly VocabularyClass[] = [
 		examples: ["a code editor's box"],
 	},
 	{
+		name: 'sf-cell',
+		kind: 'element',
+		holdsBlocks: true,
+		description: "A cell of a table or grid, which its element doesn't say",
+		examples: ["a code editor's line numbers", "a grid's row labels"],
+	},
+	{
 		name: 'sf-drag-handle',
 		kind: 'element',
 		holdsBlocks: false,

@@ -410,13 +410,8 @@ test('the Style box styles the block, and marks what the browser would drop', as
 	await expect(styled).toHaveCSS('color', 'rgb(0, 0, 255)')
 	await expect(marked, 'a ; in quotes is part of the value').toHaveCount(0)
 	await write('colour: blue; width: wide; --mine: 1')
-	// A word that starts a line is drawn in two, its first letter having the line's number.
-	await expect(marked).toHaveText(['c', 'olour', 'wide'])
-	for (const part of [0, 1])
-		await expect(marked.nth(part)).toHaveAttribute(
-			'title',
-			"There's no CSS property called colour.",
-		)
+	await expect(marked).toHaveText(['colour', 'wide'])
+	await expect(marked.first()).toHaveAttribute('title', "There's no CSS property called colour.")
 	await write('color: green')
 	await expect(marked).toHaveCount(0)
 	await expect(styled).toHaveCSS('color', 'rgb(0, 128, 0)')

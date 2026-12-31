@@ -218,9 +218,10 @@ Limits: a floating box that doesn't touch the bottom edge only fades, even along
 ## Scroll areas
 
 A side of a [scroll area](../../../glossary.md#scroll-area) with hidden content fades out over
-60px (a mask on the scroll area). A [pinned](../../../glossary.md#pinned) element turns solid, in its
-[depth](../../../glossary.md#depth)'s [surface](../../../glossary.md#surface), and casts a shadow
-onto the content passing under it. A scroll area in a frame (`sl-scroll-frame`) that scrolls
+60px (a mask on the scroll area). A [pinned](../../../glossary.md#pinned) element turns solid, in what its box's content sits on (a
+[depth](../../../glossary.md#depth)'s [surface](../../../glossary.md#surface), a
+[fill](../../../glossary.md#fill), a code block's background), and casts a shadow onto the content
+passing under it. A scroll area in a frame (`sl-scroll-frame`) that scrolls
 sideways shows an arrow on the frame's edge. An edge that holds a pinned element drops its fade and
 its arrow: the fade would cover the pinned element, which already shows content passing under it.
 A scroll area that shows its scrollbars (`sl-scrollbars`) drops its fades on every side: a fade

@@ -6,6 +6,7 @@ import { COMPOSITE_PARTS, findToken } from '@sitefreq/design-system/tokens'
 import { VOCABULARY } from '@sitefreq/design-system/vocabulary'
 import { z } from 'zod'
 import { CLASS_AND_PART_NAME as NAME } from './classAndPartName.js'
+import { CODE_COLOUR_MEANINGS } from './css/codeColours.js'
 import {
 	DEPRECATED_NAMES,
 	type NameIssue,
@@ -324,6 +325,13 @@ const readsParentPart = z.strictObject({
 const readsSpecPart = z.strictObject({
 	specPart: nameShape('specPart', { description: "Reads one of the spec's parts" }),
 })
+// Sitefreq's own, not the spec's: code's colours are the scheme's (`codeColors`), by what each is for.
+const readsCodeColour = z.strictObject({
+	codeColor: z.enum(CODE_COLOUR_MEANINGS).meta({
+		description:
+			"Reads a colour of the theme's code colours (`codeColors`), by what it's for: `background`, code's background",
+	}),
+})
 
 const callsFunction = z.strictObject({
 	function: nameShape('function', {
@@ -357,6 +365,7 @@ const piece = z
 			readsPart,
 			readsParentPart,
 			readsSpecPart,
+			readsCodeColour,
 			callsFunction,
 			group,
 			firstSet,
@@ -445,7 +454,14 @@ const TAKES_AN_ADDRESS_AS_TEXT = new Set(['image', 'image-set'])
 function couldBeAnAddress(arg: ThemePiece): 'text' | 'read' | undefined {
 	if (typeof arg !== 'object') return undefined
 	if ('text' in arg) return 'text'
-	if ('part' in arg || 'parentPart' in arg || 'token' in arg || 'specPart' in arg) return 'read'
+	if (
+		'part' in arg
+		|| 'parentPart' in arg
+		|| 'token' in arg
+		|| 'specPart' in arg
+		|| 'codeColor' in arg
+	)
+		return 'read'
 	if ('firstSet' in arg) return 'read'
 	if ('group' in arg) {
 		const inner = arg.group.map(couldBeAnAddress)
@@ -495,6 +511,8 @@ function* pieceFindings(piece: ThemePiece, path: Path): Generator<ValueFinding> 
 		yield { found: 'name', kind: 'specPart', name: piece.specPart, path: [...path, 'specPart'] }
 		return
 	}
+	// Its meanings are the format's own, checked by its shape.
+	if ('codeColor' in piece) return
 	if ('function' in piece) {
 		const called = piece.function.toLowerCase()
 		if (LOADS_FROM_ELSEWHERE.has(called))

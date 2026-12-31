@@ -56,15 +56,80 @@ const numbers = (box: Locator) =>
 	})
 const allRight = (count: number) => Array.from({ length: count }, (_, i) => `${i + 1} on its line`)
 
-/** The column of numbers, as drawn, in a code box's scroll area scrolled along to here. */
-const numberColumn = async (page: Page, area: Locator, scrolledTo: number) => {
-	const width = await area.evaluate((area, to) => {
-		area.scrollLeft = to
-		return parseFloat(getComputedStyle(area.querySelector('code') ?? area).paddingInlineStart)
-	}, scrolledTo)
+/** Where a code box's code is: its first character, and the right end of its longest line. */
+const codePlace = (box: Locator) =>
+	box.evaluate((box) => {
+		const { view, state } = (box as TiptapEditorHTMLElement).editor!
+		let end = 1
+		const ends = state.doc.textContent.split('\n').map((line) => {
+			end += line.length
+			const { right } = view.coordsAtPos(end, -1)
+			end += 1
+			return right
+		})
+		const { left, top, bottom } = view.coordsAtPos(1, 1)
+		const last = view.coordsAtPos(state.doc.content.size - 1, -1)
+		return { left, top, bottom, linesEnd: last.bottom, longestEnd: Math.max(...ends) }
+	})
+
+/** A long line goes on past the box's right edge, to scroll to. */
+const scrolls = async (box: Locator) => {
+	const { x, width } = (await box.boundingBox())!
+	return (await codePlace(box)).longestEnd > x + width
+}
+
+/** Scrolls a code box sideways as a person does, by a wheel over its first line. */
+const wheel = async (page: Page, box: Locator, by: number) => {
+	const { x, width } = (await box.boundingBox())!
+	const { top, bottom } = await codePlace(box)
+	await page.mouse.move(x + width / 2, (top + bottom) / 2)
+	await page.mouse.wheel(by, 0)
+}
+
+/** Scrolls a code box sideways by a wheel, and waits till it's there. */
+const wheelAlong = async (page: Page, box: Locator, by: number) => {
+	const { left } = await codePlace(box)
+	await wheel(page, box, by)
+	await expect
+		.poll(async () => Math.round((await codePlace(box)).left))
+		.toBe(Math.round(left - by))
 	await settle(page)
-	const { x, y, height } = (await area.boundingBox())!
-	return page.screenshot({ clip: { x, y, width, height }, caret: 'hide' })
+}
+
+/** Wheels a code box back to its start, where its code sits at rest (a box may open scrolled to
+ * the cursor), and says where its code is then. */
+const wheelToStart = async (page: Page, box: Locator) => {
+	await wheel(page, box, -100_000)
+	let last = Number.NaN
+	await expect
+		.poll(async () => {
+			const { left } = await codePlace(box)
+			const isStill = left === last
+			last = left
+			return isStill
+		})
+		.toBe(true)
+	// Chrome sends wheels that come within half a second of a first to what that one scrolled, which,
+	// for a box already at its start, is the page.
+	await page.waitForTimeout(600)
+	return codePlace(box)
+}
+
+/** The box as drawn from its left edge to the end of its numbers, down to its last line. */
+const numberColumn = async (page: Page, box: Locator) => {
+	const { x, y } = (await box.boundingBox())!
+	const { linesEnd } = await codePlace(box)
+	const numbersEnd = await box.evaluate((box) =>
+		Math.max(
+			...[...box.querySelectorAll('[data-line]')].map(
+				(number) => number.getBoundingClientRect().right,
+			),
+		),
+	)
+	return page.screenshot({
+		clip: { x, y, width: numbersEnd - x, height: linesEnd - y },
+		caret: 'hide',
+	})
 }
 
 const turnWrapOn = async (page: Page) => {
@@ -128,6 +193,26 @@ test('the cursor goes through numbered lines one step at a time', async ({ page 
 	expect(await numbers(codeView(page))).toEqual(allRight(4))
 })
 
+test('a press on a line’s number puts the cursor at the line’s start', async ({ page }) => {
+	await openCodeView(page, '<p>One</p>')
+	await page.keyboard.press('ControlOrMeta+a')
+	await page.keyboard.type('one')
+	for (const key of ['Enter', 't', 'w', 'o', 'Enter', 'x']) await page.keyboard.press(key)
+	const box = codeView(page)
+	const { x } = (await box.locator('pre').boundingBox())!
+	const line2 = await box.evaluate((box) => {
+		const { view } = (box as TiptapEditorHTMLElement).editor!
+		const { left, top, bottom } = view.coordsAtPos(5, 1)
+		return { left, middle: (top + bottom) / 2 }
+	})
+	// A third of the way from the box's edge to where the code starts: on the number.
+	await page.mouse.click(x + (line2.left - x) / 3, line2.middle)
+	await expect(box).toBeFocused()
+	expect(
+		await box.evaluate((box) => (box as TiptapEditorHTMLElement).editor!.state.selection.head),
+	).toBe(5)
+})
+
 test('a number is never copied with the code, nor read out', async ({ page }) => {
 	await openCodeView(page, '<p>One</p><p>Two</p>')
 	await page.keyboard.press('ControlOrMeta+a')
@@ -148,40 +233,32 @@ test('long lines wrap in every box once chosen, and still do after a reload', as
 }) => {
 	const long = `color: red; font-family: ${'a-font, '.repeat(12)}serif`
 	await openStyle(page, long)
-	const scrolls = () => style(page).evaluate((box) => box.scrollWidth > box.clientWidth)
-	expect(await scrolls()).toBe(true)
+	expect(await scrolls(style(page))).toBe(true)
 	await finishFades(page)
-	const scrolled = await numberColumn(page, style(page), 100)
+	await wheelToStart(page, style(page))
+	await wheelAlong(page, style(page), 100)
+	const scrolled = await numberColumn(page, style(page))
+	await wheelAlong(page, style(page), 105)
 	expect(
-		(await numberColumn(page, style(page), 205)).equals(scrolled),
+		(await numberColumn(page, style(page))).equals(scrolled),
 		'the number stays while its line scrolls under it',
 	).toBe(true)
 
 	await turnWrapOn(page)
-	await expect.poll(scrolls).toBe(false)
+	await expect.poll(() => scrolls(style(page))).toBe(false)
 	expect(await numbers(style(page))).toEqual(allRight(1))
 
 	await page.reload()
 	await openTests(page, themeClass)
 	await openCodeView(page, `<p>${'A long paragraph. '.repeat(30)}</p><p>After</p>`)
-	expect(
-		await codeView(page)
-			.locator('code')
-			.evaluate((code) => code.scrollWidth > code.clientWidth),
-	).toBe(false)
+	expect(await scrolls(codeView(page))).toBe(false)
 	const shown = await numbers(codeView(page))
 	expect(shown).toEqual(allRight(shown.length))
 	await page.getByRole('button', { name: 'Editor actions' }).click()
 	const wrap = page.getByRole('button', { name: 'Wrap long lines' })
 	await expect(wrap).toHaveAttribute('aria-pressed', 'true')
 	await wrap.click()
-	await expect
-		.poll(() =>
-			codeView(page)
-				.locator('code')
-				.evaluate((code) => code.scrollWidth > code.clientWidth),
-		)
-		.toBe(true)
+	await expect.poll(() => scrolls(codeView(page))).toBe(true)
 })
 
 test('in the code view, a line scrolled along goes under its number, and the cursor stays clear of it', async ({
@@ -189,21 +266,26 @@ test('in the code view, a line scrolled along goes under its number, and the cur
 }) => {
 	await openCodeView(page, `<p>${'A long paragraph. '.repeat(30)}</p>`)
 	await finishFades(page)
-	const area = codeView(page).locator('code')
-	const scrolled = await numberColumn(page, area, 100)
-	expect((await numberColumn(page, area, 205)).equals(scrolled)).toBe(true)
+	const box = codeView(page)
+	const { left: codeStart, top, bottom } = await wheelToStart(page, box)
+	await wheelAlong(page, box, 100)
+	const scrolled = await numberColumn(page, box)
+	await wheelAlong(page, box, 105)
+	expect((await numberColumn(page, box)).equals(scrolled)).toBe(true)
 
-	await area.evaluate((area) => (area.scrollLeft = 0))
-	await area.click({ position: { x: 300, y: 5 } })
+	await wheelToStart(page, box)
+	await page.mouse.click(codeStart + 300, (top + bottom) / 2)
 	for (let i = 0; i < 90; i++) await page.keyboard.press('ArrowRight')
 	for (let i = 0; i < 90; i++) {
 		await page.keyboard.press('ArrowLeft')
-		const pastNumbers = await area.evaluate((area) => {
-			const cursor = getSelection()!.getRangeAt(0).getBoundingClientRect()
-			const column = parseFloat(getComputedStyle(area).paddingInlineStart)
-			return cursor.left - area.getBoundingClientRect().left - column
+		await settle(page)
+		// What's drawn where the cursor is: the code, not the numbers in front of it.
+		const isCovered = await page.evaluate(() => {
+			const { left, top, bottom } = getSelection()!.getRangeAt(0).getBoundingClientRect()
+			const there = document.elementFromPoint(left + 1, (top + bottom) / 2)
+			return there?.closest('[aria-hidden="true"]') != null
 		})
-		expect(pastNumbers).toBeGreaterThanOrEqual(-1)
+		expect(isCovered, 'the cursor covered by the numbers').toBe(false)
 	}
 })
 

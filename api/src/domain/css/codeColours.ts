@@ -17,6 +17,17 @@ export function codeColoursOf(name: string): [string, string][] | undefined {
 	return CODE_COLOUR_NAMES.map((base, at) => [`--code-base${base}`, `#${colours[at] ?? ''}`])
 }
 
+/** The colours of a theme's scheme a value may read, by what each is for, with its base16 name. A
+ * read is a read of the colour's custom property, which each theme's scope holds for its own
+ * scheme. */
+export const CODE_COLOUR_MEANINGS = ['background'] as const
+export type CodeColourMeaning = (typeof CODE_COLOUR_MEANINGS)[number]
+const CODE_COLOUR_OF_MEANING: Record<CodeColourMeaning, (typeof CODE_COLOUR_NAMES)[number]> = {
+	background: '00',
+}
+export const propertyOfCodeColour = (meaning: CodeColourMeaning) =>
+	`--code-base${CODE_COLOUR_OF_MEANING[meaning]}`
+
 /** The colours a main theme has with no scheme of its own. */
 export const USUAL_CODE_COLOURS = codeColoursOf('ros-pine-dawn') ?? []
 

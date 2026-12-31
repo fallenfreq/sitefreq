@@ -322,6 +322,7 @@ export const MARKER_SAMPLES: Readonly<Record<string, StateSample>> = {
 		classes: ['sf-code-block'],
 		content: [{ tag: 'pre', content: ['const total = 3'] }],
 	},
+	'sf-cell': { tag: 'span', classes: ['sf-cell'], content: ['A cell'] },
 	'sf-drag-handle': {
 		tag: 'span',
 		classes: ['sf-drag-handle', 'sf-depth-1', 'sf-is-overlay'],

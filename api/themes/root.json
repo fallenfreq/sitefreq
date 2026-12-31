@@ -1255,7 +1255,7 @@
 			"default": {
 				"token": "--sf-surface_page"
 			},
-			"note": "The surface a box sits on, set by its depth: what a floating box, a pinned cell and the focus ring's inner band take, so one rule works at any depth."
+			"note": "What a box's content sits on: set by each box that paints its own solid background (a depth's surface, a fill, a code block's); what a floating box, a pinned element and the focus ring's inner band take."
 		},
 		"text-alpha": {
 			"label": "Text alpha",
@@ -2521,6 +2521,11 @@
 					"value": {
 						"token": "--sf-spacing-md"
 					}
+				},
+				"surface-color": {
+					"value": {
+						"codeColor": "background"
+					}
 				}
 			},
 			"properties": {
@@ -2823,6 +2828,30 @@
 				"color"
 			],
 			"note": "A card's table headers: compact, for admin and data tables."
+		},
+		{
+			"classes": [
+				"sf-cell"
+			],
+			"parts": {
+				"block-padding-without-a-size": {
+					"value": {
+						"token": "--sf-spacing-xs"
+					}
+				},
+				"inline-padding-without-a-size": {
+					"value": {
+						"token": "--sf-spacing-sm"
+					}
+				}
+			},
+			"makes": [
+				"padding-block-end",
+				"padding-block-start",
+				"padding-inline-end",
+				"padding-inline-start"
+			],
+			"note": "A cell its element doesn't say, drawn as a table's."
 		},
 		{
 			"classes": [
@@ -5130,6 +5159,11 @@
 				},
 				"text-color": {
 					"value": null
+				},
+				"surface-color": {
+					"value": {
+						"part": "fill-color"
+					}
 				}
 			},
 			"properties": {
@@ -5211,6 +5245,11 @@
 				"text-color": {
 					"value": {
 						"token": "--sf-fg_on_accent"
+					}
+				},
+				"surface-color": {
+					"value": {
+						"part": "fill-color"
 					}
 				}
 			},
@@ -5313,6 +5352,11 @@
 				},
 				"text-color": {
 					"value": null
+				},
+				"surface-color": {
+					"value": {
+						"part": "fill-color"
+					}
 				}
 			},
 			"properties": {
@@ -5394,6 +5438,11 @@
 				"text-color": {
 					"value": {
 						"token": "--sf-fg_on_primary"
+					}
+				},
+				"surface-color": {
+					"value": {
+						"part": "fill-color"
 					}
 				}
 			},
@@ -5496,6 +5545,11 @@
 				},
 				"text-color": {
 					"value": null
+				},
+				"surface-color": {
+					"value": {
+						"part": "fill-color"
+					}
 				}
 			},
 			"properties": {
@@ -5582,6 +5636,11 @@
 				"fill-fade-color": {
 					"value": {
 						"token": "--sf-fg_primary"
+					}
+				},
+				"surface-color": {
+					"value": {
+						"part": "fill-color"
 					}
 				}
 			},
@@ -5684,6 +5743,11 @@
 				},
 				"text-color": {
 					"value": null
+				},
+				"surface-color": {
+					"value": {
+						"part": "fill-color"
+					}
 				}
 			},
 			"properties": {
@@ -5765,6 +5829,11 @@
 				"text-color": {
 					"value": {
 						"token": "--sf-fg_on_warning"
+					}
+				},
+				"surface-color": {
+					"value": {
+						"part": "fill-color"
 					}
 				}
 			},
@@ -5867,6 +5936,11 @@
 				},
 				"text-color": {
 					"value": null
+				},
+				"surface-color": {
+					"value": {
+						"part": "fill-color"
+					}
 				}
 			},
 			"properties": {
@@ -5948,6 +6022,11 @@
 				"text-color": {
 					"value": {
 						"token": "--sf-fg_on_success"
+					}
+				},
+				"surface-color": {
+					"value": {
+						"part": "fill-color"
 					}
 				}
 			},
@@ -6050,6 +6129,11 @@
 				},
 				"text-color": {
 					"value": null
+				},
+				"surface-color": {
+					"value": {
+						"part": "fill-color"
+					}
 				}
 			},
 			"properties": {
@@ -6136,6 +6220,11 @@
 				"fill-fade-color": {
 					"value": {
 						"token": "--sf-fg_primary"
+					}
+				},
+				"surface-color": {
+					"value": {
+						"part": "fill-color"
 					}
 				}
 			},
@@ -8287,7 +8376,7 @@
 					}
 				}
 			},
-			"note": "Takes away the padding a theme gives a surface."
+			"note": "Takes away the padding a theme gives a box: a surface, a code block."
 		},
 		{
 			"classes": [

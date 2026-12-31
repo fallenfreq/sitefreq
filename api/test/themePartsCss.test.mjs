@@ -272,6 +272,19 @@ test('"first that\'s set" falls back through reads; anything else is a step, num
 	)
 })
 
+test("a code colour is its scheme's custom property, which each theme's scope holds", () => {
+	assert.deepEqual(write({ codeColor: 'background' }), {
+		css: 'var(--code-base00)',
+		declarations: [],
+		steps: [],
+	})
+	// In "first that's set" it's read as it is, falling back to what follows.
+	assert.equal(
+		write({ firstSet: [{ codeColor: 'background' }, { part: 'size' }] }).css,
+		'var(--code-base00, var(--sfp-theme-base_size))',
+	)
+})
+
 test("a step in a part's default is named for the default", () => {
 	const withStep = partsOf([
 		{

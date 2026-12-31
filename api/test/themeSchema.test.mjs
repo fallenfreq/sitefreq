@@ -112,6 +112,9 @@ const faults = {
 	"a role that isn't one of its token's pieces": (file) => {
 		file.rules[0].properties.color.value = { token: '--sf-shadow-md', role: 'notARole' }
 	},
+	'a code colour by a meaning the format has not': (file) => {
+		file.rules[0].properties.color.value = { codeColor: 'foreground' }
+	},
 	'no Sitefreq versions': (file) => {
 		delete file.engines
 	},
@@ -375,6 +378,12 @@ test('what would load from elsewhere is refused wherever a value holds it, in an
 		],
 		[
 			{ function: 'image', args: [{ token: '--sf-primary' }] },
+			'a read in image(), which could hold an address',
+			'args / 0',
+		],
+		// A page's own style can set a code colour too.
+		[
+			{ function: 'image', args: [{ codeColor: 'background' }] },
 			'a read in image(), which could hold an address',
 			'args / 0',
 		],

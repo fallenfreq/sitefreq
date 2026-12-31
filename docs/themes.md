@@ -71,6 +71,11 @@ the light and dark themes as everything else does. They're in the layer above an
 (`sf-bundle`), so a theme's rule for a code block can't change its background or text colour, which the
 scheme gives; a variant, a state or a colour an author puts on the block does.
 
+A value reads one of the scheme's colours by what it's for, `{ "codeColor": "background" }`, code's
+background, the only one so far. It's the scheme of the theme where it's read, so a child with
+other code colours gets its own. A [token](glossary.md#token)'s value, and a child's value for its parent's part across
+the whole theme, read only tokens, so not this.
+
 **For maintainers.** The schemes are made from the installed highlight.js
 (`pnpm --filter @sitefreq/api code:schemes`), and a test says when an update changes them. Only the
 schemes that share its base16 rules are offered: each is 13 colours, not a stylesheet.

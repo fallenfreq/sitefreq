@@ -10,13 +10,15 @@
 <script setup lang="ts">
 import type { ControlAttributes } from '#/components/input/controlAttributes'
 import type { ButtonSize } from '#/components/ui/SfButton.vue'
+import { useScrollOverflow } from '#/composables/useScrollOverflow'
 import { CodeBlockExtension } from '#/config/editor/codeBlockExtension'
 import type { languages } from '#/config/editor/lowlight'
 import { codeProblems, type CodeProblem } from '#/editor/extensions/codeProblems'
 import { CursorBeforeFocus } from '#/editor/extensions/cursorBeforeFocus'
-import { LineNumbers } from '#/editor/extensions/lineNumbers'
 import { OwnLook } from '#/editor/extensions/ownLook'
 import { PressKeepsPage } from '#/editor/extensions/pressKeepsPage'
+import { numberedLines } from '#/editor/numberedLines'
+import { setScrollSide } from '#/editor/scrollSide'
 import { useCodeBoxStore } from '#/stores/codeBoxStore'
 import type { Editor } from '@tiptap/core'
 import { Document } from '@tiptap/extension-document'
@@ -24,7 +26,7 @@ import { Text } from '@tiptap/extension-text'
 import { UndoRedo } from '@tiptap/extensions'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 import { EditorContent, useEditor, type Extensions } from '@tiptap/vue-3'
-import { computed, shallowRef, watch } from 'vue'
+import { computed, ref, shallowRef, watch, watchEffect } from 'vue'
 
 // Code to edit, coloured, its lines numbered, with an undo of its own: the page's code block, in an
 // editor with nothing else. The page editor's code view, and a field (CodeField.vue). Tab goes on to
@@ -54,8 +56,9 @@ const {
 const codeBox = useCodeBoxStore()
 const emit = defineEmits<{ created: [editor: Pick<Editor, 'commands' | 'state' | 'view'>] }>()
 
+const sizeClass = computed(() => (size ? `sf-size-${size}` : undefined))
 const boxClasses = computed(() =>
-	[size && `sf-size-${size}`, reachesEdges && 'sl-bleed sf-is-edge-left sf-is-edge-right']
+	[sizeClass.value, reachesEdges && 'sl-bleed sf-is-edge-left sf-is-edge-right']
 		.filter(Boolean)
 		.join(' '),
 )
@@ -67,15 +70,26 @@ const blockOf = (text: string) => ({
 
 /** The part typed in. */
 const typed = shallowRef<HTMLElement | null>(null)
+/** The scroll area in the code block, whose edge its numbers are pinned to. */
+const scrollArea = shallowRef<HTMLElement | null>(null)
+/** How far in from the scroll area's left edge its code starts, past the numbers and its room. */
+const codeStart = ref(0)
 const opensWith = () => blockOf(code.value)
 const editor = useEditor({
 	extensions: [
 		Document.extend({ content: 'codeBlock' }),
 		Text,
 		// Without the code block's keys: they leave the block or turn it into a paragraph, which a
-		// document of only code can't hold.
+		// document of only code can't hold. Its lines numbered beside it, their room the box's size.
 		CodeBlockExtension.extend({
 			addKeyboardShortcuts: () => ({}),
+			addNodeView: () =>
+				numberedLines({
+					wraps: () => codeBox.wraps,
+					sizeClass: () => sizeClass.value,
+					shows: (area) => (scrollArea.value = area),
+					codeStart: (distance) => (codeStart.value = distance),
+				}),
 		}).configure({
 			defaultLanguage: language,
 		}),
@@ -83,7 +97,6 @@ const editor = useEditor({
 		OwnLook,
 		CursorBeforeFocus,
 		PressKeepsPage,
-		LineNumbers,
 		...(problemsIn ? [codeProblems(problemsIn)] : []),
 		...extensions,
 	],
@@ -108,6 +121,22 @@ const editor = useEditor({
 		code.value = editor.getText()
 	},
 })
+// The scroll area is drawn by the editor, so its classes are put on it here: the sides with more,
+// where its numbers turn solid over the code.
+const { top, right, bottom, left } = useScrollOverflow(scrollArea, code)
+watchEffect(() => {
+	const area = scrollArea.value
+	if (!area) return
+	area.classList.toggle('sf-is-overflow-top', top.value)
+	area.classList.toggle('sf-is-overflow-right', right.value)
+	area.classList.toggle('sf-is-overflow-bottom', bottom.value)
+	area.classList.toggle('sf-is-overflow-left', left.value)
+})
+// The cursor is kept clear of the numbers, in front of the code scrolled along, as of anything at a
+// side: once it comes nearer than where the code starts, it scrolls back to there.
+watch([editor, codeStart], ([editor, distance]) => {
+	if (editor) setScrollSide(editor, 'left', { threshold: distance, margin: distance })
+})
 // ProseMirror reads these as it draws, so a change of ours has it draw again.
 watch(
 	() => [attributes, boxClasses.value],
@@ -123,35 +152,21 @@ defineExpose({ typed, focus: () => editor.value?.commands.focus() })
 
 <style>
 @layer ui {
-	/* A number is out of its line, in a column beside the code, which stays as long lines scroll under
-	   it, and which they wrap clear of. */
-	.code-box pre {
-		--code-numbers: calc(var(--code-line-digits) * 1ch + 1.5ch);
-	}
-	.code-box pre > code {
-		padding-inline-start: var(--code-numbers);
-	}
-	.code-line-number::before {
-		/* After the slash, what a screen reader has: nothing. */
-		content: attr(data-line) / '';
-		position: sticky;
-		/* At its scroll area's edge: the code's, whose padding the column is in. */
-		inset-inline-start: calc(-1 * var(--code-numbers) - 0.5ch);
-		float: inline-start;
-		inline-size: calc(var(--code-numbers) + 0.5ch);
-		margin-inline-start: calc(-1 * var(--code-numbers) - 0.5ch);
-		padding-inline: 0.5ch 1.5ch;
-		/* The scheme's: its background, and its quieter text, whatever the character it's drawn
-		   from has. */
-		background: var(--code-base00);
+	/* The numbers, a cell beside the code's: in the scheme's quieter text, ending level with each
+	   other. Their room and their background when pinned are the theme's. */
+	.code-box__numbers {
 		color: var(--code-base04);
-		font-style: normal;
-		font-weight: normal;
 		text-align: end;
-		text-indent: 0;
-		pointer-events: none;
+		user-select: none;
 	}
-	.code-box--wraps pre > code {
+	.code-box__numbers > * {
+		display: block;
+	}
+	/* Drawn, not text of the page's, so the browser's Find doesn't match them (Chrome, Firefox). */
+	.code-box__numbers > ::before {
+		content: attr(data-line);
+	}
+	.code-box--wraps pre code {
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;
 	}

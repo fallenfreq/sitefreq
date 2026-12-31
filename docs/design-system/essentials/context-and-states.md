@@ -92,8 +92,9 @@ buttons, a menu's rows, a card-like `<div>` inside another.
 message that reports a failure, or says something needs care, takes the variant for that role
 instead: `sf-variant-danger` or `sf-variant-warning` (boxes.md, "Variants").
 
-`sf-flush` drops any padding the theme gives a surface. It's worn with `sf-depth-*` when what's
-inside reaches the box's inner edge (a card whose picture runs to its edges, a toolbar's slots).
+`sf-flush` drops any padding the theme gives a box, such as a surface or a code block. It's worn
+on the box (with `sf-depth-*` on a surface) when what's inside reaches its inner edge (a card whose
+picture runs to its edges, a toolbar's slots, a code block's cells).
 
 `sf-is-nested` repeats: each nested level wears it, with no level numbers. So its look must add up
 by itself (an indent inside an indent, a see-through tint over a tint, a guide line for each level),

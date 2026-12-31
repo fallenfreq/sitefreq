@@ -35,8 +35,9 @@ value reads it. A bridge passes down, so a box reads the value of the nearest
 <!-- begin part list: surface-color depth-radius depth-shadow -->
 
 ```text
-surface-color   The surface a box sits on, set by its depth: what a floating box, a pinned cell and
-                the focus ring's inner band take, so one rule works at any depth.
+surface-color   What a box's content sits on: set by each box that paints its own solid background
+                (a depth's surface, a fill, a code block's); what a floating box, a pinned element
+                and the focus ring's inner band take.
                 passes down to the boxes inside
 depth-radius    A depth's corners: a panel flush with the screen on three sides puts them back on
                 its open side.
@@ -47,8 +48,12 @@ depth-shadow    A depth's shadow: a floating tint takes it back.
 
 <!-- end part list -->
 
-`surface-color` is read by a floating box (`sf-is-overlay`), a [pinned](../../../glossary.md#pinned)
-element with content passing under it, the focus ring past a line and a selected swatch's dot;
+`surface-color` is set by each box that paints its own solid background: a depth's surface, a
+[loud](../../../glossary.md#loudness) or tinted box's [fill](../../../glossary.md#fill) (`sf-loudness-2`
+or `sf-loudness-3` with a [variant](../../../glossary.md#variant)), and a code block's background,
+from the theme's code colours. It's read by a floating box (`sf-is-overlay`), a
+[pinned](../../../glossary.md#pinned) element with content passing under it, the focus ring past a
+line and a selected swatch's dot;
 `depth-radius` by the rules for a panel flush with the screen on three sides; `depth-shadow` by a
 floating tint (`sf-is-overlay` with `sf-loudness-2` and a [variant](../../../glossary.md#variant)).
 
@@ -153,11 +158,12 @@ The line is an outline too, so it would replace that default outline. Our root t
 ring itself instead: each class that draws the line also draws the ring with focus, as a shadow
 reaching just past the line. The line stays where it is, and focus and every
 [part](../../../glossary.md#part) of the line show together. A shadow can't leave a hole, so under
-the line it takes the colour of the [surface](../../../glossary.md#surface) the element sits on
-(`surface-color`): a dashed or faint line's gaps look as they do unfocused. On a
-[fill](../../../glossary.md#fill) that isn't a surface (a [loud](../../../glossary.md#loudness)
-button, a hover wash), or round an element that is itself a surface, the gaps show the surface's
-colour instead of what is under them: 1px, an accepted limit.
+the line it takes the colour of what the element sits on (`surface-color`): a dashed or faint line's
+gaps look as they do unfocused. On a [fill](../../../glossary.md#fill) that doesn't set it (a
+[loud](../../../glossary.md#loudness) button, a hover wash), the gaps show the colour of the box
+the fill is in instead of the fill. Round an element with a background of its own that sets it (a
+card, a loud or tinted box with a variant, a code block), they show the element's own colour
+instead of what is round it. 1px, an accepted limit.
 
 The ring is drawn with the element's own shadow, not in its place: a shadow holds a list, so the
 element's shadow is the ring, then its own shadow, each a part of its own. Every rule that gives an
@@ -418,7 +424,8 @@ Theme authors: a [theme](../../../glossary.md#theme) changes text by setting its
 A box's padding is made from parts, so a size, a box's own room and a line of text each say their
 piece once. Each side's padding is its size's (`--sf-padding`), else what the box has without one:
 none for most boxes, and their own for a chip, tag or status, a
-[counter](../../../glossary.md#counter) with a fill, a code block and a table cell.
+[counter](../../../glossary.md#counter) with a fill, a code block and a table cell; a cell its element
+doesn't say (`sf-cell`) has a table cell's.
 
 <!-- begin part list: block-padding inline-padding -->
 

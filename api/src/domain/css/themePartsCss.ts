@@ -19,6 +19,7 @@
 import { BuildRefusal } from '../buildErrors.js'
 import type { ThemeValue } from '../themeFile.js'
 import type { SettingTarget } from '../themePieces.js'
+import { propertyOfCodeColour } from './codeColours.js'
 import {
 	TOKEN_ONLY_WRITERS,
 	cssOfTokenRead,
@@ -214,6 +215,7 @@ export class ThemePartsCss {
 			part: (name) => readWith({ part: name }),
 			parentPart: (name) => readWith({ parentPart: name }),
 			specPart: (name) => `var(${name})`,
+			codeColor: (meaning) => readWith({ codeColor: meaning }),
 			firstSet: (choices) => {
 				const last = choices.at(-1)
 				if (last === undefined) throw new BuildRefusal('"First that\'s set" has no choices')
@@ -249,6 +251,7 @@ export class ThemePartsCss {
 				? cssOfTokenRead(piece)
 				: withElse(propertyOfTokenRead(piece), orElse)
 		if ('specPart' in piece) return withElse(piece.specPart, orElse)
+		if ('codeColor' in piece) return withElse(propertyOfCodeColour(piece.codeColor), orElse)
 		const whose = 'part' in piece ? 'own' : 'parentPart' in piece ? 'parent' : undefined
 		const name =
 			'part' in piece ? piece.part : 'parentPart' in piece ? piece.parentPart : undefined
@@ -349,5 +352,7 @@ function stepNamer(name: (n: number) => string): () => string {
 function isPlainRead(choice: ThemeValue): choice is Piece {
 	if (typeof choice !== 'object' || Array.isArray(choice)) return false
 	if ('token' in choice) return !readsColourTriplet(choice)
-	return 'part' in choice || 'parentPart' in choice || 'specPart' in choice
+	return (
+		'part' in choice || 'parentPart' in choice || 'specPart' in choice || 'codeColor' in choice
+	)
 }

@@ -934,6 +934,7 @@
 								"sf-single-line",
 								"sf-text-block",
 								"sf-code-block",
+								"sf-cell",
 								"sf-drag-handle",
 								"sf-swatch",
 								"sf-tag",
@@ -1169,6 +1170,7 @@
 								"sf-single-line",
 								"sf-text-block",
 								"sf-code-block",
+								"sf-cell",
 								"sf-drag-handle",
 								"sf-swatch",
 								"sf-tag",
@@ -1306,6 +1308,7 @@
 								"sf-single-line",
 								"sf-text-block",
 								"sf-code-block",
+								"sf-cell",
 								"sf-drag-handle",
 								"sf-swatch",
 								"sf-tag",
@@ -1443,6 +1446,7 @@
 								"sf-single-line",
 								"sf-text-block",
 								"sf-code-block",
+								"sf-cell",
 								"sf-drag-handle",
 								"sf-swatch",
 								"sf-tag",
@@ -3466,6 +3470,22 @@
 					},
 					"required": [
 						"specPart"
+					],
+					"additionalProperties": false
+				},
+				{
+					"type": "object",
+					"properties": {
+						"codeColor": {
+							"type": "string",
+							"enum": [
+								"background"
+							],
+							"description": "Reads a colour of the theme's code colours (`codeColors`), by what it's for: `background`, code's background"
+						}
+					},
+					"required": [
+						"codeColor"
 					],
 					"additionalProperties": false
 				},
