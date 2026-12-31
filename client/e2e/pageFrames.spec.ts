@@ -5,6 +5,7 @@ import {
 	appMessages,
 	box,
 	css,
+	editorReady,
 	fakeReplies,
 	moveTo,
 	settle,
@@ -315,6 +316,7 @@ test('a new page frame opens with the nav, the page’s place and the footer, an
 	await expect(editor.getByText('Each page goes here')).toBeVisible()
 	await expect(editor.getByRole('navigation', { includeHidden: true })).toBeVisible()
 	// The nav is one piece: a press on a link of its selects it, and goes nowhere.
+	await editorReady(page)
 	const link = await box(editor.locator('.site-nav').getByText('Test site', { exact: true }))
 	await page.mouse.click((link.left + link.right) / 2, (link.top + link.bottom) / 2)
 	await expect(editor.locator('[data-own-parts]')).toHaveClass(/sf-on-targeted/)

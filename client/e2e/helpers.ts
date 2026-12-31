@@ -619,15 +619,21 @@ export const storedPage = (slug: string, name: string, content: unknown[]) => ({
 export const holdClock = (page: Page) => page.clock.setFixedTime(Date.now())
 
 /**
- * Type at the end of the page in the editor, once it has the keys (it takes them a frame later). Waits
- * first for the editor to put its own cursor in, just after it's drawn (rememberCursor.ts).
+ * Wait for the editor to put its own cursor in, just after it's drawn (rememberCursor.ts): it would
+ * replace what's selected before.
  */
-export async function typeAtEnd(page: Page, text: string) {
+export async function editorReady(page: Page) {
 	await page.waitForFunction(
 		() =>
 			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')?.editor
 				?.isInitialized,
 	)
+}
+
+/** Type at the end of the page in the editor, once it's ready and has the keys (it takes them a frame
+ * later). */
+export async function typeAtEnd(page: Page, text: string) {
+	await editorReady(page)
 	await page.evaluate(() =>
 		document
 			.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!

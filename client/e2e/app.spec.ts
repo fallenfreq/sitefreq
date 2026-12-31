@@ -1915,12 +1915,12 @@ test('a call the server never answers fails after 30 seconds', async ({ page, th
 	await never(page, 'adminPages.save')
 	const saving = sent(page, 'adminPages.save')
 	await typeAtEnd(page, ' Typed.')
+	const pressed = await page.evaluate(() => Date.now())
 	await pressSave(page)
 	await saving
-	// Held from here: left running, it could pass the last second of the 30 on a slow machine.
-	await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000))
 	await moveTo(page, '/examples/code-page')
-	await page.clock.fastForward(28_000)
+	// Held at 29 seconds after the press, however long all that took: left running, it could pass the 30.
+	await page.clock.pauseAt(pressed + 29_000)
 	await expect(noAnswer, 'within 30 seconds').toHaveCount(0)
 	await expect(question, 'within 30 seconds').toHaveCount(0)
 	await page.clock.fastForward(2_000)
