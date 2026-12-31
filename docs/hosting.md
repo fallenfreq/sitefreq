@@ -68,8 +68,8 @@ named `staging`, with its own data, at
 
     It's built alongside the site's checks, not after them, so a version that fails them still
     reaches staging. Its result is a check on the branch, "Workers Builds: <Worker's name>", which a
-    site whose releases go live by themselves requires on `main` (docs/sites.md, "Going live by
-    itself").
+    site whose releases go live by themselves waits for on Renovate's branch (docs/sites.md, "Going
+    live by itself").
 
 - **Its own data:** a preview takes none of the top-level bindings or variables, so its
   `wrangler.toml` has a `previews` block with its own D1, KV and variables. It never touches

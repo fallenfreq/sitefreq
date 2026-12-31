@@ -596,10 +596,13 @@ is tried by opening the address.
 - **Going live by itself:** the site's `renovate.json` extends Sitefreq's
   `github>fallenfreq/sitefreq//renovate/go-live` preset in place of the staging one, which it takes
   in itself (`renovate/go-live.json`), and its
-  GitHub repo allows auto-merge (Settings, General, "Allow auto-merge"). Its `main` also requires
-  the host's staging build among its checks (on Cloudflare, "Workers Builds: <Worker's name>", set to
-  come from Cloudflare's app), so a release's migrations have applied on staging before it can go
-  live. Renovate's pull request then merges itself, by GitHub's auto-merge, once those checks pass,
+  GitHub repo allows auto-merge (Settings, General, "Allow auto-merge"). Its "Ready for live"
+  check, on Renovate's branch, also waits for the host's staging build of the same commit (on
+  Cloudflare, "Workers Builds: <Worker's name>"; Somefreq's `.github/workflows/checks.yml` does it
+  with `lewagon/wait-on-check-action`), so a release's migrations have applied on staging before it
+  can go live. Not a check `main` requires itself: the host skips building a text-only change, which
+  could then never merge, and only Renovate's update merges itself. Renovate's pull request then
+  merges itself, by GitHub's auto-merge, once the checks `main` requires pass,
   and the deploy takes it live. A pre-release never does, as "Ready for live" fails for one; a later real
   release on the same branch does. A deploy that stops (a migration that fails) leaves the site on its
   version before, shown only as a failed build (docs/hosting.md, "The Worker"). A site without the preset goes

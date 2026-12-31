@@ -27,6 +27,8 @@ related:
         T-306,
         T-326,
         T-332,
+        T-339,
+        T-341,
     ]
 ---
 
@@ -41,6 +43,23 @@ needs a way for them.
 
 From T-181 and T-232: the platform's theme releases are installed by first setup, and a newer one when an
 admin publishes it from the themes page, not by the plan's install/update step or a migration.
+
+## Found when T-339 went live (2026-12-31)
+
+A site takes Sitefreq's releases by itself (docs/sites.md, "Going live by itself"). On Somefreq each
+piece was set by hand; setup should make them all, as the owner wants as much automated as can be:
+
+- `renovate.json` extending Sitefreq's `go-live` preset, and the repo's "Allow auto-merge".
+- `main`'s ruleset requiring "checks" and "Ready for live", whose job on Renovate's branch waits for
+  the staging build of the same commit ("Workers Builds: <Worker's name>"), and the checks workflow
+  that has both.
+- Cloudflare's build: deploy command `pnpm cloudflare:deploy`, preview command
+  `pnpm cloudflare:preview`, previews on, D1 Edit on the build's key, and the build watch paths.
+- Being told of a failed build: T-341.
+
+The owner's open question (2026-12-31): whether a site set up for people who don't write code
+should deploy from a GitHub repo through Cloudflare's builds at all. To answer before this stage is
+cut.
 
 ## Found when T-332 was picked up (2026-12-30)
 
