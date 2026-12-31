@@ -1105,19 +1105,13 @@ const cursorInParagraph = (page: Page) =>
 		editor.chain().focus().setTextSelection(end).run()
 	})
 
-/**
- * Opens the toolbar menu with this icon, and returns its panel once it has come in, as a person would
- * wait for it: while it's fading in, WebKit on Linux gives a row's place from before a scroll.
- */
+/** Opens the toolbar menu with this icon, and returns its panel. */
 const openMenu = async (page: Page, iconName: string) => {
 	const button = page.locator(
 		`.floating-toolbar button[popovertarget]:has(span:text-is("${iconName}"))`,
 	)
 	await button.click()
-	const menu = page.locator(`#${await button.getAttribute('popovertarget')}`)
-	await expect(menu).toBeVisible()
-	await finishFades(page)
-	return menu
+	return page.locator(`#${await button.getAttribute('popovertarget')}`)
 }
 
 // Change Type asks the editor whether a paragraph can become each block type, and the editor
@@ -5044,6 +5038,24 @@ test("a picker's rows stand apart, and pick by press or by Enter", async ({ page
 	await page.keyboard.press('Enter')
 	await expect(again, 'the menu closed').toBeHidden()
 	await expect(page.locator('.tiptap.page-document h2').first()).toBeVisible()
+})
+
+// A menu scrolled while it still faded in went back to its top as the fade ended, in WebKit, so a press
+// on a row there missed it. The fade is slowed, so that a slow machine scrolls within it too.
+test('a picker scrolled as it opens stays where it was scrolled', async ({ page }) => {
+	await page.addStyleTag({ content: '.popover-box { transition-duration: 60s !important }' })
+	await selectBlock(page, 'c1-card')
+	const menu = await openMenu(page, 'add')
+	const area = menu.locator(':scope > .sl-scroll-y')
+	const place = () => area.evaluate((el) => el.scrollTop)
+	await expect
+		.poll(() => menu.evaluate((el) => el.getAnimations().length), 'fading in')
+		.toBeGreaterThan(0)
+	await area.hover()
+	await page.mouse.wheel(0, 200)
+	await expect.poll(place, 'scrolled').toBe(200)
+	await finishFades(page)
+	expect(await place(), 'once it has come in').toBe(200)
 })
 
 // A panel taller than its limit scrolls, with the theme's fade where there's more, and its last

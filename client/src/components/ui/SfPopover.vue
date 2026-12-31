@@ -148,6 +148,9 @@ const onClick = (event: MouseEvent) => {
 	   the screen less its trigger, so it fits once the trigger reaches a screen edge. Not at
 	   the end of a page, which only the editor lets you scroll past (App.vue). Chrome
 	   tries only five fallbacks, the fewest the spec allows, so the list stops at five.
+	   The trigger counts as 50dvh tall while its height isn't known, as for a moment in WebKit
+	   when the box's look changes (its fade ends): without a limit everything in the box fits,
+	   which would scroll it back to its top. A shorter box for that moment keeps its place.
 	   Without anchor positioning, useAnchorFallback places it by the same rules. */
 	@supports (position-area: block-end) {
 		.popover-box {
@@ -156,7 +159,7 @@ const onClick = (event: MouseEvent) => {
 			inline-size: max-content;
 			max-block-size: min(
 				var(--popover-max-height),
-				calc(100dvh - anchor-size(block) - 2 * var(--sf-spacing-2xs))
+				calc(100dvh - anchor-size(block, 50dvh) - 2 * var(--sf-spacing-2xs))
 			);
 			position-area: block-end span-inline-end;
 			position-try-fallbacks:
