@@ -57,6 +57,7 @@
 <script setup lang="ts">
 import SfButton from '#/components/ui/SfButton.vue'
 import SfIconButton from '#/components/ui/SfIconButton.vue'
+import { logProblem } from '#/services/errors'
 import { dismiss, holdToasts, toasts } from '#/services/toast'
 import { onMounted, ref, watch } from 'vue'
 
@@ -68,8 +69,14 @@ const region = ref<HTMLElement | null>(null)
 const bringToFront = () => {
 	const el = region.value
 	if (!el) return
-	if (el.matches(':popover-open')) el.hidePopover()
-	el.showPopover()
+	// Logged, never left to become a toast (start.ts), which would fail the same way, without end. A
+	// popover throws in a page that has been left, whose code WebKit can still run.
+	try {
+		if (el.matches(':popover-open')) el.hidePopover()
+		el.showPopover()
+	} catch (error) {
+		logProblem(error, "A toast couldn't be shown")
+	}
 }
 onMounted(bringToFront)
 // Counted by times shown, so a message shown again comes to the front as a new one does.

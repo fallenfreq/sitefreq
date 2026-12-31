@@ -58,7 +58,8 @@ reason beside a control that can't be used, and the server refuses by them.
   `useQuery` or a write through `useMutation` shows one when it fails
   (`client/src/config/queryClient.ts`), as does an error a component's code didn't catch, or a
   promise of ours that failed with nothing waiting on it (`client/src/start.ts`). An
-  error already shown isn't shown again.
+  error already shown isn't shown again. A toast that can't be shown is logged, never one more toast,
+  which would fail the same way, without end.
 - **A write whose caller shows its own error is marked `showsOwnError`,** and gets no toast. A
   form shows the same words in place. The Data page checks an entry by the server's own rules before
   it's sent, and marks one refused until it's right, saying what's wrong as it's typed. The editor's Save asks about a save made elsewhere and

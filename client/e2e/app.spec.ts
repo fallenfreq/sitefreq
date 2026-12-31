@@ -3201,3 +3201,35 @@ test("a promise of ours that fails with nothing waiting says so, another site's 
 	// Shown once: the other site's would have counted on it.
 	await expect(toast).not.toContainText('×')
 })
+
+// A toast that can't be shown must not become one more toast, which would fail the same way, without end.
+// None can in a page that has been left, whose code WebKit can still run: the browser would be kept busy
+// and the next page never open. Here the page that opened a window keeps hold of the page left in it, and
+// has it fail.
+test('a page that fails once it has been left leaves the browser working', async ({
+	page,
+	browserName,
+}) => {
+	test.skip(browserName !== 'webkit', 'Chrome runs none of its promises by then')
+	await steadyRequests(page)
+	await page.goto('/glossary')
+	const opened = page.waitForEvent('popup')
+	const left = await page.evaluateHandle(async () => {
+		const other = window.open('/glossary')!
+		await new Promise((loaded) => (other.onload = loaded))
+		return { document: other.document }
+	})
+	const other = await opened
+	await expect(other.getByRole('heading', { level: 1 })).toBeVisible()
+	await other.goto('/')
+	const toasts = await left.evaluate(async ({ document }) => {
+		const app = (document.querySelector('#app') as any).__vue_app__
+		app.config.errorHandler(new Error('Failed late'), null, '')
+		await new Promise((done) => setTimeout(done, 100))
+		return document.querySelectorAll('.toast').length
+	})
+	expect(toasts, 'the page left has something to say').toBe(1)
+	await other.reload()
+	await expect(other.getByRole('navigation').first()).toBeVisible()
+	await other.close()
+})
