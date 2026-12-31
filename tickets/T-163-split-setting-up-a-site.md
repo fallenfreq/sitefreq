@@ -45,11 +45,29 @@ needs a way for them.
 From T-181 and T-232: the platform's theme releases are installed by first setup, and a newer one when an
 admin publishes it from the themes page, not by the plan's install/update step or a migration.
 
-## Email is left for afterwards (owner, 2026-12-31)
+## Email: setup leaves only a switch (owner, 2026-12-31)
 
-Setting up a site doesn't ask about email. An admin turns it on later from the admin area (T-342),
-where Cloudflare's own email could be set up and linked by itself, using the same permission to the
-site's Cloudflare account as this stage's setup.
+Setting up a site doesn't ask about email, and nobody goes to Cloudflare for a key. Setup leaves the
+site ready, so an admin only turns email on, on the Email page (T-342 has the calls and what was read about them):
+
+- Adds the `send_email` binding to the site's `wrangler.toml`.
+- Gives the site a Cloudflare permission of its own for email alone (Email Sending for its zone, Email
+  Routing Addresses for the account), sealed in its database, so the platform does everything else
+  itself when the switch is turned on, and again whenever an address changes.
+- Where the domain has no DMARC record, adds a gentler one than Cloudflare's own `p=reject`, so mail its
+  other services send isn't stopped.
+
+To find out first: how setup makes that permission. Cloudflare's API makes keys by code ("Found when
+T-332 was picked up"), but Wrangler's own sign-in has no scope for making them (`wrangler login
+--scopes-list`, 4.176), though it has `email_sending:write` and `email_routing:write`. The ways left:
+
+- Setup signs in as an app of Sitefreq's own (Cloudflare's third-party OAuth), asking to make keys;
+  whether that's among what an app may ask for isn't documented.
+- A "Connect Cloudflare" button on the Email page, by the same app, approved on Cloudflare's own screen.
+  Each site has its own address to come back to, and whether an app may have many isn't documented. It
+  also covers a site set up before this.
+
+The Logs key (T-332) is needed the same way, so one answer serves both.
 
 ## The runtime's date (owner, 2026-12-31)
 

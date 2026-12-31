@@ -65,7 +65,8 @@ provider (their ids differ) and every session ending once; those are migration t
 | `api/src/providers/zitadel.ts`     | The only code that knows Zitadel: its scopes, its role claim → our roles, and its `AccountProvider` (Zitadel's user API).                                                  |
 | `api/src/auth/index.ts`            | Puts sign-in together from its settings: chooses the adapter (one import and call), cookies, origins, the session store.                                                   |
 | `api/src/auth/sessions.ts`         | Session rows in D1: create, read, refresh (one at a time), re-check, end. Uses `IdentityProvider`. No HTTP.                                                                |
-| `api/src/auth/sealing.ts`          | Encrypting tokens at rest (WebCrypto). No imports, so unit tests load it directly.                                                                                         |
+| `api/src/auth/sealing.ts`          | Encrypting what's kept secret at rest (WebCrypto): tokens, and the mail account's password. No imports, so unit tests load it directly.                                    |
+| `api/src/auth/siteSealer.ts`       | The same with the site's own secret, for one purpose.                                                                                                                      |
 | `api/src/auth/http.ts`             | Cookies (names, attributes, clearing), the return-path rule, the cross-site request check. No imports, unit-tested.                                                        |
 | `api/src/schemas/session.ts`       | The `sessions` table.                                                                                                                                                      |
 | `api/src/server/signIn.ts`         | `/auth/login`, `/auth/callback` (GET), `/auth/logout` (POST): thin, calls the modules above.                                                                               |
@@ -128,7 +129,9 @@ Sealed with AES-GCM. The key comes from `SESSION_SECRET` (32 random bytes) throu
 purpose. Each value gets a fresh 96-bit IV and is bound to its row (additional data: the session's
 id hash, `subject` and the column), so a sealed token copied to another row won't open. Format
 `v1.<iv>.<ciphertext>`. `SESSION_SECRET_PREVIOUS` is accepted for opening only, to rotate the key;
-rotating without it signs everyone out. (Zitadel's own login app signs its cookies the same way:
+rotating without it signs everyone out. The mail account's password is sealed the same way, bound to
+its server and user name (docs/hosting.md, "Email"), and isn't sealed again by a rotation: type it
+again on the Email page before `SESSION_SECRET_PREVIOUS` is taken away. (Zitadel's own login app signs its cookies the same way:
 HKDF per purpose, versioned.)
 
 ### Refreshing
@@ -241,7 +244,7 @@ cookie, `code`, the verifier, or request bodies.
 
 The origins and the cookie setting are checked at once, on every request that reads them (each
 tRPC call), so a wrong `APP_ORIGINS` breaks the whole API. The provider's settings and the
-sealing secret are checked when first used, so a missing secret breaks signing in, not the whole
+sealing secret are checked when first used, so a missing secret breaks signing in and email, not the whole
 API. A preview deployment signs in only where its address is registered with the provider, as a
 site's staging copy is (docs/hosting.md, "Staging").
 

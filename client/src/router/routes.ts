@@ -80,6 +80,11 @@ export const platformRoutes: readonly RouteRecordRaw[] = [
 				component: () => import('../views/admin/AdminDataView.vue'),
 			},
 			{
+				path: 'email',
+				name: 'admin-email',
+				component: () => import('../views/admin/AdminEmailView.vue'),
+			},
+			{
 				path: 'logs',
 				name: 'admin-logs',
 				component: () => import('../views/admin/AdminLogsView.vue'),

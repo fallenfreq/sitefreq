@@ -4,6 +4,7 @@ paths:
     - api/src/routes/**
     - api/src/domain/*.ts
     - api/src/db.ts
+    - api/src/email/**
     - api/src/lib/**
     - api/src/auth/index.ts
     - api/src/auth/sessions.ts

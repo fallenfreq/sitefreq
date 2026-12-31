@@ -32,21 +32,49 @@ first being a failed build (T-341).
   signing in and the logs.
 - The first provider is SMTP, the site's own mail account: one file for Zoho (Somefreq's settings
   name it), most other mail services and Cloudflare's own service.
-- The account's password is a Worker secret, set with Wrangler. The admin page can't show it.
+- Everything is set on the platform's Email page, the password too, kept sealed in the site's
+  database. (First a Worker secret set with Wrangler; changed the same day, as the provider or the host
+  could be another.)
+- The page is a summary with one switch, whose boxes show only while something is changed.
+- A failed deployment to live or staging (T-341) is the first email. A preview's isn't sent.
 
-## Wanted next (owner, 2026-12-31)
+## Built (2026-12-31)
 
-Cloudflare's email set up and linked by itself, turned on from the admin area. Read in Cloudflare's
-docs, 2026-12-31, not tried:
+Sending with a mail account, the Email page, alerts and the failed deployment's email
+(docs/hosting.md, "Email").
 
-- A domain can be added for sending through its API (Email Sending REST API), its DNS records too.
-- A Worker can send through a `send_email` binding, with no password to keep.
-- On the free plan it sends only to addresses verified in the account: enough for the site's admin
-  (T-341), not for visitors, which needs the paid plan.
-- Adding a domain that has no DMARC record adds one of `p=reject`, which can stop mail the domain's
-  other services send (such as Zoho's) if it isn't signed for the domain. Check before turning it on.
-- It changes the site's Cloudflare account, so the admin has to give permission: the same "Connect
-  Cloudflare" question as T-163's.
+## Cloudflare's own email, as a switch
+
+Still to do. What the owner wants (2026-12-31): nobody goes to Cloudflare for a key. Automatic setup leaves a site either
+sending already or needing only the switch, and the platform does the rest itself, given permission.
+
+- The hosting says whether it has email built in. If it does, the page offers it with the switch, and
+  "Sent with" chooses between it and a mail account; if not, neither shows. One file knows Cloudflare.
+- The site holds a Cloudflare permission for email alone, which setup gives it (T-163), sealed as the
+  mail account's password is. With it the platform turns the domain on for sending, sees to its DNS
+  records, says when it's ready, and registers an alerts address, showing "Waiting for you to confirm"
+  until its link is followed.
+- Sending itself needs no key: a `send_email` binding in the site's `wrangler.toml`, which deploys
+  whether or not the domain is set up. What's refused has its own codes (`E_SENDER_DOMAIN_NOT_CONFIGURED`,
+  `E_EMAIL_SENDING_NOT_READY`, `E_RECIPIENT_PLAN_RESTRICTED`).
+
+Read in Cloudflare's docs and Wrangler 4.176's commands, not tried:
+
+- A domain is turned on by `POST /zones/{zone}/email/sending/subdomains` (`wrangler email sending
+enable`), its records read and fixed by that subdomain's `/dns`. Whether turning it on also adds the
+  records isn't said.
+- An address is registered by `POST /accounts/{account}/email/routing/addresses` (`wrangler email
+routing addresses create`); its `verified` is empty until confirmed.
+- The permissions are Email Sending Write, which can be for one zone, and Email Routing Addresses Write,
+  for the account.
+- On the free plan it sends only to confirmed addresses: enough for alerts, not for visitors, which
+  needs the paid plan.
+- Turning on a domain that has no DMARC record adds one of `p=reject`, which can stop mail the domain's
+  other services send. One that's there is left alone, so a gentler one goes in first. somefreq.com has
+  none (2026-12-31), and its mail is Zoho's.
+
+To try on a real domain, with the owner's yes, before building it. Somefreq was set up before this, so
+its permission is made by hand, as its Logs key was.
 
 ## Who gets the platform's emails (owner, 2026-12-31)
 
@@ -69,13 +97,25 @@ without signing in or sending:
   release, or its server won't start.
 - On newer dates it looks up the server's address itself and connects to that by number, which failed on
   port 465 each time. Given a connection opened by name (its `getSocket`), 465 and 587 both connect on
-  2024-09-23 and 2026-12-01, 465 to Cloudflare's own mail server too. That connection needs a time limit
-  of its own, and a check that a server with the wrong certificate is refused.
+  2024-09-23 and 2026-12-01, 465 to Cloudflare's own mail server too.
 - The trial's bundle was 119 KB gzipped at most.
+
+- With its own connection the library works on Cloudflare's local runtime from 2024-09-23 on (the
+  whole server started on it, and not on 2024-08-29): an email sent on port 465 and by STARTTLS to a mail
+  server here, a wrong certificate refused before the password, a silent server given up on after 10
+  seconds, before or after it connects.
 
 ## Questions left
 
-- What the admin page can change itself, and where that's kept: who it's sent from, at least.
-- Somefreq's settings name Zoho's server and port, but no user name; its password isn't in Cloudflare
-  yet.
-- Try a real email, signed in, from Cloudflare itself (not only its local runtime).
+- Somefreq's compatibility date (2024-08-29) has to move before it takes this release.
+- Somefreq's `SMTP_OUT_SERVER` and `SMTP_OUT_PORT_TLS` settings go: the page has them now.
+- Try a real email, signed in, from Cloudflare itself (not only its local runtime), and read the
+  request's CPU time: loading the library took about 13 ms in Node on this Mac, and the free plan gives
+  a request 10 ms.
+
+## Accepted limits
+
+- Set-up signs in but doesn't try the From address: "Send a test" shows one that's refused.
+- Only port 465 is secure from the start; another service's own such port (2465) can't be used.
+- The page has one alerts address. When it takes more: its box, and a test that names those refused, as
+  one refused among several counts as sent.

@@ -20,6 +20,13 @@ const fieldNames: Record<string, string> = {
 	gender: 'Gender',
 	email: 'New email address',
 	code: 'Verification code',
+	server: 'Server',
+	port: 'Port',
+	userName: 'User name',
+	password: 'Password',
+	fromName: 'From name',
+	fromAddress: 'From address',
+	addresses: 'Send to',
 }
 
 // What an error says on the page: the one place a failed call to the server, or an error nothing

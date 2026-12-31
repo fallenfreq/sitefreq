@@ -127,6 +127,7 @@
 		"@trpc/server": "11.28.0",
 		"canonicalize": "5.1.0",
 		"mdn-data": "2.37.2",
+		"nodemailer": "11.4.1",
 		"openid-client": "6.8.8",
 		"semver": "7.8.5",
 		"superjson": "2.2.1"
@@ -164,6 +165,7 @@
 		"drizzle-orm": "1.0.0-rc.4",
 		"highlight.js": "11.11.1",
 		"prettier": "^3.10.2",
+		"smtp-server": "3.23.5",
 		"typescript": "6.0.3",
 		"vue": "3.5.43",
 		"vue-router": "5.4.0",

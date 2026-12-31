@@ -16,6 +16,7 @@ const pages = [
 	{ title: 'Pictures', icon: 'image', to: '/admin/pictures' },
 	{ title: 'Tags', icon: 'sell', to: '/admin/collections' },
 	{ title: 'Data', icon: 'database', to: '/admin/data' },
+	{ title: 'Email', icon: 'mail', to: '/admin/email' },
 	{ title: 'Logs', icon: 'receipt_long', to: '/admin/logs' },
 	{
 		title: 'Themes',

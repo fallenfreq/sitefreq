@@ -3,8 +3,8 @@ import { z } from 'zod'
 import { zitadel } from '../providers/zitadel.js'
 import { authCookies } from './http.js'
 import type { AccountProvider } from './provider.js'
-import { sealer } from './sealing.js'
 import { sessionStore, userOf, type Session, type SessionUser, type WaitUntil } from './sessions.js'
+import { siteSealer } from './siteSealer.js'
 
 // Signing in, put together from its settings. The one place that names the provider
 // (docs/auth.md, "The provider boundary"): another provider changes the `zitadel(…)` line.
@@ -34,10 +34,6 @@ const oidcSettings = z
 		clientId: env.OIDC_CLIENT_ID,
 		clientSecret: env.OIDC_CLIENT_SECRET,
 	}))
-const sealingSettings = z.object({
-	SESSION_SECRET: z.string().min(32),
-	SESSION_SECRET_PREVIOUS: z.string().min(32).optional(),
-})
 
 /** The session a request carries, read when first asked for, once. */
 export interface RequestSession {
@@ -56,8 +52,7 @@ export function authFromEnv(env: { DB: D1Database }) {
 	const cookies = authCookies(DEV_INSECURE_COOKIES === 'true')
 	const provider = () => zitadel(oidcSettings.parse(env), env)
 	const sessions = async () => {
-		const { SESSION_SECRET, SESSION_SECRET_PREVIOUS } = sealingSettings.parse(env)
-		const tokens = await sealer('session tokens', SESSION_SECRET, SESSION_SECRET_PREVIOUS)
+		const tokens = await siteSealer('session tokens', env)
 		return sessionStore(drizzle(env.DB), tokens, provider().identity)
 	}
 

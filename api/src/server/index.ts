@@ -5,9 +5,10 @@
 import { SERVER_WORDS } from '@sitefreq/shared/appRoutes'
 import { STYLESHEET_PATH } from '@sitefreq/shared/stylesheet'
 import type { AnyRouter } from '@trpc/server'
+import { drizzle } from 'drizzle-orm/d1'
 import type { WaitUntil } from '../auth/sessions.js'
 import { mergeRouters } from '../config/trpc.js'
-import { deploymentEvents } from '../deployments/index.js'
+import { takeDeploymentEvents } from '../deployments/index.js'
 import { appRouter } from '../routes/appRouter.js'
 import { appPage } from './appPage.js'
 import { calls } from './calls.js'
@@ -88,8 +89,8 @@ export function createSiteServer(settings: SiteServerSettings = {}): ExportedHan
 		},
 		// The host's messages about the site's deployments, from the queue the Worker consumes
 		// (docs/hosting.md, "Failed deployments"). Returning takes the batch off the queue.
-		queue(batch) {
-			deploymentEvents(batch.messages)
+		async queue(batch, env) {
+			await takeDeploymentEvents(drizzle(env.DB), env, batch.messages)
 		},
 	}
 }

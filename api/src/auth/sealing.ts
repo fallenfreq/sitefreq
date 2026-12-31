@@ -1,5 +1,5 @@
-// Seals the provider's tokens before they're stored (docs/auth.md, "Tokens at rest"). AES-GCM
-// with a key derived from the session secret for one purpose; each value is bound to its place
+// Seals what's kept secret before it's stored: the provider's tokens, the mail account's password
+// (docs/auth.md, "Tokens at rest"). AES-GCM with a key derived from the session secret for one purpose; each value is bound to its place
 // (additional data), so a sealed value copied to another row or column won't open.
 // No imports, so unit tests load it directly.
 

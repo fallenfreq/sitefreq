@@ -17,7 +17,9 @@ database and settings are in its repo's README (`fallenfreq/somefreq`).
   which shows the page at that address or says there's none, drawn ahead of time where it can be
   (docs/sites.md, "Its server").
 - **From the site's `wrangler.toml`:** the bindings (D1, and KV for pictures and drawings), the variables and the
-  runtime (compatibility date and flags). Secrets are kept in Cloudflare ("Settings").
+  runtime (compatibility date and flags). The date is 2024-09-23 or later, with `nodejs_compat`: on an
+  older one the server doesn't start, as the mail library ("Email") needs Node's modules. Secrets are
+  kept in Cloudflare ("Settings").
 - **Logs:** `pnpm exec wrangler tail` follows the Worker's. Workers Logs keeps them in the
   dashboard (the Worker's Observability, with `[observability]` on in `wrangler.toml`), each
   request with its CPU time (`$workers.cpuTimeMs`). On Cloudflare's free plan a request gets 10 ms
@@ -234,7 +236,8 @@ among the problems, from Deployment: where it was going (live, staging or a prev
 and commit, and the address of the host's log of it, which says where it stopped. The platform
 defines it (`api/src/deployments/`), the same for every host; a host only adds how it learns of one,
 named in `api/src/deployments/index.ts`. A host that can't tell reports nothing, and the page can't
-say so.
+say so. One to live or staging is also emailed to whoever gets alerts ("Email"); a preview's isn't, as
+it's a developer's work under way.
 
 Cloudflare's (`api/src/providers/cloudflareDeployments.ts`): Workers Builds sends a failed build's
 event to a queue by an event subscription, and the site's Worker consumes the queue. Every branch's
@@ -260,6 +263,29 @@ consumer from it, and needs none):
 [[queues.consumers]]
 queue = "somefreq-deployments"
 ```
+
+## Email
+
+A site sends email once an admin sets it up on its Email page (`/admin/email`). It's optional, and
+everything about it is kept in the site's database, set on that page: nothing goes in the host's
+settings.
+
+- **Sent with a mail account** (`api/src/providers/smtp.ts`): any that takes SMTP, by its server, port,
+  user name and password, whichever host the site is on. The account is signed in to before it's saved.
+  The connection is always secure: port 465's from the start, any other's by asking the server
+  (STARTTLS), and a server that can't, or whose certificate is wrong, is never sent the password.
+  Cloudflare doesn't let a Worker use port 25. Some services (Gmail) want a password made for apps in
+  place of the account's own.
+- **The password** is sealed with the site's secret (docs/auth.md, "Tokens at rest"). No page or log
+  shows it, and it's kept for the server and user name it was typed for: changing either asks for it
+  again.
+- **Alerts** are the emails about the site itself. What sends one names its kind
+  (`api/src/email/people.ts`), never an address: who gets each kind is a table, a row for each kind and
+  address. There's one kind so far, a problem with the site: a failed deployment ("Failed deployments").
+
+How it's sent is behind one shape (`api/src/email/sender.ts`): the code for a mail account is one file,
+named only in `api/src/email/index.ts`, and nothing that sends an email knows it. Another way needs a
+file of its own there, its settings and its place on the page.
 
 ## Settings
 

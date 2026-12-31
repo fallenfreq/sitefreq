@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { type FailedDeployment, reportFailedDeployment } from '../deployments/failedDeployment.js'
+import type { FailedDeployment } from '../deployments/failedDeployment.js'
 
 // The only code that knows Cloudflare's build events (docs/hosting.md, "Failed deployments"):
 // Workers Builds' failed builds, sent by an event subscription to a queue the site's Worker consumes.
@@ -31,26 +31,28 @@ const failedBuild = z.object({
 })
 const anyEvent = z.object({ type: z.string() })
 
-/** Reports each failed build; nothing here throws, so the batch is taken. */
-export function cloudflareDeploymentEvents(messages: readonly { body: unknown }[]): void {
-	for (const { body } of messages) {
+/** The failed builds among the messages; nothing here throws, so the batch is taken. */
+export function cloudflareFailedDeployments(
+	messages: readonly { body: unknown }[],
+): FailedDeployment[] {
+	return messages.flatMap(({ body }) => {
 		const event = failedBuild.safeParse(body)
 		if (!event.success) {
 			// Taken off the queue all the same: trying again can't make it readable.
 			console.warn("A message about the site's deployments couldn't be read:", {
 				type: anyEvent.safeParse(body).data?.type ?? null,
 			})
-			continue
+			return []
 		}
 		const { source, metadata, payload } = event.data
 		const { branch, commitHash, commitMessage } = payload.buildTriggerMetadata
-		reportFailedDeployment({
+		return {
 			to: branchTo.get(branch) ?? 'preview',
 			branch,
 			commit: commitHash,
 			commitMessage: commitMessage || null,
 			// The build's page in Cloudflare's dashboard, with its log.
 			logAddress: `https://dash.cloudflare.com/${metadata.accountId}/workers/services/view/${source.workerName}/production/builds/${payload.buildUuid}`,
-		})
-	}
+		}
+	})
 }
