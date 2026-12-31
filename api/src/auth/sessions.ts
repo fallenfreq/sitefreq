@@ -1,5 +1,6 @@
 import { and, eq, gt, isNull, lt, or } from 'drizzle-orm'
-import { type Db, databaseError } from '../db.js'
+import type { Db } from '../db.js'
+import { errorForLogs } from '../errorForLogs.js'
 import { sessions } from '../schemas/session.js'
 import type { IdentityProvider, ProviderTokens, SignedInUser } from './provider.js'
 import type { Sealer } from './sealing.js'
@@ -101,7 +102,7 @@ export function sessionStore(db: Db, sealer: Sealer, provider: IdentityProvider)
 				await release()
 				console.warn('Refreshing failed; the session is kept:', {
 					subject,
-					error: message(error),
+					error: errorForLogs(error),
 				})
 				return 'unreachable' as const
 			}
@@ -131,7 +132,7 @@ export function sessionStore(db: Db, sealer: Sealer, provider: IdentityProvider)
 					(error: unknown) => {
 						console.error('Storing refreshed tokens failed:', {
 							subject,
-							error: message(error),
+							error: errorForLogs(error),
 						})
 						return null
 					},
@@ -141,7 +142,7 @@ export function sessionStore(db: Db, sealer: Sealer, provider: IdentityProvider)
 				await provider.revoke(tokens.refreshToken).catch((error: unknown) => {
 					console.warn('Revoking a refresh token failed:', {
 						subject,
-						error: message(error),
+						error: errorForLogs(error),
 					})
 				})
 			return refreshed
@@ -217,7 +218,7 @@ export function sessionStore(db: Db, sealer: Sealer, provider: IdentityProvider)
 			} catch (error) {
 				console.warn('Re-checking the user failed:', {
 					subject: live.subject,
-					error: message(error),
+					error: errorForLogs(error),
 				})
 				return unchecked('unreachable')
 			}
@@ -314,9 +315,3 @@ const idHashOf = async (id: string) =>
 
 const hex = (bytes: ArrayBuffer | Uint8Array) =>
 	Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, '0')).join('')
-
-// For the logs: a failed query as the database put it, without the row's values (db.ts).
-const message = (error: unknown) => {
-	const cause = databaseError(error)
-	return cause instanceof Error ? cause.message : cause
-}

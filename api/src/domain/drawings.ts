@@ -10,6 +10,7 @@ import type { BatchItem } from 'drizzle-orm/batch'
 import { alias, type SQLiteColumn } from 'drizzle-orm/sqlite-core'
 import type { WaitUntil } from '../auth/sessions.js'
 import { type Db, writeTogether } from '../db.js'
+import { errorForLogs } from '../errorForLogs.js'
 import {
 	collectionDrawingRefusals,
 	collectionDrawings,
@@ -347,7 +348,7 @@ function deletedLater({ storage, waitUntil }: DrawingKeeping, keys: readonly str
 	if (keys.length === 0) return
 	waitUntil(
 		Promise.all(keys.map((key) => storage.delete(key))).catch((error: unknown) => {
-			console.error("A drawing's old copies couldn't be deleted:", error)
+			console.error("A drawing's old copies couldn't be deleted:", errorForLogs(error))
 		}),
 	)
 }
@@ -504,7 +505,7 @@ export function forgetDrawings(keeping: DrawingKeeping, prefix: string) {
 			const { keys } = await keeping.storage.list({ prefix })
 			await Promise.all(keys.map(({ name }) => keeping.storage.delete(name)))
 		})().catch((error: unknown) => {
-			console.error(`Drawings under ${prefix} couldn't be deleted:`, error)
+			console.error(`Drawings under ${prefix} couldn't be deleted:`, errorForLogs(error))
 		}),
 	)
 }

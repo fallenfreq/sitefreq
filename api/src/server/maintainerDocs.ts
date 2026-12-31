@@ -1,6 +1,7 @@
 import docs from '../../generated/maintainerDocs.js'
 import { authFromEnv } from '../auth/index.js'
 import type { WaitUntil } from '../auth/sessions.js'
+import { errorForLogs } from '../errorForLogs.js'
 import type { ServerEnv } from './index.js'
 
 // GET /maintainer-docs/index.json lists the docs only maintainers read; GET
@@ -39,7 +40,7 @@ export async function maintainerDocs(
 		const doc = DOCS.get(file)
 		return doc ? answer(doc.source, 'text/markdown') : notFound()
 	} catch (error) {
-		console.error('Maintainer docs failed:', error)
+		console.error('Maintainer docs failed:', errorForLogs(error))
 		return new Response('Internal Server Error', { status: 500 })
 	}
 }

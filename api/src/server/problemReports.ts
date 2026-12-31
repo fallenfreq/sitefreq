@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { fromOurPages } from '../auth/http.js'
 import { authFromEnv, type RequestSession } from '../auth/index.js'
 import type { WaitUntil } from '../auth/sessions.js'
+import { errorForLogs } from '../errorForLogs.js'
 import { markedFromBrowser } from '../logs/index.js'
 import { PLATFORM_VERSION } from '../version.js'
 import type { ServerEnv } from './index.js'
@@ -36,7 +37,7 @@ export async function problemReports(
 			session: auth.forRequest(request, waitUntil),
 		})
 	} catch (error) {
-		console.error('Taking a problem report failed:', error)
+		console.error('Taking a problem report failed:', errorForLogs(error))
 		return new Response('Internal Server Error', { status: 500 })
 	}
 }

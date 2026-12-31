@@ -37,8 +37,10 @@ reason beside a control that can't be used, and the server refuses by them.
 - **A sign-in that can't be checked just now is a refusal, not a bug:** the call answers "Your
   sign-in couldn't be checked just now. Please try again." (docs/auth.md, "Re-checking with the
   provider").
-- **Anything else is a bug:** it goes out as "Internal Server Error" and is logged in full. A
-  database error is logged without its values (docs/database.md, "How we use it").
+- **Anything else is a bug:** it goes out as "Internal Server Error" and is logged as text: its
+  name, message and location (`api/src/errorForLogs.ts`), as Cloudflare's logs keep an error's
+  location, not its message. A database error is logged without its values (docs/database.md,
+  "How we use it").
 - **Addresses outside tRPC** (signing in, the stylesheet, the maintainers' docs, browsers' problem
   reports), and `/trpc`'s
   own checks before tRPC (a cross-site write, a body not sent as JSON or a form, a form too large), answer with a fixed

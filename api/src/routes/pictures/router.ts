@@ -15,6 +15,7 @@ import {
 	spaceUsed,
 	storePicture,
 } from '../../domain/pictures.js'
+import { errorForLogs } from '../../errorForLogs.js'
 import { nameRule } from '../../lib/index.js'
 import { sitePictures } from '../../schemas/picture.js'
 
@@ -102,7 +103,7 @@ export const adminPicturesRouter = router({
 			return await storePicture(ctx.db, storage, bytes, { ...said, contentType })
 		} catch (error) {
 			if (!(error instanceof PictureNotKept)) throw error
-			console.error('A picture was not kept:', error.cause)
+			console.error('A picture was not kept:', errorForLogs(error.cause))
 			throw isDaysLimit(error.cause)
 				? new TRPCError({
 						code: 'TOO_MANY_REQUESTS',

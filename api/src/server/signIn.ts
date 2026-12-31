@@ -3,7 +3,7 @@ import { fromOurPages, returnAddress } from '../auth/http.js'
 import { authFromEnv } from '../auth/index.js'
 import type { IdentityProvider } from '../auth/provider.js'
 import { SESSION_SECONDS, type WaitUntil } from '../auth/sessions.js'
-import { databaseError } from '../db.js'
+import { errorForLogs } from '../errorForLogs.js'
 import type { ServerEnv } from './index.js'
 
 // GET /auth/login, GET /auth/callback, POST /auth/logout: signing in and out through our server
@@ -50,7 +50,7 @@ export async function signIn(
 			waitUntil,
 		})
 	} catch (error) {
-		console.error('Sign-in error:', message(error))
+		console.error('Sign-in error:', errorForLogs(error))
 		return text(500, "Signing in isn't working right now.")
 	}
 }
@@ -93,7 +93,7 @@ async function callback({ request, url, auth, waitUntil }: AuthCall) {
 	try {
 		finished = await provider.finishSignIn(url, saved.data.checks)
 	} catch (error) {
-		console.warn(message(error))
+		console.warn("Sign-in didn't finish:", errorForLogs(error))
 		return signInFailed(cookie.clear())
 	}
 	const { subject } = finished.user
@@ -103,7 +103,7 @@ async function callback({ request, url, auth, waitUntil }: AuthCall) {
 		id = await (await sessions).create(finished.user, finished.tokens)
 	} catch (error) {
 		// Not kept, so not left usable at the provider either.
-		console.error('Saving a session failed:', { subject, error: message(error) })
+		console.error('Saving a session failed:', { subject, error: errorForLogs(error) })
 		revokeLater(provider, finished.tokens.refreshToken, subject, waitUntil)
 		return signInFailed(cookie.clear())
 	}
@@ -117,7 +117,7 @@ async function callback({ request, url, auth, waitUntil }: AuthCall) {
 				const ended = await (await sessions).end(earlier)
 				if (ended?.refreshToken) await provider.revoke(ended.refreshToken)
 			})().catch((error) => {
-				console.warn('Ending the earlier session failed:', message(error))
+				console.warn('Ending the earlier session failed:', errorForLogs(error))
 			}),
 		)
 	return reply(302, { Location: returnAddress(saved.data.returnTo, url.origin) }, [
@@ -143,7 +143,7 @@ async function logout({ request, url, auth, waitUntil }: AuthCall) {
 	// Our session has ended either way: if the provider can't be reached, home instead.
 	const home = url.origin + '/'
 	const address = await provider.signOutAddress(ended?.idToken ?? null, home).catch((error) => {
-		console.warn('No sign-out address from the provider:', message(error))
+		console.warn('No sign-out address from the provider:', errorForLogs(error))
 		return home
 	})
 	return reply(303, { Location: address }, [auth.cookies.session.clear()])
@@ -159,7 +159,10 @@ function revokeLater(
 	if (!refreshToken) return
 	waitUntil(
 		provider.revoke(refreshToken).catch((error) => {
-			console.warn('Revoking a refresh token failed:', { subject, error: message(error) })
+			console.warn('Revoking a refresh token failed:', {
+				subject,
+				error: errorForLogs(error),
+			})
 		}),
 	)
 }
@@ -170,12 +173,6 @@ function parseJson(json: string | null): unknown {
 	} catch {
 		return null
 	}
-}
-
-// For the logs: a failed query as the database put it, without the row's values (db.ts).
-const message = (error: unknown) => {
-	const cause = databaseError(error)
-	return cause instanceof Error ? cause.message : cause
 }
 
 // Nothing about signing in may be cached.

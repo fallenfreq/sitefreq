@@ -1,6 +1,7 @@
 // A current drawing's stored pieces, asked of the site's drawing storage last, once everything else
 // says the drawing is current (T-306).
 import type { FrameVersion } from '../domain/pageFrames.js'
+import { errorForLogs } from '../errorForLogs.js'
 import type { DrawnPage } from './pageDocument/document.js'
 
 /** A current drawing to answer with, as D1 has it. */
@@ -35,7 +36,10 @@ export async function withStoredPieces(
 	if (!part || (stored && !content)) {
 		for (const got of asked)
 			if (got.status === 'rejected')
-				console.error("A drawing's stored pieces couldn't be read:", got.reason)
+				console.error(
+					"A drawing's stored pieces couldn't be read:",
+					errorForLogs(got.reason),
+				)
 		return null
 	}
 	return {

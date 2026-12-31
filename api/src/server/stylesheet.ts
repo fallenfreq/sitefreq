@@ -1,7 +1,7 @@
 import { STYLESHEET_PATH } from '@sitefreq/shared/stylesheet'
 import { drizzle } from 'drizzle-orm/d1'
-import { databaseError } from '../db.js'
 import { readStoredStylesheet } from '../domain/siteDesign.js'
+import { errorForLogs } from '../errorForLogs.js'
 
 // GET /styles/sf-system (STYLESHEET_PATH) — the site's stored stylesheet, sent as it is: a request
 // never builds it, as building it takes more CPU time than Cloudflare's free plan gives one.
@@ -81,7 +81,7 @@ export async function stylesheet(
 		waitUntil(edgeCache.put(cacheKey, response.clone()))
 		return response
 	} catch (error) {
-		console.error('sf-system stylesheet error:', databaseError(error))
+		console.error('sf-system stylesheet error:', errorForLogs(error))
 		return new Response('/* sf-system stylesheet: reading it failed */', {
 			status: 500,
 			headers: CSS_HEADERS,

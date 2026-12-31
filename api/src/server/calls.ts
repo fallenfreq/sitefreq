@@ -7,7 +7,7 @@ import { authFromEnv } from '../auth/index.js'
 import type { WaitUntil } from '../auth/sessions.js'
 import { platformEnv } from '../config/envs.js'
 import type { Context } from '../config/trpc.js'
-import { databaseError } from '../db.js'
+import { errorForLogs } from '../errorForLogs.js'
 import { readAppAddresses } from './appAddresses.js'
 import { bodyContentFault } from './bodyContent.js'
 import type { ServerEnv } from './index.js'
@@ -48,18 +48,15 @@ export async function calls(
 			responseMeta: () =>
 				session.used ? { headers: new Headers({ 'Cache-Control': 'no-store' }) } : {},
 			// Logs every error the user can't act on, in full, but a failed query as the database
-			// put it (db.ts); what the answer says is decided in config/trpc.ts.
+			// put it (errorForLogs.ts); what the answer says is decided in config/trpc.ts.
 			onError: ({ error, path }) => {
 				if (error.code === 'INTERNAL_SERVER_ERROR')
-					console.error(
-						`tRPC ${path ?? 'request'} failed:`,
-						databaseError(error.cause ?? error),
-					)
+					console.error(`tRPC ${path ?? 'request'} failed:`, errorForLogs(error))
 			},
 		})
 	} catch (error) {
 		// Failures before or around tRPC: settings, sign-in setup, our own hooks.
-		console.error('tRPC handler failed:', error)
+		console.error('tRPC handler failed:', errorForLogs(error))
 		return new Response('Internal Server Error', { status: 500 })
 	}
 }

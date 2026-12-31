@@ -10,6 +10,7 @@ import { drizzle } from 'drizzle-orm/d1'
 import superjson from 'superjson'
 import { platformEnv } from '../config/envs.js'
 import { frameColumns, frameInRow, frames, frameToSend } from '../domain/pageFrames.js'
+import { errorForLogs } from '../errorForLogs.js'
 import { pageAddress, publishedPageColumns } from '../routes/pages/router.js'
 import { sitePages } from '../schemas/page.js'
 import type { ServerEnv } from './index.js'
@@ -72,7 +73,7 @@ export async function publishedPage(
 			{ headers },
 		)
 	} catch (error) {
-		console.error("A published page couldn't be read:", error)
+		console.error("A published page couldn't be read:", errorForLogs(error))
 		return new Response('Internal Server Error', { status: 500 })
 	}
 }

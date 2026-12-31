@@ -22,6 +22,7 @@ import { frameToSend, type FrameVersion, readDefaultFrame } from '../domain/page
 import { oldAddressTarget } from '../domain/pageOldAddresses.js'
 import type { PublishedThemes } from '../domain/publishedThemes.js'
 import { readSiteData, siteDataFingerprint } from '../domain/siteData/siteData.js'
+import { errorForLogs } from '../errorForLogs.js'
 import { createPublicPageCaller } from '../routes/publicPageCalls.js'
 import { pageAddress, publicPageHead, type PublicPageHeadReads } from '../routes/publicPageHead.js'
 import {
@@ -128,7 +129,10 @@ export async function appPage(
 
 // The page is answered without it, titled as a new site's, and the app asks for it again.
 function noneOnFailedRead(error: unknown): [null, undefined] {
-	console.error("The site's saved data and default page frame couldn't be read:", error)
+	console.error(
+		"The site's saved data and default page frame couldn't be read:",
+		errorForLogs(error),
+	)
 	return [null, undefined]
 }
 
@@ -138,7 +142,7 @@ const oldAddressRead = (db: Db) => (address: AppAddress) =>
 
 // The address is answered as it would be without a move: a page, or none.
 function noMoveOnFailedRead(error: unknown): null {
-	console.error("An old address couldn't be read:", error)
+	console.error("An old address couldn't be read:", errorForLogs(error))
 	return null
 }
 
@@ -159,7 +163,7 @@ const isSameFrame = (one: FrameVersion | null, other: FrameVersion | null) =>
 // A public page whose reads failed is answered as any other address: the app reads again, and says
 // so if it fails too. (An address that can't be a slug isn't a failure: the reads find nothing.)
 function answerOnFailedReads(error: unknown): PublicPageAnswer | null {
-	console.error("A public page's reads failed:", error)
+	console.error("A public page's reads failed:", errorForLogs(error))
 	return null
 }
 

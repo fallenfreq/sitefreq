@@ -117,7 +117,7 @@ How the API talks to D1. The code that follows it is the example for anything ne
   deleted (deleting the design read 326,276 rows before `…_keys_and_indexes`, 2 after).
 - **Database errors are read through `api/src/db.ts`.** Drizzle wraps a failed query in an error
   whose message is the query with its values: `isUniqueViolation` checks what the database said,
-  and logs print `databaseError(error)`, never the query.
+  and a log prints the database's error, never the query (`api/src/errorForLogs.ts`).
 
 ## Applying a migration on live
 
