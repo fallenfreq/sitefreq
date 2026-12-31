@@ -1730,6 +1730,8 @@ test('the editor opens a stored page where its cursor was left', async ({ page, 
 
 	const late = { ms: 1000 }
 	await holdRequests(page, 'https://placehold.co/**', late)
+	// A slow connection: the last of the page's own styles arrives well after the app's code.
+	await holdRequests(page, 'https://fonts.googleapis.com/**', { ms: 900 })
 	await page.reload()
 	await expect(editor, 'a reload').toBeFocused()
 	expect(await cursorIn(), 'the cursor where it was left').toBe('Paragraph 50.')

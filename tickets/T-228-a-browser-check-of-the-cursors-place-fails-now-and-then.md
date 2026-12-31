@@ -3,10 +3,10 @@ id: T-228
 name: "A browser check of the cursor's place fails now and then"
 epic: Editor
 type: bug
-state: unstarted
+state: done
 priority:
 created: 2026-12-24
-completed:
+completed: 2026-12-31
 related: []
 ---
 
@@ -27,29 +27,25 @@ the check reads the line before it has settled.
 From `client/`, `playwright test app.spec.ts --repeat-each 12 -g "where its cursor was left"` in both
 WebKit projects: 4 of 24 failed on `main` (2026-12-24).
 
-## Found (2026-12-31)
+## Found and fixed (2026-12-31)
 
-**The line isn't under the bar, the page at its very top: the app, in Safari's engine.** WebKit starts the app
-before the stylesheets linked after the page's last inline script have arrived (Google's fonts, the app's own);
-Chrome waits for them. The editor then scrolls to its cursor while the page can't be drawn yet, laid out without
-those styles, and WebKit drops the scroll as they arrive: the page is at 0 at its `load` event. A person using
-Safari on a slow connection opens the page at its top. `client/src/start.ts` takes the stylesheet to have loaded
-before the app starts.
+**The line wasn't under the bar, the page at its very top: the app, in Safari's engine.** WebKit started the app before the
+stylesheets linked after the page's last inline script had arrived (Google's fonts, the app's own). By the HTML standard a
+module script waits for them, as in Chrome. The editor scrolled to its cursor while the page couldn't be drawn yet, laid out
+without those styles, and WebKit dropped the scroll as they arrived: on a slow connection the editor opened at the page's top.
 
-To see it every time: in the check, before the reload, hold `https://fonts.googleapis.com/**` for 900 ms (or the
-app's own stylesheet, `/assets/index-*.css`). WebKit fails 2 of 2 and Chrome passes 2 of 2; the same on a plain
-visit. Holding the platform's stylesheet, the font files or the `load` event changes nothing.
+A script written at the end of the page's body now waits for every stylesheet above it, and the app for the script
+(`client/build/sitefreq.ts`). It costs Safari little: nothing is drawn before the stylesheets are in, in either browser, so a
+page drawn ahead of time shows as soon as before. The app itself now starts after them, as in Chrome: its first paint was 2.11 s
+against 2.03 s with the fonts 2 s late, and what a page asks the server for is asked for that much later.
 
-Left: the app is shown, in Safari's engine too, only once the page's stylesheets have arrived, with a stylesheet
-that never loads not keeping the page from showing.
+The check holds Google's fonts 900 ms before its reload: without the fix WebKit failed 4 of 4, with it 0 of 8, Chrome 0 of 12.
 
-**The line moves 2px: the check.** The bar is 2px taller in its own font, which could arrive after the check had
-measured (fonts held 600 ms: 6 of 6 failed in WebKit). It waits for the font now: 0 of 24.
+**The line moved 2px: the check.** The bar is 2px taller in its own font, which could arrive after the check had measured. It
+waits for the font now.
 
-**An arrow key moves the page 1px:** not seen again.
+**An arrow key moved the page 1px:** not seen again.
 
-Ruled out: the pictures having no size, and a plain reload.
-
-A picture with no size that arrives between the editor's scroll and the next frame pushes the line down in
-Playwright's WebKit, not in Chrome. The app does nothing about it: the editor warns about a picture with no size
-(`require-picture-size`), and the author gives it one (owner).
+Ruled out: the pictures having no size, and a plain reload. A picture with no size that arrives between the editor's scroll and
+the next frame pushes the line down in Playwright's WebKit, not in Chrome. The app does nothing about it: the editor warns
+about a picture with no size (`require-picture-size`), and the author gives it one (owner).

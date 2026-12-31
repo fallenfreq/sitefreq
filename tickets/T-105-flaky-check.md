@@ -3,10 +3,10 @@ id: T-105
 name: 'A flaky check'
 epic: Small clean-ups
 type: chore
-state: unstarted
+state: done
 priority:
 created: 2026-11-27
-completed:
+completed: 2026-12-31
 related: [T-177, T-228]
 ---
 
@@ -21,4 +21,4 @@ slower machine makes it much more frequent. Errors seen: 2px out once the pictur
 "its line just under the bar".
 
 Found 2026-12-31: the 2px was the bar's font arriving late, which the check now waits for. "Its line just under
-the bar" is a fault in the app, in Safari's engine: T-228.
+the bar" was a fault in the app, in Safari's engine, fixed in T-228.

@@ -165,6 +165,12 @@ const FIRST_LOAD = `{
 	addEventListener('vite:preloadError', () => failed(true))
 }`
 
+// Holds the app's start until every stylesheet of the page is in. By the HTML standard a module script
+// waits for them by itself; Safari doesn't (WebKit bug 261655), and the app then measured, scrolled and
+// faded in a page without its styles. A script written in the page does wait for those above it, and
+// the app for the script. It says something, as a browser passes over an empty one.
+const STYLES_FIRST = '/* The app starts once the styles above are in. */'
+
 // Where `wrangler dev` runs the site's Worker, as the site's Wrangler config says. Wrangler is loaded
 // only when asked, so a build doesn't wait for it.
 async function workerAddress(siteRoot: string): Promise<string> {
@@ -217,15 +223,15 @@ function platformPage(): Plugin {
 			// Before Vite adds the app's code and styles to the head, so these come above them.
 			order: 'pre',
 			handler(): HtmlTagDescriptor[] {
-				return [
-					// Above the inline script, which holds the app's start until it has loaded: Safari
-					// otherwise can start the app first, and the colour fades then play from no theme.
+				const head = [
+					// Above the script that reads the site's themes from it.
 					{ tag: 'link', attrs: { rel: 'stylesheet', href: STYLESHEET_PATH } },
 					{ tag: 'script', children: FIRST_THEME },
 					// Above the app's code, so it hears that code fail to load.
 					{ tag: 'script', children: FIRST_LOAD },
 					{ tag: 'link', attrs: { rel: 'stylesheet', href: TEXT_FONTS } },
-				].map((tag) => ({ ...tag, injectTo: 'head' }))
+				].map((tag): HtmlTagDescriptor => ({ ...tag, injectTo: 'head' }))
+				return [...head, { tag: 'script', children: STYLES_FIRST, injectTo: 'body' }]
 			},
 		},
 	}
