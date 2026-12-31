@@ -7,7 +7,7 @@ state: unstarted
 priority:
 created: 2026-11-27
 completed:
-related: [T-177]
+related: [T-177, T-228]
 ---
 
 **A flaky check:** "the editor opens a stored page where its cursor was left" (`app.spec.ts`)
@@ -19,3 +19,6 @@ Measured 2026-12-15, on battery (26–32%, the Mac throttled): WebKit failed it 
 last commit and 3 in 5 with T-177's change, whose stylesheet is byte for byte the same, so the
 slower machine makes it much more frequent. Errors seen: 2px out once the pictures are in, and
 "its line just under the bar".
+
+Found 2026-12-31: the 2px was the bar's font arriving late, which the check now waits for. "Its line just under
+the bar" is a fault in the app, in Safari's engine: T-228.

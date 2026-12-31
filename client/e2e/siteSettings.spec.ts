@@ -169,35 +169,17 @@ test("a site's own nav shows the account links for who's signed in, and doesn't 
 }) => {
 	const member = { name: 'Member', email: 'member@example.test', roles: [] }
 	const nav = page.getByRole('navigation')
-	/** Load `path` with the site's own nav, as `who` (null: a visitor, as the test server says). */
-	const openAs = async (who: Json, path: string) => {
-		await page.unrouteAll({ behavior: 'wait' })
-		await steadyRequests(page)
-		await useDefaultFrame(page, [{ type: OWN_NAV }, { type: FRAME_PAGE_ID }])
-		// The home page faked too: the test server, which doesn't know who's faked, would refuse an
-		// admin's read and sign them out.
-		if (who) await fakeReplies(page, { 'session.get': who, 'Pages.getBySlug': null })
-		await openWith(page, 'own-navs', path, themeClass)
-	}
 	const shows = (links: string[], who: string) =>
 		expect(nav.getByRole('listitem'), who).toHaveText(['Home', ...links])
-
-	await openAs(null, '/')
-	await shows(['Log in'], 'a visitor')
-	await expect(nav, 'one nav').toHaveCount(1)
-	await expect(page.getByRole('button', { name: 'Log in' }), "no platform's button").toHaveCount(
-		0,
-	)
-	await openAs(admin, '/')
-	await shows(['Account', 'Admin', 'Sign out'], 'an admin')
-	await openAs(member, '/')
-	await shows(['Account', 'Sign out'], 'signed in, not an admin')
-
-	// Visited directly: a visitor is sent to sign in, coming back (to /admin's first page, Pages); a
-	// member without the role, to No access.
-	// Loaded without a theme: the page leaves at once, so there's none to put on it.
-	await page.unrouteAll({ behavior: 'wait' })
+	// Signed in as `who` from here on. The home page faked too: the test server, which doesn't know
+	// who's faked, would refuse an admin's read and sign them out.
+	const signIn = (who: Json) => fakeReplies(page, { 'session.get': who, 'Pages.getBySlug': null })
 	await steadyRequests(page)
+
+	// A visitor first, as the test server says: a fake taken away from a page still open would leave
+	// its calls to that server. Visited directly, they're sent to sign in, coming back (to /admin's
+	// first page, Pages).
+	// Loaded without a theme: the page leaves at once, so there's none to put on it.
 	for (const [path, back] of [
 		['/admin', '/admin/pages'],
 		['/account', '/account'],
@@ -209,7 +191,23 @@ test("a site's own nav shows the account links for who's signed in, and doesn't 
 		// There before the next is opened, or its going there interrupts it.
 		await page.waitForURL((url) => url.pathname === '/auth/login')
 	}
-	await openAs(member, '/admin')
+	await useDefaultFrame(page, [{ type: OWN_NAV }, { type: FRAME_PAGE_ID }])
+	await openWith(page, 'own-navs', '/', themeClass)
+	await shows(['Log in'], 'a visitor')
+	await expect(nav, 'one nav').toHaveCount(1)
+	await expect(page.getByRole('button', { name: 'Log in' }), "no platform's button").toHaveCount(
+		0,
+	)
+
+	await signIn(admin)
+	await openWith(page, 'own-navs', '/', themeClass)
+	await shows(['Account', 'Admin', 'Sign out'], 'an admin')
+
+	// Without the role, sent to No access.
+	await signIn(member)
+	await openWith(page, 'own-navs', '/', themeClass)
+	await shows(['Account', 'Sign out'], 'signed in, not an admin')
+	await openWith(page, 'own-navs', '/admin', themeClass)
 	await expect(page, 'signed in, not an admin, at /admin').toHaveURL(/\/no-access$/)
 })
 

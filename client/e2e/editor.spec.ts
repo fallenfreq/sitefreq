@@ -1105,13 +1105,19 @@ const cursorInParagraph = (page: Page) =>
 		editor.chain().focus().setTextSelection(end).run()
 	})
 
-/** Opens the toolbar menu with this icon, and returns its panel. */
+/**
+ * Opens the toolbar menu with this icon, and returns its panel once it has come in, as a person would
+ * wait for it: while it's fading in, WebKit on Linux gives a row's place from before a scroll.
+ */
 const openMenu = async (page: Page, iconName: string) => {
 	const button = page.locator(
 		`.floating-toolbar button[popovertarget]:has(span:text-is("${iconName}"))`,
 	)
 	await button.click()
-	return page.locator(`#${await button.getAttribute('popovertarget')}`)
+	const menu = page.locator(`#${await button.getAttribute('popovertarget')}`)
+	await expect(menu).toBeVisible()
+	await finishFades(page)
+	return menu
 }
 
 // Change Type asks the editor whether a paragraph can become each block type, and the editor
@@ -5053,9 +5059,6 @@ test('a picker taller than its limit fades where there is more', async ({ page }
 	await expect.poll(() => css(area, 'mask-image'), 'a fade where there is more').not.toBe('none')
 	const atTop = await css(area, 'mask-image')
 	const last = menu.getByRole('button').last()
-	// Come in, as a person would wait for it: WebKit on Linux reads a box from before a scroll
-	// while the panel is still fading in.
-	await finishFades(page)
 	await last.scrollIntoViewIfNeeded()
 	const [shown, row] = await Promise.all([box(area), box(last)])
 	expect(row.bottom, 'the last row in view in the panel').toBeLessThanOrEqual(shown.bottom + 1)

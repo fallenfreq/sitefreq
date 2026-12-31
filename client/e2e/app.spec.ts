@@ -732,8 +732,22 @@ const pressSave = (page: Page) => bars(page).getByRole('button', { name: /^Save/
 /** Press the editor's Exit. */
 const pressExit = (page: Page) => page.getByRole('button', { name: 'Exit' }).click()
 
-/** Whether closing the tab asks first (the browser's own question, answered Stay). */
+/**
+ * Whether closing the tab asks first (the browser's own question, answered Stay). WebKit closes a page
+ * that takes over 50 ms to answer without asking, so it's closed once the page has gone quiet, as it
+ * has by the time a person reaches for the tab.
+ */
 async function closingAsks(page: Page): Promise<boolean> {
+	const isQuiet = () =>
+		page.evaluate(async () => {
+			for (let turn = 0; turn < 5; turn++) {
+				const from = performance.now()
+				await new Promise((done) => setTimeout(done, 10))
+				if (performance.now() - from > 50) return false
+			}
+			return true
+		})
+	await expect.poll(isQuiet, 'the page has gone quiet').toBe(true)
 	let asked = false
 	// Answered before it counts as asked, as a test ending with the question still open fails.
 	page.once('dialog', async (dialog) => {
@@ -1720,6 +1734,9 @@ test('the editor opens a stored page where its cursor was left', async ({ page, 
 	await expect(editor, 'a reload').toBeFocused()
 	expect(await cursorIn(), 'the cursor where it was left').toBe('Paragraph 50.')
 	await expect.poll(underTheBar, 'its line just under the bar').toBe(true)
+	// The bar is a little taller in its own font, which can arrive later.
+	await fontLoaded(page.locator('.editor-top-bar'))
+	await settle(page)
 	const before = await lineTop()
 	await page
 		.locator('.tiptap.page-document img')
@@ -1898,12 +1915,14 @@ test('a call the server never answers fails after 30 seconds', async ({ page, th
 	await typeAtEnd(page, ' Typed.')
 	await pressSave(page)
 	await saving
+	// Held from here: left running, it could pass the last second of the 30 on a slow machine.
+	await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000))
 	await moveTo(page, '/examples/code-page')
-	await page.clock.fastForward(29_000)
-	await settle(page)
+	await page.clock.fastForward(28_000)
 	await expect(noAnswer, 'within 30 seconds').toHaveCount(0)
 	await expect(question, 'within 30 seconds').toHaveCount(0)
 	await page.clock.fastForward(2_000)
+	await page.clock.resume()
 	await expect(noAnswer).toBeVisible()
 	await expect(text).toHaveText('A paragraph. Typed.')
 	await expect(question).toBeVisible()

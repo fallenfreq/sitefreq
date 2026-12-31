@@ -1,4 +1,4 @@
-import type { Page, Route } from '@playwright/test'
+import type { Locator, Page, Route } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { expect, test } from './fixtures'
 import {
@@ -262,10 +262,19 @@ const bar = (page: Page) => page.getByRole('region', { name: 'Unpublished change
 const themeSwitch = (page: Page, name: string) =>
 	page.getByRole('main').getByRole('switch', { name, exact: true })
 const publish = (page: Page) => bar(page).getByRole('button', { name: 'Publish' })
+const discard = (page: Page) => bar(page).getByRole('button', { name: 'Discard' })
+// Presses one of the bar's buttons once the bar has slid in, as a person does: Playwright takes it as
+// still before its slide begins, then presses where the button was.
+const pressOnBar = async (page: Page, button: Locator) => {
+	await expect(button).toBeVisible()
+	await finishFades(page)
+	await button.click()
+}
 // Presses Publish with something happening elsewhere just then, between the button going down and up:
 // any sooner, and the page may find it out by itself, as its parts read the themes when they show.
 const publishAs = async (page: Page, meanwhile: () => void) => {
 	await expect(publish(page)).toBeEnabled()
+	await finishFades(page)
 	await publish(page).hover()
 	await page.mouse.down()
 	meanwhile()
@@ -333,7 +342,7 @@ test('a change shows at once to the admin alone, on other pages and after a relo
 	await expect(bar(page)).toContainText('Dark off')
 	await expect.poll(() => drawnWith(page, DARK)).toBe(false)
 
-	await publish(page).click()
+	await pressOnBar(page, publish(page))
 	await expect(page.getByText('Published. Visitors see it')).toBeVisible()
 	await expect(bar(page)).toHaveCount(0)
 	expect(await drawnWith(page, DARK)).toBe(false)
@@ -358,7 +367,7 @@ test('the theme states page shows each state in the changes too', async ({ page 
 		button(state).evaluate((element) => getComputedStyle(element).backgroundColor)
 	// Drawn with the changes, then with what visitors have again.
 	for (const themes of ['theirs', 'stored']) {
-		if (themes === 'stored') await bar(page).getByRole('button', { name: 'Discard' }).click()
+		if (themes === 'stored') await pressOnBar(page, discard(page))
 		await expect
 			.poll(() => drawnWith(page, DARK), { timeout: 60_000 })
 			.toBe(themes === 'stored')
@@ -381,7 +390,7 @@ test('discarding puts back what visitors have', async ({ page }) => {
 	await expect.poll(() => drawnWith(page, DARK)).toBe(false)
 	// Nobody has published since, so it's drawn at once with what the page already has.
 	at.stylesheet = 'slowly'
-	await bar(page).getByRole('button', { name: 'Discard' }).click()
+	await pressOnBar(page, discard(page))
 	await expect(bar(page)).toHaveCount(0)
 	expect(await drawnWith(page, DARK)).toBe(true)
 	await expect(themeSwitch(page, 'Dark')).toBeChecked()
@@ -404,7 +413,7 @@ test('the order changes from the menu, and quick changes end on the last', async
 	await themeSwitch(page, 'Test').click()
 	await themeSwitch(page, 'Dark').click()
 	await themeSwitch(page, 'Test').click()
-	await publish(page).click()
+	await pressOnBar(page, publish(page))
 	await expect(bar(page)).toHaveCount(0)
 	const [root, , test] = design.releaseIds
 	expect(at.on).toEqual([root, test])
@@ -437,7 +446,7 @@ test('themes changed somewhere else since are said, not published over', async (
 	await expect(publish(page)).toBeDisabled()
 	expect(at.published).toEqual([])
 	at.stylesheet = 'slowly'
-	await bar(page).getByRole('button', { name: 'Discard' }).click()
+	await pressOnBar(page, discard(page))
 	// Until it's over, nothing pressed can bring the changes back.
 	await expect(themeSwitch(page, 'Root')).toBeDisabled()
 	await expect(themeSwitch(page, 'Test')).toBeDisabled()
@@ -458,7 +467,7 @@ test('a publish refused says why and can be tried again; one whose answer was lo
 	})
 	await page.goto('/admin/themes')
 	await themeSwitch(page, 'Dark').click()
-	await publish(page).click()
+	await pressOnBar(page, publish(page))
 	await expect(page.getByRole('alert')).toContainText('The design was saved somewhere else')
 	await expect(publish(page)).toBeEnabled()
 	refuse = false
@@ -468,12 +477,12 @@ test('a publish refused says why and can be tried again; one whose answer was lo
 		at.changeElsewhere(['Root', 'Test'])
 		return route.abort()
 	})
-	await publish(page).click()
+	await pressOnBar(page, publish(page))
 	await expect(
 		page.getByRole('alert').filter({ hasText: "Couldn't get an answer" }),
 	).toBeVisible()
 	at.stylesheet = 'slowly'
-	await publish(page).click()
+	await pressOnBar(page, publish(page))
 	await expect(page.getByText('Published. Visitors see it')).toBeVisible()
 	await expect(bar(page)).toHaveCount(0)
 	expect(await drawnWith(page, ELSEWHERE), 'drawn with what was published').toBe(true)
@@ -528,7 +537,7 @@ test('a rebuild after an update leaves an admin looking at their changes', async
 	await expect.poll(() => rebuilt).toBe(true)
 	await expect(bar(page)).toContainText('Dark off')
 	await expect.poll(() => drawnWith(page, DARK)).toBe(false)
-	await publish(page).click()
+	await pressOnBar(page, publish(page))
 	await expect(bar(page)).toHaveCount(0)
 	expect(at.published).toEqual([expect.objectContaining({ madeFromVersion: 8 })])
 })
@@ -598,7 +607,7 @@ test('the bar sits at the bottom of the screen, below the footer at the end, wit
 			footer.y + footer.height,
 		)
 	}
-	await bar(page).getByRole('button', { name: 'Discard' }).click()
+	await pressOnBar(page, discard(page))
 	await expect(bar(page)).toHaveCount(0)
 	const afterBar = await belowFooter()
 	await page.reload()
@@ -651,10 +660,10 @@ test('nothing can be changed or published again while a publish runs, and its lo
 	await page.goto('/admin/themes')
 	await themeSwitch(page, 'Dark').click()
 	await expect.poll(() => drawnWith(page, DARK)).toBe(false)
-	await publish(page).click()
+	await pressOnBar(page, publish(page))
 	await expect(themeSwitch(page, 'Test')).toBeDisabled()
 	await expect(page.getByRole('button', { name: 'Actions for Test' })).toHaveCount(0)
-	await expect(bar(page).getByRole('button', { name: 'Discard' })).toBeDisabled()
+	await expect(discard(page)).toBeDisabled()
 	await publish(page).click({ force: true })
 	at.stylesheet = 'slowly'
 	held = false
@@ -679,7 +688,7 @@ test("a look that's published but can't be loaded says so", async ({ page }) => 
 	await themeSwitch(page, 'Dark').click()
 	await expect(publish(page)).toBeEnabled()
 	at.stylesheet = 'not at all'
-	await publish(page).click()
+	await pressOnBar(page, publish(page))
 	await expect(page.getByText('Published. Visitors see it')).toBeVisible()
 	await expect(page.getByRole('alert')).toContainText("The site's new look couldn't be loaded")
 	await expect(bar(page)).toHaveCount(0)
@@ -737,7 +746,7 @@ test('a browser that blocks storage shows every page, and changes can still be m
 	const at = await site(page)
 	await page.goto('/admin/themes')
 	await themeSwitch(page, 'Dark').click()
-	await publish(page).click()
+	await pressOnBar(page, publish(page))
 	await expect(bar(page)).toHaveCount(0)
 	expect(at.published).toHaveLength(1)
 })
@@ -754,7 +763,7 @@ test('a publish finishes, look included, for an admin who has gone to the editor
 	await page.goto('/admin/themes')
 	await themeSwitch(page, 'Dark').click()
 	await page.goto('/admin/pages')
-	await publish(page).click()
+	await pressOnBar(page, publish(page))
 	await page.getByRole('button', { name: 'New page' }).click()
 	await expect(page.locator('.tiptap.page-document[contenteditable="true"]')).toBeVisible()
 	expect(await drawnWith(page, DARK)).toBe(true)
@@ -777,7 +786,7 @@ test('published offline, it says so at once and can be tried again', async ({ pa
 	await context.setOffline(true)
 	// Coming back to the tab starts a read of its own, which waits for the connection.
 	await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
-	await publish(page).click()
+	await pressOnBar(page, publish(page))
 	await expect(
 		page.getByRole('alert').filter({ hasText: "Couldn't get an answer" }),
 	).toBeVisible()
@@ -785,7 +794,7 @@ test('published offline, it says so at once and can be tried again', async ({ pa
 	expect(at.published).toEqual([])
 	await context.setOffline(false)
 	await page.unroute('**/trpc/**', lost)
-	await publish(page).click()
+	await pressOnBar(page, publish(page))
 	await expect(bar(page)).toHaveCount(0)
 	expect(at.published).toHaveLength(1)
 })
@@ -800,7 +809,7 @@ test('once published, a connection lost before anything else is read changes not
 	await page.route('**/trpc/siteDesign.themes*', (route) =>
 		at.published.length > 0 ? route.abort() : route.fallback(),
 	)
-	await publish(page).click()
+	await pressOnBar(page, publish(page))
 	await expect(page.getByText('Published. Visitors see it')).toBeVisible()
 	await expect(bar(page)).toHaveCount(0)
 	await expect(names(page, 'On')).toHaveText(['Root', 'Test'])
@@ -822,7 +831,7 @@ test('an update turns on what Sitefreq brings, with the themes built on it, and 
 	await expect(card(page, 'Root')).not.toContainText('is ready')
 	expect(at.saves, 'nothing is stored before Publish').toEqual([])
 
-	await publish(page).click()
+	await pressOnBar(page, publish(page))
 	await expect(bar(page)).toHaveCount(0)
 	expect(at.saves).toEqual(['install Root from 7', 'install Dark from 8', 'publish from 9'])
 
@@ -832,7 +841,7 @@ test('an update turns on what Sitefreq brings, with the themes built on it, and 
 	await expect(card(page, 'Root')).toContainText('With it: Dark back to 1.0.0')
 	await card(page, 'Root').getByRole('button', { name: 'Go back to Root 2.0.0' }).click()
 	await expect(bar(page)).toContainText('Root back to 2.0.0, Dark back to 1.0.0')
-	await publish(page).click()
+	await pressOnBar(page, publish(page))
 	await expect(bar(page)).toHaveCount(0)
 	expect(at.on).toEqual(design.releaseIds)
 	expect(at.saves.slice(3), 'nothing is installed twice').toEqual(['publish from 10'])
@@ -851,9 +860,9 @@ test('an update refused halfway says so, and the next press finishes it', async 
 	})
 	await page.goto('/admin/themes')
 	await card(page, 'Root').getByRole('button', { name: 'Update Root to' }).click()
-	await publish(page).click()
+	await pressOnBar(page, publish(page))
 	await expect(page.getByRole('alert')).toContainText('The design was saved somewhere else')
-	await publish(page).click()
+	await pressOnBar(page, publish(page))
 	await expect(bar(page)).toHaveCount(0)
 	expect(at.saves).toEqual(['install Root from 7', 'install Dark from 8', 'publish from 9'])
 })
@@ -872,7 +881,7 @@ test('a version nothing uses is deleted once confirmed, and one in use or brough
 	// Off in the admin's changes, but visitors still have it.
 	await card(page, 'Root').getByRole('button', { name: 'Update Root to' }).click()
 	await expect(remove).toHaveCount(0)
-	await publish(page).click()
+	await pressOnBar(page, publish(page))
 	await expect(bar(page)).toHaveCount(0)
 
 	await remove.click()
@@ -975,7 +984,7 @@ test("a theme's warnings are all on its card, and other pages lead there", async
 	// They're of the version visitors have, not of one that's not published yet.
 	await named.getByRole('button', { name: 'Update Root to' }).click()
 	await expect(named).not.toContainText('warnings')
-	await bar(page).getByRole('button', { name: 'Discard' }).click()
+	await pressOnBar(page, discard(page))
 	await expect(named).toContainText('2 warnings')
 	// Not said again where they're listed.
 	await page.reload()
@@ -1046,7 +1055,7 @@ test('with Dark off, a device asking for dark gets a light page: no switch for v
 	await expect.poll(() => htmlClass(page)).toContain(DARK)
 
 	await themeSwitch(page, 'Dark').click()
-	await publish(page).click()
+	await pressOnBar(page, publish(page))
 	await expect(bar(page)).toHaveCount(0)
 	await expect(darkSwitch(page)).toBeDisabled()
 
@@ -1093,7 +1102,7 @@ test('an admin picks the light and the dark theme: for them alone, then for ever
 	await expect(card(page, 'Test')).toContainText('Styles the site in dark mode.')
 	await useTheme(page, themeClass)
 
-	await publish(page).click()
+	await pressOnBar(page, publish(page))
 	await expect(page.getByText('Published. Visitors see it')).toBeVisible()
 	await expect(bar(page)).toHaveCount(0)
 	expect(at.published).toEqual([
@@ -1129,7 +1138,7 @@ test('with no dark theme the site is never dark, whatever was asked for or chose
 	await expect.poll(() => htmlClass(page)).toBe('theme-test')
 	await expect(darkSwitch(page)).toBeDisabled()
 	await expect(darkSwitch(page)).toHaveAccessibleDescription(/The site has no dark theme/)
-	await publish(page).click()
+	await pressOnBar(page, publish(page))
 	await expect(bar(page)).toHaveCount(0)
 
 	await fakeReplies(page, { 'session.get': null })
@@ -1150,6 +1159,12 @@ test('a picked theme turned off goes back to the main theme, or to none, and on 
 }) => {
 	const at = await site(page)
 	drawnInPair(at)
+	// A press while the page cross-fades to its new look goes nowhere (docs/themes.md, "Light and
+	// dark").
+	const drawnAnew = async (name: string, isOn: boolean) => {
+		await expect.poll(() => drawnWith(page, classOf(name))).toBe(isOn)
+		await finishFades(page)
+	}
 	await page.goto('/admin/themes')
 	for (const [name, said] of [
 		['Dark', 'Dark off, Root the light theme'],
@@ -1157,9 +1172,11 @@ test('a picked theme turned off goes back to the main theme, or to none, and on 
 	] as const) {
 		await themeSwitch(page, name).click()
 		await expect(bar(page)).toContainText(said)
+		await drawnAnew(name, false)
 		await themeSwitch(page, name).click()
 		await expect(picker(page, 'Light').locator('option:checked')).toHaveText('Dark')
 		await expect(picker(page, 'Dark').locator('option:checked')).toHaveText('Test')
+		await drawnAnew(name, true)
 		// It's back last in the list, or as it was: either way what's picked isn't a change.
 		await expect(bar(page).getByText(/the light theme|no dark theme/)).toHaveCount(0)
 	}
@@ -1172,7 +1189,7 @@ test('a theme picked somewhere else meanwhile is never published over', async ({
 	await publishAs(page, () => at.drawnIn({ light: 'Test', dark: 'Dark' }))
 	await expect(bar(page)).toContainText('The themes were changed somewhere else')
 	// The press is over: said first, a publish could still be on its way.
-	await expect(bar(page).getByRole('button', { name: 'Discard' })).toBeEnabled()
+	await expect(discard(page)).toBeEnabled()
 	expect(at.published).toEqual([])
 })
 
@@ -1269,7 +1286,7 @@ test("a person's own light theme is theirs alone, and doesn't hide what an admin
 	await expect.poll(() => htmlClass(page)).toBe('theme-test')
 	await picker(page, 'Light').selectOption('Dark')
 	await expect.poll(() => htmlClass(page)).toBe(DARK)
-	await bar(page).getByRole('button', { name: 'Discard' }).click()
+	await pressOnBar(page, discard(page))
 	await expect.poll(() => htmlClass(page)).toBe('theme-test')
 
 	// It's the site's dark one, or off: the site's light one then.
@@ -1416,7 +1433,7 @@ test('an admin looking at unpublished changes is told why they pick no theme of 
 	await expect(page.getByText('You can pick your own once')).toBeVisible()
 	await page.keyboard.press('Escape')
 
-	await bar(page).getByRole('button', { name: 'Discard' }).click()
+	await pressOnBar(page, discard(page))
 	await expect(bar(page)).toHaveCount(0)
 
 	// Opened before a publish, the list has the themes as they are after it.
@@ -1425,7 +1442,7 @@ test('an admin looking at unpublished changes is told why they pick no theme of 
 	await expect(ownLight).toHaveText(/^\s*The site's \(Root\)\s*Root\s*Test\s*$/)
 	await page.keyboard.press('Escape')
 	await themeSwitch(page, 'Test').click()
-	await publish(page).click()
+	await pressOnBar(page, publish(page))
 	await expect(bar(page)).toHaveCount(0)
 	await darkSwitch(page).click({ button: 'right' })
 	await expect(ownLight).toHaveText(/^\s*The site's \(Root\)\s*Root\s*$/)
@@ -1538,7 +1555,7 @@ test('the page stays dark while the stylesheet just published loads, and if it n
 		await new Promise((done) => setTimeout(done, 800))
 		return route.abort()
 	})
-	await publish(page).click()
+	await pressOnBar(page, publish(page))
 	await expect.poll(() => asked).toBe(2)
 	await page.getByRole('button', { name: 'New page' }).click()
 	await expect(page.locator('.tiptap.page-document[contenteditable="true"]')).toBeVisible()

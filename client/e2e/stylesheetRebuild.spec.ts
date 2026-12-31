@@ -77,6 +77,12 @@ test("an admin's page builds the stylesheet another release built, and sends it 
 	const stylesheetAsked = page.waitForRequest(
 		(request) => new URL(request.url()).pathname === '/styles/sf-system' && stored.length === 1,
 	)
+	const linkInPage = 'link[rel="stylesheet"][href="/styles/sf-system"]'
+	await page.addInitScript((linkInPage) => {
+		document.addEventListener('DOMContentLoaded', () =>
+			Object.assign(window, { loadedWith: document.querySelector(linkInPage) }),
+		)
+	}, linkInPage)
 	await openAsAdmin(page, {
 		'siteDesign.rebuildInput': due(stamp),
 		'siteDesign.storeStylesheet': null,
@@ -98,11 +104,17 @@ test("an admin's page builds the stylesheet another release built, and sends it 
 	expect(builderLoaded).toHaveLength(1)
 	// The page then shows the stored one, in place of the one it loaded with.
 	await stylesheetAsked
-	const pageStylesheet = page.locator('link[rel="stylesheet"][href="/styles/sf-system"]')
-	await expect(pageStylesheet).toHaveCount(1)
+	// Read together: both are in the page until the new one has loaded.
 	await expect
-		.poll(() => pageStylesheet.evaluate((link: HTMLLinkElement) => link.sheet !== null))
-		.toBe(true)
+		.poll(() =>
+			page.locator(linkInPage).evaluateAll((links: HTMLLinkElement[]) =>
+				links.map((link) => ({
+					isNew: link !== (window as unknown as { loadedWith: Element }).loadedWith,
+					hasLoaded: link.sheet !== null,
+				})),
+			),
+		)
+		.toEqual([{ isNew: true, hasLoaded: true }])
 	await expect(updateFailed(page)).toHaveCount(0)
 })
 

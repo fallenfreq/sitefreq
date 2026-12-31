@@ -27,30 +27,29 @@ the check reads the line before it has settled.
 From `client/`, `playwright test app.spec.ts --repeat-each 12 -g "where its cursor was left"` in both
 WebKit projects: 4 of 24 failed on `main` (2026-12-24).
 
-Maybe the same cause as the slash menu's case in `anchorFallback.spec.ts`, fixed 2026-12-27: it scrolled the
-page as it focused the editor, which scrolls the cursor into view a frame later, so the page came to rest a
-pixel apart from one load to the next.
+## Found (2026-12-31)
 
-## Found (2026-12-27)
+**The line isn't under the bar, the page at its very top: the app, in Safari's engine.** WebKit starts the app
+before the stylesheets linked after the page's last inline script have arrived (Google's fonts, the app's own);
+Chrome waits for them. The editor then scrolls to its cursor while the page can't be drawn yet, laid out without
+those styles, and WebKit drops the scroll as they arrive: the page is at 0 at its `load` event. A person using
+Safari on a slow connection opens the page at its top. `client/src/start.ts` takes the stylesheet to have loaded
+before the app starts.
 
-The cause isn't known. Read once as it failed (WebKit, after the reload): the page was at its very top, the
-cursor in the right line about 3,450px down, the pictures at their full height. So the editor's one scroll as
-it opens (`rememberCursor.ts`) didn't take, or was undone. Nothing else of ours, nor the router's scroll
-restoration, scrolls the editor's page then.
+To see it every time: in the check, before the reload, hold `https://fonts.googleapis.com/**` for 900 ms (or the
+app's own stylesheet, `/assets/index-*.css`). WebKit fails 2 of 2 and Chrome passes 2 of 2; the same on a plain
+visit. Holding the platform's stylesheet, the font files or the `load` event changes nothing.
 
-Ruled out:
+Left: the app is shown, in Safari's engine too, only once the page's stylesheets have arrived, with a stylesheet
+that never loads not keeping the page from showing.
 
-- **The pictures having no size.** With a width and height on them the check still failed (2 of 6 in WebKit,
-  then 1 of 30).
-- **A plain reload.** 163 in one WebKit tab, one after another, all opened on the right line, so what the check
-  does before it reloads matters, or how busy the computer is.
+**The line moves 2px: the check.** The bar is 2px taller in its own font, which could arrive after the check had
+measured (fonts held 600 ms: 6 of 6 failed in WebKit). It waits for the font now: 0 of 24.
 
-Seen on the way: a picture with no size that arrives between the editor's scroll and the next frame pushes the
-line down in Playwright's WebKit, not in Chrome. The app does nothing about it: the editor warns about a picture
-with no size (`require-picture-size`), and the author gives it one (owner).
+**An arrow key moves the page 1px:** not seen again.
 
-The 2px and 1px failures are most likely the text font's: in most trial runs the editor's top bar was 96px as the
-editor scrolled and 98px soon after, and 98px from the start in the one where the font was seen loaded already.
+Ruled out: the pictures having no size, and a plain reload.
 
-Next, if picked up: note the page's place at each frame through the check itself, which showed nothing when more
-than that was recorded (it changed the timing).
+A picture with no size that arrives between the editor's scroll and the next frame pushes the line down in
+Playwright's WebKit, not in Chrome. The app does nothing about it: the editor warns about a picture with no size
+(`require-picture-size`), and the author gives it one (owner).

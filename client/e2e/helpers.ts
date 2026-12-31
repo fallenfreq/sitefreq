@@ -58,6 +58,7 @@ export function shellWidths(): { name: string; px: number | null }[] {
  * at their stated size, and video embeds left empty.
  */
 export async function steadyRequests(page: Page): Promise<void> {
+	repliesGiven.delete(page)
 	const css = stylesheet()
 	await page.route('**/styles/sf-system*', (route) =>
 		route.fulfill({ contentType: 'text/css', body: css }),
@@ -494,18 +495,31 @@ export const adminStartReplies: Record<string, Json> = {
 	'adminSiteData.settingUses': [],
 }
 
+// What each page's calls are answered with, the latest given first (fakeReplies). It starts again with
+// the page's other requests (steadyRequests), which a check sets up afresh once it has taken all away.
+const repliesGiven = new WeakMap<Page, Record<string, Reply>[]>()
+
 /**
  * Answer these API calls (by the end of their name) as given, whatever the database holds; other
- * calls go through. What an admin's page asks as it starts is answered too (adminStartReplies),
- * unless given here.
+ * calls go through, to what an earlier `fakeReplies` gave for them or else the API. What an admin's
+ * page asks as it starts is answered too (adminStartReplies), unless given here.
  */
 export async function fakeReplies(page: Page, given: Record<string, Reply>): Promise<void> {
 	const replies = { ...adminStartReplies, ...given }
+	const earlier = repliesGiven.get(page) ?? []
+	repliesGiven.set(page, [replies, ...earlier])
 	await page.route('**/trpc/**', async (route) => {
 		const address = route.request().url()
 		const calls = new URL(address).pathname.replace('/trpc/', '').split(',')
-		const faked = calls.map((call) => Object.keys(replies).find((name) => call.endsWith(name)))
-		if (!faked.some(Boolean)) return route.fallback()
+		const replyIn = (from: Record<string, Reply>, call: string) => {
+			const name = Object.keys(from).find((name) => call.endsWith(name))
+			return name === undefined ? undefined : { given: from[name] ?? null }
+		}
+		if (!calls.some((call) => replyIn(replies, call))) return route.fallback()
+		// The page sends calls made together as one, so one answered here can bring others with it.
+		const faked = calls.map((call) =>
+			[replies, ...earlier].map((from) => replyIn(from, call)).find(Boolean),
+		)
 		// A batch with real calls in it goes to the API for their answers; one of faked calls only
 		// never reaches it.
 		const answers: unknown[] = faked.every(Boolean) ? [] : await (await route.fetch()).json()
@@ -513,9 +527,9 @@ export async function fakeReplies(page: Page, given: Record<string, Reply>): Pro
 		const sent =
 			route.request().postData() ?? new URL(address).searchParams.get('input') ?? '{}'
 		const inputs: Record<string, { json?: Json } | undefined> = JSON.parse(sent)
-		faked.forEach((name, at) => {
-			if (!name) return
-			const given = replies[name] ?? null
+		faked.forEach((fake, at) => {
+			if (!fake) return
+			const { given } = fake
 			const reply =
 				typeof given === 'function' ? given(address, inputs[at]?.json ?? null) : given
 			answers[at] =
