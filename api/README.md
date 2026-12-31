@@ -45,7 +45,8 @@ built pages beside it.
     - `config/`: tRPC and the settings; `lib/`: helpers the routes share.
     - `node/`: what runs in Node, not on Workers, so typed with Node's types
       (`tsconfig.node.json`): a site's commands (`seed.ts` is `sitefreq-seed`, `checkThemes.ts`
-      `sitefreq-check-themes`, `gatherMigrations.ts` `sitefreq-migrations`), and what its tests
+      `sitefreq-check-themes`, `stylesheet.ts` `sitefreq-stylesheet`, `gatherMigrations.ts`
+      `sitefreq-migrations`; `wrangler.ts` and `sqlFile.ts` are what they share), and what its tests
       use: `d1Memory.ts`, a D1 database in memory, and `migrations.ts`, a site's migrations (the
       platform's and its own) as one list (`@sitefreq/api/d1Memory`, `/migrations`,
       `/themeFileBuild`).

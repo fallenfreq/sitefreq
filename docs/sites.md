@@ -20,8 +20,9 @@ list, and its type settings on `@sitefreq/tsconfig`, the strict ones the platfor
 
 The platform's packages run on Node 24 or later (their `engines`), the version they're checked
 with. That's for the build setup and the platform's commands (`sitefreq-migrations`,
-`sitefreq-seed`, `sitefreq-check-themes`), which run the installed platform's built code; the seed
-and the theme check build in a database in memory, with Node's own SQLite.
+`sitefreq-seed`, `sitefreq-check-themes`, `sitefreq-stylesheet`), which run the installed
+platform's built code; the seed, the theme check and the stylesheet build in a database in memory,
+with Node's own SQLite.
 
 The libraries a site shares with the platform, the site declares itself: `vue`, `vue-router`,
 `pinia` and `@tanstack/vue-query` for its pages, `drizzle-orm` and `zod` for its server, and
@@ -32,8 +33,8 @@ a copy of the platform's would be one they never use. The platform's packages na
 peer, with the versions they work with.
 
 Cloudflare's tools are the site's own too: `wrangler`, which runs its Worker and its database
-(the platform's `sitefreq-seed` and `sitefreq-check-themes` call it and its build setup reads the
-site's config with it, so the api and the client name it as a peer), and
+(the platform's commands call it and read the site's config with it, as its build setup does, so
+the api and the client name it as a peer), and
 `@cloudflare/workers-types` in its server's tsconfig `types`, which give the database and
 binding names the platform's server types use. Everything else comes with the platform's
 packages, at the versions it was checked with, and they need no install settings.
@@ -209,6 +210,14 @@ A new site's design is set up by the first admin to open it (docs/themes.md, "A 
 its themes are managed on the themes page, a newer Root or Dark among them (docs/themes.md, "Managing a
 site's themes"). The seed, `sitefreq-seed local|live`, run from the site's folder, puts the design back to
 its start: it deletes every theme the site has. It's for developing.
+
+`sitefreq-stylesheet local|live`, run from the site's folder after its build, stores the site's
+stylesheet for that build, as the first admin to open the site after an update otherwise does
+("Updating Sitefreq"): it reads the build's stamp from the files Wrangler's `[assets] directory`
+names, builds the stylesheet from the database's design and stores it, asking nothing. It does
+nothing if the stored one is that build's already, or if no theme is on yet. A design saved while it
+builds wins: it stores nothing, and the next admin to open the site rebuilds it if need be. A
+build that stops exits 1, storing nothing; warnings are stored, as an admin's page stores them.
 
 ## Its calls
 

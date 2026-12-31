@@ -1,7 +1,7 @@
 // Minimal Cloudflare D1 binding over node:sqlite, so drizzle's d1 driver can run the API's code
 // (the seed, the CSS generator, the routes) in memory — no wrangler, no local D1 files. Used by
-// the layout checks (client/e2e/globalSetup.ts), the component preview, the seed and theme check
-// commands (seed.ts, checkThemes.ts) and the tests of the API and of sites.
+// the layout checks (client/e2e/globalSetup.ts), the component preview, the site commands (seed.ts,
+// checkThemes.ts, stylesheet.ts) and the tests of the API and of sites.
 import { readFileSync } from 'node:fs'
 import { DatabaseSync, type SQLInputValue, type SQLOutputValue } from 'node:sqlite'
 import { platformMigrations, type Migration } from './migrations.js'

@@ -1,5 +1,5 @@
-// The theme tables, from the schema (src/schemas/theme.ts): for the seed command, the live check
-// and the names copy's test.
+// The theme tables, from the schema (src/schemas/theme.ts): for the site commands and the names
+// copy's test.
 import { is } from 'drizzle-orm'
 import { getTableConfig, SQLiteTable } from 'drizzle-orm/sqlite-core'
 import * as schema from '../schemas/theme.js'
@@ -23,3 +23,10 @@ export const nameCopyTables = (tables: SQLiteTable[]) =>
 			)
 			.map(({ foreignTable }) => foreignTable),
 	)
+
+/** The tables holding the site's themes: all of the theme schema but the names copy. */
+export function siteThemeTables(): SQLiteTable[] {
+	const tables = themeTables()
+	const names = nameCopyTables(tables)
+	return tables.filter((table) => !names.has(table))
+}

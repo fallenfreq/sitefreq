@@ -145,7 +145,7 @@ const warningsIn = (stored: string | null): StoredWarnings =>
 
 // What the design record's trigger says when it refuses a save (its migration,
 // `…_site_design_saves_in_order`).
-const DESIGN_MOVED_ON = 'The design was saved somewhere else after you opened it'
+export const DESIGN_MOVED_ON = 'The design was saved somewhere else after you opened it'
 
 /** Who saves, and from which version of the design, as every design save says. */
 export interface DesignSave {

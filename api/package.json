@@ -90,7 +90,8 @@
 	"bin": {
 		"sitefreq-migrations": "./bin/sitefreq-migrations.js",
 		"sitefreq-seed": "./bin/sitefreq-seed.js",
-		"sitefreq-check-themes": "./bin/sitefreq-check-themes.js"
+		"sitefreq-check-themes": "./bin/sitefreq-check-themes.js",
+		"sitefreq-stylesheet": "./bin/sitefreq-stylesheet.js"
 	},
 	"files": [
 		"bin",
