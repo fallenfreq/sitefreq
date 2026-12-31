@@ -3,10 +3,10 @@ id: T-340
 name: 'The code view on a phone, and formatting its code'
 epic: Editor
 type: feature
-state: started
+state: done
 priority:
 created: 2026-12-31
-completed:
+completed: 2026-12-31
 related: [T-333]
 ---
 

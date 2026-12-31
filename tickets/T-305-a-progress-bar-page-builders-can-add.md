@@ -3,10 +3,10 @@ id: T-305
 name: 'A progress bar page builders can add'
 epic: Component blocks
 type: idea
-state: started
+state: done
 priority:
 created: 2026-12-28
-completed:
+completed: 2026-12-31
 related: [T-003, T-302]
 ---
 

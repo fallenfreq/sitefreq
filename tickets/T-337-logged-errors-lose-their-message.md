@@ -3,10 +3,10 @@ id: T-337
 name: Errors written to the logs lose their own message
 epic: Small clean-ups
 type: bug
-state: started
+state: done
 priority:
 created: 2026-12-30
-completed:
+completed: 2026-12-31
 related: [T-301, T-332]
 ---
 

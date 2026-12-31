@@ -3,10 +3,10 @@ id: T-339
 name: Work goes live in batches
 epic: Tooling
 type: feature
-state: started
+state: done
 priority:
 created: 2026-12-30
-completed:
+completed: 2026-12-31
 related: [T-274, T-312, T-313, T-336]
 ---
 
