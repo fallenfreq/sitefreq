@@ -212,8 +212,8 @@ site's themes"). The seed, `sitefreq-seed local|live`, run from the site's folde
 its start: it deletes every theme the site has. It's for developing.
 
 `sitefreq-stylesheet local|live`, run from the site's folder after its build, stores the site's
-stylesheet for that build, as the first admin to open the site after an update otherwise does
-("Updating Sitefreq"): it reads the build's stamp from the files Wrangler's `[assets] directory`
+stylesheet for that build, as the first admin to open the site after an update otherwise does; the
+deploy runs it (docs/hosting.md, "The Worker"). It reads the build's stamp from the files Wrangler's `[assets] directory`
 names, builds the stylesheet from the database's design and stores it, asking nothing. It does
 nothing if the stored one is that build's already, or if no theme is on yet. A design saved while it
 builds wins: it stores nothing, and the next admin to open the site rebuilds it if need be. A
