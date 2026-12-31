@@ -10,7 +10,7 @@ import { unstable_dev } from 'wrangler'
 let worker
 before(async () => {
 	worker = await unstable_dev(fileURLToPath(new URL('workers/upload.mjs', import.meta.url)), {
-		compatibilityDate: '2024-08-29',
+		compatibilityDate: '2026-12-01',
 		kv: [{ binding: 'PICTURES', id: 'pictures' }],
 		persist: false,
 		experimental: { disableExperimentalWarning: true },

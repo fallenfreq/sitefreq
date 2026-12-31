@@ -11,7 +11,7 @@ before(async () => {
 	worker = await unstable_dev(
 		fileURLToPath(new URL('workers/bodyContent.mjs', import.meta.url)),
 		{
-			compatibilityDate: '2024-08-29',
+			compatibilityDate: '2026-12-01',
 			experimental: { disableExperimentalWarning: true },
 			logLevel: 'error',
 		},
