@@ -127,8 +127,8 @@ puts up the code (`docs/hosting.md`, "The Worker"): its `cloudflare:deploy` scri
 before `wrangler deploy`. Wrangler applies each migration as one unit and undoes one that fails, so
 a failed migration stops the deploy and the old code keeps running, on the database with the
 migrations before it applied. A
-staging copy applies them the same way, on its own data, before live does (`docs/hosting.md`,
-"Staging"). Nothing else checks them on the way: the safety is in writing one.
+staging copy applies them the same way, on its own data, and a release goes live by itself only once
+they've applied there (`docs/sites.md`, "Going live by itself"). Nothing else checks them on the way: the safety is in writing one.
 
 - **Try it before it lands:** a table rebuild on a copy of live's rows ("Migrations" above), as D1
   deletes the rows that cascade from it; and look at what it does to staging before the release goes
