@@ -33,7 +33,7 @@
 					<td class="sf" :class="levels[row.level].variant">
 						{{ levels[row.level].words }}
 					</td>
-					<td class="sf">{{ row.from === 'browser' ? 'Browser' : 'Server' }}</td>
+					<td class="sf">{{ sources[row.from] }}</td>
 					<!-- pre-line: a server's line can be several lines. -->
 					<td class="sf logs-words" style="white-space: pre-line">{{ row.message }}</td>
 					<td class="sf logs-words">{{ row.address }}</td>
@@ -75,6 +75,12 @@ const levels: Record<LogRow['level'], { words: string; variant: string }> = {
 	error: { words: 'Error', variant: 'sf-variant-danger' },
 	warning: { words: 'Warning', variant: 'sf-variant-warning' },
 	info: { words: 'Info', variant: '' },
+}
+
+const sources: Record<LogRow['from'], string> = {
+	server: 'Server',
+	browser: 'Browser',
+	deployment: 'Deployment',
 }
 
 const time = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' })

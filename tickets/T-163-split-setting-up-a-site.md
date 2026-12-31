@@ -55,7 +55,9 @@ piece was set by hand; setup should make them all, as the owner wants as much au
   that has both.
 - Cloudflare's build: deploy command `pnpm cloudflare:deploy`, preview command
   `pnpm cloudflare:preview`, previews on, D1 Edit on the build's key, and the build watch paths.
-- Being told of a failed build: T-341.
+- Being told of a failed build (T-341): the queue and its `build.failed` subscription, made with
+  wrangler before the first deploy, and the consumer in `wrangler.toml` (docs/hosting.md, "Failed
+  deployments").
 
 The owner's open question (2026-12-31): whether a site set up for people who don't write code
 should deploy from a GitHub repo through Cloudflare's builds at all. To answer before this stage is

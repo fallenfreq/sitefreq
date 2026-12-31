@@ -8,4 +8,4 @@ import type { LogReader } from './reader.js'
 export const logReader = (env: unknown): LogReader | null => cloudflareLogs(env)
 
 export { LogsRefused } from './reader.js'
-export { logRow, markedFromBrowser, type LogRow } from './rows.js'
+export { logRow, markedFromBrowser, markedFromDeployment, type LogRow } from './rows.js'

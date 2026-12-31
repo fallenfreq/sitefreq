@@ -41,6 +41,11 @@ test('the rows show newest first, problems only at first, and older ones a page 
 							message: 'Cannot read properties of undefined\nat drawCard',
 						}),
 						row(2, { level: 'warning', message: 'Sign-in not checked' }),
+						row(3, {
+							level: 'error',
+							from: 'deployment',
+							message: 'A deployment to live failed (main, 609b914)',
+						}),
 					],
 					older: null,
 				}
@@ -54,7 +59,7 @@ test('the rows show newest first, problems only at first, and older ones a page 
 	await expect(problems).toHaveAttribute('aria-checked', 'true')
 	const rows = page.getByRole('row')
 	// The header, then each entry.
-	await expect(rows).toHaveCount(3)
+	await expect(rows).toHaveCount(4)
 	await expect(rows.nth(1).getByRole('cell')).toHaveText([
 		/2026/,
 		'Error',
@@ -63,6 +68,7 @@ test('the rows show newest first, problems only at first, and older ones a page 
 		'https://example.test/1',
 	])
 	await expect(rows.nth(2).getByRole('cell').nth(1)).toHaveText('Warning')
+	await expect(rows.nth(3).getByRole('cell').nth(2)).toHaveText('Deployment')
 	await expect(page.getByRole('button', { name: 'Show older' })).toHaveCount(0)
 
 	await problems.click()

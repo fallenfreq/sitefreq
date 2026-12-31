@@ -35,9 +35,9 @@ database and settings are in its repo's README (`fallenfreq/somefreq`).
     ```
 
     Other branches are built as previews ("Staging"). The checks run on GitHub, never in
-    Cloudflare's build. A build that fails leaves the site on its version before; nothing tells
-    anyone yet but a red cross on its commit in GitHub and the build's log in Cloudflare's
-    dashboard (T-341).
+    Cloudflare's build. A build that fails shows on the admin's Logs page
+    ("Failed deployments"); its log says where it stopped, which can be after the migrations or
+    the code went up.
 
 - **Its address:** from its `wrangler.toml`'s `routes`, such as Somefreq's somefreq.com (a custom
   domain: Cloudflare makes its DNS record and certificate). With a route set, the Worker's own
@@ -204,8 +204,9 @@ simple = { limit = 10, period = 60 }
 
 An admin reads the site's recent logs on its Logs page (`/admin/logs`): newest first, 50 at a time
 back as far as the logs are kept, problems only (errors and warnings) unless that's turned off. Each
-entry says when, its level, whether the server or a visitor's browser logged it, its text, and the
-page it's about. An entry reaches the logs up to a minute after it happens.
+entry says when, its level, whether the server, a visitor's browser or a failed deployment logged
+it, its text, and the address it's about: a page, or a deployment's log ("Failed deployments"). An
+entry reaches the logs up to a minute after it happens.
 
 The page reads them through one reader (`api/src/logs/`), put together in `api/src/logs/index.ts`,
 the one place naming its provider; another provider is one more file in `api/src/providers/`.
@@ -226,6 +227,40 @@ Worker, so their entries are in the same logs: live's page shows those of no pre
 those of its own. A preview keeps secrets of its own, so the key is set for both: `wrangler secret put
 CLOUDFLARE_READ_TOKEN`, and `wrangler preview base-config secret put CLOUDFLARE_READ_TOKEN`.
 
+## Failed deployments
+
+A deployment that fails is written to the site's logs as an error, so the admin's Logs page shows it
+among the problems, from Deployment: where it was going (live, staging or a preview), its branch
+and commit, and the address of the host's log of it, which says where it stopped. The platform
+defines it (`api/src/deployments/`), the same for every host; a host only adds how it learns of one,
+named in `api/src/deployments/index.ts`. A host that can't tell reports nothing, and the page can't
+say so.
+
+Cloudflare's (`api/src/providers/cloudflareDeployments.ts`): Workers Builds sends a failed build's
+event to a queue by an event subscription, and the site's Worker consumes the queue. Every branch's
+failed build is reported: `main`'s is live's, Renovate's `renovate/sitefreq` staging's ("Staging"),
+any other's a preview's. A failure stays on the page as long as the logs keep entries (7 days on the
+free plan). Staging's and a preview's show on live's page, as a preview doesn't consume queues. The
+free plan includes Queues (10,000 operations a day).
+
+A site has it by a queue and its subscription, made once with wrangler from the site's folder before
+its first deploy (`wrangler deploy` refuses a consumer of a queue that isn't there), here for a
+Worker named `somefreq`:
+
+```sh
+pnpm exec wrangler queues create somefreq-deployments
+pnpm exec wrangler queues subscription create somefreq-deployments --source workersBuilds.worker \
+  --worker-name somefreq --events build.failed --name somefreq-failed-deployments
+```
+
+and by this at the top of its `wrangler.toml` (live's: an environment such as `[env.dev]` takes no
+consumer from it, and needs none):
+
+```toml
+[[queues.consumers]]
+queue = "somefreq-deployments"
+```
+
 ## Settings
 
 Variables are the site's `wrangler.toml`'s `[vars]`. Secrets are set in the dashboard or with
@@ -244,11 +279,12 @@ Somefreq's map key, are read by its calls (docs/sites.md, "Its calls").
 1. A D1 database (`wrangler d1 create`); its name and id go in the site's `wrangler.toml`.
 2. Zitadel (`docs/auth.md`, "Zitadel"); its ids and the site's address go in its
    `wrangler.toml`'s `[vars]`.
-3. The Worker: `pnpm exec wrangler deploy --env=""` from the site's folder makes it; then in its Settings →
+3. The failed deployments' queue and its subscription ("Failed deployments").
+4. The Worker: `pnpm exec wrangler deploy --env=""` from the site's folder makes it; then in its Settings →
    Builds, connect the site's GitHub repository ("The Worker"). The domain comes from `routes`.
-4. The secrets ("Settings").
-5. The tables: the migrations applied on live (`pnpm migrate:push:live`; after this the deploy
+5. The secrets ("Settings").
+6. The tables: the migrations applied on live (`pnpm migrate:push:live`; after this the deploy
    applies them, docs/database.md, "Applying a migration on live"), then any rows of the site's own
    it needs.
-6. The design: open the site and sign in as an admin, which sets it up (docs/themes.md, "A new site's
+7. The design: open the site and sign in as an admin, which sets it up (docs/themes.md, "A new site's
    design"). Until then its pages show unstyled.

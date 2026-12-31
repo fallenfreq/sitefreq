@@ -147,8 +147,9 @@ export default createSiteServer({ calls: testSiteCalls })
 Its `wrangler.toml` names that file as `main`, `dist/` as its static files (`[assets]`, bound as
 `ASSETS`, with no SPA setting, and `run_worker_first = ["/"]`), its database, bound as `DB`, and where
 it keeps the pictures people add and the pages drawn ahead of time, KV namespaces bound as
-`PICTURES` and `DRAWINGS`, and what counts browsers' problem reports, a rate limiter bound as
-`PROBLEM_REPORTS` (docs/hosting.md, "Pictures", "Drawings", "Problem reports").
+`PICTURES` and `DRAWINGS`, what counts browsers' problem reports, a rate limiter bound as
+`PROBLEM_REPORTS`, and the queue its failed deployments come by (`[[queues.consumers]]`)
+(docs/hosting.md, "Pictures", "Drawings", "Problem reports", "Failed deployments").
 Cloudflare serves a file that's there without asking the server; any other address, and `/`,
 reaches the server, which answers the platform's own and gives the app's page for the rest
 (`/index.html` is sent to `/` by Cloudflare).
@@ -604,8 +605,8 @@ is tried by opening the address.
   could then never merge, and only Renovate's update merges itself. Renovate's pull request then
   merges itself, by GitHub's auto-merge, once the checks `main` requires pass,
   and the deploy takes it live. A pre-release never does, as "Ready for live" fails for one; a later real
-  release on the same branch does. A deploy that stops (a migration that fails) leaves the site on its
-  version before, shown only as a failed build (docs/hosting.md, "The Worker"). A site without the preset goes
+  release on the same branch does. A deploy that stops (a migration that fails) shows on the admin's
+  Logs page, as does a staging build that fails (docs/hosting.md, "Failed deployments"). A site without the preset goes
   live by hand, as above.
 - **A change Sitefreq needs in the site's own code** (a major release's): commits pushed onto
   Renovate's branch. Renovate then leaves the branch as it is, so no newer version reaches staging,
