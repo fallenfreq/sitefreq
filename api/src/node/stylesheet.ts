@@ -6,11 +6,15 @@
 //   sitefreq-stylesheet local   your local database
 //   sitefreq-stylesheet live    the live database (asks nothing: it runs in the host's build)
 //
-// Prints one line saying what it did. Exits 1 only when it can't do what it should: no build to
-// read, no database to reach, or a build that stops.
+// Prints one line saying what it did. Exits 1 only for a site set up wrongly (no `[assets]
+// directory`, no build's stamp). Anything else that keeps it from storing the stylesheet (the
+// database out of reach, a build that stops) comes after the deploy has put the code up, so it isn't a
+// failed deploy: it says why and exits 0, and the next admin to open the site rebuilds it, as before
+// this command (and stores why, if the build stops).
 import { STAMP_FILE } from '@sitefreq/shared/stamp'
 import { getTableName } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
+import type { SpawnSyncReturns } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { unstable_readConfig } from 'wrangler'
@@ -21,14 +25,7 @@ import { siteDesign } from '../schemas/siteDesign.js'
 import { createMemoryD1 } from './d1Memory.js'
 import { stylesheetSaveSql } from './sqlFile.js'
 import { siteThemeTables } from './themeTables.js'
-import {
-	commandTarget,
-	copyTables,
-	DATABASE,
-	targetFlag,
-	tryWrangler,
-	wranglerFailed,
-} from './wrangler.js'
+import { commandTarget, copyTables, DATABASE, targetFlag, tryWrangler } from './wrangler.js'
 
 const target = commandTarget('sitefreq-stylesheet')
 const where = target === 'local' ? 'Local' : 'Live'
@@ -36,6 +33,16 @@ function stop(message: string): never {
 	console.error(message)
 	process.exit(1)
 }
+const LEFT_TO_ADMINS =
+	'so visitors keep the stylesheet before: the next admin to open the site rebuilds it'
+function leave(why: string): never {
+	console.warn(`${where} stylesheet not stored, ${LEFT_TO_ADMINS}. ${why}`)
+	process.exit(0)
+}
+const unreachable = (result: SpawnSyncReturns<Buffer>): never =>
+	leave(
+		`Wrangler failed:\n${String(result.stdout)}${String(result.stderr)}${result.error?.message ?? ''}`,
+	)
 
 // ─── The build's stamp ───────────────────────────────────────────────────
 
@@ -60,11 +67,16 @@ if (!stamp) stop(`No build's stamp in ${stampFile}: build the site first`)
 // migrations leave them; the names copy is already there. The design record first: a save landing
 // while the rest are read makes them newer than its version, and storing is then refused.
 const copy = createMemoryD1()
-await copyTables(target, copy, [
-	getTableName(siteDesign),
-	...siteThemeTables().map((table) => getTableName(table)),
-	getTableName(collapseThresholds),
-])
+await copyTables(
+	target,
+	copy,
+	[
+		getTableName(siteDesign),
+		...siteThemeTables().map((table) => getTableName(table)),
+		getTableName(collapseThresholds),
+	],
+	unreachable,
+)
 const design = await readDesignForRebuild(drizzle(copy), stamp)
 if (design.state === 'new') {
 	console.log(`${where} site has no theme on yet: the first admin to open it sets up its design.`)
@@ -75,10 +87,7 @@ if (design.state === 'built') {
 	process.exit(0)
 }
 // An admin's page of this build stopped on it before, and the design hasn't changed since.
-if (design.state === 'stopped')
-	stop(
-		`${where} stylesheet couldn't be built for this build, so visitors keep the one before: ${design.stop.why}`,
-	)
+if (design.state === 'stopped') leave(`An admin's page stopped building it: ${design.stop.why}`)
 
 // ─── Building and storing it ─────────────────────────────────────────────
 
@@ -92,9 +101,7 @@ try {
 	warnings = built.warnings.list.length + built.warnings.more
 	sql = await stylesheetSaveSql(built, { stamp, madeFromVersion: design.version })
 } catch (error) {
-	stop(
-		`${where} stylesheet couldn't be built, so nothing was stored: ${error instanceof Error ? error.message : String(error)}`,
-	)
+	leave(`Its build stopped: ${error instanceof Error ? error.message : String(error)}`)
 }
 // One file per target, as the seed's: a local run can't swap live's file.
 const file = join(process.cwd(), `.wrangler/stylesheet-${target}.sql`)
@@ -120,7 +127,7 @@ if (stored.status !== 0) {
 		)
 		process.exit(0)
 	}
-	wranglerFailed(stored)
+	unreachable(stored)
 }
 // Cloudflare's cached copies expire within a minute (src/server/stylesheet.ts).
 console.log(

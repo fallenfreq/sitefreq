@@ -125,7 +125,8 @@ A site's deploy applies its migrations, the platform's from an update of Sitefre
 puts up the code (`docs/hosting.md`, "The Worker"): its `cloudflare:deploy` script runs
 `migrate:push:live` (`sitefreq-migrations`, then wrangler's `d1 migrations apply` with `--remote`)
 before `wrangler deploy`. Wrangler applies each migration as one unit and undoes one that fails, so
-a failed migration stops the deploy and the old code keeps running on the database as it was. A
+a failed migration stops the deploy and the old code keeps running, on the database with the
+migrations before it applied. A
 staging copy applies them the same way, on its own data, before live does (`docs/hosting.md`,
 "Staging"). Nothing else checks them on the way: the safety is in writing one.
 

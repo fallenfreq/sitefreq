@@ -43,6 +43,9 @@ export function tryWrangler(
 	})
 }
 
+/** What a failed wrangler run does: by default wranglerFailed's. */
+export type OnWranglerFailure = (result: SpawnSyncReturns<Buffer>) => never
+
 /** Shows why wrangler failed, from what was taken (its --json errors go to stdout), and exits. */
 export function wranglerFailed(result: SpawnSyncReturns<Buffer>): never {
 	for (const output of [result.stdout, result.stderr]) if (output) process.stderr.write(output)
@@ -50,10 +53,14 @@ export function wranglerFailed(result: SpawnSyncReturns<Buffer>): never {
 	process.exit(result.status ?? 1)
 }
 
-/** Runs wrangler, exiting as it does if it fails. */
-export function wrangler(...call: Parameters<typeof tryWrangler>): SpawnSyncReturns<Buffer> {
-	const result = tryWrangler(...call)
-	if (result.status !== 0) wranglerFailed(result)
+/** Runs wrangler; if it fails, `failed` (by default, exits as it does). */
+export function wrangler(
+	args: string[],
+	options: Parameters<typeof tryWrangler>[1] = {},
+	failed: OnWranglerFailure = wranglerFailed,
+): SpawnSyncReturns<Buffer> {
+	const result = tryWrangler(args, options)
+	if (result.status !== 0) failed(result)
 	return result
 }
 
@@ -61,12 +68,14 @@ export function wrangler(...call: Parameters<typeof tryWrangler>): SpawnSyncRetu
 const wranglerAnswer = z.array(z.object({ results: z.array(z.record(z.string(), z.unknown())) }))
 
 /** The rows one statement reads from the target's database. */
-export const d1Rows = (target: Target, sql: string) =>
+export const d1Rows = (target: Target, sql: string, failed?: OnWranglerFailure) =>
 	wranglerAnswer.parse(
 		JSON.parse(
-			wrangler(['d1', 'execute', DATABASE, targetFlag(target), '--json', '--command', sql], {
-				quiet: true,
-			}).stdout.toString(),
+			wrangler(
+				['d1', 'execute', DATABASE, targetFlag(target), '--json', '--command', sql],
+				{ quiet: true },
+				failed,
+			).stdout.toString(),
 		),
 	)[0]?.results ?? []
 
@@ -77,10 +86,15 @@ export const d1Rows = (target: Target, sql: string) =>
  * replaced by the target's. Keys aren't checked: the rows held together where they came from, and
  * the tables a copy leaves out would leave keys pointing at nothing.
  */
-export async function copyTables(target: Target, copy: MemoryD1, tables: string[]): Promise<void> {
+export async function copyTables(
+	target: Target,
+	copy: MemoryD1,
+	tables: string[],
+	failed?: OnWranglerFailure,
+): Promise<void> {
 	await copy.exec('PRAGMA foreign_keys = OFF')
 	for (const table of tables)
-		for (const row of d1Rows(target, `SELECT * FROM ${table}`)) {
+		for (const row of d1Rows(target, `SELECT * FROM ${table}`, failed)) {
 			const columns = Object.keys(row)
 			await copy
 				.prepare(

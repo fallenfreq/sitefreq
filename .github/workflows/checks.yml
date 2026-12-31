@@ -31,9 +31,13 @@ jobs:
             - run: pnpm install --frozen-lockfile
             # The commit hook's check, which a commit can skip: a release works out its kind from these
             # messages. Every commit the branch adds to main, as a land branch is always new, so the
-            # push's own range is empty.
+            # push's own range is empty; none on a branch at main, which commitlint refuses to read.
             - name: The branch's commit messages
-              run: pnpm exec commitlint --from "$(git merge-base origin/main HEAD)" --to HEAD
+              run: |
+                  base=$(git merge-base origin/main HEAD)
+                  if [ "$(git rev-list --count "$base..HEAD")" -gt 0 ]; then
+                      pnpm exec commitlint --from "$base" --to HEAD
+                  fi
             - run: pnpm exec eslint --flag v10_config_lookup_from_file .
             - run: pnpm exec prettier --check .
             - run: pnpm build

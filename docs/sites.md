@@ -594,7 +594,8 @@ is tried by opening the address.
     ```
 
 - **Going live by itself:** the site's `renovate.json` extends Sitefreq's
-  `github>fallenfreq/sitefreq//renovate/go-live` preset as well (`renovate/go-live.json`), and its
+  `github>fallenfreq/sitefreq//renovate/go-live` preset in place of the staging one, which it takes
+  in itself (`renovate/go-live.json`), and its
   GitHub repo allows auto-merge (Settings, General, "Allow auto-merge"). Renovate's pull request
   then merges itself, by GitHub's auto-merge, once the checks the site's `main` requires pass, and
   the deploy takes it live. A pre-release never does, as "Ready for live" fails for one; a later real
