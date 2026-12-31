@@ -115,7 +115,15 @@
 					<li v-if="store.couldSave && !store.isFrame">
 						<PageFrameChoice :is-open="isMenuOpen" />
 					</li>
-					<li v-if="isCodeView"><WrapLinesMenuItem /></li>
+					<template v-if="isCodeView">
+						<li>
+							<SfMenuItem @click="store.formatCode">
+								<MaterialIcon>auto_fix_high</MaterialIcon>
+								Format code
+							</SfMenuItem>
+						</li>
+						<li><WrapLinesMenuItem /></li>
+					</template>
 					<li><SfMenuItem disabled>Settings</SfMenuItem></li>
 					<li><SfMenuItem to="/docs">Docs</SfMenuItem></li>
 					<!-- A setting (Dark mode), apart from the actions above. -->

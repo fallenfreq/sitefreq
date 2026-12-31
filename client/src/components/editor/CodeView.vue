@@ -3,7 +3,8 @@
 		v-model="editorStore.code"
 		class="page-content"
 		language="html"
-		size="xl"
+		:size="isSmall ? 'lg' : 'xl'"
+		:reaches-edges="isSmall"
 		:attributes="ATTRIBUTES"
 		:problems-in="problemsIn"
 		:extensions="EXTENSIONS"
@@ -14,6 +15,7 @@
 <script setup lang="ts">
 import { settingFaultsIn } from '#/componentSettings/settingWarnings'
 import CodeBox from '#/components/editor/CodeBox.vue'
+import { useCollapseBreakpoint } from '#/composables/useCollapseBreakpoint'
 import { usePageComponents } from '#/config/editor/pageComponents'
 import { codeViewProblems } from '#/editor/codeViewProblems'
 import { ScrollClearOfEditorTopBar } from '#/editor/extensions/scrollClearOfEditorTopBar'
@@ -25,6 +27,8 @@ import { useEditorStore } from '#/stores/editorStore'
 // own. It opens with the store's `code` and the cursor where the page's was (`codeViewOpened`), taking
 // the keys, and keeps `code` up to date. Its box sits as the page's does (slLayout.ts).
 const editorStore = useEditorStore()
+// On a small screen its margins and padding would take a third of the width.
+const { isBelowThreshold: isSmall } = useCollapseBreakpoint('sm')
 // The cursor stays clear of the line numbers, which are in front of code scrolled along.
 const EXTENSIONS = [ScrollClearOfEditorTopBar.configure({ left: 60 })]
 const ATTRIBUTES = { 'aria-label': 'Code view', class: PAGE_DOCUMENT }

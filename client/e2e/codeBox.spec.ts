@@ -207,6 +207,117 @@ test('in the code view, a line scrolled along goes under its number, and the cur
 	}
 })
 
+/** Formats the code view's code, and waits until that's done: the menu's item answers a press at once. */
+async function formatCode(page: Page) {
+	await codeView(page).evaluate((box) => {
+		const { view } = (box as TiptapEditorHTMLElement).editor!
+		const { state } = view
+		Object.assign(window, { hasFormatted: () => view.state !== state && view.hasFocus() })
+	})
+	await page.getByRole('button', { name: 'Editor actions' }).click()
+	await page.getByRole('button', { name: 'Format code' }).click()
+	await expect
+		.poll(() =>
+			page.evaluate(() =>
+				(window as unknown as { hasFormatted: () => boolean }).hasFormatted(),
+			),
+		)
+		.toBe(true)
+}
+
+test('the code view formats its code, with the cursor where it was in it, and Undo takes it back', async ({
+	page,
+}) => {
+	await openCodeView(page, '<p>One</p>')
+	await page.keyboard.press('ControlOrMeta+a')
+	const messy = '<div   data-container><p>One</p><p>Two</p></div>'
+	await page.keyboard.type(messy)
+	const { length: fromTheEnd } = 'wo</p></div>'
+	for (let i = 0; i < fromTheEnd; i++) await page.keyboard.press('ArrowLeft')
+	await formatCode(page)
+	await expect(codeView(page)).toHaveText(
+		'<div data-container>\n\t<p>One</p>\n\t<p>Two</p>\n</div>\n',
+		{ useInnerText: false },
+	)
+	await expect(codeView(page)).toBeFocused()
+	await page.keyboard.press('ControlOrMeta+z')
+	await expect(codeView(page), 'Undo').toHaveText(messy)
+
+	await formatCode(page)
+	await page.keyboard.type('!')
+	await expect(codeView(page), 'typed where the cursor was').toContainText('<p>T!wo</p>')
+
+	await page.keyboard.press('ControlOrMeta+a')
+	await page.keyboard.type('<div>One</span></div>')
+	await page.getByRole('button', { name: 'Editor actions' }).click()
+	await page.getByRole('button', { name: 'Format code' }).click()
+	await expect(
+		page.getByText('Formatting error on line 1: Unexpected closing tag "span"'),
+	).toBeVisible()
+	await expect(codeView(page), 'left as it was').toHaveText('<div>One</span></div>')
+})
+
+test('formatted with everything selected, or with no code, the cursor is in the code after', async ({
+	page,
+}) => {
+	await openCodeView(page, '<p>One</p>')
+	await page.keyboard.press('ControlOrMeta+a')
+	await formatCode(page)
+	await page.keyboard.type('<p>Two</p>')
+	await expect(codeView(page)).toHaveText(/^<p>One<\/p>\s*<p>Two<\/p>\s*$/)
+
+	await page.keyboard.press('ControlOrMeta+a')
+	await page.keyboard.press('Backspace')
+	await formatCode(page)
+	await page.keyboard.press('Enter')
+	await page.keyboard.type('Three')
+	expect(await codeView(page).evaluate((box) => box.textContent)).toBe('\nThree')
+})
+
+test('formatting long code leaves the cursor’s line at the same height', async ({ page }) => {
+	await openCodeView(page, '<p>One</p>')
+	await page.keyboard.press('ControlOrMeta+a')
+	await codeView(page).evaluate((box) =>
+		(box as TiptapEditorHTMLElement).editor!.commands.insertContent({
+			type: 'text',
+			text: Array.from({ length: 100 }, (_, i) => `<div><p>${i}</p><p>Words</p></div>`).join(
+				'',
+			),
+		}),
+	)
+	await codeView(page).evaluate((box) => {
+		const { commands, state } = (box as TiptapEditorHTMLElement).editor!
+		commands.setTextSelection(state.doc.textContent.indexOf('<p>50<') + 4)
+	})
+	const cursorTop = () =>
+		page.evaluate(() => getSelection()!.getRangeAt(0).getBoundingClientRect().top)
+	const before = await cursorTop()
+	await formatCode(page)
+	await expect(codeView(page)).toContainText('\n\t<p>50</p>\n', { useInnerText: false })
+	await expect.poll(async () => Math.abs((await cursorTop()) - before)).toBeLessThan(3)
+	await expect(codeView(page)).toBeFocused()
+})
+
+test('on a small screen the code view reaches the screen’s edges', async ({ page }) => {
+	await setPage(page, '<p id="words">Words</p>')
+	const words = (await page.locator('#words').boundingBox())!
+	const open = async () => {
+		await page.getByRole('button', { name: 'Code view' }).click()
+		return (await codeView(page).locator('pre').boundingBox())!
+	}
+	const wide = await open()
+	expect(wide.x, 'with a margin on a wide one').toBeGreaterThanOrEqual(words.x)
+
+	const width = 390
+	await page.setViewportSize({ width, height: 800 })
+	const box = () => codeView(page).locator('pre').boundingBox()
+	await expect.poll(async () => (await box())!.width, 'the screen’s width').toBe(width)
+	expect((await box())!.x).toBe(0)
+	const code = (await codeView(page).locator('code').boundingBox())!
+	expect(code.x, 'some room round it still').toBeGreaterThan(8)
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+})
+
 test('a long value typed in the panel without a pause is all kept', async ({ page }) => {
 	await openStyle(page)
 	const id = panel(page).getByRole('textbox', { name: 'id', exact: true })

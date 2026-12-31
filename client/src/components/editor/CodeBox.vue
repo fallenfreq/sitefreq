@@ -24,7 +24,7 @@ import { Text } from '@tiptap/extension-text'
 import { UndoRedo } from '@tiptap/extensions'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 import { EditorContent, useEditor, type Extensions } from '@tiptap/vue-3'
-import { shallowRef, watch } from 'vue'
+import { computed, shallowRef, watch } from 'vue'
 
 // Code to edit, coloured, its lines numbered, with an undo of its own: the page's code block, in an
 // editor with nothing else. The page editor's code view, and a field (CodeField.vue). Tab goes on to
@@ -35,6 +35,7 @@ const {
 	language,
 	attributes,
 	size,
+	reachesEdges = false,
 	problemsIn,
 	extensions = [],
 } = defineProps<{
@@ -43,6 +44,8 @@ const {
 	attributes: ControlAttributes
 	/** The space round the code. No size means the theme's for a code block. */
 	size?: ButtonSize | undefined
+	/** Reaches across the page's side margins to the screen's edges. */
+	reachesEdges?: boolean
 	/** What's wrong in the code, marked where it is once typing stops. Taken as the box is made. */
 	problemsIn?: ((code: string) => readonly CodeProblem[]) | undefined
 	/** What the place it's in needs besides. */
@@ -50,6 +53,12 @@ const {
 }>()
 const codeBox = useCodeBoxStore()
 const emit = defineEmits<{ created: [editor: Pick<Editor, 'commands' | 'state' | 'view'>] }>()
+
+const boxClasses = computed(() =>
+	[size && `sf-size-${size}`, reachesEdges && 'sl-bleed sf-is-edge-left sf-is-edge-right']
+		.filter(Boolean)
+		.join(' '),
+)
 
 const blockOf = (text: string) => ({
 	type: 'doc',
@@ -84,10 +93,9 @@ const editor = useEditor({
 	editorProps: {
 		attributes: () => ({ ...attributes, 'aria-multiline': 'true' }),
 		decorations: ({ doc }) =>
-			DecorationSet.create(
-				doc,
-				size ? [Decoration.node(0, doc.content.size, { class: `sf-size-${size}` })] : [],
-			),
+			DecorationSet.create(doc, [
+				Decoration.node(0, doc.content.size, { class: boxClasses.value }),
+			]),
 		// Escape does nothing in code, so it's left to what the box is in, such as a panel it closes:
 		// ProseMirror would take it, and does nothing with a key said to be handled here.
 		handleDOMEvents: { keydown: (_, { key }) => key === 'Escape' },
@@ -102,7 +110,7 @@ const editor = useEditor({
 })
 // ProseMirror reads these as it draws, so a change of ours has it draw again.
 watch(
-	() => [attributes, size],
+	() => [attributes, boxClasses.value],
 	() => editor.value?.setOptions({}),
 )
 // Changed from outside, as when a save tidies it.

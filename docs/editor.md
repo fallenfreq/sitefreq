@@ -267,6 +267,9 @@ Code is written in one kind of box: JSON on the Data page and for a block's list
   kept clear of the fade. The [code view](glossary.md#code-view) doesn't fade: its lines scroll inside its coloured box, which would fade too.
 - **It opens in full screen,** and shrinks back by the same button in the same corner, or by Esc, with the code, the cursor
   and Undo as they were. The [code view](glossary.md#code-view) fills the page already.
+- **The [code view](glossary.md#code-view)'s code is formatted** as it opens, and by "Format code" in the editor's "⋮" menu, which
+  one Undo takes back.
+- **On a small screen the [code view](glossary.md#code-view) reaches the screen's edges,** with less room round its code.
 - **Its buttons are beside the code,** never over it, and Tab reaches them after it.
 
 ## Adding a picture

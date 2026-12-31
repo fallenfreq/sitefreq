@@ -20,12 +20,14 @@ import { hasRole } from '#/services/session'
 import { notify } from '#/services/toast'
 import { useDragHandleStore } from '#/stores/dragHandleStore'
 import { trpc } from '#/trpc'
+import { prettifyAroundCursor, whyNotFormatted } from '#/utils/codeFormatting'
 import { cantKeep } from '#/utils/editor/cantKeep'
 import { slugOfParts } from '@sitefreq/api/publicPageReads'
 import { FRAME_PAGE_ID } from '@sitefreq/shared/pageFrames'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
+import { closeHistory } from '@tiptap/pm/history'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
-import { EditorState, NodeSelection, Selection } from '@tiptap/pm/state'
+import { EditorState, NodeSelection, Selection, TextSelection } from '@tiptap/pm/state'
 import { Transform } from '@tiptap/pm/transform'
 import { createDocument, elementFromString, type Editor } from '@tiptap/vue-3'
 import { defineStore } from 'pinia'
@@ -187,6 +189,43 @@ export const useEditorStore = defineStore('editor', () => {
 		scrollLineTo(opened.view, opened.state.selection.from, top)
 	}
 
+	// Where a place in the code view's document is in its code. Its select-all also takes in the code
+	// block around the code.
+	const inCode = (pos: number) => Math.min(Math.max(pos - CODE_START, 0), code.value.length)
+
+	/** Lays the code view's code out afresh, as one edit, which Undo takes back. The cursor's line stays
+	 * at the same height on the screen. */
+	const formatCode = async () => {
+		const box = codeEditor
+		const written = code.value
+		if (!box) return
+		try {
+			const { formatted, cursorOffset } = await prettifyAroundCursor(
+				written,
+				'html',
+				inCode(box.state.selection.head),
+			)
+			// Typed in meanwhile, or left: what's there now isn't what was formatted.
+			if (!isCodeView.value || codeEditor !== box || code.value !== written) return
+			const { state, view } = box
+			const top = lineOnScreen(view, state.selection.head)
+			// Apart from what was typed just before, for Undo.
+			const tr = closeHistory(state.tr)
+			if (formatted !== written)
+				tr.insertText(formatted, CODE_START, CODE_START + written.length)
+			// Below 0 where Prettier can't say, as in blank code.
+			const cursor = Math.max(cursorOffset, 0) + CODE_START
+			view.dispatch(tr.setSelection(TextSelection.create(tr.doc, cursor)))
+			// At once: TipTap's own comes a frame later, and a key pressed by then went elsewhere.
+			view.focus()
+			scrollLineTo(view, cursor, top)
+			// Along a long line too.
+			view.dispatch(view.state.tr.scrollIntoView())
+		} catch (error) {
+			notify({ variant: 'danger', message: whyNotFormatted(error) })
+		}
+	}
+
 	// The page is written as code for the code view, which shows instead of it. Leaving puts what
 	// changed into the page, and the keys back on it; code the page can't read keeps the code view
 	// open. The cursor goes across both ways, its line at the same height on the screen
@@ -205,8 +244,6 @@ export const useEditorStore = defineStore('editor', () => {
 			const top =
 				codeEditor && at ? lineOnScreen(codeEditor.view, at.from) : underEditorTopBar()
 			const written = code.value
-			// Its select-all also takes in the code block around the code.
-			const inCode = (pos: number) => Math.min(Math.max(pos - CODE_START, 0), written.length)
 			const cursor = at && { anchor: inCode(at.anchor), head: inCode(at.head) }
 			codeEditor = null
 			isCodeView.value = false
@@ -484,6 +521,7 @@ export const useEditorStore = defineStore('editor', () => {
 		isCodeView,
 		toggleCodeView,
 		codeViewOpened,
+		formatCode,
 		code,
 		pageCode,
 		couldSave,

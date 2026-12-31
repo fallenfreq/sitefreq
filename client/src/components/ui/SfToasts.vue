@@ -111,9 +111,10 @@ const onFocusOut = (event: FocusEvent) => {
 		--sl-template: 1fr auto;
 	}
 
-	/* Messages may hold line breaks. */
+	/* Messages may hold line breaks, and an address longer than the line. */
 	.toast-message {
 		white-space: pre-line;
+		overflow-wrap: anywhere;
 	}
 }
 </style>

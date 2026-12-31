@@ -1,6 +1,6 @@
 import { languages } from '#/config/editor/lowlight'
 import { notify } from '#/services/toast'
-import { isPrettierLanguage, prettifyCode } from '#/utils/codeFormatting'
+import { isPrettierLanguage, prettifyCode, whyNotFormatted } from '#/utils/codeFormatting'
 import { getNodeAlias } from '#/utils/editor/nodeRegistry'
 import { type Node as ProseMirrorNode, type ResolvedPos } from '@tiptap/pm/model'
 import { NodeSelection } from '@tiptap/pm/state'
@@ -73,11 +73,7 @@ const prettifySelectedCode = async (editor: Editor) => {
 			{ type: 'text', text: formattedContent },
 		)
 	} catch (error) {
-		notify({
-			variant: 'danger',
-			message:
-				'Formatting error: ' + (error instanceof Error ? error.message : 'Unknown error'),
-		})
+		notify({ variant: 'danger', message: whyNotFormatted(error) })
 	}
 	editor.chain().focus().setTextSelection(anchor).run()
 }
