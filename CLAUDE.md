@@ -17,7 +17,9 @@ settings: `docs/hosting.md`. Signing in's setup: `docs/auth.md`, "Zitadel". Sche
 - Never loosen validators or system limits without approval. Ask before undoing work.
 - Commit only when asked.
 - Production changes only with the owner's go-ahead: anything that writes to a live site
-  (Somefreq's commands ending in `:live`, run from its repo) and a push to `main`, which deploys nothing but, when it raises the version,
-  publishes a release's packages to npm, which can't be taken back (`CONTRIBUTING.md`, "Publishing").
+  (Somefreq's commands ending in `:live`, run from its repo) and a release (`pnpm release`), which
+  publishes its packages to npm, which can't be taken back, and goes live on Somefreq by itself
+  (`CONTRIBUTING.md`, "Publishing"). Finished work lands on `main` with `pnpm land`, which makes no
+  release (`CONTRIBUTING.md`, "Pushing").
 - Files are opened with the Read tool, not `cat` or `sed`: that's what loads a rule in
   `.claude/rules/` for the files it covers.

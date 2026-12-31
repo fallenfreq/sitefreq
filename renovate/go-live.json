@@ -1,0 +1,11 @@
+{
+	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
+	"description": "Releases go live by themselves (Sitefreq's docs/sites.md, \"Going live by itself\"), for a site that extends this as well as renovate/site: Renovate's pull request for Sitefreq's packages merges itself, by GitHub's own auto-merge, once the checks the site's main requires pass. A pre-release never does, as the site's \"Ready for live\" check fails for one.",
+	"packageRules": [
+		{
+			"matchPackageNames": ["@sitefreq/*"],
+			"automerge": true,
+			"platformAutomerge": true
+		}
+	]
+}

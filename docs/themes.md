@@ -327,9 +327,10 @@ author has that long to change it.
 The detailed rules are the published schema's (`api/themes/theme.schema.json`), shown on hover in a
 code editor.
 
-**For maintainers.** A release is made by landing with its words (`pnpm land -- minor`), which
+**For maintainers.** A release is made by `pnpm release`, which
 runs `pnpm sitefreq:release`. It keeps a record of what
-themes can use (`api/last-release.json`); `pnpm test` fails until a change to it is released. The
+themes can use (`api/last-release.json`), and the next release works out what a change to it since
+makes that release. The
 last version that changed what themes can use rises with a name of any kind removed, an update of
 css-tree or mdn-data that takes something away from a property themes can use, a change that takes
 something away from what a [token](glossary.md#token) or part holds, or from the theme file's
@@ -340,9 +341,9 @@ number less, as npm's `^` reads 0.x: a breaking change the minor, anything else 
 release command takes the kind of change (`major`, `minor` or `patch`) and raises the number it
 means; with `--rc` it makes a pre-release of that version.
 
-After an update of css-tree or mdn-data the record's test lists the rules that changed: read them,
-decide whether any takes something away, and release with `--grammar takes-away` or
-`--grammar adds`. A change to what a kind of token, a spec part or a composite token's part holds
+After an update of css-tree or mdn-data the release stops and lists the rules that changed: read
+them, decide whether any takes something away, and release again with `--grammar takes-away` or
+`--grammar adds` (`pnpm release -- --grammar adds`). A change to what a kind of token, a spec part or a composite token's part holds
 is released the same way, with `--value-types`, and a change to the theme file's
 format (its published schema, less its lists of names, descriptions and examples) with `--format`.
 A format that takes something away is a new one: today's entry in the list of formats

@@ -5,7 +5,8 @@
 # passed on it elsewhere (a ruleset on main, CONTRIBUTING.md, "Pushing"). Not on main itself: what's pushed
 # there has passed already. Not on pull requests either: a pull request's branch is checked as
 # it's pushed, and a second run on the same commit is the one GitHub's rule reads, so a pull
-# request open for a branch would hold up its push to main.
+# request open for a branch would hold up its push to main. The browser checks run inside this run, but
+# only for a release (browser-checks.yml), so `pnpm land` waits on this one run either way (T-339).
 name: Checks
 
 on:
@@ -18,6 +19,9 @@ jobs:
         timeout-minutes: 10
         steps:
             - uses: actions/checkout@v7
+              with:
+                  # main and the branch's history, for the commit messages below.
+                  fetch-depth: 0
             # pnpm's version comes from packageManager in package.json.
             - uses: pnpm/action-setup@v6
             - uses: actions/setup-node@v7
@@ -25,6 +29,11 @@ jobs:
                   node-version: 24
                   cache: pnpm
             - run: pnpm install --frozen-lockfile
+            # The commit hook's check, which a commit can skip: a release works out its kind from these
+            # messages. Every commit the branch adds to main, as a land branch is always new, so the
+            # push's own range is empty.
+            - name: The branch's commit messages
+              run: pnpm exec commitlint --from "$(git merge-base origin/main HEAD)" --to HEAD
             - run: pnpm exec eslint --flag v10_config_lookup_from_file .
             - run: pnpm exec prettier --check .
             - run: pnpm build
@@ -51,3 +60,8 @@ jobs:
             - name: The copy's themes, as its first start set them up
               working-directory: ${{ runner.temp }}/outside-site
               run: pnpm exec sitefreq-check-themes local
+
+    # Its one result job, "browser checks / browser checks", is what main's ruleset requires.
+    browser-checks:
+        name: browser checks
+        uses: ./.github/workflows/browser-checks.yml

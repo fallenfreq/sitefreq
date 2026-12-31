@@ -121,33 +121,26 @@ How the API talks to D1. The code that follows it is the example for anything ne
 
 ## Applying a migration on live
 
-A site applies one, the platform's from an update of Sitefreq or its own, from the site's folder. The
-commands are the site's scripts, named as Somefreq's are: `migrate:list:live` and
-`migrate:push:live` run `sitefreq-migrations`, then wrangler's `d1 migrations list` or `apply`
-with `--remote`; `themes:check:live` runs `sitefreq-check-themes live`.
+A site's deploy applies its migrations, the platform's from an update of Sitefreq and its own, then
+puts up the code (`docs/hosting.md`, "The Worker"): its `cloudflare:deploy` script runs
+`migrate:push:live` (`sitefreq-migrations`, then wrangler's `d1 migrations apply` with `--remote`)
+before `wrangler deploy`. Wrangler applies each migration as one unit and undoes one that fails, so
+a failed migration stops the deploy and the old code keeps running on the database as it was. A
+staging copy applies them the same way, on its own data, before live does (`docs/hosting.md`,
+"Staging"). Nothing else checks them on the way: the safety is in writing one.
 
-1. **Read-only checks:**
-    - `pnpm migrate:list:live` shows only the migrations meant to run. It gathers them first, as
-      `migrate:push:live` does, so it lists what the push would apply.
-    - In `sqlite_master`, nothing else points at a table the migration rebuilds, or its rows go
-      with the old table ("Migrations" above), and no name it creates (an index, a table) is
-      taken.
-    - The foreign-key check (`PRAGMA foreign_key_check`, through
-      `pnpm exec wrangler d1 execute DB --remote --command`) is clean: a rebuild with a
-      key that points at nothing stops, and changes nothing.
-    - The rows of each table it touches are counted, and any the owner wants kept are exported.
-      Where it changes or merges rows, a query that only reads shows what it will do.
-2. **Note the Time Travel bookmark** (`pnpm exec wrangler d1 time-travel info <database name>`),
-   so the database can be put back to it.
-3. **Order it with the push.** Production and every older deployment share the database
-   (`docs/hosting.md`, "D1"). A migration that takes away what the running code reads waits
-   until the push that stops reading it is live; one that the new code relies on goes first.
-4. **Apply it:** `pnpm migrate:push:live`.
-5. **Check:** the rows it touched, counted against before; the foreign-key check; and, when it
-   touched the design's tables, the check of what the theme tables store
-   (`pnpm themes:check:live`) clean, and the stylesheet (`/styles/sf-system`) saved before it,
-   compared with the one an admin's visit rebuilds after it: byte for byte the same, unless the
-   migration was meant to change the look.
+- **Try it before it lands:** a table rebuild on a copy of live's rows ("Migrations" above), as D1
+  deletes the rows that cascade from it; and look at what it does to staging before the release goes
+  live (a pre-release, CONTRIBUTING.md, "Publishing").
+- **One rule of order:** the old code runs on the new database for a moment, and every older
+  deployment shares it (`docs/hosting.md`, "D1"). So a migration that takes away what the live code
+  still reads lands in a later release than the code that stopped reading it. Taking things away
+  is fine; only its timing is a rule.
+- **Putting it back:** Time Travel, to a moment just before the deploy (`docs/hosting.md`, "D1"),
+  by a person.
+
+`migrate:list:live` lists what a deploy would apply, and `themes:check:live`
+(`sitefreq-check-themes live`) checks what the theme tables store; both only read.
 
 ## Decisions
 

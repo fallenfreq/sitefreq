@@ -9,7 +9,7 @@ conflict ends the turn and goes back to whoever landed, never resolved by the la
 
 ```sh
 land                      # land this branch's commits on main
-land -- minor --rc        # the same, with these words for main's step
+land -- auto --rc         # the same, with these words for main's step
 land rc -- 0.4.0-rc.2     # a replace target: rebuilt from its branch, with the step
 ```
 

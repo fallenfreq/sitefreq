@@ -23,10 +23,21 @@ database and settings are in its repo's README (`fallenfreq/somefreq`).
   request with its CPU time (`$workers.cpuTimeMs`). On Cloudflare's free plan a request gets 10 ms
   of CPU; waiting on D1 doesn't count.
 - **Built by Cloudflare** (Workers Builds) from the site's GitHub repo on every push to its
-  `main`, with the deploy command `pnpm exec wrangler deploy --env=""` (the site's own wrangler;
-  `--env=""` picks the top-level settings, the live site's, over any other environment in its
-  config). Other branches are built as previews ("Staging"). The checks run on GitHub, never in
-  Cloudflare's build.
+  `main`, with the deploy command `pnpm cloudflare:deploy`, the site's script of that name: it
+  applies the migrations on live (docs/database.md, "Applying a migration on live"), puts up the
+  code (`--env=""` picks the top-level settings, the live site's, over any other environment in its
+  config), then stores the site's stylesheet built for this build (`sitefreq-stylesheet live`), so
+  visitors get it without an admin's visit. A migration that fails stops the deploy before the
+  code goes up. In the site's `package.json`:
+
+    ```json
+    "cloudflare:deploy": "pnpm migrate:push:live && wrangler deploy --env=\"\" && sitefreq-stylesheet live"
+    ```
+
+    Other branches are built as previews ("Staging"). The checks run on GitHub, never in
+    Cloudflare's build. A build that fails is told by Cloudflare's notification for it (the
+    account's Notifications, "Workers Builds"), set by whoever owns the site.
+
 - **Its address:** from its `wrangler.toml`'s `routes`, such as Somefreq's somefreq.com (a custom
   domain: Cloudflare makes its DNS record and certificate). With a route set, the Worker's own
   workers.dev address is off; previews have their own ("Staging").
@@ -87,7 +98,8 @@ named `staging`, with its own data, at
 A site has one database, bound as `DB`; its name and id are in its `wrangler.toml`. Every
 deployment shares it, except a staging copy, which has its own ("Staging"). Its migrations and how they're applied: `docs/database.md`,
 "Migrations", "Applying a migration on live". Time Travel (`wrangler d1 time-travel`) puts it
-back to an earlier moment.
+back to an earlier moment, within 7 days on the free plan: after a deploy that went wrong, to a
+moment just before it (the deploy's time, in its build log), by a person.
 
 A restore puts the design's content back but counts as a newer version, as a revert does, so no
 editor tab opened before it can save on top of rows it took away (T-201's "Accepted limits").
@@ -232,7 +244,8 @@ Somefreq's map key, are read by its calls (docs/sites.md, "Its calls").
 3. The Worker: `pnpm exec wrangler deploy --env=""` from the site's folder makes it; then in its Settings →
    Builds, connect the site's GitHub repository ("The Worker"). The domain comes from `routes`.
 4. The secrets ("Settings").
-5. The tables: the migrations applied on live (docs/database.md, "Applying a migration on live"),
-   then any rows of the site's own it needs.
+5. The tables: the migrations applied on live (`pnpm migrate:push:live`; after this the deploy
+   applies them, docs/database.md, "Applying a migration on live"), then any rows of the site's own
+   it needs.
 6. The design: open the site and sign in as an admin, which sets it up (docs/themes.md, "A new site's
    design"). Until then its pages show unstyled.

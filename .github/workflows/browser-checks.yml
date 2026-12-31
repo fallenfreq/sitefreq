@@ -1,30 +1,49 @@
-# The platform's browser checks (`pnpm test:ui`, client/README.md, "Checks"), in Chrome and WebKit, on
-# every branch pushed, unless only tickets changed. Nothing waits on them yet: main's ruleset asks only
-# for checks.yml's (T-274). Not on main itself: what's pushed there has run already.
+# The platform's browser checks (`pnpm test:ui`, client/README.md, "Checks"), in Chrome and WebKit, run
+# once a release (T-339): checks.yml calls this on every branch pushed, and the shards run only when the
+# branch makes a release, as publish.yml would publish it (it changes api/src/version.ts against main).
+# Run by hand (`gh workflow run browser-checks.yml --ref <branch>`), they always run. The one job main's
+# ruleset requires is "browser checks", which passes only when the shards passed or weren't needed, so
+# no release reaches main, and npm, without them.
 #
 # Linux, as GitHub is often short of Macs, and split over eight machines: one alone would take most
 # of an hour.
 name: Browser checks
 
 on:
-    push:
-        branches-ignore: [main]
-        paths-ignore: ['tickets/**']
+    workflow_call:
+    workflow_dispatch:
 
 permissions:
     contents: read
 
-# A newer push to the branch stops the older one's run: GitHub runs 20 jobs at once for the account, and
-# the checks that main waits for share them.
-concurrency:
-    group: browser-checks-${{ github.ref }}
-    cancel-in-progress: true
-
 jobs:
-    browser-checks:
+    decide:
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        outputs:
+            run: ${{ steps.decide.outputs.run }}
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  # main and the branch's history, for the comparison below.
+                  fetch-depth: 0
+            - id: decide
+              env:
+                  EVENT: ${{ github.event_name }}
+              run: |
+                  if [ "$EVENT" = workflow_dispatch ] || ! git diff --quiet origin/main...HEAD -- api/src/version.ts; then
+                      echo run=true >> "$GITHUB_OUTPUT"
+                  else
+                      echo 'No release on this branch: the browser checks run with one.'
+                      echo run=false >> "$GITHUB_OUTPUT"
+                  fi
+
+    shards:
         name: browser checks ${{ matrix.shard }}/8
+        needs: decide
+        if: needs.decide.outputs.run == 'true'
         strategy:
-            # All of them finish, so one push shows everything that fails.
+            # All of them finish, so one run shows everything that fails.
             fail-fast: false
             matrix:
                 shard: [1, 2, 3, 4, 5, 6, 7, 8]
@@ -46,3 +65,22 @@ jobs:
             - run: pnpm --filter @sitefreq/client exec playwright install --with-deps webkit
             # Builds the api and the test site itself (client/playwright.config.ts, e2e/globalSetup.ts).
             - run: pnpm --filter @sitefreq/client exec playwright test --shard=${{ matrix.shard }}/8
+
+    # The verdict: the decision was made, and the shards it asked for all passed. A failed, cancelled
+    # or skipped-by-failure job fails it.
+    result:
+        name: browser checks
+        needs: [decide, shards]
+        if: always()
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        steps:
+            - env:
+                  DECIDED: ${{ needs.decide.result }}
+                  RUN: ${{ needs.decide.outputs.run }}
+                  SHARDS: ${{ needs.shards.result }}
+              run: |
+                  if [ "$DECIDED" != success ]; then echo "Deciding failed ($DECIDED)"; exit 1; fi
+                  if [ "$RUN" = true ] && [ "$SHARDS" != success ]; then echo "The browser checks: $SHARDS"; exit 1; fi
+                  if [ "$RUN" != true ] && [ "$SHARDS" != skipped ]; then echo "The shards ran unasked: $SHARDS"; exit 1; fi
+                  echo "Passed (shards: $SHARDS)"

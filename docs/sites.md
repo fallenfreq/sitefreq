@@ -524,19 +524,24 @@ it, rather than a page that silently does the wrong thing.
 ## Updating Sitefreq
 
 Updating from the admin screens is planned (T-162); until then a site is updated in its code.
-Renovate does step 1 on the branch the staging copy is built from ("A staging copy"). By hand,
-from the site's folder:
+Renovate does step 1 on the branch the staging copy is built from ("A staging copy"), and a site
+that chooses has a real release go live by itself ("Going live by itself"). By hand, from the
+site's folder:
 
 1. Set every `@sitefreq/…` package in `package.json` to the new version, exactly (no range), and
    run `pnpm install`. A version under a day old installs too: pnpm adds it to
    `minimumReleaseAgeExclude` in `pnpm-workspace.yaml` itself (the older version's lines can go).
    A pre-release (`0.4.0-rc.1`) is tried on the staging copy, never put on live.
 2. Run the site's checks.
-3. If the new version changes the database, apply its migrations on live, timed with the deploy
-   (docs/database.md, "Applying a migration on live").
-4. Deploy (docs/hosting.md, "The Worker").
-5. Straight after, an admin opens the site, which rebuilds its stylesheet for the new version. A
-   newer Root or Dark is offered on the themes page (docs/themes.md, "Managing a site's themes").
+3. Push it to `main`. The deploy applies the new version's migrations, puts up the code and stores
+   the stylesheet built for it (docs/hosting.md, "The Worker"; docs/database.md, "Applying a
+   migration on live").
+4. A newer Root or Dark is offered on the themes page (docs/themes.md, "Managing a site's themes"),
+   taken by an admin there.
+
+When a release raises the last change for themes, the site's own themes state it in their
+`engines` first (docs/themes.md, "For maintainers"): until then the site's checks fail, so the
+update waits for that change, made on Renovate's branch.
 
 ## A staging copy
 
@@ -579,6 +584,14 @@ is tried by opening the address.
                   }'
     ```
 
+- **Going live by itself:** the site's `renovate.json` extends Sitefreq's
+  `github>fallenfreq/sitefreq//renovate/go-live` preset as well (`renovate/go-live.json`), and its
+  GitHub repo allows auto-merge (Settings, General, "Allow auto-merge"). Renovate's pull request
+  then merges itself, by GitHub's auto-merge, once the checks the site's `main` requires pass, and
+  the deploy takes it live. A pre-release never does, as "Ready for live" fails for one; a later real
+  release on the same branch does. A deploy that stops (a migration that fails) is told by the host's
+  notification for a failed build (docs/hosting.md, "The Worker"). A site without the preset goes
+  live by hand, as above.
 - **A change Sitefreq needs in the site's own code** (a major release's): commits pushed onto
   Renovate's branch. Renovate then leaves the branch as it is, so no newer version reaches staging,
   until it's merged, or its rebase box is ticked, which drops those commits.

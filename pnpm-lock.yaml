@@ -14,6 +14,12 @@ importers:
       '@commitlint/config-conventional':
         specifier: ^21.3.0
         version: 21.3.0
+      '@commitlint/load':
+        specifier: ^21.3.0
+        version: 21.3.0(typescript@6.0.3)
+      '@commitlint/parse':
+        specifier: ^21.3.0
+        version: 21.3.0
       '@eslint/markdown':
         specifier: ^6.4.0
         version: 6.6.0

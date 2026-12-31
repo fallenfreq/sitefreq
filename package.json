@@ -31,7 +31,8 @@
 		"sitefreq:publish": "node scripts/publish.mjs",
 		"sitefreq:release": "pnpm --filter @sitefreq/api sitefreq:release",
 		"land": "land",
-		"land:release": "pnpm install --frozen-lockfile --config.confirm-modules-purge=false && pnpm sitefreq:release --commit",
+		"release": "node scripts/release.mjs",
+		"land:release": "pnpm install --frozen-lockfile --config.confirm-modules-purge=false && node scripts/landRelease.mjs",
 		"tickets": "node .claude/skills/updating-tickets/scripts/tickets.mjs",
 		"test": "node --test 'test/*.test.mjs' && pnpm --filter @sitefreq/design-system test && pnpm --filter @sitefreq/shared test && pnpm --filter @sitefreq/client test && pnpm --filter @sitefreq/api test && pnpm --filter test-site test && pnpm --filter @sitefreq/land test",
 		"test:ui": "pnpm --filter @sitefreq/client test:ui",
@@ -49,6 +50,8 @@
 	"devDependencies": {
 		"@commitlint/cli": "^21.3.0",
 		"@commitlint/config-conventional": "^21.3.0",
+		"@commitlint/load": "^21.3.0",
+		"@commitlint/parse": "^21.3.0",
 		"@eslint/markdown": "^6.4.0",
 		"@sitefreq/api": "workspace:*",
 		"@sitefreq/design-system": "workspace:*",

@@ -7,7 +7,7 @@ state: started
 priority:
 created: 2026-12-27
 completed:
-related: [T-229, T-257, T-258]
+related: [T-229, T-257, T-258, T-339]
 ---
 
 ## What happens
@@ -78,7 +78,7 @@ On GitHub a check that fails is tried once more, and listed as flaky if it then 
 
 ## Left
 
-They run on every branch pushed since 2026-12-28 (`.github/workflows/browser-checks.yml`), and nothing waits on them.
-Once they've gone about a week without a false alarm, the owner decides whether `main` takes a commit only when
-they've passed: the ruleset on GitHub then asks for them beside `checks`. A push of only tickets doesn't run
-them, so the rule must still let one through.
+Superseded by T-339 (2026-12-31): the browser checks run once a release, inside the checks run, and `main`'s ruleset
+requires their result, "browser checks / browser checks", which passes at once on a branch that makes no release, a
+tickets-only one included. What's left of this ticket is T-339's to finish: the owner adds that required check once
+a land branch has shown its name.

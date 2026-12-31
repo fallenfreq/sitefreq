@@ -29,19 +29,19 @@ is checked with:
 A push to `main` that raises the version publishes a release's packages to npm ("Publishing",
 below), which can't be taken back; it deploys nothing. So GitHub takes a commit on `main` only once
 its checks (`.github/workflows/checks.yml`, about five minutes) have passed on that commit on a
-branch. A ruleset on `main` holds this; it's set on GitHub, not in the repo. A push to `main` needs
+branch, the browser checks among them ("The browser checks", below). A ruleset on `main` holds this; it's set on GitHub, not in the repo. A push to `main` needs
 the owner's go-ahead, and pushes go in batches.
 
-Work reaches `main` only through its lane, `pnpm land` (`land/README.md`), run from your own
-worktree, in the background. Several sessions land at once without waiting on or telling each
-other: they take turns, first come first served, on this machine. A turn takes your branch's
-committed work as it is when you start it and, in the lane's own worktree:
+Finished work lands on `main` straight away, with no release: `pnpm land` (`land/README.md`), run
+from your own worktree, in the background, and you move on. Several sessions land at once without
+waiting on or telling each other: they take turns, first come first served, on this machine. A turn
+takes your branch's committed work as it is when you start it and, in the lane's own worktree:
 
 1. rebases it onto the newest `main`. A conflict ends the turn and names the files: rebase
    yourself and land again;
-2. makes the release, when you give the release command's words after `--` (`pnpm land -- minor`,
-   "Publishing", below);
-3. pushes it to a branch of its own, `land/main/<commit>-<turn>`, and waits for the checks;
+2. makes the release, for `pnpm release` only ("Publishing", below);
+3. pushes it to a branch of its own, `land/main/<commit>-<turn>`, and waits for the checks, 4–7
+   minutes without a release;
 4. moves `main` to it and says which commit `main` is now.
 
 Your worktree and branch are left as they are: once it's landed, rebase onto `main` and your commits
@@ -51,11 +51,16 @@ afresh. A direct push to `main` is refused by the pre-push hook (`git push --no-
 for an emergency; the ruleset still asks for the checks). `main` doesn't run the checks again: the
 commit it takes has passed already.
 
-The browser checks run on the branch too (`.github/workflows/browser-checks.yml`, about ten minutes), unless only
-tickets changed. `main` doesn't wait for them yet (T-274), so look at how they ended: the turn
-prints their run's link. One that fails is
-tried once more, and is listed as flaky if it then passes. Two of WebKit's are made only on a
-Mac: `pnpm test:ui` runs them all.
+**The browser checks** (`.github/workflows/browser-checks.yml`) run once a release, not once a
+landing: inside the checks run, on a branch that makes a release (it changes `api/src/version.ts`
+against `main`), about fifteen minutes over eight machines. On any other branch they pass at once,
+and `main`'s ruleset requires their result, "browser checks / browser checks", so a release reaches
+`main`, and npm, only once they've passed. A failing one holds the release, and everything landed
+with it, until it's fixed: before landing, run the browser checks for what you changed
+(`pnpm exec playwright test <files>` from `client/`), or all of them on your branch on GitHub
+(`gh workflow run browser-checks.yml --ref <branch>`). One that fails is tried once more, and is
+listed as flaky if it then passes. Two of WebKit's are made only on a Mac: `pnpm test:ui` runs them
+all.
 
 ## Publishing
 
@@ -66,18 +71,27 @@ token stored, and provenance tying each version to its commit. The design system
 the spec's version, so a release that leaves the spec as it was doesn't publish it again. A push
 that isn't a release doesn't run it.
 
-**A release** is made by landing with the release command's words: `pnpm land -- <major|minor|patch>`
-(with the answers it asks for about whatever it can't judge itself, docs/themes.md, "For
-maintainers"). In its turn, on the newest `main`, the lane runs `pnpm sitefreq:release` with them,
-which writes the new versions and commits them as `chore: release Sitefreq <version>`. So the
-number is worked out when the release lands, never earlier, and two releases can't take the same
-one: ask the owner for the kind of release, not the number. Never run the command by hand. The
-word is the kind of change: until launch the versions are 0.x, where a breaking change raises the
-middle number and anything else the last. 1.0.0 is for launch, which the command can't reach.
+**A release**, when the owner says "release": `pnpm release`, from a checkout whose commits are all
+on `main` (it refuses otherwise, so nothing unlanded rides along). It's a release of everything on
+`main`, landed by its own turn: on the newest `main` the lane works out the kind of change from the
+commit messages since the last real release (a `!` or a `BREAKING CHANGE` footer is a breaking
+change, a `feat` a minor, anything else a patch), runs `pnpm sitefreq:release` with it, which writes
+the new versions and commits them as `chore: release Sitefreq <version>`, and waits for the browser
+checks. So the number is worked out when the release lands, never earlier, and two releases can't
+take the same one. It refuses when nothing but tickets has changed since the last real release, and
+when a commit's message doesn't say its kind (a revert): give the kind then, `pnpm release --
+minor`. When the release command needs an answer it can't judge itself (docs/themes.md, "For
+maintainers"), it stops and says so: read the change it prints, ask the owner, and run it again with
+the answer (`pnpm release -- --spec adds`). Never run the command by hand. The kind is the kind of
+change: until launch the versions are 0.x, where a breaking change raises the middle number and
+anything else the last. 1.0.0 is for launch, which the command can't reach. Sites that choose to
+take a release live by themselves (docs/sites.md, "Going live by itself"); when a release raises the
+last change for themes, its output says a site's own themes need re-stamping first: tell the owner.
 
-**A pre-release**, to try a change on a site before the real release: `pnpm land --
-<major|minor|patch> --rc` makes the next `-rc.N` (`0.4.0-rc.1`, then `0.4.0-rc.2`), and a release
-without `--rc` after it is the real one (`0.4.0`). It's made and landed like any release, as Vue and
+**A pre-release**, when the owner says "pre-release", to look at a change on a site's staging copy
+before it goes live: `pnpm release -- --rc` makes the next `-rc.N` (`0.4.0-rc.1`, then
+`0.4.0-rc.2`), and a release without `--rc` after it is the real one (`0.4.0`), with whatever landed
+since. It refuses when nothing but tickets has changed since the last release of either kind. It's made and landed like any release, as Vue and
 Vite make theirs on their main branch, and published under npm's `rc` tag, so a plain install still
 gets the last real release. Sites' staging copies take it on their own, through Renovate
 (docs/sites.md, "A staging copy"); a live site takes only a real release. A pre-release isn't taken

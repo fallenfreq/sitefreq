@@ -1,7 +1,8 @@
-// From api/: pnpm test, which builds dist/ first. The record of the last release (T-206): it is this
-// release, so any change to what themes can use, or to Root or Dark (T-224), is a release; the
-// platform's packages state its version; the release's rules, on records and theme files made up
-// for them; and the platform's own fixed CSS reads no token or spec part the spec hasn't.
+// From api/: pnpm test, which builds dist/ first. The record of the last release (T-206): what's true
+// between releases, its versions are this code's and the platform's packages state them; the release's
+// rules, on records and theme files made up for them; and the platform's own fixed CSS reads no token
+// or spec part the spec hasn't. What themes can use, and Root and Dark (T-224), may change between
+// releases: the next release (`pnpm release`, T-339) works out what that makes it.
 import { parse, walk } from '@eslint/css-tree'
 import { SPEC_VERSION } from '@sitefreq/design-system/version'
 import { drizzle } from 'drizzle-orm/d1'
@@ -21,7 +22,6 @@ import {
 	nextRelease as nextReleaseOf,
 	platformThemesOf,
 	releaseRecord,
-	thisRelease,
 } from '../dist/domain/releaseRecord.js'
 import { seed } from '../dist/domain/seed.js'
 import { readSiteDesign } from '../dist/domain/siteDesign.js'
@@ -33,37 +33,19 @@ import { LAST_CHANGE_FOR_THEMES, PLATFORM_VERSION } from '../dist/version.js'
 const RECORD = new URL('../last-release.json', import.meta.url)
 
 const lastRecord = () => releaseRecord.parse(JSON.parse(readFileSync(RECORD, 'utf8')))
-const RELEASE = '`pnpm land -- <major|minor|patch>`'
+const RELEASE = '`pnpm release`'
 
-test('the last release is this release: a change to what themes can use is made a release', async () => {
+test("the versions are the last release's: only a release changes them", () => {
 	const last = lastRecord()
-	const now = await thisRelease()
-	const changes = describeChanges(changesForThemes(last, now))
-	const versions = ({ platform, spec, lastChangeForThemes }) => ({
-		platform,
-		spec,
-		lastChangeForThemes,
-	})
 	assert.deepEqual(
-		versions(now),
-		versions(last),
-		"The versions differ from the last release's record: only a release changes them (`pnpm land -- <major|minor|patch>`)",
+		{
+			platform: PLATFORM_VERSION,
+			spec: SPEC_VERSION,
+			lastChangeForThemes: LAST_CHANGE_FOR_THEMES,
+		},
+		{ platform: last.platform, spec: last.spec, lastChangeForThemes: last.lastChangeForThemes },
+		`The versions differ from the last release's record: only a release changes them (${RELEASE})`,
 	)
-	assert.deepEqual(
-		changes,
-		[],
-		`What themes can use changed since the last release: make a release (${RELEASE})\n${changes.join('\n')}`,
-	)
-	assert.deepEqual(
-		now.platformThemes,
-		last.platformThemes,
-		`Root or Dark changed since the last release: make a release (${RELEASE})`,
-	)
-	// What describeChanges doesn't list: each list's order. The spec package's fingerprint is the
-	// release command's to read and compare.
-	const { specPackageHash, ...lastLessPackage } = last
-	assert.match(specPackageHash, /^[0-9a-f]{64}$/)
-	assert.deepEqual(now, lastLessPackage)
 })
 
 test('a record made before a kind of name existed has none of it, so its names are added', () => {
@@ -715,7 +697,7 @@ test('a rising last change for themes is written in `engines` first, a patch of 
 	})
 })
 
-test('an edit to a platform theme fails the record until a release', async () => {
+test('an edit to a platform theme is released as a patch of it', async () => {
 	const [{ file: root }] = platformThemeFiles()
 	const last = await lastOf([root])
 	const edited = { ...root, note: `${root.note} Changed.` }

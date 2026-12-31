@@ -1,8 +1,9 @@
 // The record of the last release (T-206): its versions, what themes could use in it, and the
 // platform's own themes it shipped (T-224). The release command (`pnpm sitefreq:release`) writes
-// it, as api/last-release.json; the tests check it equals this release's, so any change to what
-// themes can use, or to Root or Dark, is a release, made in the same change, and a theme published
-// between releases never states a version that lacks a name it uses.
+// it, as api/last-release.json. What themes can use, and Root and Dark, may change between releases
+// (T-339): the next release works out what that makes it. Until then a theme made on a dev site can
+// state a version that lacks a name it uses, and a released site refuses it on install rather than
+// installing it wrong; and Root or Dark can differ from their version, which only dev databases see.
 import {
 	SPEC_PART_TYPES,
 	THEME_PROPERTIES,
@@ -13,14 +14,11 @@ import {
 	TOKEN_DEFAULTS,
 	TOKEN_KIND_TYPES,
 } from '@sitefreq/design-system/tokens'
-import { SPEC_VERSION } from '@sitefreq/design-system/version'
 import canonicalize from 'canonicalize'
 import semver from 'semver'
 import { z } from 'zod'
-import { LAST_CHANGE_FOR_THEMES, PLATFORM_VERSION } from '../version.js'
 import { byCodeUnit } from './codeUnits.js'
 import { hexDigest } from './digest.js'
-import { platformThemeFiles } from './platformThemes.js'
 import {
 	compositePartName,
 	DEPRECATED_NAMES,
@@ -159,17 +157,6 @@ export async function platformThemesOf(files: readonly ThemeFile[]): Promise<Pla
 	const entries: PlatformThemes = {}
 	for (const file of files) entries[file.id] = await platformThemeOf(file)
 	return entries
-}
-
-/** This release, as its record holds it, less the spec package's fingerprint, read from files. */
-export async function thisRelease(): Promise<Omit<ReleaseRecord, 'specPackageHash'>> {
-	return {
-		platform: PLATFORM_VERSION,
-		spec: SPEC_VERSION,
-		lastChangeForThemes: LAST_CHANGE_FOR_THEMES,
-		...(await themesCanUse()),
-		platformThemes: await platformThemesOf(platformThemeFiles().map(({ file }) => file)),
-	}
 }
 
 type NamesOfKinds = Partial<Record<NameKind, string[]>>
