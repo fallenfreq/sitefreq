@@ -314,26 +314,39 @@ test('what is cut off in a field fades, and its box never does', async ({ page, 
 	const { title, menu, writeMenu } = await openData(page, themeClass)
 	const fade = (area: Locator) => css(area, 'mask-image')
 	const boxOf = (area: Locator) => area.locator('xpath=ancestor::*[contains(@class, "sf-")][1]')
+	// Where it's scrolled to is known once the browser says so, which can be some frames later.
+	const fadeAt = async (area: Locator, side: 'scrollLeft' | 'scrollTop', to: number) => {
+		await area.evaluate(
+			(area, [side, to]) =>
+				new Promise<void>((scrolled) => {
+					const from = area[side]
+					area.addEventListener('scroll', () => scrolled(), { once: true })
+					area[side] = to
+					if (area[side] === from) scrolled()
+				}),
+			[side, to] as const,
+		)
+		await settle(page)
+		return fade(area)
+	}
+	const fadesAtEachEnd = async (area: Locator, side: 'scrollLeft' | 'scrollTop') => {
+		await fadeAt(area, side, 0)
+		const atEnd = await fadeAt(area, side, 1e5)
+		const atStart = await fadeAt(area, side, 0)
+		expect(atEnd, 'more before it').not.toBe('none')
+		expect(atStart, 'more after it').not.toBe('none')
+		expect(atStart).not.toBe(atEnd)
+	}
 
 	await expect.poll(() => fade(title), 'it all fits').toBe('none')
 	await title.fill('A long title '.repeat(20))
-	await title.evaluate((field) => (field.scrollLeft = field.scrollWidth))
-	await expect.poll(() => fade(title), 'more to the left').not.toBe('none')
-	const atEnd = await fade(title)
-	await title.evaluate((field) => (field.scrollLeft = 0))
-	await expect.poll(() => fade(title), 'more to the right').not.toBe(atEnd)
-	expect(await fade(title)).not.toBe('none')
+	await fadesAtEachEnd(title, 'scrollLeft')
 	expect(await fade(boxOf(title))).toBe('none')
 
 	await writeMenu('[]')
 	await expect.poll(() => fade(menu), 'it all fits').toBe('none')
-	await writeMenu(JSON.stringify(Array(30).fill(contact), null, 2) + 'long'.repeat(60))
-	await menu.evaluate((area) => area.scrollTo(0, 0))
-	await settle(page)
-	const atStart = await fade(menu)
-	expect(atStart, 'more to the right and below').not.toBe('none')
-	await menu.evaluate((area) => area.scrollTo(0, area.scrollHeight))
-	await expect.poll(() => fade(menu), 'more above, and none below').not.toBe(atStart)
+	await writeMenu(`[\n${'1,\n'.repeat(25)}2]`)
+	await fadesAtEachEnd(menu, 'scrollTop')
 	expect(await fade(boxOf(menu))).toBe('none')
 })
 

@@ -3,10 +3,10 @@ id: T-330
 name: The states page shows coming and going
 epic: Theme and classes
 type: feature
-state: started
+state: done
 priority:
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 related: [T-016, T-334]
 ---
 

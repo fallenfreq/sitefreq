@@ -3,10 +3,10 @@ id: T-334
 name: Tooltips and menus don't fade in
 epic: Theme and classes
 type: bug
-state: started
+state: done
 priority:
 created: 2026-12-30
-completed:
+completed: 2026-12-30
 related: [T-016, T-330]
 ---
 

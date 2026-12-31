@@ -55,3 +55,7 @@ Its look is wrong in places too (seen in Chrome under the Root theme, 2026-12-30
 ## Limits
 
 - Not tried on a phone's own keyboard.
+- With everything selected, Enter does nothing, as in the page's editor; Backspace or typing takes its place (owner,
+  2026-12-31).
+- A mistake first marked above what's in view can move the box by a line, as the browser keeps its place by a line that's
+  drawn again. The next key brings the cursor's line back (owner, 2026-12-31).
