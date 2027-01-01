@@ -3,10 +3,10 @@ id: T-120
 name: 'Better controls for tables'
 epic: Editor
 type: feature
-state: started
+state: done
 priority:
 created: 2026-12-11
-completed:
+completed: 2027-01-01
 related: [T-028, T-044, T-059, T-355]
 ---
 

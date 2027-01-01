@@ -3,10 +3,10 @@ id: T-028
 name: "Icons for the table's toolbar buttons"
 epic: Editor
 type: feature
-state: unstarted
+state: done
 priority:
 created: 2026-12-02
-completed:
+completed: 2027-01-01
 related: []
 ---
 
