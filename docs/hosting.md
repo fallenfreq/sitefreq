@@ -365,14 +365,18 @@ provider's settings go together, so settings set by hand keep working and nothin
 ## Setting a site up
 
 1. A D1 database (`wrangler d1 create`); its name and id go in the site's `wrangler.toml`.
-2. Zitadel (`docs/auth.md`, "Zitadel"); its ids go in its `wrangler.toml`'s `[vars]`.
+2. Zitadel (`docs/auth.md`, "Zitadel"): set up by hand, its ids go in its `wrangler.toml`'s `[vars]`;
+   set up by the site itself, a project and a service user, whose key and the owner's email are
+   secrets (step 5).
 3. The failed deployments' queue ("Failed deployments").
 4. The Worker: `pnpm exec sitefreq-deploy` from the site's folder, with `CLOUDFLARE_API_TOKEN` and
    `CLOUDFLARE_ACCOUNT_ID` set, makes it, with its tables, addresses, session secret and failed-build
    subscription ("The Worker"); then in its Settings → Builds, connect the site's GitHub repository.
    A domain is added in the dashboard, then deployed again ("Its address" in "The Worker").
-5. The other secrets ("Settings"). The site's key to its host is pasted on its Hosting page once it
-   runs ("The site's key to its host").
+5. The other secrets ("Settings").
 6. Any rows of the site's own it needs.
 7. The design: open the site and sign in as an admin, which sets it up (docs/themes.md, "A new site's
-   design"). Until then its pages show unstyled.
+   design"). Until then its pages show unstyled. Set up by the site itself, the owner's first sign-in
+   makes them its admin (`docs/auth.md`, "Zitadel").
+8. The site's key to its host, pasted on its Hosting page once signed in as an admin ("The site's
+   key to its host").
