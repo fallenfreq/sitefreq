@@ -3,10 +3,10 @@ id: T-343
 name: Scrollbars change from dark to light
 epic: Theme and classes
 type: bug
-state: started
+state: done
 priority:
 created: 2026-12-31
-completed:
+completed: 2027-01-01
 related: [T-260, T-338]
 ---
 
@@ -59,6 +59,16 @@ saying it over Sitefreq working it out from the page's colour.
 - A file without it is refused at install, as any file missing a required field. The format takes
   something away: the release is `--format takes-away`, so Root, Dark, test-site's example and
   Somefreq's lilac each get it, a new version and `engines` stamped at that release.
+
+## Done (2027-01-01)
+
+Released in Sitefreq 0.9.0 (9c28add9), a format change that takes something away. Two release
+fixes came with it: the release begins the new theme format itself, and re-stamps test-site's
+themes. The release's browser checks found T-338 faults, fixed with it: typing over all of a code
+box's code lost it, and a check's wheel took Chrome back a page on Linux. Live on Somefreq:
+Renovate's PR 17 carried 0.9.0 with Lilac's `colorScheme` (merged as beef4b6); Root 2.135.10,
+Dark 1.0.6 and Lilac 1.0.3 published on the themes page; the live theme tables check clean, and
+the stylesheet says `color-scheme` light for Root and Lilac and dark for Dark.
 
 ## Left for later
 
