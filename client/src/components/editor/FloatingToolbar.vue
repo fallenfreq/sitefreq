@@ -14,7 +14,11 @@
 			<!-- Passive slot for the unified drag handle.  FloatingDragHandle (a separate
 			     fixed-position instance) overlays this exactly when targeting the selected
 			     node; the ghost SVG is always visible as a placeholder behind it. -->
-			<div class="toolbar-slot sf-is-contained sf-boundary-right" aria-hidden="true">
+			<div
+				v-if="dragHandleStore.selectionNodePos !== null"
+				class="toolbar-slot sf-is-contained sf-boundary-right"
+				aria-hidden="true"
+			>
 				<SfIcon name="drag-handle" />
 			</div>
 			<OverflowRow class="toolbar-overflow" :refresh-key="toolbarRefreshKey">
@@ -33,6 +37,7 @@
 <script setup lang="ts">
 import SfIcon from '#/components/ui/SfIcon.vue'
 import {
+	isMovedAsBlock,
 	resolveDragHandleTargetFromSelection,
 	type DragHandleOptions,
 } from '#/editor/extensions/dragHandle'
@@ -91,8 +96,8 @@ const toolbarRefreshKey = computed(
 const updatePosition = async () => {
 	tick.value++
 
-	const { nodePos } = resolveActive()
-	dragHandleStore.setSelectionNodePos(nodePos)
+	const { nodePos, activeNode } = resolveActive()
+	dragHandleStore.setSelectionNodePos(isMovedAsBlock(activeNode) ? nodePos : null)
 	if (nodePos === null) return
 
 	const domNode = props.editor.view.nodeDOM(nodePos) as HTMLElement | null

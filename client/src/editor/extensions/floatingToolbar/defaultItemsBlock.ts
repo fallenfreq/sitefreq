@@ -2,6 +2,7 @@ import ToolbarNodePicker, {
 	type NodePickerItem,
 } from '#/components/editor/toolbar/ToolbarNodePicker.vue'
 import { languages } from '#/config/editor/lowlight'
+import { mergedCell, splitCell } from '#/tableLines/changes'
 import { getExtensionOptions, prettifySelectedCode } from '#/utils/editor/editorUtils'
 import { getBlockName, getHeadingName, getNodeAlias } from '#/utils/editor/nodeRegistry'
 import type { BulletListOptions, OrderedListOptions, TaskListOptions } from '@tiptap/extension-list'
@@ -13,7 +14,6 @@ import {
 	canReplaceNodeType,
 	EXCLUDED_NODE_TYPES,
 	isFormattableTextblock,
-	isInTable,
 	isListNode,
 	isParagraphOrHeading,
 	isTextblock,
@@ -470,53 +470,28 @@ export const blockItems = [
 		action: (editor, ctx) => changeTargetList(editor, ctx, 'taskList'),
 	}),
 
-	// --- Table controls ---
+	// --- A table's cells (its rows and columns have their own controls: TableControls.vue) ---
 	toolbarButtonItem({
-		id: 'table-add-row-before',
-		label: '+ Row ↑',
-		tooltip: 'Add a row above',
-		show: isInTable,
-		disabled: (editor) => !editor.can().addRowBefore(),
-		action: (editor) => editor.chain().focus().addRowBefore().run(),
+		id: 'table-merge-cells',
+		tooltip: 'Merge cells',
+		icon: 'cell_merge',
+		show: (editor) => editor.can().mergeCells(),
+		action: (editor) => editor.chain().focus().mergeCells().run(),
 	}),
 	toolbarButtonItem({
-		id: 'table-add-row-after',
-		label: '+ Row ↓',
-		tooltip: 'Add a row below',
-		show: isInTable,
-		disabled: (editor) => !editor.can().addRowAfter(),
-		action: (editor) => editor.chain().focus().addRowAfter().run(),
-	}),
-	toolbarButtonItem({
-		id: 'table-delete-row',
-		label: 'Del Row',
-		tooltip: 'Delete row',
-		show: isInTable,
-		disabled: (editor) => !editor.can().deleteRow(),
-		action: (editor) => editor.chain().focus().deleteRow().run(),
-	}),
-	toolbarButtonItem({
-		id: 'table-add-col-before',
-		label: '+ Col ←',
-		tooltip: 'Add a column on the left',
-		show: isInTable,
-		disabled: (editor) => !editor.can().addColumnBefore(),
-		action: (editor) => editor.chain().focus().addColumnBefore().run(),
-	}),
-	toolbarButtonItem({
-		id: 'table-add-col-after',
-		label: '+ Col →',
-		tooltip: 'Add a column on the right',
-		show: isInTable,
-		disabled: (editor) => !editor.can().addColumnAfter(),
-		action: (editor) => editor.chain().focus().addColumnAfter().run(),
-	}),
-	toolbarButtonItem({
-		id: 'table-delete-col',
-		label: 'Del Col',
-		tooltip: 'Delete column',
-		show: isInTable,
-		disabled: (editor) => !editor.can().deleteColumn(),
-		action: (editor) => editor.chain().focus().deleteColumn().run(),
+		id: 'table-split-cell',
+		tooltip: 'Split cell',
+		icon: 'split_scene',
+		show: (editor) => mergedCell(editor.state) !== null,
+		action: (editor) =>
+			editor
+				.chain()
+				.focus()
+				.command(({ tr, state }) => {
+					const cell = mergedCell(state)
+					if (cell) splitCell(tr, cell)
+					return cell !== null
+				})
+				.run(),
 	}),
 ]

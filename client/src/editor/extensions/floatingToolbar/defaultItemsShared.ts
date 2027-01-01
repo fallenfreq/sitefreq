@@ -15,9 +15,6 @@ export const isFormattableTextblock = (editor: Editor) =>
 export const isParagraphOrHeading = (_e: Editor, ctx: ToolbarItemContext) =>
 	['paragraph', 'heading'].includes(ctx.activeNode.type.name)
 
-export const isInTable = (editor: Editor) =>
-	editor.isActive('tableCell') || editor.isActive('tableHeader')
-
 export const isListNode = (_e: Editor, ctx: ToolbarItemContext) =>
 	['bulletList', 'orderedList', 'taskList'].includes(ctx.activeNode.type.name)
 

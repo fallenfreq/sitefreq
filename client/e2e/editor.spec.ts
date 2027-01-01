@@ -3211,8 +3211,8 @@ test('changes that write a block anew leave its id where it was', async ({ page 
 
 	const toolbar = page.locator('.floating-toolbar')
 	await cursorInView(page, 'grow-cell', 1)
-	await toolbar.getByRole('button', { name: '+ Row ↓' }).click()
-	await toolbar.getByRole('button', { name: '+ Col →' }).click()
+	await page.getByRole('button', { name: 'Add a row at the end' }).click()
+	await page.getByRole('button', { name: 'Add a column at the end' }).click()
 	await settle(page)
 	const table = await page.evaluate(() => {
 		const { doc } =
@@ -4234,7 +4234,7 @@ test("a block's own look is drawn, never saved, copied or written in the code vi
 	await cursorAt(page, 'look-h2', 0)
 	await page.keyboard.press('ControlOrMeta+Alt+3')
 	await cursorInView(page, 'look-cell', 1)
-	await page.locator('.floating-toolbar').getByRole('button', { name: '+ Col →' }).click()
+	await page.getByRole('button', { name: 'Add a column at the end' }).click()
 	await settle(page)
 	expect
 		.soft((await looks(page, 'look-h2'))[0], 'made H3')

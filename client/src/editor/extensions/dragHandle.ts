@@ -113,6 +113,11 @@ function resolveDragHandleTargetFromSelection(
 	})
 }
 
+// A table's rows and cells have no block handle: a row has one of its own (TableControls.vue), which
+// keeps the heading first, and a cell has no place to go but another's.
+const isMovedAsBlock = (node: ProseMirrorNode): boolean =>
+	!['row', 'cell', 'header_cell'].includes(String(node.type.spec['tableRole']))
+
 // The block whose handle shows for a point on the screen, if it's over one.
 function blockAt(
 	view: EditorView,
@@ -120,7 +125,13 @@ function blockAt(
 	options: DragHandleOptions,
 ): DragHandleTarget | null {
 	const pos = view.posAtCoords(point)
-	return pos ? findClosestDraggableParent(view.state, pos.pos, options) : null
+	return pos
+		? findClosestDraggableParent(view.state, pos.pos, {
+				...options,
+				shouldShowHandle: (node, depth) =>
+					isMovedAsBlock(node) && options.shouldShowHandle(node, depth),
+			})
+		: null
 }
 
 function findNodeDOM(view: EditorView, pos: number): HTMLElement | null {
@@ -223,6 +234,7 @@ export {
 	clearPendingDrag,
 	DragHandle,
 	findNodeDOM,
+	isMovedAsBlock,
 	resolveDragHandleTargetFromSelection,
 	setPendingDrag,
 }

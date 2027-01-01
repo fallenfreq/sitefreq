@@ -2,6 +2,7 @@ import { PAGE_DOCUMENT } from '#/editor/pageDocument'
 import { findBlockAtCoords, nodeAt, type NodePosition } from '#/utils/editor/editorUtils'
 import { Fragment, type Node as PMNode } from '@tiptap/pm/model'
 import { NodeSelection, Plugin, PluginKey, type Transaction } from '@tiptap/pm/state'
+import { CellSelection } from '@tiptap/pm/tables'
 import { ReplaceAroundStep, ReplaceStep, Transform, type Step } from '@tiptap/pm/transform'
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view'
 import { Extension, type CommandProps } from '@tiptap/vue-3'
@@ -265,6 +266,13 @@ const MultiSelectExtension = Extension.create({
 							decorations.push(
 								Decoration.node(selection.from, selection.to, selected),
 							)
+						// Cells selected together are targeted too, each on its own.
+						if (selection instanceof CellSelection)
+							selection.forEachCell((cell, pos) => {
+								decorations.push(
+									Decoration.node(pos, pos + cell.nodeSize, selected),
+								)
+							})
 						return DecorationSet.create(state.doc, decorations)
 					},
 				},

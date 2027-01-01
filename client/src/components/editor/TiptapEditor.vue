@@ -7,6 +7,7 @@
 			<FloatingToolbar :editor="editor" />
 			<ToolbarScrollHint :editor="editor" />
 			<FloatingDragHandle :editor="editor" />
+			<TableControls :editor="editor" :top-inset="editorTopBarHeight" />
 		</template>
 		<!-- The document sits in the page shell, as a stored page does; the bars are the editor's.
 		     page-content: in an inset, its blocks become the inset's items (slLayout.ts). -->
@@ -43,7 +44,10 @@ import { PasteNotice } from '#/editor/extensions/pasteNotice'
 import { PictureUploads } from '#/editor/extensions/pictureUploads'
 import { PressKeepsPage } from '#/editor/extensions/pressKeepsPage'
 import { RememberCursor } from '#/editor/extensions/rememberCursor'
-import { ScrollClearOfEditorTopBar } from '#/editor/extensions/scrollClearOfEditorTopBar'
+import {
+	editorTopBarHeight,
+	ScrollClearOfEditorTopBar,
+} from '#/editor/extensions/scrollClearOfEditorTopBar'
 import { UpdateAttributesAt } from '#/editor/extensions/updateAttributesAt'
 import { PAGE_DOCUMENT } from '#/editor/pageDocument'
 import { dataCheck } from '#/editor/savedData/dataWarnings'
@@ -56,6 +60,7 @@ import { useFreshSiteData } from '#/siteData/useFreshSiteData'
 import { useDragHandleStore } from '#/stores/dragHandleStore'
 import { useEditorStore } from '#/stores/editorStore'
 import { useMultiSelectStore } from '#/stores/multiSelectStore'
+import TableControls from '#/tableControls/TableControls.vue'
 import Placeholder from '@tiptap/extension-placeholder'
 import { EditorContent, useEditor, type Content, type Editor } from '@tiptap/vue-3'
 import { onBeforeUnmount, provide, watch } from 'vue'

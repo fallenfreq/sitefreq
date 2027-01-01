@@ -8381,6 +8381,87 @@
 		},
 		{
 			"classes": [
+				"sf-drag-handle",
+				"sf-flush",
+				"sf-is-overlay"
+			],
+			"parts": {
+				"own-shadow": {
+					"value": [
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						{
+							"token": "--sf-stroke-2"
+						},
+						{
+							"part": "surface-color"
+						}
+					]
+				}
+			},
+			"properties": {
+				"border-bottom-color": {
+					"value": "currentcolor"
+				},
+				"border-bottom-style": {
+					"value": "solid"
+				},
+				"border-bottom-width": {
+					"value": {
+						"token": "--sf-stroke-2"
+					}
+				},
+				"border-left-color": {
+					"value": "currentcolor"
+				},
+				"border-left-style": {
+					"value": "solid"
+				},
+				"border-left-width": {
+					"value": {
+						"token": "--sf-stroke-2"
+					}
+				},
+				"border-right-color": {
+					"value": "currentcolor"
+				},
+				"border-right-style": {
+					"value": "solid"
+				},
+				"border-right-width": {
+					"value": {
+						"token": "--sf-stroke-2"
+					}
+				},
+				"border-top-color": {
+					"value": "currentcolor"
+				},
+				"border-top-style": {
+					"value": "solid"
+				},
+				"border-top-width": {
+					"value": {
+						"token": "--sf-stroke-2"
+					}
+				}
+			},
+			"makes": [
+				"box-shadow"
+			],
+			"note": "A handle with no room inside is a bar, as long as what it moves: its edge is all of it, so it's as thick whichever way it runs, in the handle's colour. In place of a shadow, a ring in its surface keeps it apart from a line it lies on, whatever that line's colour."
+		},
+		{
+			"classes": [
 				"sf-boundary"
 			],
 			"properties": {

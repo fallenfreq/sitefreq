@@ -147,6 +147,12 @@ const CASES: {
 		part: 'words',
 		least: 3,
 	},
+	{
+		name: "a table row's drag handle, a bar that is all edge",
+		html: '<button class="sf sf-drag-handle sf-depth-2 sf-is-overlay sf-flush"></button>',
+		part: 'edge',
+		least: 3,
+	},
 	// Coloured text (docs/design-system/themes/root-theme/README.md, "Coloured text"): red, the
 	// darkest, as an error's message or a menu's Delete row.
 	{

@@ -186,7 +186,10 @@ own border (a floating button's), so nothing floating has two lines round it; a 
 coloured one. What floats with no surface of its own (a caption over an image, a
 [badge](../../../glossary.md#badge) or [counter](../../../glossary.md#counter) on a box) has none,
 nor does a box over the page that doesn't float (a modal, over its backdrop). One contained in
-another (the drag handle in the toolbar) has no surface or edge of its own.
+another (the drag handle in the toolbar) has no surface or edge of its own. A drag handle with
+nothing in it (`sf-flush`, a table's rows' and columns') is all edge: a bar in the handle's colour,
+`--sf-stroke-2` on each side, with a ring as wide in its surface round it in place of a shadow, so it
+stays apart from a [targeted](../../../glossary.md#targeted) line it lies on.
 
 **Contained boxes** (`sf-is-contained`) drop their own [surface](../../../glossary.md#surface) and
 border, as the box they sit in already sets them apart, but never a

@@ -52,6 +52,27 @@ const panelBeside = (share: number, button: 'first' | 'last' | number) => async 
 	).click()
 }
 
+/** Put the cursor in the demo's table, its row at this share of the screen height, and open the row's
+ * menu, beside its handle. */
+const rowMenu = (share: number) => async (page: Page) => {
+	const cell = page.locator('.tiptap.page-document td').first()
+	await cell.evaluate((el) => {
+		const editor =
+			document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
+		editor
+			.chain()
+			.focus()
+			.setTextSelection(editor.view.posAtDOM(el, 0) + 1)
+			.run()
+	})
+	await settle(page)
+	await cell.evaluate((el, share) => {
+		window.scrollBy(0, el.getBoundingClientRect().top - innerHeight * share)
+	}, share)
+	await settle(page)
+	await page.getByRole('button', { name: /^Row \d+ menu$/ }).click({ position: { x: 2, y: 8 } })
+}
+
 const CASES: { name: string; tooltip?: true; open: (page: Page) => Promise<void> }[] = [
 	{
 		// An edit just above moves the toolbar down, with no scroll or resize.
@@ -111,6 +132,9 @@ const CASES: { name: string; tooltip?: true; open: (page: Page) => Promise<void>
 			await settle(page)
 		},
 	},
+	// To the right of its button: lined up with its top; with its bottom, near the screen's.
+	{ name: "a table row's menu", open: rowMenu(0.4) },
+	{ name: "a table row's menu with no room below", open: rowMenu(0.9) },
 	// A popover with no button, opened as it's put in the page, placed against what's typed,
 	// which the editor draws anew with each letter. Last: the words it types stay.
 	{

@@ -88,9 +88,10 @@ export default defineConfig([
 	{
 		// A block written anew (setNodeMarkup) loses its selection when selected whole; settings are
 		// changed in place. A block's kind is changed with setNode or replaceWith: our copies of
-		// TipTap's commands (blockCommands/), which use it as TipTap's do.
+		// TipTap's commands (blockCommands/), which use it as TipTap's do. A table's cells are made
+		// headings with it (tableLines/), where every change sets the selection after.
 		files: ['**/*.{ts,vue}'],
-		ignores: ['src/editor/extensions/blockCommands/**'],
+		ignores: ['src/editor/extensions/blockCommands/**', 'src/tableLines/**'],
 		rules: restrictedSyntax(['setNodeMarkup']),
 	},
 	{
@@ -146,7 +147,8 @@ export default defineConfig([
 		},
 	},
 	{
-		// Held as strictly as the validator: what it reads from the page, and the code view's cursor.
+		// Held as strictly as the validator: what it reads from the page, the code view's cursor, and
+		// newer modules.
 		files: [
 			'src/editor/readPage.ts',
 			'src/editor/componentBoxes.ts',
@@ -155,6 +157,8 @@ export default defineConfig([
 			'src/editor/extensions/ownLook.ts',
 			'src/editor/extensions/pageWarnings.ts',
 			'src/editor/extensions/blockCommands/**',
+			'src/tableControls/**',
+			'src/tableLines/**',
 			'test/**/*.mjs',
 		],
 		rules: strictTypes,

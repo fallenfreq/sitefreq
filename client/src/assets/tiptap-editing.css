@@ -61,3 +61,14 @@ img.ProseMirror-separator {
 .ProseMirror-hideselection * {
 	caret-color: transparent;
 }
+
+/* Where something dragged would land: a block, text, or a table's row or column. Drawn as an edge, as
+   high contrast keeps one and takes a background away. What places it gives it no thickness: the edge,
+   half on each side of its place, is all of it, whichever way it runs. */
+@layer ui {
+	.drop-line {
+		box-sizing: content-box;
+		border: calc(var(--sf-stroke-2) / 2) solid;
+		margin: calc(var(--sf-stroke-2) / -2);
+	}
+}

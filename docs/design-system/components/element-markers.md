@@ -115,7 +115,8 @@ sf-content-frame   A frame round something a person works in that takes focus in
   classes (`sf-boundary` on the track, a background colour on the filled part). A switch draws its
   own track, so it doesn't wear one.
 - A toast wears `sf-depth-*`, `sf-is-overlay`, a [loudness](../../glossary.md#loudness), and a
-  variant for its kind. A drag handle wears `sf-depth-*` and `sf-is-overlay`.
+  variant for its kind. A drag handle wears `sf-depth-*` and `sf-is-overlay`, and one with nothing in
+  it, a bar along the side of what it moves, `sf-flush` too: how thick it is, is the theme's.
 - A swatch's and an avatar's width and height are the component's. An avatar may wear a variant
   for its colour.
 - `sf-field` goes with `sf` on an `<input>`, `<select>` or `<textarea>`, and without it on any other

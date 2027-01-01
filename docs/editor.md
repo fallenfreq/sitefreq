@@ -277,6 +277,26 @@ Code is written in one kind of box: JSON on the Data page and for a block's list
 - **On a small screen the [code view](glossary.md#code-view) reaches the screen's edges,** with less room round its code.
 - **Its buttons are beside the code,** never over it, and Tab reaches them after it.
 
+## Tables
+
+A table's rows and columns have controls of their own (`client/src/tableControls/`), for the cell under the pointer, else
+the cursor's: a handle on the table's edge for its row and for its column, and a + on the edges where one is added at the end.
+
+- **A handle is pressed for its menu, or dragged** to where the line shows. Held at the edge of what can be seen, it scrolls
+  the table's own box, or the page.
+- **The first row or column is the heading, whatever is moved there,** and its menu turns that on or off.
+- **Rows or columns merged together are moved and copied together.** One added inside a merged cell widens it, and one
+  deleted narrows it.
+- **Several selected together are changed together.**
+- **Cells are merged and split from the toolbar,** which shows each only when it can be done. Split, a cell's words stay in the
+  first, and the others are new.
+- **By the keyboard,** Alt+F10 goes to the row's handle, Tab on to the others, and Esc back to the text.
+- **The [block](glossary.md#block)'s own handle moves the whole table,** or a block in a cell, never a row or a cell.
+
+Adding, deleting, moving and copying rows and columns, the headings, and splitting a cell all go through one function that
+lays the table out again (`writeLines.ts`) and says which stay, so a picture still uploading into a cell stays in it. Merging is
+TipTap's own.
+
 ## Adding a picture
 
 The toolbar's picture button, or `/image`, opens a panel beside the toolbar: the picture's

@@ -409,13 +409,52 @@ test('a table column deleted takes the picture on its way in it, and leaves one 
 	await expect(
 		page.locator('.tiptap.page-document td').nth(1).getByText('Uploading…'),
 	).toBeVisible()
-	await page.getByRole('button', { name: 'Del Col' }).click()
+	await page.getByRole('button', { name: 'Column 2 menu' }).click()
+	await page.getByRole('button', { name: 'Delete column' }).click()
 	await expect(onItsWay(page)).toBeHidden()
 	await expect(page.getByText('The picture stopped uploading')).toBeVisible()
 	arrive()
 	await expect(page.locator('.tiptap.page-document table')).toHaveCount(1)
 	await expect(page.locator('.tiptap.page-document td')).toHaveText(['a', 'c'])
 	await expect(picturesIn(page)).toHaveCount(0)
+})
+
+// Its cell is as empty as the one beside it until it lands.
+test('a picture on its way to an empty cell goes with its column as another is moved past it', async ({
+	page,
+}) => {
+	const { ready, arrive } = held()
+	const cell = (text?: string) => ({
+		type: 'tableCell',
+		content: [text === undefined ? { type: 'paragraph' } : paragraph(text)],
+	})
+	const row = (...cells: (string | undefined)[]) => ({
+		type: 'tableRow',
+		content: cells.map(cell),
+	})
+	await takePictures(page, { ready })
+	await openPage(page, {
+		'adminPages.getBySlug': {
+			...storedPage('bakery', 'Bakery', [
+				{ type: 'table', content: [row('a', 'b'), row(undefined, undefined)] },
+				paragraph('Below'),
+			]),
+			pageId: 7,
+			version: 1,
+		},
+	})
+	const cells = page.locator('.tiptap.page-document td')
+	await cells.nth(3).click()
+	await pasteFile(page, await pictureFile(page))
+	await expect(cells.nth(3).getByText('Uploading…')).toBeVisible()
+	await cells.first().click()
+	await page.getByRole('button', { name: 'Column 1 menu' }).click()
+	await page.getByRole('button', { name: 'Move right' }).click()
+	await expect(cells.nth(0)).toHaveText('b')
+	await expect(cells.nth(2).getByText('Uploading…')).toBeVisible()
+	arrive()
+	await expect(cells.nth(2).locator('img')).toHaveCount(1)
+	await expect(picturesIn(page)).toHaveCount(1)
 })
 
 test('selecting all and typing stops a picture on its way, and says so', async ({ page }) => {
