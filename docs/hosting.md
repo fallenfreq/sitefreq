@@ -190,8 +190,9 @@ exactly, so many addresses at once get through: that's Cloudflare's protection o
 whole to stop.
 
 A site has it by this in its `wrangler.toml`, which makes nothing in Cloudflare: the namespace is a
-number the site picks. Workers on one account with the same number share its counts, so each site
-on an account picks its own; the template's is `1001`. An environment (`[env.dev]`) needs the
+number, the template's `1001`. Workers on one account with the same number share its counts, so a
+visitor's reports to two sites there count together; that fits, as the logs' allowance is the
+account's too. An environment (`[env.dev]`) needs the
 binding written again, as Wrangler carries none over to one; `wrangler dev` counts on the machine. A
 site without it takes no reports, so it can't be flooded through them.
 
@@ -294,6 +295,12 @@ Variables are the site's `wrangler.toml`'s `[vars]`. Secrets are set in the dash
 variables; for one of wrangler's environments, `.dev.vars.<environment>` in its place, as
 test-site's `dev` has (`test-site/.dev.vars.dev.example`). A site's own settings, such as
 Somefreq's map key, are read by its calls (docs/sites.md, "Its calls").
+
+Where a secret is kept depends on when it exists. One there before the site runs, set by a person, is a setting of the host's: the site only reads it, so any host's way of setting one
+works. One the site gets while it runs, typed on an admin page,
+is sealed in its database (docs/auth.md, "Tokens at rest"): the site can't write its host's
+settings without a key that could also replace its code, and the database is the same on every
+host.
 
 | Setting                                                                                  | What it is                             |
 | ---------------------------------------------------------------------------------------- | -------------------------------------- |

@@ -3,10 +3,10 @@ id: T-163
 name: 'Split, stage 6: setting up a new site'
 epic: 'Split: setting up a site'
 type: feature
-state: unstarted
+state: done
 priority:
 created: 2026-12-12
-completed:
+completed: 2027-01-01
 related:
     [
         T-151,
@@ -30,6 +30,14 @@ related:
         T-339,
         T-341,
         T-342,
+        T-346,
+        T-348,
+        T-349,
+        T-350,
+        T-351,
+        T-352,
+        T-353,
+        T-354,
     ]
 ---
 
@@ -45,29 +53,210 @@ needs a way for them.
 From T-181 and T-232: the platform's theme releases are installed by first setup, and a newer one when an
 admin publishes it from the themes page, not by the plan's install/update step or a migration.
 
+## Decided when picked up (owner, 2026-12-31 to 2027-01-01)
+
+Each tried on the owner's own accounts where it says so ("Tried"). Where these differ from the
+sections below, these are the current ones.
+
+**How a site is set up.** From its own GitHub repo, built and deployed by Cloudflare's builds, as
+EmDash and Payload do: the owner presses "Deploy to Cloudflare" on Sitefreq's docs. Cloudflare's
+form copies the starter into the owner's GitHub (a plain copy, not a fork), makes the database,
+storage and queue the starter's `wrangler.toml` names, asks for the settings the starter's
+`.dev.vars.example` lists, and builds it. No installer in a terminal, so the plan's local installer
+below is dropped, and sites are Workers, not Pages. The hosted plan, where we host the site, is
+apart from this stage (T-346).
+
+**The starter.** A folder of Sitefreq's own repo, filled from test-site at each full release and
+never at a pre-release, as main carries those too (owner, 2027-01-01, after the review: first its
+own repo, `sitefreq/sitefreq-starter`, partly as "the button needs one", which the second trial
+showed it doesn't). Payload, Cloudflare's templates and Astro keep starters so; a repo of its own
+would need a key kept in Sitefreq's repo that can push to it, and a folder is filled in the
+release's own commit, with the same checks. The folder stands alone, as the button's copy is just
+its files. The platform's repo moves to the GitHub organisation `sitefreq`, made for the product,
+before launch (T-353); Somefreq stays on the owner's account. test-site stays for work and checks.
+The copy leaves out test-site's examples (the code page, the notes table and call, the example
+theme), which the docs point to, so a new site starts empty: the home page's "Nothing here yet."
+and the admin's create button are the start. Its `wrangler.toml` keeps placeholder ids, which the
+button swaps for the ones it makes ("Tried").
+
+**The deploy.** The starter's deploy calls one command shipped in Sitefreq's package, and a
+site's staging another, and Somefreq switches to the same: the migrations, `wrangler deploy`, the
+stylesheet, the session secret made once when missing (kept as the host's secret, never shown or
+logged, never in the database, where a copy must stay useless), and the failed-build subscription
+made when missing (Cloudflare's provider file only; another host brings its own). It's
+`sitefreq-deploy`, and `sitefreq-deploy staging` for staging, as `sitefreq-stylesheet live` is
+(the owner's names, 2027-01-01). It also reads the site's addresses from the host and gives them to the
+site (`APP_ORIGINS`), so the form has no box for them (owner, 2027-01-01, after the review: the
+owner can't know the `workers.dev` address before the deploy, and the list gates every call to the
+site's server, not only sign-in). A site whose settings name its addresses, as Somefreq's do, keeps
+them. The sign-in app's return addresses follow the list (T-350). A domain added later is picked up
+at the next deploy, so the guide's step for a domain ends with deploying again.
+
+**Updates.** Dependabot for a new site: it starts from `.github/dependabot.yml` alone, where Renovate
+needs its app installed ("Tried"). The docs give both. The bot only prepares an update; the platform
+merges it, by an Update button and a switch to do it by itself, off for a new site, Somefreq no
+different. Building that, and the permission on the site's repo it needs, is T-162's.
+
+**Staging.** Off for a new site (owner, 2027-01-01). The button makes nothing for it, a new site's
+staging build fails twice over ("Tried", second round), and a site with staging sets its database
+up twice: about 41% of the free plan's daily allowance, not 20%. Most owners take an update that
+passed its checks; staging is for trying one on a copy first, as the owner does on Somefreq, which
+keeps its own. The guide unticks "Enable Preview builds" on the button's form, unless the starter
+can turn it off itself (T-348 finds out). A switch to turn it on later, making staging's database
+and storage as the deploy makes what's missing, is T-354.
+
+**Signing in.** Zitadel, on its free cloud plan or the owner's own, and no accounts kept in the
+site. In Zitadel's console, in the organisation their own account is in, the owner makes a
+project for the site and a service user, gives that user Project Owner on the project and no
+organisation role, and makes its key (owner, 2027-01-01, after the trial: Org Owner, the one
+organisation role that would do, could change the owner's own account, and through it, as the
+account usually owns the whole Zitadel account, everything; Project Owner reaches only the site's
+own sign-in, so a leaked key adds nothing to a site already taken, and the guide gives this one
+way, with that reason). The key stays after setup (owner, 2027-01-01): the site needs it again to
+add a return address when the site gets a new address and to get a new app secret when its saved
+one is lost, and narrowed to the project it adds nothing to a site already taken. The guide leaves
+its expiry date blank. The button's form takes Zitadel's address, that key and
+the owner's email. The form's values reach only the running site, not the build ("Tried"), so the
+site sets sign-in up itself, the first time someone presses Sign in (owner, 2027-01-01, after
+the review: first decided at its first page load, which ran it for any visitor, a crawler or a link
+preview included, and called Zitadel on every load while the email wasn't found). `admin` still
+goes only to the email typed in the form, whoever presses. It first
+checks the email has an account in that organisation, then finds the one project it owns and
+fills it in (its roles asserted, an `admin` role, a web app), gives `admin` to that account, and
+keeps what sign-in needs (the project's and app's IDs and the app's secret) sealed in its
+database, as one group. Setup is finished when that group opens and records that `admin` was given;
+until then each Sign in press runs it, one request at a time, each step making only what's missing
+or can't be used, as the deploy does. So a stop anywhere carries on next time, and a group lost or
+no longer opening (the session secret changed) gets a new app secret from Zitadel, which gives one
+only when asked. If no account
+has the email, it says so with the two fixes (make the account, or correct the email
+in the site's settings), and tries again next time. It never makes an account for a missing
+email: a typo would invite a stranger. The guide's order makes this rare: sign up to Zitadel, which puts your
+account in its first organisation, then make the project and the service user there.
+
+**Where a secret is kept** (docs/hosting.md, "Settings"): one there before the site runs, set by a
+person or the deploy, is a host setting; one the site gets while it runs is sealed in its database;
+the host's setting wins when both are there (this part goes into the doc with T-350 and T-351, as
+nothing can be in both yet), taken as a group where a provider's settings go
+together, and an admin page shows one set in the host as set there, with nothing to replace it by.
+So Somefreq's sign-in settings, set by hand, keep working, and nothing is set up for it. A site doesn't write its host's settings: that needs a key
+that could replace its code, and code for each host.
+
+**The site's Cloudflare key.** One per site, for everything the site asks of Cloudflare: the logs
+(T-332), the hosting allowances (T-326) and email (T-342). In the admin, a filled-in link opens
+Cloudflare's key page with the name and permissions ticked; the owner creates the key and pastes it
+back, and the site keeps it sealed. So a self-hosted owner goes to Cloudflare once; on the hosted
+plan nobody does. Nothing setup has may make the key ("Tried"), and handing the site the build's
+key would let it replace its code. A feature that needs more asks the owner to replace it once.
+One key rather than one for each task, as the review agreed: it's how one connected service is
+usually held (a GitHub app's install, an OAuth grant), and separate keys would sit in one database,
+sealed with one secret, so one leak would be all of them. Cloudflare's own
+"Connect" sign-in could replace the pasting later, through one fixed page of ours, as it only
+returns to exact addresses it lists (T-346).
+
+**The problem reports' limiter** keeps the template's number (below, "The template").
+
+## After the review (2027-01-01)
+
+A separate agent reviewed this section and the tickets against the owner's words, the code and the
+trials. What it left open (a new site's staging, the site's addresses, the Zitadel key's rights and
+life, when sign-in is set up, the starter's repo) was tried ("Tried", second round) and decided by
+the owner, and is in the decisions above.
+
+## Tried (2027-01-01)
+
+On the owner's Cloudflare account, GitHub and Zitadel, all deleted after; the build logs, the trial
+starter's files and its deploy script, which printed what the build's key may do, are in
+`~/cfp-stack-parked/t163-trial/`.
+
+- **The button, end to end:** works, with Cloudflare's GitHub app installed fresh (on the `sitefreq`
+  organisation). An install from before templates existed refuses ("You must reinstall the
+  Cloudflare GitHub App to use templates"), and pressing Save on GitHub doesn't fix it.
+- **Its form:** the GitHub account, a "Create private Git repository" box, the project's name, each
+  KV namespace, D1 database and queue to name or pick, the `.dev.vars.example` names as password boxes,
+  `[vars]` to edit, the build and deploy commands (from `package.json`'s `build` and `deploy`), the
+  preview command (Cloudflare's own `npx wrangler preview`, not read from the repo), "Enable
+  Preview builds" on, and a Cloudflare Access switch. Two KV boxes say only "Select KV namespace",
+  so the starter's `package.json` needs a description for each binding. It offers an existing
+  database or queue whose name matches, so a second site on an account picks "Create new".
+- **Its copy:** the button commits the real ids and names into `wrangler.toml`. Without placeholder
+  ids the build's Wrangler made the KV a second time and failed ("already exists"), so the starter
+  keeps them. Importing a repo by hand instead works only without ids, by Wrangler 4.176 making the
+  resources, and isn't the supported way.
+- **The build's key** (Cloudflare's own, one for each Worker): deploys, applies the migrations, runs the
+  stylesheet step, sets a secret, and makes the failed-build subscription. It may not make OAuth apps
+  or keys, nor see them. The form's values aren't in the build's environment (only `CI`,
+  `CLOUDFLARE_*` and `WORKERS_CI_*`/`WRANGLER_CI_*`): they're the Worker's secrets.
+- **Zitadel,** in the owner's instance: a service user made an Org Owner on the free plan, and its key
+  made, by the management API, a project with roles asserted, an `admin` role and a web app with code
+  and refresh, first time. It finds only its own organisation's accounts. Signing in itself wasn't
+  tried.
+- **Dependabot,** on a private copy of Somefreq: moved every `@sitefreq/*` package 0.8.5 → 0.8.8 in one
+  pull request with a correct pnpm lockfile within two minutes, with `allow` and a group for
+  `@sitefreq/*` and their cooldown set aside. Its branch is `dependabot/npm_and_yarn/sitefreq-<hash>`,
+  so staging's fixed address, which comes from the preview's name, has to match that prefix.
+- **Cloudflare's key page** opens filled in from a link: the name, "Entire account" and the
+  permission ticked. Its form:
+  `https://dash.cloudflare.com/?to=/:account/api-tokens&permissionGroupKeys=<list>&name=<name>`,
+  the list URL-encoded JSON such as `[{"key":"<permission id>","type":"read"}]`.
+- **"Connect Cloudflare"** (Cloudflare's OAuth apps, made in the dashboard: Manage account → OAuth
+  clients): PKCE with no secret works; the logs and email permissions exist and were granted
+  exactly, and may be marked optional; the key lasts an hour and renews if the app allows Refresh
+  Token and asks for `offline_access`; the "Allow" page asks each time. Return addresses are exact:
+  a wildcard is refused. A private app is approved only by its own account's people; a public one
+  needs our domain proved by a DNS record, and stays public.
+
+- **Second round (2027-01-01, the owner's yes):** a starter in a folder of a repo
+  (`sitefreq/t163-folder`, folder `starter/`, with a staging section as Somefreq's), and a throwaway
+  Zitadel organisation; logs `build5-folder.log` to `build9-preview.log` and `rights-trial.sh` in
+  the trial folder; all deleted after but the two GitHub repos.
+    - The button takes the folder: its copy has the folder's files at its root, and live's database
+      and storage ids swapped in. Its form offers nothing for the staging section, and the copy keeps
+      its placeholder ids as they were.
+    - A staging build first fails on Cloudflare's own staging command, `npx wrangler preview`: npm
+      refuses a repo that says it uses pnpm. Changed to `pnpm exec wrangler preview` (kept by a branch
+      made after the change, not by one already there), it fails on staging's storage not existing.
+    - The build's key reads the account's `workers.dev` name and the Worker's own domains (both 200).
+    - A new site's database setup writes about 20,600 rows, measured on a throwaway D1: 2,600 for the
+      tables and 18,000 for Root and Dark. The free plan allows 100,000 a day for the whole account,
+      reset at midnight UTC, so a site with staging costs about 41% of a day once.
+    - Zitadel: Org Owner does every step and can also change the owner's account. Project Creator
+      makes a project it then can't add to; Org User Permission Editor adds nothing needed and lets
+      the key grant any role on any project of the organisation, itself included. Project Owner on
+      the one project, with no organisation role, finds the owner by email, adds the role and the app,
+      makes a new secret, changes the return addresses and gives `admin`, and is refused another
+      project, the owner's email and password. An app's secret is given only when it's made or
+      renewed; granting a role the account already has is refused as already there. A key's expiry
+      date is optional in Zitadel's console.
+
+## The tickets
+
+In this order, each in its own session:
+
+1. T-349, a site's deploy, one command of the platform's.
+2. T-350, signing in set up by a site itself.
+3. T-351, a site's Cloudflare key.
+4. T-348, the starter and its Deploy button.
+5. T-352, setting up a site: the owner's guide.
+
+T-353, the platform's repo in the `sitefreq` organisation, is any time before launch. The update
+button and the permission on the site's repo are T-162's.
+
 ## Email: setup leaves only a switch (owner, 2026-12-31)
 
-Setting up a site doesn't ask about email, and nobody goes to Cloudflare for a key. Setup leaves the
-site ready, so an admin only turns email on, on the Email page (T-342 has the calls and what was read about them):
+Setting up a site doesn't ask about email. Setup leaves the site ready, so an admin only turns email
+on, on the Email page (T-342 has the calls and what was read about them):
 
 - Adds the `send_email` binding to the site's `wrangler.toml`.
-- Gives the site a Cloudflare permission of its own for email alone (Email Sending for its zone, Email
-  Routing Addresses for the account), sealed in its database, so the platform does everything else
-  itself when the switch is turned on, and again whenever an address changes.
+- The email permissions (Email Sending for its zone, Email Routing Addresses for the account) are in
+  the site's one Cloudflare key, so the platform does everything else itself when the switch is
+  turned on, and again whenever an address changes.
 - Where the domain has no DMARC record, adds a gentler one than Cloudflare's own `p=reject`, so mail its
-  other services send isn't stopped.
+  other services send isn't stopped. Open: that takes permission to edit DNS, which the email
+  permissions don't include (T-351).
 
-To find out first: how setup makes that permission. Cloudflare's API makes keys by code ("Found when
-T-332 was picked up"), but Wrangler's own sign-in has no scope for making them (`wrangler login
---scopes-list`, 4.176), though it has `email_sending:write` and `email_routing:write`. The ways left:
-
-- Setup signs in as an app of Sitefreq's own (Cloudflare's third-party OAuth), asking to make keys;
-  whether that's among what an app may ask for isn't documented.
-- A "Connect Cloudflare" button on the Email page, by the same app, approved on Cloudflare's own screen.
-  Each site has its own address to come back to, and whether an app may have many isn't documented. It
-  also covers a site set up before this.
-
-The Logs key (T-332) is needed the same way, so one answer serves both.
+"Nobody goes to Cloudflare for a key" (the owner, 2026-12-31) changed on 2027-01-01: setup can't
+make the key, so an owner goes once ("Decided when picked up", the site's Cloudflare key).
 
 ## The runtime's date (owner, 2026-12-31)
 
@@ -98,9 +287,17 @@ build.failed`); it can be made before the Worker exists (tried 2026-12-31);
       "Workers Builds" key has it; a key made by hand needs it).
       Nothing else: no key or setting, as the event names the account, Worker and build.
 
-The owner's open question (2026-12-31): whether a site set up for people who don't write code
-should deploy from a GitHub repo through Cloudflare's builds at all. To answer before this stage is
-cut.
+Where each goes now (2027-01-01): the checks workflow, where a site's own tests run on each release,
+are the starter's (T-348). The build watch paths aren't needed: they're a setting in Cloudflare's
+dashboard, not the repo, and Somefreq's only skip pushes of `tickets/`, which a new site hasn't got,
+so a new site keeps Cloudflare's default of building on every push. `main`'s ruleset, "Ready for live" and "Allow
+auto-merge" were how Renovate merged by itself; with the platform merging instead, whether any is
+still needed is T-162's. The queue, its subscription and consumer are T-348's and T-349's.
+
+The owner's open question (2026-12-31), whether a site set up for people who don't write code
+should deploy from a GitHub repo through Cloudflare's builds at all: yes, answered when picked up
+("Decided when picked up"). Renovate's pieces above change with it: a new site takes its updates
+by Dependabot, and the platform merges them (T-162).
 
 ## Found when T-332 was picked up (2026-12-30)
 
@@ -110,7 +307,8 @@ cut.
 "42ef6300d09f4177b9b2ca522c418847"}], "resources": {"com.cloudflare.api.account.<account id>": "*"}}]}`
   (Observability Read; "Workers Observability" is marked legacy). To find out: what setup signs in with
   that may make tokens (wrangler's own sign-in, or a one-time key the owner makes), and T-326's
-  permission on the same key.
+  permission on the same key. Found 2027-01-01: nothing setup has may make them (the build's key is
+  refused), so the owner makes it from a filled-in link ("Tried").
 
 ## Found when stage 2 was checked against the plan (2026-12-26)
 
@@ -147,8 +345,9 @@ It has the settings for keeping uploaded pictures and pages drawn ahead of time,
 browser problem reports, in its `wrangler.toml` (T-302, T-306, T-301; docs/hosting.md,
 "Pictures", "Drawings", "Problem reports"), so a new site has them
 without its owner knowing. What the template gains later has to reach the sites already made from it
-(T-162). Each site on one Cloudflare account needs its own number for the problem reports' limiter
-(`namespace_id`; docs/hosting.md, "Problem reports"): setting up picks one.
+(T-162). Decided (owner, 2026-12-31): every site keeps the template's number for the problem
+reports' limiter (`namespace_id`; docs/hosting.md, "Problem reports"), so setting up picks none:
+sites on one account share its counts, as they share the logs' allowance it protects.
 
 R2, for more room than KV's 1 GB, comes with this setup, as connecting it needs a deploy (T-302's
 plan, part 3; a mock is the "Picture storage" artboard of T-302's design). Decided (owner,
@@ -160,7 +359,20 @@ From T-303: test-site's About was a code page, for the checks (a page of the sit
 no database); it's now `/examples/code-page`, with `/about` sent on to it. Whether the template
 starts with an About page made in the editor, among its starting pages, is this stage's.
 
+## Later: Zitadel set up by signing in (owner, 2027-01-01)
+
+Setting up takes three steps in Zitadel's console: a service user, its rights, its key. Zitadel's
+own console needs none of them, as its owner just signs in; a site might set itself up the same
+way. To look into after this stage, with a trial of its own: whether it works without a sign-in app
+registered first (the chicken and egg that keeps "Connect Cloudflare" off self-hosted sites, T-346).
+The plan's research below ("Fact-check") found Zitadel's documented way, a person signing in with
+the management API's audience, starts with one Native app registered in the console, so it trades
+the three steps for about as many.
+
 ## The plan's part
+
+Kept for its research; where it differs from "Decided when picked up" (a local installer, Pages,
+a person's sign-in to Zitadel, a setup record), that section is the current plan.
 
 As the owner's plan (9 November 2026) has it, written against the code of 13 October; the experiments and probes it cites are kept by the owner outside the repo, in `~/cfp-stack-parked/platform-split-handover/x/`.
 

@@ -7,7 +7,7 @@ state: started
 priority:
 created: 2026-12-31
 completed:
-related: [T-162, T-163, T-341]
+related: [T-162, T-163, T-341, T-346, T-351]
 ---
 
 ## Who it's for and the problem
@@ -48,11 +48,18 @@ Sending with a mail account, the Email page, alerts and the failed deployment's 
 Still to do. What the owner wants (2026-12-31): nobody goes to Cloudflare for a key. Automatic setup leaves a site either
 sending already or needing only the switch, and the platform does the rest itself, given permission.
 
+Changed (owner, 2027-01-01, T-163): a site on its owner's account goes to Cloudflare once, for
+the site's one Cloudflare key. Setup can't give it: the key the deploy runs with can't make keys
+(tried), and handing the site that key would let it replace its own code. On the hosted plan
+nobody goes (T-346).
+
 - The hosting says whether it has email built in. If it does, the page offers it with the switch, and
   "Sent with" chooses between it and a mail account; if not, neither shows. One file knows Cloudflare.
-- The site holds a Cloudflare permission for email alone, which setup gives it (T-163), sealed as the
-  mail account's password is. With it the platform turns the domain on for sending, sees to its DNS
-  records, says when it's ready, and registers an alerts address, showing "Waiting for you to confirm"
+- The site's one Cloudflare key, pasted once in the admin from a filled-in link that asks for
+  everything the site uses (T-163), holds the email permissions too, sealed as the mail account's
+  password is. With it the platform turns the domain on for sending, sees to its DNS
+  records if the trial finds the key may (it has no DNS Edit, T-351; if it may not, the Email page
+  shows each record to add, as it does for DMARC), says when it's ready, and registers an alerts address, showing "Waiting for you to confirm"
   until its link is followed.
 - Sending itself needs no key: a `send_email` binding in the site's `wrangler.toml`, which deploys
   whether or not the domain is set up. What's refused has its own codes (`E_SENDER_DOMAIN_NOT_CONFIGURED`,
@@ -70,8 +77,9 @@ routing addresses create`); its `verified` is empty until confirmed.
 - On the free plan it sends only to confirmed addresses: enough for alerts, not for visitors, which
   needs the paid plan.
 - Turning on a domain that has no DMARC record adds one of `p=reject`, which can stop mail the domain's
-  other services send. One that's there is left alone, so a gentler one goes in first. somefreq.com has
-  none (2026-12-31), and its mail is Zoho's.
+  other services send. One that's there is left alone, so a gentler one goes in first, which takes
+  permission to edit DNS: the owner adds it, asked by the Email page (T-351). somefreq.com had none
+  on 2026-12-31; on 2027-01-01 it has `p=none`, with Zoho's mail records (SPF and DKIM).
 
 To try on a real domain, with the owner's yes, before building it. Somefreq was set up before this, so
 its permission is made by hand, as its Logs key was.
