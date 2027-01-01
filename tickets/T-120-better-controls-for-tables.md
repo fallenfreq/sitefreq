@@ -3,11 +3,11 @@ id: T-120
 name: 'Better controls for tables'
 epic: Editor
 type: feature
-state: unstarted
+state: started
 priority:
 created: 2026-12-11
 completed:
-related: [T-028, T-044]
+related: [T-028, T-044, T-059, T-355]
 ---
 
 ## Who it's for and the problem
@@ -28,14 +28,14 @@ Proposed to the owner, 2026-12-31, to be settled with a clickable mock in the SF
 - All of it works without dragging or hovering: by keyboard, and on a phone, where the handles show
   for the cell the cursor is in.
 
-## Questions when picked up
+## Decided (owner, 2027-01-01, from a clickable trial)
 
-- Whether the table itself needs replacing. Probably not: prosemirror-tables, which TipTap's table is
-  built on, has `moveTableRow` and `moveTableColumn` (1.8.5), which the editor doesn't offer. New
-  controls on the same table leave saved pages as they are.
-- TipTap's own ready-made controls (its "Table Node" UI component) are shown for React; whether they're
-  free, or exist for Vue, wasn't confirmed.
-- What moving does where cells are merged.
-- Whether the toolbar's six buttons stay. If they go, so does T-028 (their icons).
-- What a table pasted into a cell does (T-044): it writes over the cells, and isn't marked as a paste,
-  so the paste notice can't speak for it.
+- The same table stays, with controls of our own: TipTap's ready-made ones are for its paid plan, and
+  React. Saved pages don't change.
+- The handles are bars along the table's edge, drawn by the theme (`sf-drag-handle` with `sf-flush`),
+  so they don't clash with the toolbar or the block's own handle, which no longer shows for a row or cell.
+- The heading stays the first row or column, whatever is moved there; its menu turns it on or off.
+- Cells are merged and split from the toolbar. The toolbar's six worded buttons go, and T-028 with them.
+- One line shows where a block, text, a row or a column would land. Where it shows for blocks is T-059.
+- Left as they were: rows ticked with "Toggle selection" and moved as blocks; a table pasted into a cell
+  (T-044). Dragging into another table is an idea (T-355).
