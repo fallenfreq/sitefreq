@@ -288,8 +288,8 @@ const realVersion = (version: string): string =>
  * css-tree's rules, the platform's kinds of name and the theme file's format are the platform's. A change to the spec package (`specPackageHash`) is the maintainer's
  * to level (`spec`), and moves the spec's version alone: what themes can use is in the record's
  * lists. A word given for a change there isn't is refused. A format that takes something away is a
- * new one, so today's entry in the list of formats (themeFileFormats.ts), begun at `formatSince`,
- * must begin at this release. Major, minor and patch are kinds of change: on 0.x each raises one
+ * new one, so today's entry in the list of formats (themeFileFormats.ts) begins at this release:
+ * `formatBegins`. Major, minor and patch are kinds of change: on 0.x each raises one
  * number less (raiseSitefreq). A pre-release (`rc`, T-299) gives both versions it moves an `-rc.N`;
  * a real release takes a pre-release spec version to its own version though the spec hasn't changed,
  * so a real release ships no package at a pre-release version. */
@@ -301,7 +301,6 @@ export function nextRelease(
 		grammar,
 		valueTypes,
 		format,
-		formatSince,
 		specPackageHash,
 		spec,
 		rc = false,
@@ -310,13 +309,17 @@ export function nextRelease(
 		grammar?: AddsOrTakesAway
 		valueTypes?: AddsOrTakesAway
 		format?: AddsOrTakesAway
-		formatSince: string
 		specPackageHash: string
 		spec?: SpecChange
 		rc?: boolean
 	},
 ):
-	| { record: Omit<ReleaseRecord, 'platformThemes'>; changes: ChangesForThemes }
+	| {
+			record: Omit<ReleaseRecord, 'platformThemes'>
+			changes: ChangesForThemes
+			/** The version today's format begins at, when this release begins a new one. */
+			formatBegins?: string
+	  }
 	| { refused: string[] } {
 	const changes = changesForThemes(last, now)
 	const refused: string[] = []
@@ -407,12 +410,6 @@ export function nextRelease(
 		specPackageChanged && spec ? SPEC_CHANGE_LEVELS[spec] : undefined,
 	)
 	const platform = raiseSitefreq(last.platform, forThemes ? atLeast(bump, forThemes) : bump, rc)
-	if (changes.format && format === 'takes-away' && formatSince !== platform)
-		return {
-			refused: [
-				`The theme file's format takes something away, so it's a new format from ${platform}, but today's entry in THEME_FILE_FORMATS begins at ${formatSince}: begin it at ${platform}, and add an entry for the files made before`,
-			],
-		}
 	return {
 		record: {
 			platform,
@@ -426,6 +423,7 @@ export function nextRelease(
 			specPackageHash,
 		},
 		changes,
+		...(changes.format && format === 'takes-away' ? { formatBegins: platform } : {}),
 	}
 }
 

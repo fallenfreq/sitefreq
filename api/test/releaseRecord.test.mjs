@@ -251,7 +251,6 @@ test('on 0.x each kind of change raises one number less, for the platform and th
 		released(zero(record()), record({ themeFileFormatHash: 'format-2' }), {
 			bump: 'patch',
 			format: 'takes-away',
-			formatSince: '0.2.0',
 		}),
 		{ platform: '0.2.0', spec: '0.1.0', lastChangeForThemes: '0.2.0' },
 	)
@@ -571,21 +570,21 @@ test("a change to the theme file's format needs the maintainer's word on whether
 		lastChangeForThemes: '1.0.0',
 	})
 	const takesAway = { bump: 'patch', format: 'takes-away' }
-	assert.deepEqual(released(record(), now, { ...takesAway, formatSince: '2.0.0' }), {
+	assert.deepEqual(released(record(), now, takesAway), {
 		platform: '2.0.0',
 		spec: '1.2.0',
 		lastChangeForThemes: '2.0.0',
 	})
-	// Today's entry in the list of formats begins at another version.
-	const unlisted = nextRelease(record(), canUse(now), { ...takesAway, formatSince: '1.0.0' })
-	assert.ok('refused' in unlisted)
-	assert.match(unlisted.refused.join('\n'), /begin it at 2\.0\.0, and add an entry/)
+	// Today's entry in the list of formats begins at the release that takes something away, and at
+	// no other.
+	assert.equal(nextRelease(record(), canUse(now), takesAway).formatBegins, '2.0.0')
+	assert.equal(
+		nextRelease(record(), canUse(now), { bump: 'patch', format: 'adds' }).formatBegins,
+		undefined,
+	)
 	// The last change rising for another reason, with the format the same.
 	const stricter = record({ places: { color: 'ownContent' } })
-	assert.equal(
-		released(record(), stricter, { bump: 'patch', formatSince: '1.0.0' }).lastChangeForThemes,
-		'2.0.0',
-	)
+	assert.equal(released(record(), stricter, { bump: 'patch' }).lastChangeForThemes, '2.0.0')
 	assert.deepEqual(describeChanges(changesForThemes(record(), canUse(now))), [
 		"The theme file's format changed",
 	])

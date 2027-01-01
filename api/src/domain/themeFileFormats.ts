@@ -62,9 +62,15 @@ export const formatBefore = <Next, Form>(
 
 type Formats = readonly [ThemeFileFormat, ...ThemeFileFormat[]]
 
+/** The Sitefreq version today's format began at. The release command (`pnpm sitefreq:release`) sets
+ * it when the format takes something away, never by hand. */
+export const TODAYS_FORMAT_SINCE = '0.1.0'
+
 /** Every format this release reads, oldest first: today's only, until one made before the last
- * change for themes can be installed (T-227). The release command keeps today's `since` true. */
-export const THEME_FILE_FORMATS: Formats = [todaysFormat({ since: '0.1.0', schema: themeFile })]
+ * change for themes can be installed (T-227), when the files made before get an entry of their own. */
+export const THEME_FILE_FORMATS: Formats = [
+	todaysFormat({ since: TODAYS_FORMAT_SINCE, schema: themeFile }),
+]
 
 /** The Sitefreq version today's format began at. */
 export const todaysFormatSince = (formats: Formats = THEME_FILE_FORMATS): string =>

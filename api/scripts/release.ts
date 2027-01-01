@@ -7,7 +7,8 @@
 // changed since the last release and asks how much (--spec). Then it writes the record, the platform's
 // version (src/version.ts), the spec's (design-system/version.ts), the version in each platform
 // package's package.json (the root's and every `@sitefreq/` one's but the design system's, which
-// states the spec's), and Root's and Dark's files. test/releaseRecord.test.mjs checks the versions
+// states the spec's), Root's and Dark's files and, when the theme file's format takes something
+// away, the version today's format begins at (src/domain/themeFileFormats.ts). test/releaseRecord.test.mjs checks the versions
 // against the record between releases. With `--commit` it commits exactly those files, as the landing lane's step
 // (land.config.json): with --no-verify, as GitHub runs the commit hooks' checks on it anyway and
 // under the lane's lock they'd only lengthen every turn.
@@ -24,13 +25,13 @@ import {
 	releaseRecord,
 	themesCanUse,
 } from '../dist/domain/releaseRecord.js'
-import { todaysFormatSince } from '../dist/domain/themeFileFormats.js'
 import { specPackageFiles, specPackageHash } from './specPackage.ts'
 
 const api = path.resolve(import.meta.dirname, '..')
 const RECORD = path.join(api, 'last-release.json')
 const THEMES = path.join(api, 'themes')
 const PLATFORM_VERSION_FILE = path.join(api, 'src/version.ts')
+const FORMATS_FILE = path.join(api, 'src/domain/themeFileFormats.ts')
 const DESIGN_SYSTEM = '@sitefreq/design-system'
 
 const { positionals, values } = parseArgs({
@@ -91,7 +92,6 @@ const next = nextRelease(last, await themesCanUse(), {
 	...(grammar === undefined ? {} : { grammar }),
 	...(valueTypes === undefined ? {} : { valueTypes }),
 	...(format === undefined ? {} : { format }),
-	formatSince: todaysFormatSince(),
 	specPackageHash: specPackage,
 	...(spec === undefined ? {} : { spec }),
 	rc,
@@ -138,6 +138,10 @@ const platformVersion = withConstants(PLATFORM_VERSION_FILE, {
 	LAST_CHANGE_FOR_THEMES: record.lastChangeForThemes,
 })
 const specVersion = withConstants(SPEC_VERSION_FILE, { SPEC_VERSION: record.spec })
+const formats =
+	next.formatBegins === undefined
+		? undefined
+		: withConstants(FORMATS_FILE, { TODAYS_FORMAT_SINCE: next.formatBegins })
 
 // Each theme file with only the keys the release works out changed, the rest in its own order.
 const themeFiles = files.map(({ name }, at) => {
@@ -162,6 +166,7 @@ const manifests = packages
 fs.writeFileSync(RECORD, `${JSON.stringify(record, null, '\t')}\n`)
 fs.writeFileSync(PLATFORM_VERSION_FILE, platformVersion)
 fs.writeFileSync(SPEC_VERSION_FILE, specVersion)
+if (formats !== undefined) fs.writeFileSync(FORMATS_FILE, formats)
 for (const { file, manifest } of manifests)
 	fs.writeFileSync(file, `${JSON.stringify(manifest, null, '\t')}\n`)
 for (const { file, theme } of themeFiles)
@@ -178,6 +183,7 @@ if (commit) {
 		RECORD,
 		PLATFORM_VERSION_FILE,
 		SPEC_VERSION_FILE,
+		...(formats === undefined ? [] : [FORMATS_FILE]),
 		...manifests.map(({ file }) => file),
 		...themeFiles.map(({ file }) => file),
 	]

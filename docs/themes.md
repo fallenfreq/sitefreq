@@ -367,9 +367,9 @@ them, decide whether any takes something away, and release again with `--grammar
 `--grammar adds` (`pnpm release -- --grammar adds`). A change to what a kind of token, a spec part or a composite token's part holds
 is released the same way, with `--value-types`, and a change to the theme file's
 format (its published schema, less its lists of names, descriptions and examples) with `--format`.
-A format that takes something away is a new one: today's entry in the list of formats
-(`api/src/domain/themeFileFormats.ts`) must begin at the version being released, and the files made
-before get an entry of their own.
+A format that takes something away is a new one: the release begins today's entry in the list of
+formats (`api/src/domain/themeFileFormats.ts`) at the version it makes. Once a theme made before the
+last change for themes can be installed, the files made before get an entry of their own.
 
 The spec's version moves only for what the spec states (changing-the-vocabulary.md, "Removing or
 changing a name"): css-tree's and mdn-data's rules, the platform's own kinds of name and the theme
