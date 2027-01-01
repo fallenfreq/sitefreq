@@ -141,8 +141,9 @@ its server and user name (docs/hosting.md, "Email"), and isn't sealed again by a
 again on the Email page before `SESSION_SECRET_PREVIOUS` is taken away. Sign-in's settings that the
 site set up itself aren't sealed again either: once the previous secret is taken away, the next Sign
 in press sets sign-in up again, which needs `ZITADEL_SERVICE_TOKEN` and `ADMIN_EMAIL` as the first
-setup did, and sessions can't refresh until then ("Zitadel"). (Zitadel's own login app signs its cookies the same way:
-HKDF per purpose, versioned.)
+setup did (the owner already admin in Zitadel is found, not given it twice), and sessions can't
+refresh until then ("Zitadel"). (Zitadel's own login app signs its cookies the same way: HKDF per
+purpose, versioned.)
 
 ### Refreshing
 
@@ -234,21 +235,31 @@ cookie, `code`, the verifier, or request bodies.
       instance and projects are in its repo's README (`fallenfreq/somefreq`).
     - **By the site itself**, for a site made by the Deploy button (T-350). In Zitadel's console, in
       the organisation their own account is in, the owner makes a project for the site and a service
-      user, gives that user Project Owner on the project and no organisation role, and makes its key,
-      `ZITADEL_SERVICE_TOKEN`; their own email is `ADMIN_EMAIL`. Project Owner reaches only the
-      site's own sign-in, so the key can't change the owner's account (T-163, its decisions:
-      signing in). The first Sign in press, and each one until setup is finished, sets sign-in up
-      before going on to Zitadel: it finds the one account with `ADMIN_EMAIL`, verified (anyone can
-      register an account with the owner's address, but can't verify it), and the one project the
-      key can see; adds the `admin` role; makes a Web app named `Sitefreq` (below), keeping its
-      secret at once, as Zitadel gives it only then; and gives the owner `admin`. The project's and
-      app's ids and the app's secret are kept as one group, sealed in D1 ("Tokens at rest"). Each
-      step reads what Zitadel has and makes only what's missing, so a press stopped anywhere is
-      carried on by the next; what's stored is used as it is, so the owner is looked for only until
-      `admin` is given. A group that's lost or won't open gets the same app a new secret. When the
-      site's addresses change, the next press brings the app's into line. Problems (a missing
-      setting, no such account, not one project, a refused key) are answered with their fix, never
-      a setting's value. The key stays, for new addresses and a new secret.
+      user, gives that user Project Owner Global on the project (the project role the console
+      offers) and no organisation role, and makes its key, `ZITADEL_SERVICE_TOKEN`; their own email
+      is `ADMIN_EMAIL`. The role reaches only the site's own sign-in and can't read the
+      organisation's accounts, so the key can't change the owner's (T-163, its decisions: signing
+      in). The first Sign in press, and each one while the site's addresses aren't the app's, sets
+      sign-in up before going on to Zitadel: it finds the one project the key can see and its
+      organisation; adds the `admin` role; and makes a Web app named `Sitefreq` (below), keeping its
+      secret at once, as Zitadel gives it only then. The project's and app's ids, the organisation's
+      and the app's secret are kept as one group, sealed in D1 ("Tokens at rest"). Each step reads
+      what Zitadel has and makes only what's missing, so a press stopped anywhere is carried on by
+      the next; what's stored is used as it is. A group that's lost or won't open gets the same app
+      a new secret. When the site's addresses change, the next press brings the app's into line.
+      Problems (a missing setting, not one project, a refused key) are answered with their fix,
+      never a setting's value. The key stays, for new addresses, a new secret and the owner's admin.
+    - **The owner made admin at their sign-in.** The first sign-in, before its session is made, by
+      an account in the project's organisation with `ADMIN_EMAIL` verified (letter case ignored) is
+      given `admin`, and its session has it at once, as Zitadel's user info can take a moment to
+      show a new grant. Verified, as anyone can register an account with the owner's address but
+      can't verify it; in the organisation, as another organisation's admin can make an account
+      with any address, already verified (the account's organisation is asked for with the scope
+      `urn:zitadel:iam:user:resourceowner`). Given once, recorded in the group: taking it away in
+      Zitadel's console later sticks, and admins after the first are given there. If giving it
+      fails, the sign-in finishes without it, the cause in the log, and the owner's next sign-in
+      tries again. An owner who signs in with another account isn't told why they aren't admin: the
+      site can't tell them from any visitor.
 - test-site's dev server signs in through Somefreq's dev project: its ids in
   `test-site/wrangler.toml`'s `[env.dev.vars]`, its secrets in `test-site/.dev.vars.dev`.
 - Per project (prod, dev): a Web app, code flow, Basic client secret, Authorization Code + Refresh
@@ -256,14 +267,15 @@ cookie, `code`, the verifier, or request bodies.
   development mode on, for `http://localhost`; the dev project's include test-site's 8790).
   Post-logout: `/` at each of them (Zitadel won't end its session for an address the app doesn't
   list).
-- Limits of setting up by the site itself. Each of these fails with "Signing in isn't working right
-  now." and its cause in the log: the owner's account given a role on the project by hand before the
-  first press (Zitadel refuses a second grant: remove it, press again); the project or app deleted,
-  or the app's secret renewed, in Zitadel's console after setup. To set up again, clear the stored
+- Limits of setting up by the site itself. The owner's account given another role on the project by
+  hand before their first sign-in signs in without `admin`, the refusal in the log, as Zitadel
+  refuses a second grant: remove it, and sign in again. Each of these fails with "Signing in isn't
+  working right now." and its cause in the log: the project or app deleted, or the app's secret
+  renewed, in Zitadel's console after setup. To set up again, clear the stored
   group (`wrangler d1 execute <database> --remote --command "DELETE FROM sign_in_settings"`) and
-  press Sign in. `ADMIN_EMAIL` is read only while setting up: changed after setup, it gives nothing
-  (admins after the first are given in Zitadel's console) until the group is lost, cleared or won't
-  open, when the next press sets up again and gives `admin` to its account. A copy on `http://localhost` can't sign in through the app setup makes, which
+  press Sign in. `ADMIN_EMAIL` is read until the owner is made admin: changed after that, it gives
+  nothing until the group is lost, cleared or won't open, when the next sign-in by its account gives
+  it `admin`. A copy on `http://localhost` can't sign in through the app setup makes, which
   isn't in development mode: a local copy uses settings set by hand, as test-site's does, and two
   copies setting up with one key would share the app and renew each other's secret. If the group is
   lost while people are signed in, their sessions can't refresh until the next Sign in press: they

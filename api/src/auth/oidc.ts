@@ -4,9 +4,10 @@ import type { IdentityProvider, ProviderTokens } from './provider.js'
 // Signing in with any OpenID Connect provider (docs/auth.md, "Signing in"): the code flow with
 // PKCE and state, the client secret sent as HTTP Basic, the ID token checked, then roles and
 // profile from user info — the same source re-checking reads, so a provider that puts roles
-// elsewhere shows at once. Refreshing. An adapter adds what's its provider's own: scopes, and
-// where roles are. Its settings are loaded when first needed, as a site may set them up while it
-// runs (docs/auth.md, "Settings"): a request that only reads its session never loads them.
+// elsewhere shows at once, with any roles the step after signing in gave. Refreshing. An adapter
+// adds what's its provider's own: scopes, and where roles are. Its settings are loaded when first
+// needed, as a site may set them up while it runs (docs/auth.md, "Settings"): a request that only
+// reads its session never loads them.
 
 export interface OidcSettings {
 	issuer: string
@@ -24,9 +25,16 @@ export interface OidcAdapter<Settings extends OidcSettings> {
 const SCOPES = ['openid', 'profile', 'email', 'offline_access']
 const TIMEOUT_SECONDS = 10
 
+/** Run after a sign-in, before it's finished, with the person's user info: the roles it gave them,
+ * which the provider's user info may not show yet. */
+export type SignedInStep = (
+	userInfo: Readonly<Record<string, unknown>>,
+) => Promise<readonly string[]>
+
 export function oidcProvider<Settings extends OidcSettings>(
 	loadSettings: () => Promise<Settings>,
 	adapter: OidcAdapter<Settings>,
+	signedIn: SignedInStep,
 ): IdentityProvider {
 	return {
 		async startSignIn(callback, { maxAgeSeconds } = {}) {
@@ -64,9 +72,12 @@ export function oidcProvider<Settings extends OidcSettings>(
 					tokens.access_token,
 					idToken.sub,
 				)
+				const user = currentUser(userInfo, settings)
+				const given = await signedIn(userInfo)
 				return {
 					user: {
-						...currentUser(userInfo, settings),
+						...user,
+						roles: [...new Set([...user.roles, ...given])],
 						subject: idToken.sub,
 						authTime: idToken.auth_time ? new Date(idToken.auth_time * 1000) : null,
 						providerSessionId: text(idToken['sid']),

@@ -46,7 +46,7 @@ export function authFromEnv(env: { DB: D1Database }) {
 	const db = drizzle(env.DB)
 	const issuer = () => issuerSetting.parse(env).OIDC_ISSUER
 	const settings = signInSettings(db, env, zitadelSetup(env, issuer))
-	const provider = () => zitadel(issuer(), currentSettings)
+	const provider = () => zitadel(issuer(), currentSettings, settings.signedIn)
 	const currentSettings = once(settings.current)
 	const sessions = async () => {
 		const tokens = await siteSealer('session tokens', env)
@@ -56,7 +56,7 @@ export function authFromEnv(env: { DB: D1Database }) {
 	async function forSignIn(waitUntil: WaitUntil): Promise<IdentityProvider | SetupProblem> {
 		const ready = await settings.forSignIn(APP_ORIGINS, waitUntil)
 		if (ready instanceof SetupProblem) return ready
-		return zitadel(issuer(), () => Promise.resolve(ready)).identity
+		return zitadel(issuer(), () => Promise.resolve(ready), settings.signedIn).identity
 	}
 
 	function forRequest(request: Request, waitUntil: WaitUntil): RequestSession {

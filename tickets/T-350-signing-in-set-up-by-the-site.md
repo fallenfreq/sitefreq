@@ -74,3 +74,28 @@ Built and reviewed (plan twice, code, then its fixes). Left: the live run of the
 untried, with the owner's yes, then land after T-349. That a Sign in press cut off mid-setup still
 finishes it (kept alive past the response) is checked by reading only: Node can't cancel a request as
 Workers do.
+
+## Live run (2027-01-01): finding the owner by email is refused
+
+On a throwaway project in the owner's Zitadel (deleted after), with a service user given the one
+project role Zitadel's console offers, **Project Owner Global** (the members API lists only
+`PROJECT_OWNER_GLOBAL` and `PROJECT_OWNER_VIEWER_GLOBAL`; T-163's trial gave `PROJECT_OWNER` by the
+API with an Org Owner key, which an owner in the console can't): the projects search, the roles and
+apps searches, adding `admin`, making the app with sign-out addresses, changing its addresses, the
+grants search with a project and a user query, and giving `admin` by the user's id (again: 409,
+already there) all work. The user search by email, exact or ignoring case, is refused: 403 "No
+matching permissions found". So setup stops at finding the owner. Not landed until that's settled.
+
+Settled (owner, 2027-01-01): the plan stays (admin chosen by `ADMIN_EMAIL`, given in Zitadel, the
+owner already admin after their first sign-in, never the first to open the site); only how the owner
+is found changes. Setup no longer looks for them: their first sign-in with `ADMIN_EMAIL` verified,
+from an account in the project's organisation, gives them `admin` before their session is made
+(docs/auth.md, "Zitadel (the current provider)"). The organisation check came from the plan's
+review: the search was limited to the organisation, and another organisation's admin can make an
+account with any email already verified. Decision 22's message for an email that isn't found goes:
+a sign-in can't tell the owner on another account from any visitor. Tried live the same day with a real
+sign-in, on a throwaway project (deleted after) whose service user had only Project Owner Global,
+the site on this Mac over https: the press set sign-in up (the project and its organisation found,
+`admin` added, the app made); an account signing in whose email wasn't `ADMIN_EMAIL` got no roles;
+with `ADMIN_EMAIL` set to it, the same account's next sign-in came back with `admin`, Zitadel showed
+the grant, and the admin area opened.

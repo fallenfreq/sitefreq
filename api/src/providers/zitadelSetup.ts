@@ -3,9 +3,10 @@ import { SetupProblem, type SignInSetup } from '../auth/provider.js'
 import { messageOf, TIMEOUT_MS, type ZitadelClient } from './zitadel.js'
 
 // Sign-in set up through Zitadel by the site itself (docs/auth.md, "Zitadel (the current
-// provider)"), with the key of a service user that is Project Owner on the one project the site's
-// owner made for it. Zitadel's management API (v1); T-163's trial made most of these calls with that
-// right, and the rest are tried before release (T-350).
+// provider)"), with the key of a service user that is Project Owner Global on the one project the
+// site's owner made for it: the project role Zitadel's console offers, which can't read the
+// organisation's accounts, so the owner is given `admin` when they sign in (live run, T-350).
+// Zitadel's management API (v1).
 
 /** The app setup makes and finds again by its name when nothing is stored. */
 const APP_NAME = 'Sitefreq'
@@ -26,36 +27,37 @@ const setupSettings = z.object({
 
 const stored = z.object({
 	projectId: z.string(),
+	/** The organisation the project is in: its owner's, whose accounts alone can become admin. */
+	orgId: z.string(),
 	appId: z.string(),
 	clientId: z.string(),
 	clientSecret: z.string(),
 	/** The site's addresses the app was last given. */
 	origins: z.array(z.string()),
-	/** Whether `admin` was given to the owner's account: setup is finished. */
-	adminGiven: z.boolean(),
+	/** Whether `admin` was given to the owner's account at their sign-in. Kept so it's given once:
+	 * the owner taking it away in Zitadel later sticks. */
+	firstAdminGiven: z.boolean(),
 })
 type Stored = z.infer<typeof stored>
 
 const KEY_REFUSED =
-	"Signing in isn't set up yet: Zitadel refused the site's key (ZITADEL_SERVICE_TOKEN). It may have been deleted or have ended, or its service user may not be Project Owner on the site's project. Make a new key for the service user in Zitadel, put it in the site's settings, then press Sign in again."
-const NO_ACCOUNT =
-	"Signing in isn't set up yet: no account in the site's Zitadel organisation has the admin email (ADMIN_EMAIL), verified. Make that account in Zitadel, or verify its email there, or correct ADMIN_EMAIL in the site's settings. Then press Sign in again."
-const MANY_ACCOUNTS =
-	"Signing in isn't set up yet: more than one account in the site's Zitadel organisation has the admin email (ADMIN_EMAIL), verified. Keep it on one account, then press Sign in again."
+	"Signing in isn't set up yet: Zitadel refused the site's key (ZITADEL_SERVICE_TOKEN). It may have been deleted or have ended, or its service user may not be Project Owner Global on the site's project. Make a new key for the service user in Zitadel, put it in the site's settings, then press Sign in again."
 const NO_PROJECT =
-	"Signing in isn't set up yet: the site's service user isn't Project Owner on any project. In Zitadel, give it Project Owner on the project you made for the site, then press Sign in again."
+	"Signing in isn't set up yet: the site's service user isn't Project Owner Global on any project. In Zitadel, give it Project Owner Global on the project you made for the site, then press Sign in again."
 const MANY_PROJECTS =
-	"Signing in isn't set up yet: the site's service user is Project Owner on more than one project. In Zitadel, leave it only on the project you made for the site, then press Sign in again."
+	"Signing in isn't set up yet: the site's service user is Project Owner Global on more than one project. In Zitadel, leave it only on the project you made for the site, then press Sign in again."
 
 // What's read of Zitadel's answers. A list it has nothing in comes without its `result`.
 const listOf = <T extends z.ZodType>(item: T) => z.object({ result: z.array(item).default([]) })
-const user = z.object({
-	id: z.string(),
-	human: z
-		.object({ email: z.object({ isEmailVerified: z.boolean().default(false) }).optional() })
-		.optional(),
+const project = z.object({ id: z.string(), details: z.object({ resourceOwner: z.string() }) })
+// The user info read for the owner's sign-in; with the `urn:zitadel:iam:user:resourceowner` scope
+// (zitadel.ts), the account's organisation.
+const signedInUser = z.object({
+	sub: z.string(),
+	email: z.string().optional(),
+	email_verified: z.boolean().optional(),
+	'urn:zitadel:iam:user:resourceowner:id': z.string().optional(),
 })
-const withId = z.object({ id: z.string() })
 const role = z.object({ key: z.string() })
 const app = z.object({
 	id: z.string(),
@@ -95,18 +97,17 @@ export function zitadelSetup(
 
 		stored,
 
-		isReady: (saved, origins) => saved.adminGiven && sameSet(saved.origins, origins),
+		isReady: (saved, origins) => sameSet(saved.origins, origins),
 
 		// Steps in order, each reading first (docs/auth.md, "Zitadel (the current provider)"). What's
-		// stored is used as it is: the owner is looked for only until `admin` is given, the project
-		// only when none is stored.
+		// stored is used as it is: the project is looked for only when none is stored. The admin email
+		// is needed now, though used at the owner's sign-in, so a site without it says so at once.
 		async run(saved, origins, save) {
 			const settings = setupSettings.parse(env)
 			const token = settings.ZITADEL_SERVICE_TOKEN
-			const email = settings.ADMIN_EMAIL
 			const missing = [
 				...(token ? [] : ['ZITADEL_SERVICE_TOKEN']),
-				...(email || saved?.adminGiven ? [] : ['ADMIN_EMAIL']),
+				...(settings.ADMIN_EMAIL || saved?.firstAdminGiven ? [] : ['ADMIN_EMAIL']),
 			]
 			if (!token || missing.length)
 				return new SetupProblem(
@@ -114,21 +115,46 @@ export function zitadelSetup(
 				)
 			const call = management(issuer(), token)
 			try {
-				const owner = saved?.adminGiven || !email ? null : await findOwner(call, email)
-				if (owner instanceof SetupProblem) return owner
-				const projectId = saved?.projectId ?? (await findProject(call))
-				if (projectId instanceof SetupProblem) return projectId
+				const found = saved ?? (await findProject(call))
+				if (found instanceof SetupProblem) return found
+				const { projectId, orgId } = found
 				await addAdminRole(call, projectId)
-				const current = await appFor(call, { projectId, saved, origins, save })
-				if (owner === null) return current
-				await giveAdmin(call, owner, projectId)
-				const finished = { ...current, adminGiven: true }
-				await save(finished)
-				return finished
+				return await appFor(call, { projectId, orgId, saved, origins, save })
 			} catch (error) {
 				if (error instanceof KeyRefused) return new SetupProblem(KEY_REFUSED)
 				throw error
 			}
+		},
+
+		// The owner is whoever signs in with the admin email, verified, from an account in the
+		// project's organisation: anyone can register an account with someone else's address on
+		// Zitadel's sign-in page but can't verify it, and another organisation's admin can make one
+		// already verified (T-350). Given once.
+		async signedIn(saved, userInfo, update) {
+			if (saved.firstAdminGiven) return []
+			const { ZITADEL_SERVICE_TOKEN: token, ADMIN_EMAIL: adminEmail } =
+				setupSettings.parse(env)
+			if (!token || !adminEmail) {
+				// Taken away after setup, before the owner signed in: no one can be made admin.
+				const missing = [
+					...(token ? [] : ['ZITADEL_SERVICE_TOKEN']),
+					...(adminEmail ? [] : ['ADMIN_EMAIL']),
+				]
+				console.warn(
+					`The owner can't be made admin: the site's settings need ${missing.join(' and ')} until they sign in`,
+				)
+				return []
+			}
+			const person = signedInUser.parse(userInfo)
+			if (
+				person.email_verified !== true
+				|| person['urn:zitadel:iam:user:resourceowner:id'] !== saved.orgId
+				|| !sameEmail(person.email, adminEmail)
+			)
+				return []
+			await giveAdmin(management(issuer(), token), person.sub, saved.projectId)
+			await update((stored) => ({ ...stored, firstAdminGiven: true }))
+			return [ADMIN_ROLE]
 		},
 	}
 }
@@ -158,37 +184,13 @@ function management(issuer: string, token: string) {
 	}
 }
 
-// The one account with the owner's email, verified: anyone can register an account with someone
-// else's address on Zitadel's sign-in page, but can't verify it (T-350).
-async function findOwner(call: Call, email: string) {
-	const { result } = await call(
-		'POST',
-		'users/_search',
-		{
-			queries: [
-				{
-					emailQuery: {
-						emailAddress: email,
-						method: 'TEXT_QUERY_METHOD_EQUALS_IGNORE_CASE',
-					},
-				},
-			],
-		},
-		listOf(user),
-	)
-	const [owner, ...others] = result.filter((each) => each.human?.email?.isEmailVerified)
-	if (!owner) return new SetupProblem(NO_ACCOUNT)
-	if (others.length) return new SetupProblem(MANY_ACCOUNTS)
-	return owner.id
-}
-
 // Zitadel lists only the projects the key's rights name.
 async function findProject(call: Call) {
-	const { result } = await call('POST', 'projects/_search', {}, listOf(withId))
-	const [project, ...others] = result
-	if (!project) return new SetupProblem(NO_PROJECT)
+	const { result } = await call('POST', 'projects/_search', {}, listOf(project))
+	const [found, ...others] = result
+	if (!found) return new SetupProblem(NO_PROJECT)
 	if (others.length) return new SetupProblem(MANY_PROJECTS)
-	return project.id
+	return { projectId: found.id, orgId: found.details.resourceOwner }
 }
 
 async function addAdminRole(call: Call, projectId: string) {
@@ -208,11 +210,13 @@ async function appFor(
 	call: Call,
 	{
 		projectId,
+		orgId,
 		saved,
 		origins,
 		save,
 	}: {
 		projectId: string
+		orgId: string
 		saved: Stored | null
 		origins: readonly string[]
 		save: (stored: Stored) => Promise<void>
@@ -224,7 +228,7 @@ async function appFor(
 		?? result.find((each) => each.name === APP_NAME)
 	const config = found?.oidcConfig
 	const wanted = addressesFor(origins)
-	const adminGiven = saved?.adminGiven ?? false
+	const firstAdminGiven = saved?.firstAdminGiven ?? false
 	if (!found || !config) {
 		const made = await call(
 			'POST',
@@ -232,7 +236,7 @@ async function appFor(
 			{ name: APP_NAME, ...appConfig(wanted) },
 			madeApp,
 		)
-		const current = { projectId, ...made, origins: [...origins], adminGiven }
+		const current = { projectId, orgId, ...made, origins: [...origins], firstAdminGiven }
 		await save(current)
 		return current
 	}
@@ -247,11 +251,12 @@ async function appFor(
 		)
 		current = {
 			projectId,
+			orgId,
 			appId: found.id,
 			clientId: config.clientId,
 			clientSecret,
 			origins: saved?.origins ?? [],
-			adminGiven,
+			firstAdminGiven,
 		}
 		await save(current)
 	}
@@ -272,8 +277,9 @@ async function appFor(
 	return current
 }
 
-// Read first: a run cut off after giving it carries on. Zitadel refuses a second grant on the
-// project, so an account given another role there by hand first is an accepted limit (docs/auth.md).
+// Read first: a sign-in cut off after giving it, before recording it, carries on. Zitadel refuses a
+// second grant on the project, so an account given another role there by hand first is an accepted
+// limit (docs/auth.md).
 async function giveAdmin(call: Call, userId: string, projectId: string) {
 	const { result } = await call(
 		'POST',
@@ -301,6 +307,10 @@ const appConfig = (addresses: ReturnType<typeof addressesFor>) => ({
 	appType: 'OIDC_APP_TYPE_WEB',
 	authMethodType: 'OIDC_AUTH_METHOD_TYPE_BASIC',
 })
+
+// An email's letters are compared without case, as Zitadel's own search does.
+const sameEmail = (email: string | undefined, adminEmail: string) =>
+	email !== undefined && email.trim().toLowerCase() === adminEmail.trim().toLowerCase()
 
 function sameSet(a: readonly string[], b: readonly string[]) {
 	const inB = new Set(b)

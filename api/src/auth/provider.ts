@@ -151,4 +151,15 @@ export interface SignInSetup<Settings, Stored extends Settings> {
 		origins: readonly string[],
 		save: (stored: Stored) => Promise<void>,
 	) => Promise<Stored | SetupProblem>
+	/**
+	 * After a sign-in with what setup made, before the session is made: the step that needs the
+	 * person, such as giving the owner `admin`, from the provider's user info for them. `update`
+	 * changes what's stored as it is then, not as it was read. Returns the roles it gave them, which
+	 * the provider may not show for a moment. Throws when the provider can't be reached.
+	 */
+	signedIn: (
+		stored: Stored,
+		userInfo: Readonly<Record<string, unknown>>,
+		update: (change: (stored: Stored) => Stored) => Promise<void>,
+	) => Promise<readonly string[]>
 }

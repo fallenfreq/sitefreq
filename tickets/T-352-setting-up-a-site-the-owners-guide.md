@@ -24,13 +24,14 @@ A guide in the docs, once T-348, T-350 and T-351 are built:
   your own.
 - In Zitadel, in this order: sign up (your account lands in its first organisation), then in that
   same organisation make a project for the site and a service user, give the user Project Owner
-  on that project only, with no organisation role, and make its key with no expiry date. One line
+  Global (as the console names it) on that project only, with no organisation role, and make its key with no expiry date. One line
   says why: so the key can't touch your own account, and the site keeps it to look after its
   sign-in (T-163, its decisions: signing in).
 - Press "Deploy to Cloudflare": pick "Create new" for each resource, type Zitadel's address,
   the key and your email, and untick "Enable Preview builds" unless the starter turns it off
   itself (T-348): a new site has no staging (T-163, its decisions: staging).
-- Open your site and sign in: you're its admin. Then connect Cloudflare in the admin (T-351), and
+- Open your site and sign in with the account you signed up with (its email verified, the one
+  you typed): you're its admin. Then connect Cloudflare in the admin (T-351), and
   approve the GitHub app that merges updates (T-162).
 - Your own domain: links to Cloudflare's own docs, not steps of ours, as neither part can be done
   for the owner (owner, 2027-01-01). The domain has to be on Cloudflare first, which is done at

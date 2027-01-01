@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { oidcProvider } from '../auth/oidc.js'
+import { oidcProvider, type SignedInStep } from '../auth/oidc.js'
 import {
 	type AccountChange,
 	type AccountHolder,
@@ -22,26 +22,37 @@ export interface ZitadelClient {
 	projectId: string
 }
 
-export function zitadel(issuer: string, loadClient: () => Promise<ZitadelClient>): Provider {
+export function zitadel(
+	issuer: string,
+	loadClient: () => Promise<ZitadelClient>,
+	signedIn: SignedInStep,
+): Provider {
 	return {
-		identity: oidcProvider(async () => ({ issuer, ...(await loadClient()) }), {
-			scopes: ({ projectId }) => [
-				// Tokens meant for our project and for Zitadel's own API (your account, through
-				// our server).
-				`urn:zitadel:iam:org:project:id:${projectId}:aud`,
-				'urn:zitadel:iam:org:project:id:zitadel:aud',
-				// With the project named above, Zitadel gives its roles whether or not the project
-				// asserts them (its user info's `prepareRoles`).
-				'urn:zitadel:iam:org:projects:roles',
-			],
-			roles: (claims, { projectId }) => {
-				// `{ [role]: { [orgId]: orgDomain } }`, under the project's own claim.
-				const roles = claims[`urn:zitadel:iam:org:project:${projectId}:roles`]
-				return roles && typeof roles === 'object' && !Array.isArray(roles)
-					? Object.keys(roles)
-					: []
+		identity: oidcProvider(
+			async () => ({ issuer, ...(await loadClient()) }),
+			{
+				scopes: ({ projectId }) => [
+					// Tokens meant for our project and for Zitadel's own API (your account, through
+					// our server).
+					`urn:zitadel:iam:org:project:id:${projectId}:aud`,
+					'urn:zitadel:iam:org:project:id:zitadel:aud',
+					// With the project named above, Zitadel gives its roles whether or not the project
+					// asserts them (its user info's `prepareRoles`).
+					'urn:zitadel:iam:org:projects:roles',
+					// The organisation the account is in: only one in the project's can be made its
+					// admin (zitadelSetup.ts).
+					'urn:zitadel:iam:user:resourceowner',
+				],
+				roles: (claims, { projectId }) => {
+					// `{ [role]: { [orgId]: orgDomain } }`, under the project's own claim.
+					const roles = claims[`urn:zitadel:iam:org:project:${projectId}:roles`]
+					return roles && typeof roles === 'object' && !Array.isArray(roles)
+						? Object.keys(roles)
+						: []
+				},
 			},
-		}),
+			signedIn,
+		),
 		account: (holder) => zitadelAccount(issuer, holder),
 	}
 }
