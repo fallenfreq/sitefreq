@@ -27,7 +27,8 @@ up), tried end to end on 2027-01-01 (T-163, its trials).
 - Its `wrangler.toml`: placeholder ids for the database and both KV namespaces (the button swaps
   them), the failed-build queue's consumer (T-341), the problem reports' limiter with the template's
   number, the `send_email` binding (T-163, its email section), and the template's
-  compatibility date. No `APP_ORIGINS`: the deploy reads the addresses (T-349).
+  compatibility date. No `APP_ORIGINS` or `CLOUDFLARE_WORKER_NAME` (test-site's top-level `[vars]`
+  has a localhost `APP_ORIGINS`): the deploy gives both when `[vars]` doesn't name them (T-349).
 - Its `package.json`: `deploy` as `sitefreq-deploy` (T-349), and a description for each
   binding, as the button's form shows two boxes that say only "Select KV namespace".
 - Its `.dev.vars.example`: Zitadel's address (`OIDC_ISSUER`), the service user's key

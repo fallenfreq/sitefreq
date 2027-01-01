@@ -233,10 +233,11 @@ cookie, `code`, the verifier, or request bodies.
 ## Settings
 
 - Vars: `OIDC_ISSUER`, `OIDC_CLIENT_ID` (Zitadel's Web app), `APP_ORIGINS` (the site's own
-  addresses, comma-separated: "Forged requests"); the adapter's own:
+  addresses, comma-separated: "Forged requests"; given by the site's deploy, read from its host,
+  unless the site names them: docs/hosting.md, "The Worker"); the adapter's own:
   `ZITADEL_PROJECT_ID`.
-- Secrets: `OIDC_CLIENT_SECRET` (the Web app's), `SESSION_SECRET` (32 random bytes:
-  `openssl rand -base64 32`), optionally `SESSION_SECRET_PREVIOUS`.
+- Secrets: `OIDC_CLIENT_SECRET` (the Web app's), `SESSION_SECRET` (32 random bytes, made by the
+  site's deploy when the site has none, and never again), optionally `SESSION_SECRET_PREVIOUS`.
 - Dev only: `DEV_INSECURE_COOKIES`, as Safari won't keep a Secure cookie over
   `http://localhost`.
 - No longer read: `ZITADEL_INTROSPECTION_ENDPOINT`, and `ZITADEL_CLIENT_ID` /

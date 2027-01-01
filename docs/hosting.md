@@ -25,25 +25,49 @@ database and settings are in its repo's README (`fallenfreq/somefreq`).
   request with its CPU time (`$workers.cpuTimeMs`). On Cloudflare's free plan a request gets 10 ms
   of CPU; waiting on D1 doesn't count.
 - **Built by Cloudflare** (Workers Builds) from the site's GitHub repo on every push to its
-  `main`, with the deploy command `pnpm cloudflare:deploy`, the site's script of that name: it
-  applies the migrations on live (docs/database.md, "Applying a migration on live"), puts up the
-  code (`--env=""` picks the top-level settings, the live site's, over any other environment in its
-  config), then stores the site's stylesheet built for this build (`sitefreq-stylesheet live`), so
-  visitors get it without an admin's visit. A migration that fails stops the deploy before the
-  code goes up. In the site's `package.json`:
+  `main`, with the deploy command running the site's script that calls the platform's
+  `sitefreq-deploy`, such as Somefreq's:
 
     ```json
-    "cloudflare:deploy": "pnpm migrate:push:live && wrangler deploy --env=\"\" && sitefreq-stylesheet live"
+    "cloudflare:deploy": "sitefreq-deploy"
     ```
 
-    Other branches are built as previews ("Staging"). The checks run on GitHub, never in
-    Cloudflare's build. A build that fails shows on the admin's Logs page
-    ("Failed deployments"); its log says where it stopped, which can be after the migrations or
-    the code went up.
+    From the site's folder, with the key and account Cloudflare's build has (`CLOUDFLARE_API_TOKEN`,
+    and `CLOUDFLARE_ACCOUNT_ID` or `account_id` in `wrangler.toml`; run by hand, set them), on the
+    site's own settings, the live site's (Wrangler's top level, over any other environment in its
+    config and any `CLOUDFLARE_ENV`; staging's too), it:
 
-- **Its address:** from its `wrangler.toml`'s `routes`, such as Somefreq's somefreq.com (a custom
-  domain: Cloudflare makes its DNS record and certificate). With a route set, the Worker's own
-  workers.dev address is off; previews have their own ("Staging").
+    1. Checks, changing nothing: the site's addresses and its Worker's name, if its `[vars]` don't
+       name them ("Its address" below; `CLOUDFLARE_WORKER_NAME`, "Logs"), and whether the Worker has
+       its session secret (one in `[vars]` counts). Only Cloudflare's plain answer that the Worker isn't made yet or has none
+       counts as none: any other stops the deploy, as a new secret over one there would leave all
+       that's sealed with it unopenable (docs/auth.md, "Tokens at rest").
+    2. Applies the migrations on live (docs/database.md, "Applying a migration on live"). One that
+       fails stops the deploy before the code goes up.
+    3. Puts up the code, giving it the settings its `[vars]` don't name and, when it has none, a session
+       secret made then (32 random bytes, never shown or logged), in the same deploy.
+    4. Stores the site's stylesheet built for this build (`sitefreq-stylesheet live`), so visitors
+       get it without an admin's visit.
+    5. Makes the failed-build subscription when it's missing ("Failed deployments").
+
+    The Worker and account are the ones Wrangler deploys to: Cloudflare's build names the Worker
+    (`WRANGLER_CI_OVERRIDE_NAME`), which Wrangler takes over the config's `name`. Other branches are
+    built as previews ("Staging"). The checks run on GitHub, never in Cloudflare's build. A build
+    that fails shows on the admin's Logs page ("Failed deployments"); its log says where it stopped,
+    which can be after the migrations or the code went up.
+
+- **Its address:** its custom domains, added in Cloudflare's dashboard (Cloudflare makes the DNS
+  record and certificate), and its `workers.dev` address,
+  `https://<Worker's name>.<account's subdomain>.workers.dev`, unless `wrangler.toml` turns it off.
+  With no `routes` in `wrangler.toml`, a deploy leaves the dashboard's domains; a config that lists
+  some replaces them with its list, and turns `workers.dev` off unless it says `workers_dev = true`.
+  Previews have their own ("Staging"). The deploy gives the site its addresses (`APP_ORIGINS`) read
+  from Cloudflare: a domain that is its whole zone (example.com) before one under it
+  (www.example.com), then alphabetically, then `workers.dev`; the first is the site's own, the
+  sitemap's. A domain added later reaches the site at its next deploy. A site that names
+  `APP_ORIGINS` in its `[vars]`, as Somefreq does, keeps its list (not as a secret, which a deploy's
+  setting would clash with). A site whose `wrangler.toml` lists its domains names `APP_ORIGINS` too:
+  the deploy reads the addresses before Wrangler makes those domains.
 - **The route and dev:** `wrangler dev` gives the server the route's address in place of the one
   the browser used, unless told `--infer-origin-from-routes=false`, which a site with a route
   passes in its `dev` command, as Somefreq's does. The server builds its own addresses from the
@@ -57,15 +81,14 @@ named `staging`, with its own data, at
 `https://staging-<Worker's name>.<account's subdomain>.workers.dev`.
 
 - **Built from Renovate's branch only:** Cloudflare builds a preview for every branch that isn't
-  production, with no way to choose which. The preview command in the Worker's build settings,
-  `pnpm cloudflare:preview`, runs the site's script of that name: on `renovate/sitefreq` it applies
+  production, with no way to choose which. The preview command in the Worker's build settings runs
+  the site's script that calls `sitefreq-deploy staging`: on `renovate/sitefreq` it applies
   staging's migrations, then `wrangler preview --name staging`, so the address stays the same
-  whatever the branch is called; on any other branch it does nothing. In the site's
+  whatever the branch is called; on any other branch it does nothing. In Somefreq's
   `package.json`:
 
     ```json
-    "migrate:push:staging": "sitefreq-migrations && wrangler d1 migrations apply DB --remote --config wrangler.preview-migrations.toml",
-    "cloudflare:preview": "if [ \"$WORKERS_CI_BRANCH\" = renovate/sitefreq ]; then pnpm migrate:push:staging && wrangler preview --name staging; else echo 'Only renovate/sitefreq has a preview'; fi"
+    "cloudflare:preview": "sitefreq-deploy staging"
     ```
 
     It's built alongside the site's checks, not after them, so a version that fails them still
@@ -221,7 +244,7 @@ days, with these settings. Without the first three, the page says the logs aren'
 | ------------------------- | -------- | ------------------------------------------------------------------ |
 | `CLOUDFLARE_READ_TOKEN`   | secret   | A read-only key to the site's Cloudflare account                   |
 | `CLOUDFLARE_ACCOUNT_ID`   | variable | The account the Worker is on                                       |
-| `CLOUDFLARE_WORKER_NAME`  | variable | The Worker's `name` in `wrangler.toml`                             |
+| `CLOUDFLARE_WORKER_NAME`  | variable | The Worker's name, given by the deploy unless `[vars]` names it    |
 | `CLOUDFLARE_PREVIEW_NAME` | variable | Staging's alone (`[previews.vars]`): its preview's name, `staging` |
 
 The key is an account API token (Manage Account → Account API Tokens → Create Token, from scratch)
@@ -247,18 +270,17 @@ any other's a preview's. A failure stays on the page as long as the logs keep en
 free plan). Staging's and a preview's show on live's page, as a preview doesn't consume queues. The
 free plan includes Queues (10,000 operations a day).
 
-A site has it by a queue and its subscription, made once with wrangler from the site's folder before
-its first deploy (`wrangler deploy` refuses a consumer of a queue that isn't there), here for a
-Worker named `somefreq`:
+A site has it by a queue, made before its first deploy (`wrangler deploy` refuses a consumer of a
+queue that isn't there), and its subscription, which the deploy makes when it's missing ("The
+Worker"). From the site's folder, here for a Worker named `somefreq`:
 
 ```sh
 pnpm exec wrangler queues create somefreq-deployments
-pnpm exec wrangler queues subscription create somefreq-deployments --source workersBuilds.worker \
-  --worker-name somefreq --events build.failed --name somefreq-failed-deployments
 ```
 
-and by this at the top of its `wrangler.toml` (live's: an environment such as `[env.dev]` takes no
-consumer from it, and needs none):
+and this at the top of its `wrangler.toml` (live's: an environment such as `[env.dev]` takes no
+consumer from it, and needs none). The platform's server takes every queue's messages as its
+failed deployments, so a site consumes one; the deploy stops for more:
 
 ```toml
 [[queues.consumers]]
@@ -290,13 +312,14 @@ file of its own there, its settings and its place on the page.
 
 ## Settings
 
-Variables are the site's `wrangler.toml`'s `[vars]`. Secrets are set in the dashboard or with
+Variables are the site's `wrangler.toml`'s `[vars]`, and those its deploy gives when `[vars]`
+doesn't name them (`APP_ORIGINS`, `CLOUDFLARE_WORKER_NAME`: "The Worker"). Secrets are set in the dashboard or with
 `wrangler secret put NAME`. For development, the site's `.dev.vars` holds both and overrides the
 variables; for one of wrangler's environments, `.dev.vars.<environment>` in its place, as
 test-site's `dev` has (`test-site/.dev.vars.dev.example`). A site's own settings, such as
 Somefreq's map key, are read by its calls (docs/sites.md, "Its calls").
 
-Where a secret is kept depends on when it exists. One there before the site runs, set by a person, is a setting of the host's: the site only reads it, so any host's way of setting one
+Where a secret is kept depends on when it exists. One there before the site runs, set by a person or the deploy (`SESSION_SECRET`), is a setting of the host's: the site only reads it, so any host's way of setting one
 works. One the site gets while it runs, typed on an admin page,
 is sealed in its database (docs/auth.md, "Tokens at rest"): the site can't write its host's
 settings without a key that could also replace its code, and the database is the same on every
@@ -310,14 +333,13 @@ host.
 ## Setting a site up
 
 1. A D1 database (`wrangler d1 create`); its name and id go in the site's `wrangler.toml`.
-2. Zitadel (`docs/auth.md`, "Zitadel"); its ids and the site's address go in its
-   `wrangler.toml`'s `[vars]`.
-3. The failed deployments' queue and its subscription ("Failed deployments").
-4. The Worker: `pnpm exec wrangler deploy --env=""` from the site's folder makes it; then in its Settings →
-   Builds, connect the site's GitHub repository ("The Worker"). The domain comes from `routes`.
-5. The secrets ("Settings").
-6. The tables: the migrations applied on live (`pnpm migrate:push:live`; after this the deploy
-   applies them, docs/database.md, "Applying a migration on live"), then any rows of the site's own
-   it needs.
+2. Zitadel (`docs/auth.md`, "Zitadel"); its ids go in its `wrangler.toml`'s `[vars]`.
+3. The failed deployments' queue ("Failed deployments").
+4. The Worker: `pnpm exec sitefreq-deploy` from the site's folder, with `CLOUDFLARE_API_TOKEN` and
+   `CLOUDFLARE_ACCOUNT_ID` set, makes it, with its tables, addresses, session secret and failed-build
+   subscription ("The Worker"); then in its Settings → Builds, connect the site's GitHub repository.
+   A domain is added in the dashboard, then deployed again ("Its address" in "The Worker").
+5. The other secrets ("Settings").
+6. Any rows of the site's own it needs.
 7. The design: open the site and sign in as an admin, which sets it up (docs/themes.md, "A new site's
    design"). Until then its pages show unstyled.

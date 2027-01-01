@@ -122,9 +122,9 @@ How the API talks to D1. The code that follows it is the example for anything ne
 ## Applying a migration on live
 
 A site's deploy applies its migrations, the platform's from an update of Sitefreq and its own, then
-puts up the code (`docs/hosting.md`, "The Worker"): its `cloudflare:deploy` script runs
-`migrate:push:live` (`sitefreq-migrations`, then wrangler's `d1 migrations apply` with `--remote`)
-before `wrangler deploy`. Wrangler applies each migration as one unit and undoes one that fails, so
+puts up the code (`docs/hosting.md`, "The Worker"): `sitefreq-deploy` gathers them
+(`sitefreq-migrations`) and applies them (wrangler's `d1 migrations apply` with `--remote`) before
+`wrangler deploy`. Wrangler applies each migration as one unit and undoes one that fails, so
 a failed migration stops the deploy and the old code keeps running, on the database with the
 migrations before it applied. A
 staging copy applies them the same way, on its own data, and a release goes live by itself only once

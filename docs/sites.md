@@ -20,7 +20,7 @@ list, and its type settings on `@sitefreq/tsconfig`, the strict ones the platfor
 
 The platform's packages run on Node 24 or later (their `engines`), the version they're checked
 with. That's for the build setup and the platform's commands (`sitefreq-migrations`,
-`sitefreq-seed`, `sitefreq-check-themes`, `sitefreq-stylesheet`), which run the installed
+`sitefreq-seed`, `sitefreq-check-themes`, `sitefreq-stylesheet`, `sitefreq-deploy`), which run the installed
 platform's built code; the seed, the theme check and the stylesheet build in a database in memory,
 with Node's own SQLite.
 
@@ -565,7 +565,8 @@ is tried by opening the address.
   Sitefreq's preset, `github>fallenfreq/sitefreq//renovate/site` (`renovate/site.json`, followed on
   Sitefreq's `main`). The preset sets only Sitefreq's packages; whatever else Renovate updates is
   the site's choice. A site that sets its own `branchPrefix` gets another branch name, which
-  the site's staging build then names (on Cloudflare, its `cloudflare:preview`). `renovate.json`
+  the platform's staging deploy doesn't build (`sitefreq-deploy staging`, which knows Renovate's
+  branch), so such a site keeps a staging line of its own. `renovate.json`
   goes on `main` before the app is installed, or the app opens a pull request with its own
   suggested settings instead. pnpm (11 and later) holds back a release under a day old, its
   `minimumReleaseAge`; by hand `pnpm install` exempts each one itself, but Renovate's lockfile

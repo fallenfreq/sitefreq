@@ -8,11 +8,13 @@ import type { FailedDeployment } from '../deployments/failedDeployment.js'
 
 const FAILED = 'cf.workersBuilds.worker.build.failed'
 
-// Live is built from main, staging from Renovate's branch (docs/sites.md, "A staging copy"); any
-// other branch's build is a preview.
+/** The branch staging is built from: Renovate's (docs/sites.md, "A staging copy"). */
+export const STAGING_BRANCH = 'renovate/sitefreq'
+
+// Live is built from main, staging from its branch; any other branch's build is a preview.
 const branchTo = new Map<string, FailedDeployment['to']>([
 	['main', 'live'],
-	['renovate/sitefreq', 'staging'],
+	[STAGING_BRANCH, 'staging'],
 ])
 
 const failedBuild = z.object({

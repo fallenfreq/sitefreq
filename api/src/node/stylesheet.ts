@@ -1,6 +1,6 @@
 // sitefreq-stylesheet local|live — stores the site's stylesheet for the build just made, so visitors
-// get it without an admin's visit: run from the site's folder after the build, as its deploy's last
-// step. Builds it as an admin's page does after an update (client/src/services/stylesheetRebuild.ts),
+// get it without an admin's visit: run from the site's folder after the build, as a step of its deploy
+// once the code is up (src/node/deploy/). Builds it as an admin's page does after an update (client/src/services/stylesheetRebuild.ts),
 // but here, from a copy of the design in memory: a request never builds it (src/server/stylesheet.ts).
 //
 //   sitefreq-stylesheet local   your local database
