@@ -3,11 +3,11 @@ id: T-338
 name: "In Firefox the left arrow key sticks at a code line's start"
 epic: Editor
 type: bug
-state: unstarted
+state: done
 priority:
 created: 2026-12-30
-completed:
-related: [T-333, T-321]
+completed: 2027-01-01
+related: [T-321, T-333, T-343]
 ---
 
 ## What happens
@@ -33,3 +33,11 @@ and doesn't go on to the end of the line above, every time. Chrome and Safari go
   cell), in a scroll area inside the code block, which wears `sf-flush`: the room round each is the
   theme's and follows the box's size, with no room of the component's own. A press on a number puts
   the cursor at its line's start (Chrome put it at the code's start).
+
+## Done (2027-01-01)
+
+Landed as b36bf1dd, released in Sitefreq 0.9.0 (9c28add9) with T-343, and live on Somefreq (Root
+2.135.10 published on the themes page). The release's browser checks, the first run for it, found
+two faults, fixed before it went out: typing over all of a code box's code lost it (the reset's
+`pre > code` block rule no longer reached the code in its cell), and a check's wheel past a box's
+start took Chrome back a page on Linux.
