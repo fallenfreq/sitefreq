@@ -57,10 +57,9 @@ nobody goes (T-346).
   "Sent with" chooses between it and a mail account; if not, neither shows. One file knows Cloudflare.
 - The site's one Cloudflare key, pasted once in the admin from a filled-in link that asks for
   everything the site uses (T-163), holds the email permissions too, sealed as the mail account's
-  password is. With it the platform turns the domain on for sending, sees to its DNS
-  records if the trial finds the key may (it has no DNS Edit, T-351; if it may not, the Email page
-  shows each record to add, as it does for DMARC), says when it's ready, and registers an alerts address, showing "Waiting for you to confirm"
-  until its link is followed.
+  password is. With it the platform turns the domain on for sending (which adds its DNS
+  records), says when it's ready, and registers an alerts address, showing "Waiting for you to confirm"
+  until its link is followed ("The switch, cut").
 - Sending itself needs no key: a `send_email` binding in the site's `wrangler.toml`, which deploys
   whether or not the domain is set up. What's refused has its own codes (`E_SENDER_DOMAIN_NOT_CONFIGURED`,
   `E_EMAIL_SENDING_NOT_READY`, `E_RECIPIENT_PLAN_RESTRICTED`).
@@ -72,12 +71,10 @@ through the binding from a Worker run locally; raw output in `~/cfp-stack-parked
 enable`), which added its records too, all under `cf-bounce`, within 25 seconds. The mail service's
   own records (Zoho's) were left as they were. Cloudflare gave the domain an earlier created date, so
   it may have been turned on again, not for the first time. Wrangler's sign-in isn't the site's key,
-  so whether Email Sending Write alone adds them is to try with the key (T-351); if it doesn't, the
-  Email page shows each record to add, as it does for DMARC.
+  so whether Email Sending Write alone adds them was to try with the key (it does: tried 2027-01-01).
 - A DMARC record of `p=none`, added first by hand, was left alone, and Cloudflare calls the records
   configured. Without one it adds `p=reject` (its docs), which can stop mail the domain's other
-  services send. Adding it takes permission to edit DNS, which the site's key doesn't get (T-351):
-  the Email page looks the record up in public DNS and, when there's none, asks the owner to add it.
+  services send. The platform doesn't check for one ("The switch, cut").
 - An address is registered by `POST /accounts/{account}/email/routing/addresses` (`wrangler email
 routing addresses create`). The one the account signs in to Cloudflare with is confirmed at once.
   Registering it again changes nothing and isn't refused.
@@ -151,13 +148,20 @@ without signing in or sending:
   sending with its mail account keeps it: nothing switches by itself.
 - Turning the domain on is one press on the Email page, with the site's key; the page then says
   whether it's ready.
-- Not ready: the page lists each record to add, as it does for DMARC, and leaves DMARC to its own
-  check (never Cloudflare's `p=reject`). The call that adds missing records isn't built: the key may
-  not edit DNS, and turning on adds them itself (tried).
+- Not ready: the page says so and links to the domain's email sending in Cloudflare's dashboard,
+  where a record in the way is put right. No list of records to add, and no call adding them: the key
+  may not edit DNS, and turning on adds them itself (tried); one in the way is rare.
+- No DMARC check, and no sentence about it on the form. A domain without a DMARC record gets
+  Cloudflare's strict one (`p=reject`) when sending is turned on; an owner who wants another adds
+  theirs first, and it's kept. A check would ask every owner without one for a manual DNS step, to
+  guard the rare domain whose other senders aren't set up properly, which a technical owner knows
+  about and a non-technical one couldn't act on. The hosting doc's "Email" says it in a short
+  paragraph, linking to Cloudflare's page on it.
 - Saving the alerts address registers it; "Waiting for you to confirm" shows until it's confirmed,
   saying the link comes from Cloudflare.
-- The docs tell an owner how to add more addresses to Cloudflare's confirmed list (the free plan sends
-  only to those).
+- Cloudflare's confirmed list (the free plan sends only to those) needs no instructions: the
+  platform registers each address it sends to when it's saved, and an address added by hand in
+  Cloudflare does nothing for the site.
 - Not built: "Send the link again" as its own button (saving the address again sends one; Cloudflare's
   "sent too recently" shows as its message), and email to visitors.
 - A mail account's CPU time on Cloudflare isn't measured first (owner): emails are rare, and an odd
