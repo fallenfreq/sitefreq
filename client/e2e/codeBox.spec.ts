@@ -97,9 +97,16 @@ const wheelAlong = async (page: Page, box: Locator, by: number) => {
 }
 
 /** Wheels a code box back to its start, where its code sits at rest (a box may open scrolled to
- * the cursor), and says where its code is then. */
+ * the cursor), and says where its code is then. By as far as it's scrolled, as a person wheels: a
+ * wheel on past the start is Chrome's to take the page back (Linux). */
 const wheelToStart = async (page: Page, box: Locator) => {
-	await wheel(page, box, -100_000)
+	const along = await box.evaluate((box) => {
+		for (let at = box.querySelector('code'); at && at !== box; at = at.parentElement)
+			if (at.scrollLeft > 0) return at.scrollLeft
+		return 0
+	})
+	if (along === 0) return codePlace(box)
+	await wheel(page, box, -along)
 	let last = Number.NaN
 	await expect
 		.poll(async () => {
