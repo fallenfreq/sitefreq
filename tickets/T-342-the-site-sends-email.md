@@ -65,24 +65,50 @@ nobody goes (T-346).
   whether or not the domain is set up. What's refused has its own codes (`E_SENDER_DOMAIN_NOT_CONFIGURED`,
   `E_EMAIL_SENDING_NOT_READY`, `E_RECIPIENT_PLAN_RESTRICTED`).
 
-Read in Cloudflare's docs and Wrangler 4.176's commands, not tried:
+Tried on somefreq.com (2026-12-31, the owner's yes, with Wrangler 4.176's own sign-in, sending
+through the binding from a Worker run locally; raw output in `~/cfp-stack-parked/t342/trial`):
 
 - A domain is turned on by `POST /zones/{zone}/email/sending/subdomains` (`wrangler email sending
-enable`), its records read and fixed by that subdomain's `/dns`. Whether turning it on also adds the
-  records isn't said.
+enable`), which added its records too, all under `cf-bounce`, within 25 seconds. The mail service's
+  own records (Zoho's) were left as they were. Cloudflare gave the domain an earlier created date, so
+  it may have been turned on again, not for the first time. Wrangler's sign-in isn't the site's key,
+  so whether Email Sending Write alone adds them is to try with the key (T-351); if it doesn't, the
+  Email page shows each record to add, as it does for DMARC.
+- A DMARC record of `p=none`, added first by hand, was left alone, and Cloudflare calls the records
+  configured. Without one it adds `p=reject` (its docs), which can stop mail the domain's other
+  services send. Adding it takes permission to edit DNS, which the site's key doesn't get (T-351):
+  the Email page looks the record up in public DNS and, when there's none, asks the owner to add it.
 - An address is registered by `POST /accounts/{account}/email/routing/addresses` (`wrangler email
-routing addresses create`); its `verified` is empty until confirmed.
-- The permissions are Email Sending Write, which can be for one zone, and Email Routing Addresses Write,
-  for the account.
+routing addresses create`). The one the account signs in to Cloudflare with is confirmed at once.
+  Registering it again changes nothing and isn't refused.
+- An address not registered, or confirmed only seconds ago, is refused with `E_RECIPIENT_NOT_ALLOWED`,
+  not the plan's own code. It was still refused a second or two after it was confirmed, and sent to
+  about 20 seconds after.
+- Any other address is emailed a link by that call and waits, unconfirmed. Calling again sends another
+  link ("Send the link again"), but is refused (code 2025, "sent too recently") for a while: refused
+  just under 5 minutes after the first, accepted just over 7 after.
+- The link still worked over an hour and a half after it was sent. The list of addresses then gives the
+  time it was confirmed, in place of `pending`, which is how the page can tell.
+- Cloudflare's email doesn't name the site, and speaks of "Email Routing" and "forwarded emails", so the
+  page has to say that the link comes from Cloudflare.
+
+Read in Cloudflare's docs, not tried:
+
+- `GET .../subdomains/{id}/dns/status` says whether the records are right (`ready`, `unconfigured`,
+  `unlocked`, `misconfigured`), and `POST .../subdomains/{id}/dns` adds missing ones, refusing where
+  others are in the way. A domain just turned on may refuse with `E_EMAIL_SENDING_NOT_READY`.
+- The permissions are Email Sending Write, for the zone, and Email Routing Addresses Write, for the
+  account.
 - On the free plan it sends only to confirmed addresses: enough for alerts, not for visitors, which
   needs the paid plan.
-- Turning on a domain that has no DMARC record adds one of `p=reject`, which can stop mail the domain's
-  other services send. One that's there is left alone, so a gentler one goes in first, which takes
-  permission to edit DNS: the owner adds it, asked by the Email page (T-351). somefreq.com had none
-  on 2026-12-31; on 2027-01-01 it has `p=none`, with Zoho's mail records (SPF and DKIM).
 
-To try on a real domain, with the owner's yes, before building it. Somefreq was set up before this, so
-its permission is made by hand, as its Logs key was.
+Still to try, with the site's key once T-351 is built: the two calls above, and turning a domain on
+with Email Sending Write alone.
+
+How a site gets its permission: settled in T-163 (2027-01-01). Cloudflare's "Connect" sign-in returns
+only to exact addresses it lists, so it can't serve sites on their owners' accounts; each site's one
+Cloudflare key is pasted once from a filled-in link (T-351), and this switch is built after it.
+Somefreq's permission is made by hand, as its Logs key was, until then.
 
 ## Who gets the platform's emails (owner, 2026-12-31)
 
