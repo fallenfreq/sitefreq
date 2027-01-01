@@ -33,6 +33,9 @@ controls, date pickers) light on every page, a dark one too, whatever the device
 thin Mac scrollbar picks its thumb's colour from what's behind it, so it looks right until the
 pointer is over it: then it widens and shows a track, which follows `color-scheme`, white.
 
+The owner compared it on the T-338 code box mock in Dark, with and without `color-scheme: dark`:
+without, the hover track is white, as first seen; with it, it looks normal.
+
 ## What it does (owner, 2027-01-01)
 
 A theme says whether it's light or dark, and Sitefreq tells the browser. The owner chose the theme
