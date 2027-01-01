@@ -38,7 +38,7 @@ database and settings are in its repo's README (`fallenfreq/somefreq`).
     config and any `CLOUDFLARE_ENV`; staging's too), it:
 
     1. Checks, changing nothing: the site's addresses and its Worker's name, if its `[vars]` don't
-       name them ("Its address" below; `CLOUDFLARE_WORKER_NAME`, "Logs"), and whether the Worker has
+       name them ("Its address" below; `CLOUDFLARE_WORKER_NAME`, "The site's key to its host"), and whether the Worker has
        its session secret (one in `[vars]` counts). Only Cloudflare's plain answer that the Worker isn't made yet or has none
        counts as none: any other stops the deploy, as a new secret over one there would leave all
        that's sealed with it unopenable (docs/auth.md, "Tokens at rest").
@@ -237,21 +237,51 @@ entry reaches the logs up to a minute after it happens.
 The page reads them through one reader (`api/src/logs/`), put together in `api/src/logs/index.ts`,
 the one place naming its provider; another provider is one more file in `api/src/providers/`.
 Cloudflare's (`api/src/providers/cloudflareLogs.ts`) reads Workers Logs, which the free plan keeps 7
-days, with these settings. Without the first three, the page says the logs aren't connected; staging needs them in its
-`[previews.vars]` too, as a preview takes none of the top's ("Staging").
+days, with the site's key to its host ("The site's key to its host"). Without it, the page says why:
+the key isn't added yet, or the host's settings lack part of it, or the site isn't connected at all.
+A key Cloudflare refuses is said, with where to replace it. Each links to the Hosting page, but a site
+not connected, and a refused key set in the host's settings, which is replaced there.
 
-| Setting                   | Kind     | What it is                                                         |
-| ------------------------- | -------- | ------------------------------------------------------------------ |
-| `CLOUDFLARE_READ_TOKEN`   | secret   | A read-only key to the site's Cloudflare account                   |
-| `CLOUDFLARE_ACCOUNT_ID`   | variable | The account the Worker is on                                       |
-| `CLOUDFLARE_WORKER_NAME`  | variable | The Worker's name, given by the deploy unless `[vars]` names it    |
-| `CLOUDFLARE_PREVIEW_NAME` | variable | Staging's alone (`[previews.vars]`): its preview's name, `staging` |
+Staging and live are one Worker, so their entries are in the same logs: live's page shows those of
+no preview, staging's those of its own (`CLOUDFLARE_PREVIEW_NAME`, below).
 
-The key is an account API token (Manage Account → Account API Tokens → Create Token, from scratch)
-with the one permission **Observability Read**, for the site's account. Staging and live are one
-Worker, so their entries are in the same logs: live's page shows those of no preview, staging's
-those of its own. A preview keeps secrets of its own, so the key is set for both: `wrangler secret put
-CLOUDFLARE_READ_TOKEN`, and `wrangler preview base-config secret put CLOUDFLARE_READ_TOKEN`.
+## The site's key to its host
+
+The running site asks its host for things: its logs now, and email through Cloudflare once that's
+turned on (T-342). It does so with one key, its own: an admin pastes it on the Hosting page (`/admin/hosting`), or it's
+set in the host's settings, which win as a group ("Settings"). The page asks the hosting's provider
+what connecting takes (`api/src/hosting/`, the provider named in `api/src/hosting/index.ts`), so another
+host brings its own way; every feature gets the connection from that one place. A pasted key is
+checked with the host before it's kept, sealed with the site's secret (docs/auth.md, "Tokens at rest"),
+and never sent to the browser or shown again; it's replaced by pasting another, and taken away by
+deleting it at the host. A key that won't open (the site's secret changed without keeping the previous
+one) counts as none. Staging has its own database ("Staging"): its key is its own, or the one copied
+with live's data if its secret is live's.
+
+Cloudflare's (`api/src/providers/cloudflareHosting.ts`): the page links to Cloudflare's new-key page
+filled in, named `Sitefreq: <Worker name>`, for the whole account, with the permissions the site uses:
+Observability Read (the logs), Email Sending Edit and Email Routing Addresses Edit (email). The owner
+makes it and pastes it back; Save asks Cloudflare which accounts the key reaches and keeps the one,
+so the key's account is its own. No DNS permission: a key the site keeps for good can't repoint its
+domain.
+
+| Setting                    | Kind     | What it is                                                                                 |
+| -------------------------- | -------- | ------------------------------------------------------------------------------------------ |
+| `CLOUDFLARE_WORKER_NAME`   | variable | The Worker's name, given by the deploy unless `[vars]` names it; without it, not connected |
+| `CLOUDFLARE_RUNTIME_TOKEN` | secret   | Optional: the key, set by hand, in place of a pasted one                                   |
+| `CLOUDFLARE_ACCOUNT_ID`    | variable | With `CLOUDFLARE_RUNTIME_TOKEN`: its account. Both or neither                              |
+| `CLOUDFLARE_PREVIEW_NAME`  | variable | Staging's alone (`[previews.vars]`): its preview's name, `staging`                         |
+
+A preview takes none of the top's variables or secrets ("Staging"), so staging names its own in
+`[previews.vars]`, and a key set by hand for it with `wrangler preview base-config secret put
+CLOUDFLARE_RUNTIME_TOKEN`.
+
+The site has two Cloudflare keys, each for its own time:
+
+| Key                        | Set by                                               | Used                  | May                                       |
+| -------------------------- | ---------------------------------------------------- | --------------------- | ----------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`     | Cloudflare's build (its name, not ours)              | While the site builds | Deploy: code, migrations, secrets, queues |
+| `CLOUDFLARE_RUNTIME_TOKEN` | The owner, pasted on the Hosting page or set by hand | While the site runs   | Read logs, send email through Cloudflare  |
 
 ## Failed deployments
 
@@ -327,10 +357,10 @@ site can't write its host's settings without a key that could also replace its c
 is the same on every host. When both are there, the host's setting wins, taken as a group where a
 provider's settings go together, so settings set by hand keep working and nothing replaces them.
 
-| Setting                                                                                                                          | What it is                             |
-| -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
-| `OIDC_*`, `APP_ORIGINS`, `SESSION_SECRET*`, `ZITADEL_PROJECT_ID`, `ZITADEL_SERVICE_TOKEN`, `ADMIN_EMAIL`, `DEV_INSECURE_COOKIES` | Signing in: `docs/auth.md`, "Settings" |
-| `CLOUDFLARE_*`                                                                                                                   | The Logs page: "Logs"                  |
+| Setting                                                                                                                          | What it is                                               |
+| -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `OIDC_*`, `APP_ORIGINS`, `SESSION_SECRET*`, `ZITADEL_PROJECT_ID`, `ZITADEL_SERVICE_TOKEN`, `ADMIN_EMAIL`, `DEV_INSECURE_COOKIES` | Signing in: `docs/auth.md`, "Settings"                   |
+| `CLOUDFLARE_*`                                                                                                                   | The site's key to its host: "The site's key to its host" |
 
 ## Setting a site up
 
@@ -341,7 +371,8 @@ provider's settings go together, so settings set by hand keep working and nothin
    `CLOUDFLARE_ACCOUNT_ID` set, makes it, with its tables, addresses, session secret and failed-build
    subscription ("The Worker"); then in its Settings → Builds, connect the site's GitHub repository.
    A domain is added in the dashboard, then deployed again ("Its address" in "The Worker").
-5. The other secrets ("Settings").
+5. The other secrets ("Settings"). The site's key to its host is pasted on its Hosting page once it
+   runs ("The site's key to its host").
 6. Any rows of the site's own it needs.
 7. The design: open the site and sign in as an admin, which sets it up (docs/themes.md, "A new site's
    design"). Until then its pages show unstyled.

@@ -13,7 +13,7 @@
 			>
 				<div v-if="isSettingUp" class="sl-stack sf-size-md sf-gap-md">
 					<h2 id="sending" class="sf-heading-3">Your mail account</h2>
-					<SettingForm :save="setUpNow" save-words="Turn on" @close="closeSetUp">
+					<SettingForm :save="setUpNow" save-button-label="Turn on" @close="closeSetUp">
 						<MailAccountFields v-model="account" />
 						<FromFields v-model="from" />
 					</SettingForm>

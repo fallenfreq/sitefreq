@@ -1,6 +1,6 @@
 <template>
 	<div class="sl-stack sf-size-md">
-		<SettingForm v-if="isOpen" :save="save" @close="close"><slot /></SettingForm>
+		<SettingForm v-if="isOpen && save" :save="save" @close="close"><slot /></SettingForm>
 		<div
 			v-else
 			class="sl-split sl-align-y-center sf-gap-md"
@@ -17,13 +17,14 @@
 				</div>
 			</div>
 			<SfButton
+				v-if="save"
 				ref="opener"
 				:loudness="1"
 				variant="primary"
 				size="2xs"
 				:aria-describedby="labelId"
 				@click="open"
-				>Change</SfButton
+				>{{ buttonLabel }}</SfButton
 			>
 		</div>
 	</div>
@@ -35,8 +36,16 @@ import SfButton from '#/components/ui/SfButton.vue'
 import { useSettingForm } from '#/composables/useSettingForm'
 import { useId, useTemplateRef } from 'vue'
 
-// A setting as it is, with a button that opens the boxes to change it, in its slot.
-defineProps<{ label: string; value: string; detail?: string; save: () => Promise<void> }>()
+// A setting as it is, with a button that opens the boxes to change it, in its slot; without `save`,
+// one the page can't change.
+const { buttonLabel = 'Change' } = defineProps<{
+	label: string
+	value: string
+	detail?: string
+	save?: () => Promise<void>
+	/** What its button says. */
+	buttonLabel?: string
+}>()
 /** Its boxes are opening: they take what's saved. */
 const emit = defineEmits<{ open: [] }>()
 

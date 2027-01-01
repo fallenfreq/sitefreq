@@ -3,7 +3,7 @@ id: T-351
 name: "A site's Cloudflare key"
 epic: 'Split: setting up a site'
 type: feature
-state: unstarted
+state: started
 priority:
 created: 2027-01-01
 completed:
@@ -48,3 +48,23 @@ edit the zone's DNS, which could also repoint the domain; a key the site keeps f
 get that. Before turning email on, the Email page (T-342) looks the domain's DMARC record up in
 public DNS, needing no permission, and if there's none shows the one record to add and a link to
 Cloudflare's DNS page, and waits.
+
+## Built (2027-01-01)
+
+- A Hosting page in the admin (after Logs) holds the key; T-326's allowances can join it. Its words
+  and link are the provider's. States, in order: not connected (no Worker name), set in the host's
+  settings (or part of it, saying what's missing), saved, none. No remove: deleting the key at
+  Cloudflare takes it away. The Logs page links to the Hosting page, where the link to Cloudflare is
+  (the "link again", one link in one place).
+- The key's account is its own: Save asks Cloudflare which accounts it reaches (`GET /accounts`,
+  tried with the Logs key: its one account) and keeps the one with the key. So the host's group is
+  `CLOUDFLARE_RUNTIME_TOKEN` with `CLOUDFLARE_ACCOUNT_ID`, both or neither; the deploy gives only the
+  Worker's name (T-349). A key reaching several accounts is refused.
+- The logs permission is Observability Read (the one the Logs key has), not Workers Observability
+  Read, a different permission. All three are the account's; the link ticks email's as Edit.
+- A key that won't open (the site's secret changed without the previous one) counts as none.
+- Go-live (the owner's yes): Somefreq's releases go live by themselves, so set
+  `CLOUDFLARE_RUNTIME_TOKEN` (live's, and staging's preview secret) to the Logs key before the release
+  reaches it, then delete `CLOUDFLARE_READ_TOKEN`. Its `CLOUDFLARE_ACCOUNT_ID` stays in `[vars]` and
+  `[previews.vars]` (the host's key's partner), and its `wrangler.toml` comment naming the old secret
+  and "Logs" points to "The site's key to its host". A name taken away: released as major.

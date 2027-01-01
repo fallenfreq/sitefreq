@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures'
-import { fakeReplies, Refusal, type Json } from './helpers'
+import { fakeReplies, type Json } from './helpers'
 
 // The Logs page (T-332). No check can sign in, so the admin's session and the server's answers are
 // faked; api/test/logs.test.mjs has the server's, Cloudflare's reader among them.
@@ -16,10 +16,21 @@ const row = (n: number, more: Record<string, Json> = {}): Json => ({
 })
 
 test("a site whose logs aren't connected says so", async ({ page }) => {
-	await fakeReplies(page, { ...admin, 'adminLogs.list': { connected: false } })
+	await fakeReplies(page, {
+		...admin,
+		'adminLogs.list': { connected: false, why: 'not-connected' },
+	})
 	await page.goto('/admin/logs')
 	await expect(page.getByText("This site's logs aren't connected")).toBeVisible()
 	await expect(page.getByRole('table')).toHaveCount(0)
+})
+
+test('a site without its key to its host leads to the Hosting page', async ({ page }) => {
+	await fakeReplies(page, { ...admin, 'adminLogs.list': { connected: false, why: 'none' } })
+	await page.goto('/admin/logs')
+	await expect(page.getByText("which hasn't been added yet")).toBeVisible()
+	await page.getByRole('link', { name: 'Add the key on the Hosting page' }).click()
+	await expect(page).toHaveURL(/\/admin\/hosting$/)
 })
 
 test('the rows show newest first, problems only at first, and older ones a page at a time', async ({
@@ -81,17 +92,45 @@ test('the rows show newest first, problems only at first, and older ones a page 
 	await expect(page.getByRole('button', { name: 'Show older' })).toHaveCount(0)
 })
 
-test("a refused key shows the server's words", async ({ page }) => {
+test('a refused key says so, and where to replace it', async ({ page }) => {
+	const refusal = "Cloudflare doesn't know the site's key: it may have been deleted"
 	await fakeReplies(page, {
 		...admin,
-		'adminLogs.list': new Refusal(
-			'PRECONDITION_FAILED',
-			"Cloudflare refused the site's logs key: it may have been deleted",
-		),
+		'adminLogs.list': { connected: false, why: 'refused', refusal, setInHost: false },
 	})
 	await page.goto('/admin/logs')
-	await expect(page.getByRole('alert')).toContainText(
-		"Cloudflare refused the site's logs key: it may have been deleted",
-	)
-	await expect(page.getByText("This list couldn't be loaded.")).toBeVisible()
+	await expect(page.getByText(`${refusal}.`)).toBeVisible()
+	await expect(
+		page.getByRole('link', { name: 'Replace the key on the Hosting page' }),
+	).toBeVisible()
+	await expect(page.getByRole('table')).toHaveCount(0)
+})
+
+test("one set in the hosting's settings is replaced there, with no link", async ({ page }) => {
+	const refusal = "Cloudflare doesn't know the site's key: it may have been deleted"
+	await fakeReplies(page, {
+		...admin,
+		'adminLogs.list': { connected: false, why: 'refused', refusal, setInHost: true },
+	})
+	await page.goto('/admin/logs')
+	await expect(page.getByText(`${refusal}. Replace it in the hosting's settings.`)).toBeVisible()
+	await expect(page.getByRole('link', { name: /Hosting page/ })).toHaveCount(0)
+})
+
+test('a key refused on a later page says so in place of the list', async ({ page }) => {
+	const refusal = "Cloudflare doesn't know the site's key: it may have been deleted"
+	await fakeReplies(page, {
+		...admin,
+		'adminLogs.list': (_, input) =>
+			(input as { older: string | null }).older
+				? { connected: false, why: 'refused', refusal, setInHost: false }
+				: { connected: true, rows: [row(1)], older: 'id-1' },
+	})
+	await page.goto('/admin/logs')
+	await page.getByRole('button', { name: 'Show older' }).click()
+	await expect(page.getByText(`${refusal}.`)).toBeVisible()
+	await expect(
+		page.getByRole('link', { name: 'Replace the key on the Hosting page' }),
+	).toBeVisible()
+	await expect(page.getByRole('table')).toHaveCount(0)
 })

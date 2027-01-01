@@ -159,7 +159,7 @@ export function cloudflareHost(): DeployHost {
 
 	return {
 		namedSettings: new Set(Object.keys(config.vars)),
-		// The Logs page's (docs/hosting.md, "Logs").
+		// The site's connection to its host (docs/hosting.md, "The site's key to its host").
 		hostSettings: { CLOUDFLARE_WORKER_NAME: workerName },
 
 		async addresses() {

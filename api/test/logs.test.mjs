@@ -9,10 +9,17 @@ import { cloudflareLogs } from '../dist/providers/cloudflareLogs.js'
 import { appRouter } from '../dist/routes/appRouter.js'
 import { readTestAddresses } from './appRoutes.mjs'
 
+// The key set in the host's settings; the site's own key is the hosting tests' (hosting.test.mjs).
 const settings = {
-	CLOUDFLARE_READ_TOKEN: 'read-key',
+	CLOUDFLARE_RUNTIME_TOKEN: 'read-key',
 	CLOUDFLARE_ACCOUNT_ID: 'account-1',
 	CLOUDFLARE_WORKER_NAME: 'somefreq',
+}
+const connection = {
+	token: 'read-key',
+	accountId: 'account-1',
+	workerName: 'somefreq',
+	previewName: null,
 }
 const DAY = 24 * 60 * 60 * 1000
 
@@ -43,14 +50,8 @@ afterEach(() => {
 	globalThis.fetch = real
 })
 
-const read = (env = settings, asking = {}) =>
-	cloudflareLogs(env).read({ problemsOnly: false, count: 2, older: null, ...asking })
-
-test("without its key, account or Worker the logs aren't connected; the preview's name is optional", () => {
-	for (const name of Object.keys(settings))
-		assert.equal(cloudflareLogs({ ...settings, [name]: undefined }), null, name)
-	assert.notEqual(cloudflareLogs(settings), null)
-})
+const read = (given = connection, asking = {}) =>
+	cloudflareLogs(given).read({ problemsOnly: false, count: 2, older: null, ...asking })
 
 test("it asks for the Worker's live entries of the last 7 days, one more than shown", async () => {
 	cloudflare(answer([]))
@@ -75,10 +76,7 @@ test("it asks for the Worker's live entries of the last 7 days, one more than sh
 
 test("staging asks for its preview's entries; problems only for errors and warnings; older from where the last page ended", async () => {
 	cloudflare(answer([]))
-	await read(
-		{ ...settings, CLOUDFLARE_PREVIEW_NAME: 'staging' },
-		{ problemsOnly: true, older: 'id-7' },
-	)
+	await read({ ...connection, previewName: 'staging' }, { problemsOnly: true, older: 'id-7' })
 	const [{ body }] = asked
 	assert.deepEqual(body.parameters.filters.slice(1), [
 		{ key: '$workers.preview.slug', operation: 'eq', type: 'string', value: 'staging' },
@@ -138,12 +136,12 @@ test('one more than shown says there are older, from the last one shown', async 
 })
 
 test('a refused key says so; any other refusal is a failure', async () => {
-	for (const status of [401, 403]) {
+	for (const [status, message] of [
+		[401, /doesn't know the site's key/],
+		[403, /isn't allowed to read logs/],
+	]) {
 		cloudflare(() => Response.json({ success: false }, { status }))
-		await assert.rejects(read(), {
-			name: 'LogsRefused',
-			message: /refused the site's logs key/,
-		})
+		await assert.rejects(read(), { name: 'LogsRefused', message })
 	}
 	cloudflare(() =>
 		Response.json({ success: false, errors: [{ message: 'Bad query' }] }, { status: 400 }),
@@ -197,11 +195,21 @@ test('only an admin reads them', async () => {
 	assert.equal(asked.length, 0)
 })
 
-test("a site without the settings says its logs aren't connected", async () => {
+test("a site without its Worker's name or its key says why its logs aren't connected", async () => {
 	cloudflare(answer([]))
-	assert.deepEqual(await site({ env: {} }).adminLogs.list({ problemsOnly: true }), {
-		connected: false,
-	})
+	const secret = { SESSION_SECRET: 'x'.repeat(32) }
+	for (const [env, why] of [
+		[{}, 'not-connected'],
+		[{ ...secret, CLOUDFLARE_WORKER_NAME: 'somefreq' }, 'none'],
+		[
+			{ CLOUDFLARE_WORKER_NAME: 'somefreq', CLOUDFLARE_ACCOUNT_ID: 'account-1' },
+			'host-missing',
+		],
+	])
+		assert.deepEqual(await site({ env }).adminLogs.list({ problemsOnly: true }), {
+			connected: false,
+			why,
+		})
 	assert.equal(asked.length, 0)
 })
 
@@ -222,8 +230,11 @@ test("the rows come a page at a time, and a refused key's words reach the page",
 	})
 	assert.equal(asked[0].body.limit, 51)
 	cloudflare(() => Response.json({ success: false }, { status: 403 }))
-	await assert.rejects(site().adminLogs.list({ problemsOnly: true }), {
-		code: 'PRECONDITION_FAILED',
-		message: /refused the site's logs key/,
+	assert.deepEqual(await site().adminLogs.list({ problemsOnly: true }), {
+		connected: false,
+		why: 'refused',
+		refusal:
+			"Cloudflare refused the site's key: it isn't allowed to read logs, or is for another account",
+		setInHost: true,
 	})
 })

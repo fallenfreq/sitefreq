@@ -142,8 +142,9 @@ again on the Email page before `SESSION_SECRET_PREVIOUS` is taken away. Sign-in'
 site set up itself aren't sealed again either: once the previous secret is taken away, the next Sign
 in press sets sign-in up again, which needs `ZITADEL_SERVICE_TOKEN` and `ADMIN_EMAIL` as the first
 setup did (the owner already admin in Zitadel is found, not given it twice), and sessions can't
-refresh until then ("Zitadel"). (Zitadel's own login app signs its cookies the same way: HKDF per
-purpose, versioned.)
+refresh until then ("Zitadel"). Nor is the site's key to its host (docs/hosting.md, "The site's key
+to its host"): paste it again on the Hosting page before the previous secret is taken away.
+(Zitadel's own login app signs its cookies the same way: HKDF per purpose, versioned.)
 
 ### Refreshing
 

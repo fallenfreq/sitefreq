@@ -13,7 +13,7 @@
 		<div class="sl-cluster sl-align-x-end sf-gap-sm">
 			<SfButton :disabled="isSaving" @click="close">Cancel</SfButton>
 			<SfButton type="submit" :loudness="3" variant="primary" :loading="isSaving">
-				{{ saveWords }}
+				{{ saveButtonLabel }}
 			</SfButton>
 		</div>
 	</form>
@@ -25,10 +25,10 @@ import { errorMessage, logProblem } from '#/services/errors'
 import { onMounted, ref, useTemplateRef } from 'vue'
 
 // The boxes that change a setting, in its slot. It says itself why a save failed, and stays open.
-const { save, saveWords = 'Save' } = defineProps<{
+const { save, saveButtonLabel = 'Save' } = defineProps<{
 	save: () => Promise<void>
 	/** What its button says. */
-	saveWords?: string
+	saveButtonLabel?: string
 }>()
 /** Saved, or cancelled; and whether focus was in it. */
 const emit = defineEmits<{ close: [hadFocus: boolean] }>()

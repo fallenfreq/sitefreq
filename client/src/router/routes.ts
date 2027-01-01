@@ -90,6 +90,11 @@ export const platformRoutes: readonly RouteRecordRaw[] = [
 				component: () => import('../views/admin/AdminLogsView.vue'),
 			},
 			{
+				path: 'hosting',
+				name: 'admin-hosting',
+				component: () => import('../views/admin/AdminHostingView.vue'),
+			},
+			{
 				path: 'themes',
 				name: 'admin-themes',
 				component: () => import('../views/admin/themes/ThemesView.vue'),
