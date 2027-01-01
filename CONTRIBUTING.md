@@ -86,7 +86,8 @@ the answer (`pnpm release -- --spec adds`). Never run the command by hand. The k
 change: until launch the versions are 0.x, where a breaking change raises the middle number and
 anything else the last. 1.0.0 is for launch, which the command can't reach. Sites that choose to
 take a release live by themselves (docs/sites.md, "Going live by itself"); when a release raises the
-last change for themes, its output says a site's own themes need re-stamping first: tell the owner.
+last change for themes, it re-stamps test-site's own themes, and its output says other sites' own
+themes need re-stamping first: tell the owner.
 
 **A pre-release**, when the owner says "pre-release", to look at a change on a site's staging copy
 before it goes live: `pnpm release -- --rc` makes the next `-rc.N` (`0.4.0-rc.1`, then

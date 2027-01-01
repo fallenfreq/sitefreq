@@ -8,7 +8,8 @@
 // version (src/version.ts), the spec's (design-system/version.ts), the version in each platform
 // package's package.json (the root's and every `@sitefreq/` one's but the design system's, which
 // states the spec's), Root's and Dark's files and, when the theme file's format takes something
-// away, the version today's format begins at (src/domain/themeFileFormats.ts). test/releaseRecord.test.mjs checks the versions
+// away, the version today's format begins at (src/domain/themeFileFormats.ts), and when the last
+// change for themes rises, test-site's own themes' `engines`. test/releaseRecord.test.mjs checks the versions
 // against the record between releases. With `--commit` it commits exactly those files, as the landing lane's step
 // (land.config.json): with --no-verify, as GitHub runs the commit hooks' checks on it anyway and
 // under the lane's lock they'd only lengthen every turn.
@@ -16,6 +17,7 @@ import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
+import semver from 'semver'
 import { z } from 'zod'
 import { platformThemeFiles } from '../dist/domain/platformThemes.js'
 import {
@@ -154,6 +156,34 @@ const themeFiles = files.map(({ name }, at) => {
 })
 
 const root = path.dirname(api)
+
+// The repo's own site's themes (test-site/themes/), which its checks build on the platform's: when
+// the last change for themes rises, each states it in `engines`, a patch of its version, as a site's
+// maintainer does by hand (docs/sites.md, "Updating Sitefreq"). Stamped before, the release's
+// version would refuse them, and stamped after, the release's checks would.
+const SITE_THEMES = path.join(root, 'test-site/themes')
+const siteThemes =
+	record.lastChangeForThemes === last.lastChangeForThemes
+		? []
+		: fs
+				.readdirSync(SITE_THEMES)
+				.filter((name) => name.endsWith('.json'))
+				.map((name) => {
+					const file = path.join(SITE_THEMES, name)
+					const raw = z
+						.record(z.string(), z.unknown())
+						.parse(JSON.parse(fs.readFileSync(file, 'utf8')))
+					const version = semver.inc(z.string().parse(raw['version']), 'patch')
+					if (!version) throw new Error(`${name}'s version can't be read`)
+					return {
+						file,
+						theme: {
+							...raw,
+							engines: { sitefreq: `>=${record.lastChangeForThemes}` },
+							version,
+						},
+					}
+				})
 const manifests = packages
 	.filter(({ name, path: folder }) => folder === root || name.startsWith('@sitefreq/'))
 	.map(({ name, path: folder }) => {
@@ -169,7 +199,7 @@ fs.writeFileSync(SPEC_VERSION_FILE, specVersion)
 if (formats !== undefined) fs.writeFileSync(FORMATS_FILE, formats)
 for (const { file, manifest } of manifests)
 	fs.writeFileSync(file, `${JSON.stringify(manifest, null, '\t')}\n`)
-for (const { file, theme } of themeFiles)
+for (const { file, theme } of [...themeFiles, ...siteThemes])
 	fs.writeFileSync(file, `${JSON.stringify(theme, null, '\t')}\n`)
 console.log(
 	`Released: Sitefreq ${record.platform}, the spec ${record.spec}; themes last changed in ${record.lastChangeForThemes}.`,
@@ -186,6 +216,7 @@ if (commit) {
 		...(formats === undefined ? [] : [FORMATS_FILE]),
 		...manifests.map(({ file }) => file),
 		...themeFiles.map(({ file }) => file),
+		...siteThemes.map(({ file }) => file),
 	]
 	execFileSync('git', ['add', '--', ...written], { cwd: api, stdio: 'inherit' })
 	const kind = rc ? 'pre-release' : 'release'
