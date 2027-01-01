@@ -270,6 +270,17 @@
 				"xcode-dusk"
 			]
 		},
+		"colorScheme": {
+			"type": "string",
+			"enum": [
+				"light",
+				"dark"
+			],
+			"description": "Whether it's light or dark, so the browser draws its own parts, such as scrollbars, to match",
+			"examples": [
+				"light"
+			]
+		},
 		"tokens": {
 			"description": "Values for the spec's tokens, by their whole name",
 			"type": "object",
@@ -2330,7 +2341,8 @@
 		"engines",
 		"id",
 		"name",
-		"version"
+		"version",
+		"colorScheme"
 	],
 	"additionalProperties": false,
 	"allOf": [

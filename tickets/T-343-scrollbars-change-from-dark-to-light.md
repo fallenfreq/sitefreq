@@ -25,3 +25,38 @@ track. Seen while trying T-338's code box.
 - The themes drop a scroll area's fades where it shows its scrollbars (`sl-scrollbars`), so since T-338 a code
   box doesn't fade. On a Mac, whose scrollbars show only while scrolling, nothing then shows that code is cut
   off. Whether that is right.
+
+## Found (2027-01-01)
+
+The cause is `color-scheme`. No theme sets it, so the browser draws its own parts (scrollbars, form
+controls, date pickers) light on every page, a dark one too, whatever the device asks for. Chrome's
+thin Mac scrollbar picks its thumb's colour from what's behind it, so it looks right until the
+pointer is over it: then it widens and shows a track, which follows `color-scheme`, white.
+
+## What it does (owner, 2027-01-01)
+
+A theme says whether it's light or dark, and Sitefreq tells the browser. The owner chose the theme
+saying it over Sitefreq working it out from the page's colour.
+
+- A theme file's `colorScheme`, `"light"` or `"dark"`, is required in every theme, a child too: one
+  that leaves it out can't say it wrong by accident, and a child's would be the nearest theme's
+  around it, not its parent's (a child of Root worn inside a dark page would turn dark). Root says
+  light, Dark dark. A Sitefreq setting beside `codeColors`, not the spec's. A theme's rule may still
+  set `color-scheme` on a box within its area.
+- Each theme's `color-scheme` is written with its tokens, wherever they go: on the page (`:root`)
+  for the main theme, so the page's own scrollbar follows, and on every element wearing a theme's
+  class, `<html>` when it's the light or dark theme.
+- Stored on each release, never blank. Releases stored before it are dark when theirs is the site's
+  dark theme or is Sitefreq's Dark, else light; the migration ends as a design save.
+- A file without it is refused at install, as any file missing a required field. The format takes
+  something away: the release is `--format takes-away`, so Root, Dark, test-site's example and
+  Somefreq's lilac each get it, a new version and `engines` stamped at that release.
+
+## Left for later
+
+- Whether the Themes page offers only dark themes as the dark one.
+- A warning when a theme's `colorScheme` and its page's colour disagree.
+- On a dark page, Chrome paints an opaque backdrop behind an embedded page that says no
+  `color-scheme` (an accepted limit; a YouTube player fills its box, so it doesn't show).
+- A code box lost its fades to its scrollbars in T-338, and a Mac shows them only while scrolling,
+  so nothing then shows code is cut off (the third question above).

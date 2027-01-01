@@ -30,6 +30,7 @@ const stylesheet = async (db) => (await built(db)).css
 async function addTheme(db, name, activationClass, more = {}) {
 	return storeFile(db, {
 		engines,
+		colorScheme: 'light',
 		id: crypto.randomUUID(),
 		name,
 		class: activationClass,

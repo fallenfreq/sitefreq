@@ -13,6 +13,7 @@ import {
 	LIGHT_THEME_PROPERTY,
 	THEMES_ON_PROPERTY,
 } from '@sitefreq/shared/stylesheet'
+import type { ColorScheme } from '../schemas/theme.js'
 import { byCodeUnit } from './codeUnits.js'
 import type { CollapseThreshold } from './collapseThresholds.js'
 import { blockSpacing } from './css/blockSpacing.js'
@@ -57,6 +58,8 @@ import { KIND_TO_LAYER, type Layer } from './types.js'
 export interface KeptTheme {
 	id: string
 	class: string
+	/** Written with its tokens, so the browser's own parts (scrollbars) match wherever it starts. */
+	colorScheme: ColorScheme
 }
 
 /** What the build kept, ready to write: the themes that are on, in the list's order, and what the
@@ -209,9 +212,12 @@ const THEMED_ELEMENT_TOO = ':where(:scope, *)'
 // from another (`--sf-primary: var(--sf-primary-4)`) is worked out again wherever a theme
 // changes what it reads. Its theme-wide values for its parent's parts go with them, as they read
 // only tokens. The main theme unsets those only other themes set, so its class starts afresh.
-// Nothing unlayered sets a theme token, so `:where` costs nothing.
+// Nothing unlayered sets a theme token, so `:where` costs nothing. Its `color-scheme` goes with
+// them, on the page for the main theme, so the page's own scrollbar follows it too; being
+// unlayered, it beats a theme's rule on an element wearing a theme's class, not on a box inside.
 function emitTokenBlocks({ scoped, tokensOn }: ThemeStarts, design: KeptDesign): string {
-	const declarations = design.themes.map((_, i) => [
+	const declarations = design.themes.map(({ colorScheme }, i) => [
+		['color-scheme', colorScheme] as const,
 		...(design.tokens[i] ?? []),
 		...(design.themeWide[i] ?? []),
 		...(design.codeColours[i] ?? []),

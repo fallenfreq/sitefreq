@@ -40,6 +40,7 @@ const verdicts = (file) => ({
 const colour = { colorSpace: 'srgb', components: [1, 0.8, 0.9], alpha: 1 }
 const sample = () => ({
 	engines: { ...engines },
+	colorScheme: 'light',
 	id: '5f0c7a52-3a1e-4c2b-9d7e-2b8f6a1c4d3e',
 	name: 'Sample',
 	class: 'sample',
@@ -114,6 +115,13 @@ const faults = {
 	},
 	'a code colour by a meaning the format has not': (file) => {
 		file.rules[0].properties.color.value = { codeColor: 'foreground' }
+	},
+	// Required in a child too (T-343).
+	'no light or dark': (file) => {
+		delete file.colorScheme
+	},
+	'a colour scheme other than light or dark': (file) => {
+		file.colorScheme = 'light dark'
 	},
 	'no Sitefreq versions': (file) => {
 		delete file.engines

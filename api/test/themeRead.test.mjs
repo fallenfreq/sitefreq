@@ -114,6 +114,7 @@ test('every kind of setting reads back as the file gave it, cleared ones include
 const child = (madeProperties) =>
 	themeFile.parse({
 		engines,
+		colorScheme: 'light',
 		id: '00000000-0000-4000-8000-0000000000b1',
 		name: 'Child',
 		class: 'theme-child',

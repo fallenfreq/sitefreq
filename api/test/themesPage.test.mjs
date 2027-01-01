@@ -29,6 +29,7 @@ const TAB = '00000000-0000-4000-8000-00000000000a'
 const OTHER_TAB = '00000000-0000-4000-8000-00000000000b'
 const lilacOnRoot = {
 	engines,
+	colorScheme: 'light',
 	id: crypto.randomUUID(),
 	name: 'Lilac',
 	class: 'theme-lilac',

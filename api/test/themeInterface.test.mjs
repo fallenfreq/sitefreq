@@ -89,6 +89,7 @@ test('an interface the same is neither a major nor a minor, whatever else change
 test("a release's interface: its class, its parts by name, and the properties it makes, sorted", async () => {
 	const { pieces } = await themeReleaseOf({
 		engines,
+		colorScheme: 'light',
 		id: '01000000-0000-7000-8000-0000000000aa',
 		name: 'Main',
 		class: 'theme-main',

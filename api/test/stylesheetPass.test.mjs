@@ -37,6 +37,7 @@ const red = { colorSpace: 'srgb', components: [1, 0, 0], alpha: 1 }
 // deep, as themes are (T-185).
 const trial = {
 	engines,
+	colorScheme: 'light',
 	id: TRIAL,
 	name: 'Trial',
 	class: 'theme-trial',
@@ -74,6 +75,7 @@ const trial = {
 // Its child, for what a child takes from its parent.
 const kid = {
 	engines,
+	colorScheme: 'light',
 	id: KID,
 	name: 'Kid',
 	class: 'theme-kid',
@@ -912,6 +914,7 @@ test("two children of one parent don't meet: one making a property and the other
 		db,
 		themeFile.parse({
 			engines,
+			colorScheme: 'light',
 			id: sibling,
 			name: 'Sibling',
 			class: 'theme-sibling',
@@ -1290,6 +1293,7 @@ test('a theme built on a child is kept, with a warning that themes are two level
 		db,
 		themeFile.parse({
 			engines,
+			colorScheme: 'light',
 			id: grand,
 			name: 'Grand',
 			class: 'theme-grand',

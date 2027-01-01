@@ -51,6 +51,22 @@ parent's parts by their plain names. The underscore is there because neither a c
 name can hold one: with a hyphen, `theme-root` and `fill-alpha` would meet `theme-root-fill` and
 `alpha`.
 
+## Light or dark
+
+Every theme says whether it's light or dark, with `colorScheme`, a child too:
+
+```json
+"colorScheme": "light"
+```
+
+Sitefreq writes it as CSS's `color-scheme` wherever the theme starts: on the page for the main theme,
+and on each element wearing a theme's class, the page's own when it's the light or dark theme. The
+browser then draws its own parts to match, such as scrollbars and form controls; with none, it draws
+them light on a dark page too. A child says it as well, since it isn't taken from its parent: left
+out, a child worn on a box would take the scheme of the theme around it. It's Sitefreq's own
+setting, not the design system's. A theme's rule may still set `color-scheme` on a box inside its
+area.
+
 ## Code's colours
 
 A theme names the colours of its code with `codeColors`, by the name of one of highlight.js's

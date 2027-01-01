@@ -39,6 +39,20 @@ test("the root theme's class brings it back inside another theme", async ({ page
 	expect(await measure(page)).toEqual(root)
 })
 
+// A theme says whether it's light or dark, so the browser draws its own parts (scrollbars, form
+// controls) to match: on the page, as its scrollbar follows `<html>`, and inside it, where a box
+// wearing the main theme is light again on a dark page.
+test('the browser draws its own parts light or dark, as the theme says', async ({ page }) => {
+	await openTests(page, null)
+	const scheme = (at: string) => css(page.locator(at), 'color-scheme')
+	expect(await scheme('html')).toBe('light')
+	await page.getByRole('button', { name: 'Editor actions' }).click()
+	await page.getByRole('switch', { name: 'Dark mode' }).click()
+	await expect.poll(() => scheme('html'), 'the page dark').toBe('dark')
+	await page.locator('.page-content').evaluate((el) => el.classList.add('theme-root'))
+	expect(await scheme('.page-content'), 'Root inside it light').toBe('light')
+})
+
 // A theme's class on an element makes it look as it does with the theme on the whole page: what
 // the page works out from tokens (its text and background, a line's colour from the text colour)
 // is worked out again there, and the theme's own rules reach the element itself. A section starts

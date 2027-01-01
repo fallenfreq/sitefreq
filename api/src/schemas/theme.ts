@@ -41,6 +41,11 @@ export const themes = sqliteTable(
 	(table) => [index('themes_parent_theme_id_idx').on(table.parentThemeId)],
 )
 
+// Whether a theme is light or dark, as CSS's `color-scheme` says it: the browser draws its own
+// parts (scrollbars, form controls) to match (T-343).
+export const COLOR_SCHEMES = ['light', 'dark'] as const
+export type ColorScheme = (typeof COLOR_SCHEMES)[number]
+
 // One installed release of a theme. `activation_class` names the theme, not the release, so
 // installed releases may share one; two that are on may not (`enabledList.ts`).
 export const themeReleases = sqliteTable(
@@ -62,6 +67,7 @@ export const themeReleases = sqliteTable(
 		// The colour scheme of its code, by highlight.js's name. Blank: its parent's, or
 		// the usual one for a main theme.
 		codeColors: text('code_colors', { length: 64 }),
+		colorScheme: text('color_scheme', { enum: COLOR_SCHEMES }).notNull(),
 		// Blank: no note.
 		note: text('note'),
 		createdAt: integer('created_at', { mode: 'timestamp' })

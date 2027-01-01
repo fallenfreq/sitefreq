@@ -12,6 +12,7 @@
 //
 // Plain code, from rows already read (themeRead.ts) or made from a file (themeRows.ts), so an
 // admin's browser runs it too (T-201's "Where it runs is the caller's choice").
+import type { ColorScheme } from '../schemas/theme.js'
 import { byCodeUnit } from './codeUnits.js'
 import type { Shape } from './shapeKey.js'
 import { type StoredValueRead, readStoredValue, readsOfSettings } from './storedValue.js'
@@ -33,6 +34,7 @@ export interface ThemeRecord {
 	sitefreqRange: string
 	/** The colour scheme of its code, by name: one this release has or not. */
 	codeColors: string | null
+	colorScheme: ColorScheme
 	note: string | null
 }
 
@@ -251,6 +253,7 @@ export function themePieces(rows: ThemeRows, releaseIds: readonly string[]): The
 				version: release.version,
 				sitefreqRange: release.sitefreqRange,
 				codeColors: release.codeColors,
+				colorScheme: release.colorScheme,
 				note: release.note,
 			},
 			tokens,

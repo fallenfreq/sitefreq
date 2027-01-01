@@ -22,6 +22,7 @@ const without = (object, key) =>
 // A child of Root, clean, giving a part of its own to its one rule.
 const kid = {
 	engines,
+	colorScheme: 'light',
 	id: '00000000-0000-4000-8000-0000000000c1',
 	name: 'Kid',
 	class: 'theme-kid',
@@ -35,6 +36,7 @@ const kid = {
 // A main theme, clean: Root's tokens and one rule.
 const main = {
 	engines,
+	colorScheme: 'light',
 	id: '00000000-0000-4000-8000-0000000000c2',
 	name: 'Main',
 	class: 'theme-main',

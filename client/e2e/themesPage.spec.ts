@@ -1571,6 +1571,7 @@ const themeFile = (more: Record<string, Json> = {}) => {
 	const range = design.themeRows.releaseRows.find(({ name }) => name === 'Test')?.sitefreqRange
 	return {
 		engines: { sitefreq: range ?? '' },
+		colorScheme: 'light',
 		id: '00000000-0000-4000-8000-0000000000b1',
 		name: 'Sea',
 		class: 'theme-sea',

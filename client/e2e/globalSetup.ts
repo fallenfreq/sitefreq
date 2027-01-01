@@ -52,6 +52,7 @@ export default async function globalSetup(): Promise<void> {
 		const release: string = await installOurTheme(
 			{
 				engines: { sitefreq: `>=${LAST_CHANGE_FOR_THEMES}` },
+				colorScheme: 'light',
 				id: crypto.randomUUID(),
 				name: 'Test',
 				class: TEST_THEME_CLASS,

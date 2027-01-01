@@ -560,7 +560,11 @@ export function stylesheetPass(
 		return kept
 	})
 
-	const themes = on.map(({ theme }) => ({ id: theme.id, class: theme.class }))
+	const themes = on.map(({ theme, pieces: { record } }) => ({
+		id: theme.id,
+		class: theme.class,
+		colorScheme: record.colorScheme,
+	}))
 	const publishedThemes = publishedThemesOf(themes, input.modes)
 	const css = emitStylesheet({
 		themes,

@@ -5,6 +5,7 @@
 import { COMPOSITE_PARTS, findToken } from '@sitefreq/design-system/tokens'
 import { VOCABULARY } from '@sitefreq/design-system/vocabulary'
 import { z } from 'zod'
+import { COLOR_SCHEMES } from '../schemas/theme.js'
 import { CLASS_AND_PART_NAME as NAME } from './classAndPartName.js'
 import { CODE_COLOUR_MEANINGS } from './css/codeColours.js'
 import {
@@ -967,6 +968,13 @@ export const themeFileSchemaFor = (names: Readonly<Record<NameKind, readonly str
 						"The colours of code, by the name of one of highlight.js's base16 schemes. Left out, its parent's, or for a main theme ros-pine-dawn",
 					examples: ['ros-pine-dawn'],
 				}),
+			// Required in a child too: left out, it wouldn't be its parent's but that of the theme
+			// around it, as it's written wherever the theme's tokens are (T-343).
+			colorScheme: z.enum(COLOR_SCHEMES).meta({
+				description:
+					"Whether it's light or dark, so the browser draws its own parts, such as scrollbars, to match",
+				examples: ['light'],
+			}),
 			tokens: notEmpty(releaseKeyed('token', tokenSetting))
 				.optional()
 				.meta({ description: "Values for the spec's tokens, by their whole name" }),

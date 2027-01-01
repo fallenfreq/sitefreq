@@ -6,12 +6,13 @@
 	"id": "b806a8cc-a75c-4264-b3f7-b18dc5cb9452",
 	"name": "Example",
 	"class": "theme-example",
-	"version": "1.0.1",
+	"version": "1.0.2",
 	"parent": {
 		"id": "01000000-0000-7000-8000-000000000000",
 		"versions": "^2.135.0"
 	},
 	"note": "The test site's own theme, the example of one a site adds: Root with its borders drawn at full strength.",
+	"colorScheme": "light",
 	"tokens": {
 		"--sf-border_alpha": {
 			"value": 1,
