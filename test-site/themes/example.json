@@ -1,12 +1,12 @@
 {
 	"$schema": "../node_modules/@sitefreq/api/themes/theme.schema.json",
 	"engines": {
-		"sitefreq": ">=0.7.0"
+		"sitefreq": ">=0.9.0"
 	},
 	"id": "b806a8cc-a75c-4264-b3f7-b18dc5cb9452",
 	"name": "Example",
 	"class": "theme-example",
-	"version": "1.0.2",
+	"version": "1.0.3",
 	"parent": {
 		"id": "01000000-0000-7000-8000-000000000000",
 		"versions": "^2.135.0"

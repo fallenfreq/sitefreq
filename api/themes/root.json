@@ -1,12 +1,12 @@
 {
 	"$schema": "./theme.schema.json",
 	"engines": {
-		"sitefreq": ">=0.7.0"
+		"sitefreq": ">=0.9.0"
 	},
 	"id": "01000000-0000-7000-8000-000000000000",
 	"name": "Root",
 	"class": "theme-root",
-	"version": "2.135.9",
+	"version": "2.135.10",
 	"author": "sitefreq",
 	"note": "Sitefreq's own main theme: a soft lilac brand on a light grey page, with what's raised off it white and lifted by its shadow.",
 	"codeColors": "ros-pine-dawn",

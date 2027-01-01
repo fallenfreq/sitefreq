@@ -64,7 +64,7 @@ type Formats = readonly [ThemeFileFormat, ...ThemeFileFormat[]]
 
 /** The Sitefreq version today's format began at. The release command (`pnpm sitefreq:release`) sets
  * it when the format takes something away, never by hand. */
-export const TODAYS_FORMAT_SINCE = '0.1.0'
+export const TODAYS_FORMAT_SINCE = '0.9.0'
 
 /** Every format this release reads, oldest first: today's only, until one made before the last
  * change for themes can be installed (T-227), when the files made before get an entry of their own. */
