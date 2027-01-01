@@ -169,6 +169,19 @@ test('each line has its number, as it is typed, and typing goes where it should'
 	expect(await numbers(style(page))).toEqual(allRight(2))
 })
 
+test('typing over all the code keeps what is typed, however it was selected', async ({ page }) => {
+	await openStyle(page)
+	await style(page).click()
+	await page.keyboard.type('color: red;')
+	await page.keyboard.press('Shift+Home')
+	await page.keyboard.type('m')
+	await expect(style(page), 'over a line selected with Shift').toHaveText('m')
+	await page.keyboard.press('ControlOrMeta+a')
+	// Text that comes with no key, as an emoji picked or dictation gives it.
+	await page.keyboard.insertText('margin: 0;')
+	await expect(style(page), 'over everything, with no key').toHaveText('margin: 0;')
+})
+
 test('the cursor goes through numbered lines one step at a time', async ({ page }) => {
 	await openCodeView(page, '<p>One</p>')
 	await page.keyboard.press('ControlOrMeta+a')

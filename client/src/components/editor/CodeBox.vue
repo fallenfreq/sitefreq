@@ -166,6 +166,11 @@ defineExpose({ typed, focus: () => editor.value?.commands.focus() })
 	.code-box__numbers > ::before {
 		content: attr(data-line);
 	}
+	/* A block: typing over all of an inline one's text, Chrome and Safari take it away and put what's
+	   typed in its cell, outside what the editor reads, which then loses it. */
+	.code-box pre code {
+		display: block;
+	}
 	.code-box--wraps pre code {
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;
