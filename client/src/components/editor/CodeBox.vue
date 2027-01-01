@@ -166,8 +166,9 @@ defineExpose({ typed, focus: () => editor.value?.commands.focus() })
 	.code-box__numbers > ::before {
 		content: attr(data-line);
 	}
-	/* A block: typing over all of an inline one's text, Chrome and Safari take it away and put what's
-	   typed in its cell, outside what the editor reads, which then loses it. */
+	/* A block, as the reset makes a pre's own code, which this code, in a cell, no longer is: typing
+	   over all of an inline one's text, Chrome and Safari take it away and put what's typed in its
+	   cell, outside what the editor reads, which then loses it. */
 	.code-box pre code {
 		display: block;
 	}

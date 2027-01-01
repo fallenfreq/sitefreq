@@ -142,7 +142,8 @@ export const numberedLines =
 		// The rows each line takes while lines wrap, as last counted, and the width they were counted at.
 		let rows: number[] = []
 		let countedAt = 0
-		// Measured on the code's cell, inside its room: the code in it is inline, as a line of text.
+		// Measured on the code's cell, inside its room: the code in it has no room of its own and takes
+		// the cell's line height.
 		const rowHeight = () => parseFloat(getComputedStyle(codeCell).lineHeight)
 		const linesHeight = () => {
 			const style = getComputedStyle(codeCell)
