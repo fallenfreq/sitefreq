@@ -585,6 +585,7 @@ test("a change to the theme file's format needs the maintainer's word on whether
 	// The last change rising for another reason, with the format the same.
 	const stricter = record({ places: { color: 'ownContent' } })
 	assert.equal(released(record(), stricter, { bump: 'patch' }).lastChangeForThemes, '2.0.0')
+	assert.equal(nextRelease(record(), canUse(stricter), { bump: 'patch' }).formatBegins, undefined)
 	assert.deepEqual(describeChanges(changesForThemes(record(), canUse(now))), [
 		"The theme file's format changed",
 	])

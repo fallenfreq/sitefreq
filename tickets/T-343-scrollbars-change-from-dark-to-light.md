@@ -68,3 +68,6 @@ saying it over Sitefreq working it out from the page's colour.
   `color-scheme` (an accepted limit; a YouTube player fills its box, so it doesn't show).
 - A code box lost its fades to its scrollbars in T-338, and a Mac shows them only while scrolling,
   so nothing then shows code is cut off (the third question above).
+- A release that makes Root a major (a token Root sets taken away) would fail its own checks:
+  test-site's example theme keeps `parent.versions` `^2.x`, and the release's re-stamp of
+  test-site's themes doesn't rewrite it as it does Dark's (found reviewing the release fixes).
