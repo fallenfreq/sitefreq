@@ -36,6 +36,11 @@ pointer is over it: then it widens and shows a track, which follows `color-schem
 The owner compared it on the T-338 code box mock in Dark, with and without `color-scheme: dark`:
 without, the hover track is white, as first seen; with it, it looks normal.
 
+A plain test page without `color-scheme` didn't show it: its scrolling box had its own dark
+background, while the mock's is see-through over a dark panel. We think Chrome takes the track's
+colour from the scrolling box's own background when it has one, and from `color-scheme` when it
+doesn't. Not checked further: the fix works either way.
+
 ## What it does (owner, 2027-01-01)
 
 A theme says whether it's light or dark, and Sitefreq tells the browser. The owner chose the theme
