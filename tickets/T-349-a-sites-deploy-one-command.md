@@ -30,10 +30,11 @@ in order:
   `wrangler.toml` doesn't turn it off, so a first deploy, whose Worker doesn't exist yet, has it
   too (the build's key reads the account's name and the domains, T-163, its trials; to find out:
   that a Worker not made yet reads as no domains). The first is the site's own address, the
-  sitemap's; which of several domains comes first is to settle here. To find out: that a deploy
-  whose `wrangler.toml` has no `routes` leaves a custom domain added in Cloudflare's dashboard in
-  place (Somefreq's is in its `routes`, so this hasn't been met); if it doesn't, the domains read
-  are given to the deploy as its routes.
+  sitemap's; which of several domains comes first is to settle here. A custom domain the owner
+  adds in Cloudflare's dashboard stays through a deploy whose `wrangler.toml` has no `routes`, so
+  the starter has none: Wrangler 4.176 changes a Worker's custom domains only when its config lists
+  some (then replacing them with that list), and Cloudflare's docs say dashboard-only routes are
+  kept by leaving `routes` out (checked 2027-01-01, not tried).
 - The Worker's name (`CLOUDFLARE_WORKER_NAME`, which the Logs page reads, T-351), given the same
   way from the `wrangler.toml` it deploys, as the button's form can rename the project.
 - The migrations, then `wrangler deploy`, then the stylesheet, as `cloudflare:deploy` does now.
