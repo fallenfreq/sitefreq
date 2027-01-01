@@ -121,3 +121,34 @@ export interface Provider {
 	identity: IdentityProvider
 	account: (holder: AccountHolder) => AccountProvider
 }
+
+/**
+ * Why setting sign-in up stopped, and its fix, in words for whoever pressed Sign in: the adapter's,
+ * as they name its settings and its console. Never a setting's value.
+ */
+export class SetupProblem {
+	constructor(readonly fix: string) {}
+}
+
+/**
+ * Sign-in set up by the site itself, the first time someone presses Sign in (docs/auth.md,
+ * "Settings"). `Settings` is what the adapter signs in with; `Stored` is kept sealed in the
+ * database, those settings and what setup needs to carry on.
+ */
+export interface SignInSetup<Settings, Stored extends Settings> {
+	/** The settings the host's own settings name, which win as a group; null when they name none. */
+	fromHost: () => Settings | null
+	/** What's stored, checked when it's read back. */
+	stored: z.ZodType<Stored>
+	/** Whether sign-in can go ahead with what's stored, for the site's addresses. */
+	isReady: (stored: Stored, origins: readonly string[]) => boolean
+	/**
+	 * Carries setup on from what's stored, making only what's missing. `save` keeps a step's result
+	 * at once, so a stop anywhere carries on next time. Throws when the provider can't be reached.
+	 */
+	run: (
+		stored: Stored | null,
+		origins: readonly string[],
+		save: (stored: Stored) => Promise<void>,
+	) => Promise<Stored | SetupProblem>
+}

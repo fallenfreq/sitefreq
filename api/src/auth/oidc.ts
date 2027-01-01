@@ -5,7 +5,8 @@ import type { IdentityProvider, ProviderTokens } from './provider.js'
 // PKCE and state, the client secret sent as HTTP Basic, the ID token checked, then roles and
 // profile from user info — the same source re-checking reads, so a provider that puts roles
 // elsewhere shows at once. Refreshing. An adapter adds what's its provider's own: scopes, and
-// where roles are.
+// where roles are. Its settings are loaded when first needed, as a site may set them up while it
+// runs (docs/auth.md, "Settings"): a request that only reads its session never loads them.
 
 export interface OidcSettings {
 	issuer: string
@@ -13,25 +14,29 @@ export interface OidcSettings {
 	clientSecret: string
 }
 
-export interface OidcAdapter {
+export interface OidcAdapter<Settings extends OidcSettings> {
 	/** Scopes beyond `openid profile email offline_access`. */
-	scopes: string[]
+	scopes: (settings: Settings) => string[]
 	/** Our roles, from the provider's user info. */
-	roles: (claims: Readonly<Record<string, unknown>>) => string[]
+	roles: (claims: Readonly<Record<string, unknown>>, settings: Settings) => string[]
 }
 
 const SCOPES = ['openid', 'profile', 'email', 'offline_access']
 const TIMEOUT_SECONDS = 10
 
-export function oidcProvider(settings: OidcSettings, adapter: OidcAdapter): IdentityProvider {
+export function oidcProvider<Settings extends OidcSettings>(
+	loadSettings: () => Promise<Settings>,
+	adapter: OidcAdapter<Settings>,
+): IdentityProvider {
 	return {
 		async startSignIn(callback, { maxAgeSeconds } = {}) {
+			const settings = await loadSettings()
 			const state = client.randomState()
 			const codeVerifier = client.randomPKCECodeVerifier()
 			const maxAge = maxAgeSeconds === undefined ? {} : { max_age: String(maxAgeSeconds) }
 			const address = client.buildAuthorizationUrl(await configuration(settings), {
 				redirect_uri: callback,
-				scope: [...SCOPES, ...adapter.scopes].join(' '),
+				scope: [...SCOPES, ...adapter.scopes(settings)].join(' '),
 				code_challenge: await client.calculatePKCECodeChallenge(codeVerifier),
 				code_challenge_method: 'S256',
 				state,
@@ -43,6 +48,7 @@ export function oidcProvider(settings: OidcSettings, adapter: OidcAdapter): Iden
 		async finishSignIn(callback, { state, codeVerifier, max_age }) {
 			try {
 				if (!state || !codeVerifier) throw new Error('Sign-in checks missing')
+				const settings = await loadSettings()
 				const config = await configuration(settings)
 				// With max_age, the ID token's auth_time is checked against it.
 				const tokens = await client.authorizationCodeGrant(config, callback, {
@@ -60,7 +66,7 @@ export function oidcProvider(settings: OidcSettings, adapter: OidcAdapter): Iden
 				)
 				return {
 					user: {
-						...currentUser(userInfo),
+						...currentUser(userInfo, settings),
 						subject: idToken.sub,
 						authTime: idToken.auth_time ? new Date(idToken.auth_time * 1000) : null,
 						providerSessionId: text(idToken['sid']),
@@ -76,7 +82,10 @@ export function oidcProvider(settings: OidcSettings, adapter: OidcAdapter): Iden
 		async refresh(refreshToken) {
 			try {
 				return providerTokens(
-					await client.refreshTokenGrant(await configuration(settings), refreshToken),
+					await client.refreshTokenGrant(
+						await configuration(await loadSettings()),
+						refreshToken,
+					),
 				)
 			} catch (error) {
 				if (error instanceof client.ResponseBodyError && error.error === 'invalid_grant')
@@ -87,8 +96,12 @@ export function oidcProvider(settings: OidcSettings, adapter: OidcAdapter): Iden
 
 		async currentUser(accessToken, subject) {
 			try {
+				const settings = await loadSettings()
 				const config = await configuration(settings)
-				return currentUser(await client.fetchUserInfo(config, accessToken, subject))
+				return currentUser(
+					await client.fetchUserInfo(config, accessToken, subject),
+					settings,
+				)
 			} catch (error) {
 				if (statusOf(error) === 401) return 'refused'
 				throw new Error(`Checking the user didn't work: ${describe(error)}`)
@@ -96,13 +109,13 @@ export function oidcProvider(settings: OidcSettings, adapter: OidcAdapter): Iden
 		},
 
 		async revoke(refreshToken) {
-			await client.tokenRevocation(await configuration(settings), refreshToken, {
+			await client.tokenRevocation(await configuration(await loadSettings()), refreshToken, {
 				token_type_hint: 'refresh_token',
 			})
 		},
 
 		async signOutAddress(idToken, returnTo) {
-			const config = await configuration(settings)
+			const config = await configuration(await loadSettings())
 			return client.buildEndSessionUrl(config, {
 				post_logout_redirect_uri: returnTo,
 				...(idToken ? { id_token_hint: idToken } : {}),
@@ -110,11 +123,11 @@ export function oidcProvider(settings: OidcSettings, adapter: OidcAdapter): Iden
 		},
 	}
 
-	function currentUser(claims: Readonly<Record<string, unknown>>) {
+	function currentUser(claims: Readonly<Record<string, unknown>>, settings: Settings) {
 		return {
 			name: text(claims['name']),
 			email: text(claims['email']),
-			roles: adapter.roles(claims),
+			roles: adapter.roles(claims, settings),
 		}
 	}
 }
@@ -129,21 +142,26 @@ function providerTokens(tokens: client.TokenEndpointResponse): ProviderTokens {
 	}
 }
 
-// The provider's metadata, fetched once per isolate (settings don't change within one). Only the
-// result is kept: a Worker mustn't await a fetch another request started, which may be cancelled
-// with it.
-let discovered: client.Configuration | undefined
+// The provider's metadata, fetched once per isolate for the settings it was fetched with: a site
+// that sets sign-in up, or gets a new secret, changes them while the isolate runs. Only the result
+// is kept: a Worker mustn't await a fetch another request started, which may be cancelled with it.
+let discovered: { settings: string; configuration: client.Configuration } | undefined
 
 async function configuration({ issuer, clientId, clientSecret }: OidcSettings) {
-	discovered ??= await client.discovery(
-		new URL(issuer),
-		clientId,
-		undefined,
-		// The library would post the secret in the body otherwise.
-		client.ClientSecretBasic(clientSecret),
-		{ timeout: TIMEOUT_SECONDS },
-	)
-	return discovered
+	const settings = JSON.stringify([issuer, clientId, clientSecret])
+	if (discovered?.settings !== settings)
+		discovered = {
+			settings,
+			configuration: await client.discovery(
+				new URL(issuer),
+				clientId,
+				undefined,
+				// The library would post the secret in the body otherwise.
+				client.ClientSecretBasic(clientSecret),
+				{ timeout: TIMEOUT_SECONDS },
+			),
+		}
+	return discovered.configuration
 }
 
 const text = (value: unknown) => (typeof value === 'string' && value ? value : null)

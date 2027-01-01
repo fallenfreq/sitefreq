@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { fromOurPages, returnAddress } from '../auth/http.js'
 import { authFromEnv } from '../auth/index.js'
-import type { IdentityProvider } from '../auth/provider.js'
+import { SetupProblem, type IdentityProvider } from '../auth/provider.js'
 import { SESSION_SECONDS, type WaitUntil } from '../auth/sessions.js'
 import { errorForLogs } from '../errorForLogs.js'
 import type { ServerEnv } from './index.js'
@@ -56,16 +56,20 @@ export async function signIn(
 }
 
 // Sends you to the provider, keeping what the way back must check in a short-lived cookie.
-// `recent=1`: you prove who you are again (before a sensitive change).
-async function login({ request, url, auth }: AuthCall) {
+// `recent=1`: you prove who you are again (before a sensitive change). Sets signing in up first
+// when the site does that itself and hasn't finished (docs/auth.md, "Settings").
+async function login({ request, url, auth, waitUntil }: AuthCall) {
 	const returnTo = returnAddress(url.searchParams.get('returnTo'), url.origin)
 	const recent = url.searchParams.get('recent') === '1'
-	const { address, state, checks } = await auth
-		.provider()
-		.startSignIn(
-			url.origin + '/auth/callback',
-			recent ? { maxAgeSeconds: RECENT_PROOF_SECONDS } : {},
-		)
+	const provider = await auth.forSignIn(waitUntil)
+	if (provider instanceof SetupProblem) {
+		console.warn('Signing in is not set up:', provider.fix)
+		return notSetUp(provider)
+	}
+	const { address, state, checks } = await provider.startSignIn(
+		url.origin + '/auth/callback',
+		recent ? { maxAgeSeconds: RECENT_PROOF_SECONDS } : {},
+	)
 	const cookie = auth.cookies.signIn(state)
 	if (!cookie) throw new Error("The provider's state can't name a cookie")
 	// The earlier session goes with the sign-in, for the callback to end. Its id, not its hash: only
@@ -189,6 +193,16 @@ function reply(
 
 const text = (status: number, body: string) =>
 	reply(status, { 'Content-Type': 'text/plain; charset=utf-8' }, [], body)
+
+// Shown to whoever pressed Sign in: the adapter's own fixed words, naming settings, never their
+// values.
+const notSetUp = ({ fix }: SetupProblem) =>
+	reply(
+		503,
+		{ 'Content-Type': 'text/html; charset=utf-8' },
+		[],
+		`<!doctype html><title>Sign-in</title><p>${fix}</p><p><a href="/">Back to the site</a></p>`,
+	)
 
 const signInFailed = (clearSignIn: string | undefined) =>
 	reply(

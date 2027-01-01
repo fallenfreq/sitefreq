@@ -13,10 +13,11 @@ const saved = {
 	preferredLanguage: 'en-u-rg-gbzzzz',
 	gender: 'GENDER_FEMALE',
 }
-const account = zitadel(
-	{ issuer: 'https://zitadel.example.test', clientId: 'test', clientSecret: 'test' },
-	{ ZITADEL_PROJECT_ID: 'test' },
-).account({ subject: 'ada', accessToken: 'token' })
+const account = zitadel('https://zitadel.example.test', async () => ({
+	clientId: 'test',
+	clientSecret: 'test',
+	projectId: 'test',
+})).account({ subject: 'ada', accessToken: 'token' })
 
 async function savesSent(changes) {
 	const sent = []

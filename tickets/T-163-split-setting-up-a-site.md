@@ -122,7 +122,7 @@ the review: first decided at its first page load, which ran it for any visitor, 
 preview included, and called Zitadel on every load while the email wasn't found). `admin` still
 goes only to the email typed in the form, whoever presses. It first
 checks the email has an account in that organisation, then finds the one project it owns and
-fills it in (its roles asserted, an `admin` role, a web app), gives `admin` to that account, and
+fills it in (its roles asserted, an `admin` role, a web app; the roles not asserted after all, T-350), gives `admin` to that account, and
 keeps what sign-in needs (the project's and app's IDs and the app's secret) sealed in its
 database, as one group. Setup is finished when that group opens and records that `admin` was given;
 until then each Sign in press runs it, one request at a time, each step making only what's missing

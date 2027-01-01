@@ -24,8 +24,7 @@ A guide in the docs, once T-348, T-350 and T-351 are built:
   your own.
 - In Zitadel, in this order: sign up (your account lands in its first organisation), then in that
   same organisation make a project for the site and a service user, give the user Project Owner
-  on that project only, with no organisation role, and make its key with no expiry date (and tick
-  the project's "assert roles" if T-350 found Project Owner can't). One line
+  on that project only, with no organisation role, and make its key with no expiry date. One line
   says why: so the key can't touch your own account, and the site keeps it to look after its
   sign-in (T-163, its decisions: signing in).
 - Press "Deploy to Cloudflare": pick "Create new" for each resource, type Zitadel's address,

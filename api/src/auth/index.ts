@@ -1,13 +1,15 @@
 import { drizzle } from 'drizzle-orm/d1'
 import { z } from 'zod'
 import { zitadel } from '../providers/zitadel.js'
+import { zitadelSetup } from '../providers/zitadelSetup.js'
 import { authCookies } from './http.js'
-import type { AccountProvider } from './provider.js'
+import { SetupProblem, type AccountProvider, type IdentityProvider } from './provider.js'
 import { sessionStore, userOf, type Session, type SessionUser, type WaitUntil } from './sessions.js'
+import { signInSettings } from './signInSettings.js'
 import { siteSealer } from './siteSealer.js'
 
 // Signing in, put together from its settings. The one place that names the provider
-// (docs/auth.md, "The provider boundary"): another provider changes the `zitadel(…)` line.
+// (docs/auth.md, "The provider boundary"): another provider changes the `zitadel…` lines.
 
 // Needed whenever a request's cookies or origin are checked, so checked at once.
 const requestSettings = z.object({
@@ -21,19 +23,10 @@ const requestSettings = z.object({
 	DEV_INSECURE_COOKIES: z.enum(['true', 'false']).optional(),
 })
 
-// Checked when first used, so a missing secret breaks signing in, not every request
-// (docs/auth.md, "Settings").
-const oidcSettings = z
-	.object({
-		OIDC_ISSUER: z.url(),
-		OIDC_CLIENT_ID: z.string().min(1),
-		OIDC_CLIENT_SECRET: z.string().min(1),
-	})
-	.transform((env) => ({
-		issuer: env.OIDC_ISSUER,
-		clientId: env.OIDC_CLIENT_ID,
-		clientSecret: env.OIDC_CLIENT_SECRET,
-	}))
+// Checked when first used, so a missing setting breaks signing in, not every request
+// (docs/auth.md, "Settings"). The rest of the provider's are the host's or the site's own
+// (signInSettings.ts), loaded when first needed.
+const issuerSetting = z.object({ OIDC_ISSUER: z.url() })
 
 /** The session a request carries, read when first asked for, once. */
 export interface RequestSession {
@@ -50,10 +43,20 @@ export interface RequestSession {
 export function authFromEnv(env: { DB: D1Database }) {
 	const { APP_ORIGINS, DEV_INSECURE_COOKIES } = requestSettings.parse(env)
 	const cookies = authCookies(DEV_INSECURE_COOKIES === 'true')
-	const provider = () => zitadel(oidcSettings.parse(env), env)
+	const db = drizzle(env.DB)
+	const issuer = () => issuerSetting.parse(env).OIDC_ISSUER
+	const settings = signInSettings(db, env, zitadelSetup(env, issuer))
+	const provider = () => zitadel(issuer(), currentSettings)
+	const currentSettings = once(settings.current)
 	const sessions = async () => {
 		const tokens = await siteSealer('session tokens', env)
-		return sessionStore(drizzle(env.DB), tokens, provider().identity)
+		return sessionStore(db, tokens, provider().identity)
+	}
+	// A Sign in press signs in with the settings it set up, never ones read before.
+	async function forSignIn(waitUntil: WaitUntil): Promise<IdentityProvider | SetupProblem> {
+		const ready = await settings.forSignIn(APP_ORIGINS, waitUntil)
+		if (ready instanceof SetupProblem) return ready
+		return zitadel(issuer(), () => Promise.resolve(ready)).identity
 	}
 
 	function forRequest(request: Request, waitUntil: WaitUntil): RequestSession {
@@ -91,6 +94,7 @@ export function authFromEnv(env: { DB: D1Database }) {
 		appOrigins: APP_ORIGINS,
 		cookies,
 		provider: () => provider().identity,
+		forSignIn,
 		sessions,
 		forRequest,
 	}

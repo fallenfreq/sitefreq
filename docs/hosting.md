@@ -319,16 +319,18 @@ variables; for one of wrangler's environments, `.dev.vars.<environment>` in its 
 test-site's `dev` has (`test-site/.dev.vars.dev.example`). A site's own settings, such as
 Somefreq's map key, are read by its calls (docs/sites.md, "Its calls").
 
-Where a secret is kept depends on when it exists. One there before the site runs, set by a person or the deploy (`SESSION_SECRET`), is a setting of the host's: the site only reads it, so any host's way of setting one
-works. One the site gets while it runs, typed on an admin page,
-is sealed in its database (docs/auth.md, "Tokens at rest"): the site can't write its host's
-settings without a key that could also replace its code, and the database is the same on every
-host.
+Where a secret is kept depends on when it exists. One there before the site runs, set by a person or
+the deploy (`SESSION_SECRET`), is a setting of the host's: the site only reads it, so any host's way of
+setting one works. One the site gets while it runs, typed on an admin page or set up by the site itself
+(sign-in's, docs/auth.md, "Zitadel"), is sealed in its database (docs/auth.md, "Tokens at rest"): the
+site can't write its host's settings without a key that could also replace its code, and the database
+is the same on every host. When both are there, the host's setting wins, taken as a group where a
+provider's settings go together, so settings set by hand keep working and nothing replaces them.
 
-| Setting                                                                                  | What it is                             |
-| ---------------------------------------------------------------------------------------- | -------------------------------------- |
-| `OIDC_*`, `APP_ORIGINS`, `SESSION_SECRET*`, `ZITADEL_PROJECT_ID`, `DEV_INSECURE_COOKIES` | Signing in: `docs/auth.md`, "Settings" |
-| `CLOUDFLARE_*`                                                                           | The Logs page: "Logs"                  |
+| Setting                                                                                                                          | What it is                             |
+| -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| `OIDC_*`, `APP_ORIGINS`, `SESSION_SECRET*`, `ZITADEL_PROJECT_ID`, `ZITADEL_SERVICE_TOKEN`, `ADMIN_EMAIL`, `DEV_INSECURE_COOKIES` | Signing in: `docs/auth.md`, "Settings" |
+| `CLOUDFLARE_*`                                                                                                                   | The Logs page: "Logs"                  |
 
 ## Setting a site up
 

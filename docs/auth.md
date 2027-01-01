@@ -41,8 +41,8 @@ contract, and a changed import and call where the adapter is chosen.
 - Sign-in is a standard (OpenID Connect), so most of it is shared by any compliant provider.
   Sessions, cookies, sealing and the cross-site check are ours and don't care who the provider is.
 - What differs per provider lives in its adapter: extra scopes, where roles come from (mapped to
-  our roles, e.g. `admin`), sign-out details, and the account API, which is entirely
-  provider-specific.
+  our roles, e.g. `admin`), sign-out details, the account API, which is entirely
+  provider-specific, and setting sign-in up for a site that does it itself ("Zitadel").
 
 The contract (`api/src/auth/provider.ts`):
 
@@ -50,6 +50,9 @@ The contract (`api/src/auth/provider.ts`):
   name, email, roles, `authTime`, `providerSessionId`, and the tokens), refresh, checking the user
   is still valid, revoking, the sign-out address.
 - `AccountProvider`: your profile, the email change, and each later account feature.
+- `SignInSetup`: the settings the host names, which win as a group; what's stored and when it's
+  ready; and the setup's run, which answers the settings or a `SetupProblem` carrying its fix in the
+  adapter's words.
 
 Shaped by what we use now, not a general identity SDK. Not solved by it: moving users to another
 provider (their ids differ) and every session ending once; those are migration tasks.
@@ -58,22 +61,25 @@ provider (their ids differ) and every session ending once; those are migration t
 
 ### Files
 
-| File                               | Its one job                                                                                                                                                                |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `api/src/auth/provider.ts`         | The contract: `IdentityProvider`, `AccountProvider` and the types they return, in our terms. Its only code is the genders' list, which the account form's check reads too. |
-| `api/src/auth/oidc.ts`             | The standard OpenID Connect part of `IdentityProvider`, for any compliant provider (`openid-client` 6), with hooks for scopes and for claims → our user.                   |
-| `api/src/providers/zitadel.ts`     | The only code that knows Zitadel: its scopes, its role claim → our roles, and its `AccountProvider` (Zitadel's user API).                                                  |
-| `api/src/auth/index.ts`            | Puts sign-in together from its settings: chooses the adapter (one import and call), cookies, origins, the session store.                                                   |
-| `api/src/auth/sessions.ts`         | Session rows in D1: create, read, refresh (one at a time), re-check, end. Uses `IdentityProvider`. No HTTP.                                                                |
-| `api/src/auth/sealing.ts`          | Encrypting what's kept secret at rest (WebCrypto): tokens, and the mail account's password. No imports, so unit tests load it directly.                                    |
-| `api/src/auth/siteSealer.ts`       | The same with the site's own secret, for one purpose.                                                                                                                      |
-| `api/src/auth/http.ts`             | Cookies (names, attributes, clearing), the return-path rule, the cross-site request check. No imports, unit-tested.                                                        |
-| `api/src/schemas/session.ts`       | The `sessions` table.                                                                                                                                                      |
-| `api/src/server/signIn.ts`         | `/auth/login`, `/auth/callback` (GET), `/auth/logout` (POST): thin, calls the modules above.                                                                               |
-| `api/src/routes/session/router.ts` | `session.get`: who you are (name, email, roles) or nothing. Public.                                                                                                        |
-| `api/src/routes/account/router.ts` | `account.*`: your profile and email, through `AccountProvider`, with the session's token and the session's user id (never one from input).                                 |
-| `api/src/server/calls.ts`          | Rejects cross-site requests; gives the context a session loader.                                                                                                           |
-| `api/src/config/trpc.ts`           | `secureProcedure` / `adminProcedure` / `accountProcedure` read the session (once per request, only when used).                                                             |
+| File                                | Its one job                                                                                                                                                                                                   |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api/src/auth/provider.ts`          | The contract: `IdentityProvider`, `AccountProvider`, `SignInSetup` and the types they return, in our terms. Its only code is the genders' list, which the account form's check reads too, and `SetupProblem`. |
+| `api/src/auth/oidc.ts`              | The standard OpenID Connect part of `IdentityProvider`, for any compliant provider (`openid-client` 6), with hooks for scopes and for claims → our user.                                                      |
+| `api/src/providers/zitadel.ts`      | With zitadelSetup.ts, the only code that knows Zitadel: its scopes, its role claim → our roles, and its `AccountProvider` (Zitadel's user API).                                                               |
+| `api/src/providers/zitadelSetup.ts` | Its `SignInSetup`: the host's group of settings, and setting sign-in up through Zitadel's management API.                                                                                                     |
+| `api/src/auth/index.ts`             | Puts sign-in together from its settings: chooses the adapter (its imports and calls), cookies, origins, the session store.                                                                                    |
+| `api/src/auth/signInSettings.ts`    | Where sign-in's settings come from: the host's, else the site's own, sealed in D1 and set up on a Sign in press (one request at a time).                                                                      |
+| `api/src/auth/sessions.ts`          | Session rows in D1: create, read, refresh (one at a time), re-check, end. Uses `IdentityProvider`. No HTTP.                                                                                                   |
+| `api/src/auth/sealing.ts`           | Encrypting what's kept secret at rest (WebCrypto): tokens, the mail account's password, sign-in's own settings. No imports, so unit tests load it directly.                                                   |
+| `api/src/auth/siteSealer.ts`        | The same with the site's own secret, for one purpose.                                                                                                                                                         |
+| `api/src/auth/http.ts`              | Cookies (names, attributes, clearing), the return-path rule, the cross-site request check. No imports, unit-tested.                                                                                           |
+| `api/src/schemas/session.ts`        | The `sessions` table.                                                                                                                                                                                         |
+| `api/src/schemas/signIn.ts`         | The `sign_in_settings` table: the settings the site set up itself, one row.                                                                                                                                   |
+| `api/src/server/signIn.ts`          | `/auth/login`, `/auth/callback` (GET), `/auth/logout` (POST): thin, calls the modules above.                                                                                                                  |
+| `api/src/routes/session/router.ts`  | `session.get`: who you are (name, email, roles) or nothing. Public.                                                                                                                                           |
+| `api/src/routes/account/router.ts`  | `account.*`: your profile and email, through `AccountProvider`, with the session's token and the session's user id (never one from input).                                                                    |
+| `api/src/server/calls.ts`           | Rejects cross-site requests; gives the context a session loader.                                                                                                                                              |
+| `api/src/config/trpc.ts`            | `secureProcedure` / `adminProcedure` / `accountProcedure` read the session (once per request, only when used).                                                                                                |
 
 Static files are served without the server (`docs/hosting.md`, "The Worker"), so none of this runs for them.
 
@@ -92,7 +98,8 @@ Static files are served without the server (`docs/hosting.md`, "The Worker"), so
 
 Scopes: `openid profile email offline_access`, plus the adapter's. Zitadel's: the project audience,
 the Zitadel API audience (`urn:zitadel:iam:org:project:id:zitadel:aud`, needed for the account API)
-and `urn:zitadel:iam:org:projects:roles`.
+and `urn:zitadel:iam:org:projects:roles`. With the project named, Zitadel gives its roles in user
+info whether or not the project asserts them (its user info code, `prepareRoles`).
 
 ### Sessions
 
@@ -131,7 +138,10 @@ id hash, `subject` and the column), so a sealed token copied to another row won'
 `v1.<iv>.<ciphertext>`. `SESSION_SECRET_PREVIOUS` is accepted for opening only, to rotate the key;
 rotating without it signs everyone out. The mail account's password is sealed the same way, bound to
 its server and user name (docs/hosting.md, "Email"), and isn't sealed again by a rotation: type it
-again on the Email page before `SESSION_SECRET_PREVIOUS` is taken away. (Zitadel's own login app signs its cookies the same way:
+again on the Email page before `SESSION_SECRET_PREVIOUS` is taken away. Sign-in's settings that the
+site set up itself aren't sealed again either: once the previous secret is taken away, the next Sign
+in press sets sign-in up again, which needs `ZITADEL_SERVICE_TOKEN` and `ADMIN_EMAIL` as the first
+setup did, and sessions can't refresh until then ("Zitadel"). (Zitadel's own login app signs its cookies the same way:
 HKDF per purpose, versioned.)
 
 ### Refreshing
@@ -218,15 +228,46 @@ cookie, `code`, the verifier, or request bodies.
 
 - A site has one instance, its address `OIDC_ISSUER`, with a project per environment (prod, dev).
   A project's id is `ZITADEL_PROJECT_ID`, and its Web app's client id and secret are
-  `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET`: prod's ids in the site's `wrangler.toml` and its
-  secret in Cloudflare, dev's in its development settings (`docs/hosting.md`, "Settings").
-  Somefreq's instance and projects are in its repo's README (`fallenfreq/somefreq`).
+  `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET`, set one of two ways:
+    - **By hand**, as Somefreq's are: prod's ids in the site's `wrangler.toml` and its secret in
+      Cloudflare, dev's in its development settings (`docs/hosting.md`, "Settings"). Somefreq's
+      instance and projects are in its repo's README (`fallenfreq/somefreq`).
+    - **By the site itself**, for a site made by the Deploy button (T-350). In Zitadel's console, in
+      the organisation their own account is in, the owner makes a project for the site and a service
+      user, gives that user Project Owner on the project and no organisation role, and makes its key,
+      `ZITADEL_SERVICE_TOKEN`; their own email is `ADMIN_EMAIL`. Project Owner reaches only the
+      site's own sign-in, so the key can't change the owner's account (T-163, its decisions:
+      signing in). The first Sign in press, and each one until setup is finished, sets sign-in up
+      before going on to Zitadel: it finds the one account with `ADMIN_EMAIL`, verified (anyone can
+      register an account with the owner's address, but can't verify it), and the one project the
+      key can see; adds the `admin` role; makes a Web app named `Sitefreq` (below), keeping its
+      secret at once, as Zitadel gives it only then; and gives the owner `admin`. The project's and
+      app's ids and the app's secret are kept as one group, sealed in D1 ("Tokens at rest"). Each
+      step reads what Zitadel has and makes only what's missing, so a press stopped anywhere is
+      carried on by the next; what's stored is used as it is, so the owner is looked for only until
+      `admin` is given. A group that's lost or won't open gets the same app a new secret. When the
+      site's addresses change, the next press brings the app's into line. Problems (a missing
+      setting, no such account, not one project, a refused key) are answered with their fix, never
+      a setting's value. The key stays, for new addresses and a new secret.
 - test-site's dev server signs in through Somefreq's dev project: its ids in
   `test-site/wrangler.toml`'s `[env.dev.vars]`, its secrets in `test-site/.dev.vars.dev`.
 - Per project (prod, dev): a Web app, code flow, Basic client secret, Authorization Code + Refresh
   Token grants. Redirect: `/auth/callback` at each address the site is served from (dev:
   development mode on, for `http://localhost`; the dev project's include test-site's 8790).
-  Post-logout: `/`.
+  Post-logout: `/` at each of them (Zitadel won't end its session for an address the app doesn't
+  list).
+- Limits of setting up by the site itself. Each of these fails with "Signing in isn't working right
+  now." and its cause in the log: the owner's account given a role on the project by hand before the
+  first press (Zitadel refuses a second grant: remove it, press again); the project or app deleted,
+  or the app's secret renewed, in Zitadel's console after setup. To set up again, clear the stored
+  group (`wrangler d1 execute <database> --remote --command "DELETE FROM sign_in_settings"`) and
+  press Sign in. `ADMIN_EMAIL` is read only while setting up: changed after setup, it gives nothing
+  (admins after the first are given in Zitadel's console) until the group is lost, cleared or won't
+  open, when the next press sets up again and gives `admin` to its account. A copy on `http://localhost` can't sign in through the app setup makes, which
+  isn't in development mode: a local copy uses settings set by hand, as test-site's does, and two
+  copies setting up with one key would share the app and renew each other's secret. If the group is
+  lost while people are signed in, their sessions can't refresh until the next Sign in press: they
+  are treated as the provider being unreachable ("Re-checking with the provider").
 - The instance's token lifetimes (its OIDC settings): access and ID tokens 12 hours, refresh
   tokens 30 days in all and 30 days idle, as long as a session.
 
@@ -238,6 +279,11 @@ cookie, `code`, the verifier, or request bodies.
   `ZITADEL_PROJECT_ID`.
 - Secrets: `OIDC_CLIENT_SECRET` (the Web app's), `SESSION_SECRET` (32 random bytes, made by the
   site's deploy when the site has none, and never again), optionally `SESSION_SECRET_PREVIOUS`.
+- For a site that sets sign-in up itself ("Zitadel"), in place of `OIDC_CLIENT_ID`,
+  `OIDC_CLIENT_SECRET` and `ZITADEL_PROJECT_ID`: `ZITADEL_SERVICE_TOKEN` (the service user's key)
+  and `ADMIN_EMAIL` (the owner's), both secrets. If the host's settings name any of those three,
+  they are sign-in's settings, all three needed, and nothing is set up or stored (docs/hosting.md,
+  "Settings").
 - Dev only: `DEV_INSECURE_COOKIES`, as Safari won't keep a Secure cookie over
   `http://localhost`.
 - No longer read: `ZITADEL_INTROSPECTION_ENDPOINT`, and `ZITADEL_CLIENT_ID` /

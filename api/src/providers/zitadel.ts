@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { oidcProvider, type OidcSettings } from '../auth/oidc.js'
+import { oidcProvider } from '../auth/oidc.js'
 import {
 	type AccountChange,
 	type AccountHolder,
@@ -11,39 +11,43 @@ import {
 	type Provider,
 } from '../auth/provider.js'
 
-// The only code that knows Zitadel (docs/auth.md, "Zitadel (the current provider)"): its own
-// setting, its scopes, where it puts roles, and its user API for your account.
+// The only code that knows Zitadel (docs/auth.md, "Zitadel (the current provider)"): its scopes,
+// where it puts roles, and its user API for your account. Setting it up is zitadelSetup.ts.
 
-const settingsSchema = z.object({
-	// The Zitadel project whose roles are our roles.
-	ZITADEL_PROJECT_ID: z.string().min(1),
-})
+/** What signing in through Zitadel needs beyond its address: its Web app, and the project whose
+ * roles are our roles. Set in the host's settings, or by the site itself (zitadelSetup.ts). */
+export interface ZitadelClient {
+	clientId: string
+	clientSecret: string
+	projectId: string
+}
 
-export function zitadel(oidc: OidcSettings, env: unknown): Provider {
-	const { ZITADEL_PROJECT_ID: projectId } = settingsSchema.parse(env)
-	// `{ [role]: { [orgId]: orgDomain } }`, under the project's own claim.
-	const rolesClaim = `urn:zitadel:iam:org:project:${projectId}:roles`
+export function zitadel(issuer: string, loadClient: () => Promise<ZitadelClient>): Provider {
 	return {
-		identity: oidcProvider(oidc, {
-			scopes: [
+		identity: oidcProvider(async () => ({ issuer, ...(await loadClient()) }), {
+			scopes: ({ projectId }) => [
 				// Tokens meant for our project and for Zitadel's own API (your account, through
 				// our server).
 				`urn:zitadel:iam:org:project:id:${projectId}:aud`,
 				'urn:zitadel:iam:org:project:id:zitadel:aud',
+				// With the project named above, Zitadel gives its roles whether or not the project
+				// asserts them (its user info's `prepareRoles`).
 				'urn:zitadel:iam:org:projects:roles',
 			],
-			roles: (claims) => {
-				const roles = claims[rolesClaim]
+			roles: (claims, { projectId }) => {
+				// `{ [role]: { [orgId]: orgDomain } }`, under the project's own claim.
+				const roles = claims[`urn:zitadel:iam:org:project:${projectId}:roles`]
 				return roles && typeof roles === 'object' && !Array.isArray(roles)
 					? Object.keys(roles)
 					: []
 			},
 		}),
-		account: (holder) => zitadelAccount(oidc.issuer, holder),
+		account: (holder) => zitadelAccount(issuer, holder),
 	}
 }
 
-const TIMEOUT_MS = 10 * 1000
+/** How long a call to Zitadel may take. */
+export const TIMEOUT_MS = 10 * 1000
 
 const genders: Record<Gender, string> = {
 	female: 'GENDER_FEMALE',
@@ -166,7 +170,7 @@ function genderOf(zitadelGender: string): Gender | null {
 }
 
 // What Zitadel says it refused, safe to log.
-async function messageOf(response: Response) {
+export async function messageOf(response: Response) {
 	const body: unknown = await response.json().catch(() => null)
 	return body && typeof body === 'object' && 'message' in body && typeof body.message === 'string'
 		? body.message
