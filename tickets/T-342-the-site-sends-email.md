@@ -102,8 +102,13 @@ Read in Cloudflare's docs, not tried:
 - On the free plan it sends only to confirmed addresses: enough for alerts, not for visitors, which
   needs the paid plan.
 
-Still to try, with the site's key once T-351 is built: the two calls above, and turning a domain on
-with Email Sending Write alone.
+Tried with a key made from T-351's link, its three permissions alone (2027-01-01, the owner's yes; the
+key deleted after): it finds the site's zone by name (`GET /zones?name=`), lists the domain's sending
+and reads its DNS status (`ready`). Sending switched off by Wrangler took the bounce MX records away and
+left the DKIM one; switched on again by the key (`POST .../subdomains`, `{"name": "somefreq.com"}`), the
+records were back and the status `ready` within 6 seconds. It lists the account's addresses and
+registers one already confirmed without a change. So nothing the switch needs is missing from the key.
+The status lists `_dmarc` as `p=reject` among its records, though the domain's own `p=none` counts.
 
 How a site gets its permission: settled in T-163 (2027-01-01). Cloudflare's "Connect" sign-in returns
 only to exact addresses it lists, so it can't serve sites on their owners' accounts; each site's one
@@ -139,17 +144,30 @@ without signing in or sending:
   server here, a wrong certificate refused before the password, a silent server given up on after 10
   seconds, before or after it connects.
 
-## Questions left
+## The switch, cut (owner, 2027-01-01)
 
-- Somefreq's compatibility date (2024-08-29) has to move before it takes this release.
-- Somefreq's `SMTP_OUT_SERVER` and `SMTP_OUT_PORT_TLS` settings go: the page has them now.
-- Try a real email, signed in, from Cloudflare itself (not only its local runtime), and read the
-  request's CPU time: loading the library took about 13 ms in Node on this Mac, and the free plan gives
-  a request 10 ms.
+- A second way, chosen under "Sent with", offered only when the site's Wrangler config has the
+  `send_email` binding (as failed deployments are reported only when it consumes the queue). A site
+  sending with its mail account keeps it: nothing switches by itself.
+- Turning the domain on is one press on the Email page, with the site's key; the page then says
+  whether it's ready.
+- Not ready: the page lists each record to add, as it does for DMARC, and leaves DMARC to its own
+  check (never Cloudflare's `p=reject`). The call that adds missing records isn't built: the key may
+  not edit DNS, and turning on adds them itself (tried).
+- Saving the alerts address registers it; "Waiting for you to confirm" shows until it's confirmed,
+  saying the link comes from Cloudflare.
+- The docs tell an owner how to add more addresses to Cloudflare's confirmed list (the free plan sends
+  only to those).
+- Not built: "Send the link again" as its own button (saving the address again sends one; Cloudflare's
+  "sent too recently" shows as its message), and email to visitors.
+- A mail account's CPU time on Cloudflare isn't measured first (owner): emails are rare, and an odd
+  request over the free plan's 10 ms is allowed.
 
 ## Accepted limits
 
 - Set-up signs in but doesn't try the From address: "Send a test" shows one that's refused.
 - Only port 465 is secure from the start; another service's own such port (2465) can't be used.
+- Cloudflare's confirmation link can be sent again only by saving the address again, and not for a
+  few minutes after the last.
 - The page has one alerts address. When it takes more: its box, and a test that names those refused, as
   one refused among several counts as sent.
