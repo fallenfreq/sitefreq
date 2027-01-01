@@ -8,6 +8,7 @@
 		class="popover-box sf-depth-2 sf-is-overlay"
 		:class="comingAndGoing"
 		:data-align="align"
+		:data-placement="placement"
 		:style="boxStyle"
 		@beforetoggle="onBeforeToggle"
 		@toggle="onToggle"
@@ -27,8 +28,8 @@
 
 <script lang="ts">
 /**
- * A box that opens over everything, below what opens it and lined up with its edge, else wherever
- * it fits, and never taller than the screen: past that, what's in it scrolls, with the theme's
+ * A box that opens over everything, below what opens it (or to its right) and lined up with its edge,
+ * else wherever it fits, and never taller than the screen: past that, what's in it scrolls, with the theme's
  * fade where there's more. A button of the site's own opens it, given the `trigger` slot's props;
  * Esc and a click outside close it (the browser's own popover). Given an `anchor` instead, it's
  * placed against that element and only `open` opens and closes it, for a box its owner opens and
@@ -56,12 +57,17 @@ const props = withDefaults(
 		anchor?: { name: string; element: () => Element | null }
 		/** Which edge of the trigger (or the anchor) it lines up with. */
 		align?: 'start' | 'end'
+		/**
+		 * Where it opens, if it fits. To the right is for a tall trigger, as the handle of a table's
+		 * row, which below it or above it could be off the screen; it lines up with the trigger's top.
+		 */
+		placement?: 'bottom' | 'right'
 		/** Closes when a link or button in it is pressed, for a menu of actions. */
 		closeOnClick?: boolean
 		/** A CSS length it's never taller than; the screen still wins where it's shorter. */
 		maxHeight?: string | undefined
 	}>(),
-	{ align: 'start', closeOnClick: false },
+	{ align: 'start', placement: 'bottom', closeOnClick: false },
 )
 defineSlots<{
 	/**
@@ -121,11 +127,11 @@ useAnchorFallback(
 			? props.anchor.element()
 			: document.querySelector(`[popovertarget="${CSS.escape(id)}"]`),
 	() => ({
-		side: 'bottom',
-		align: props.align,
+		side: props.placement,
 		gap: 'var(--sf-spacing-2xs)',
-		edge: 'var(--sf-spacing_page)',
-		wide: true,
+		...(props.placement === 'bottom'
+			? { align: props.align, edge: 'var(--sf-spacing_page)', wide: true }
+			: { align: 'start', edge: '0px' }),
 		fitScreen: true,
 		maxBlockSize: props.maxHeight,
 	}),
@@ -172,6 +178,21 @@ const onClick = (event: MouseEvent) => {
 
 		.popover-box[data-align='end'] {
 			position-area: block-end span-inline-start;
+		}
+
+		/* To its right, lined up with its top, else its bottom, else slid to fit; else the same to its
+		   left. The trigger takes none of the height from it here. */
+		.popover-box[data-placement='right'] {
+			margin-block-start: 0;
+			margin-inline: var(--sf-spacing-2xs);
+			max-block-size: min(var(--popover-max-height), 100dvh);
+			position-area: right span-bottom;
+			position-try-fallbacks:
+				flip-block,
+				right span-all,
+				flip-inline,
+				flip-block flip-inline,
+				left span-all;
 		}
 	}
 

@@ -6,8 +6,8 @@ import { onBeforeUnmount, watch, type Ref } from 'vue'
  * browser puts a popover in the middle of the screen (or, with no margin, in its corner).
  *
  * It follows the same rules as the CSS, so a box sits in the same place in every browser: on its
- * side of the trigger, lined up with its start or end edge (else the other edge, else the other
- * side), or centred on it and slid back on screen. A box that fits beside neither edge spreads
+ * side of the trigger, lined up with its start or end edge (else the other edge, else, beside the
+ * trigger, slid to fit; else the other side), or centred on it and slid back on screen. A box that fits beside neither edge spreads
  * across the screen within its edges, centred on the trigger. Where it fits nowhere, it stays in
  * the last place it fitted since it opened (else its first), slid onto the screen at the sides and
  * the top; it runs off the bottom, where scrolling the page brings it into view, unless the page
@@ -26,8 +26,8 @@ export interface AnchorPlacement {
 	edge: string
 	// Spread across the screen when it fits beside neither edge (popovers).
 	wide?: boolean
-	// Never taller than the screen less the trigger, so scrolling the page can bring it all into
-	// view (popovers).
+	// Never taller than the screen, less the trigger where it's above or below it, so scrolling the
+	// page can bring it all into view (popovers).
 	fitScreen?: boolean
 	// A CSS length it's never taller than either; with fitScreen, the smaller of the two.
 	maxBlockSize?: string | undefined
@@ -125,7 +125,8 @@ function place(
 	const rtl = getComputedStyle(screen).direction === 'rtl'
 	// Spreading it across the screen and back rewraps it, which can lose its scroll position.
 	const scrolled = scroller.scrollTop
-	const screenFit = `${Math.max(0, height - t.height - 2 * gap)}px`
+	const isBeside = p.side === 'left' || p.side === 'right'
+	const screenFit = isBeside ? `${height}px` : `${Math.max(0, height - t.height - 2 * gap)}px`
 
 	Object.assign(box.style, {
 		margin: '0',
@@ -171,9 +172,11 @@ function place(
 	const fits = ({ left, top }: { left: number; top: number }, size: DOMRect) =>
 		left >= 0 && top >= 0 && left + size.width <= width && top + size.height <= height
 
-	// On its side, lined up with its edge, else the other edge, else the same on the other side;
-	// then spread across the screen below, else above.
-	const edges = [...new Set([p.align, OTHER_EDGE[p.align]])]
+	// On its side, lined up with its edge, else the other edge, else, beside the trigger, slid to fit;
+	// else the same on the other side; then spread across the screen below, else above.
+	const edges = [
+		...new Set([p.align, OTHER_EDGE[p.align], ...(isBeside ? (['center'] as const) : [])]),
+	]
 	const places: Place[] = [p.side, OTHER_SIDE[p.side]].flatMap((side) =>
 		edges.map((align) => ({ side, align })),
 	)

@@ -924,8 +924,8 @@ the page, and stacks its parts without margins of its own.
 
 ### SfPopover
 
-A box that opens over everything, below what opens it and lined up with its edge, else wherever
-it fits, and never taller than the screen: past that, what's in it scrolls, with the theme's
+A box that opens over everything, below what opens it (or to its right) and lined up with its edge,
+else wherever it fits, and never taller than the screen: past that, what's in it scrolls, with the theme's
 fade where there's more. A button of the site's own opens it, given the `trigger` slot's props;
 Esc and a click outside close it (the browser's own popover). Given an `anchor` instead, it's
 placed against that element and only `open` opens and closes it, for a box its owner opens and
@@ -938,6 +938,8 @@ display class (`sl-stack`), which would show it closed: put the layout inside it
   gives that element, and the element itself, which browsers without anchor positioning
   place it by. Both must be the same element.
 - `align` (`"start" | "end"`, optional, default `"start"`): Which edge of the trigger (or the anchor) it lines up with.
+- `placement` (`"bottom" | "right"`, optional, default `"bottom"`): Where it opens, if it fits. To the right is for a tall trigger, as the handle of a table's
+  row, which below it or above it could be off the screen; it lines up with the trigger's top.
 - `closeOnClick` (`boolean`, optional, default `false`): Closes when a link or button in it is pressed, for a menu of actions.
 - `maxHeight` (`string`, optional): A CSS length it's never taller than; the screen still wins where it's shorter.
 - `open` (`boolean`, optional, default `false`): Whether it's open (`v-model:open`): told of every open and close (the trigger, Esc, a click
