@@ -162,14 +162,14 @@ test("the switch's knob shows, on and off, and its icon when on", async ({ page,
 	const off = await middle()
 	expect(share(off, colours.text, colours.background, colours.background)).toBeGreaterThan(0.1)
 
-	// On: the knob is drawn on the selection fill, and its icon on the knob.
+	// On: the knob is drawn on the selection fill, and its icon on the knob. The page is dark now, and
+	// a person's colours can differ there (a Mac's do).
 	await toggle.click()
 	const on = await middle()
-	expect((await look(toggle)).fill).toBe(colours.selection)
-	expect(
-		share(on, colours.selectionWords, colours.selection, colours.background),
-	).toBeGreaterThan(0.3)
-	const knobFill = rgbOf(colours.selectionWords, colours.background)
+	const dark = await personsColours(page)
+	expect((await look(toggle)).fill).toBe(dark.selection)
+	expect(share(on, dark.selectionWords, dark.selection, dark.background)).toBeGreaterThan(0.3)
+	const knobFill = rgbOf(dark.selectionWords, dark.background)
 	const drawnOn = on.filter((pixel) => near(pixel, knobFill) > 40).length / on.length
 	expect(drawnOn, 'its icon').toBeGreaterThan(0.05)
 })
