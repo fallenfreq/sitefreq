@@ -3,7 +3,7 @@ id: T-343
 name: Scrollbars change from dark to light
 epic: Theme and classes
 type: bug
-state: unstarted
+state: started
 priority:
 created: 2026-12-31
 completed:
