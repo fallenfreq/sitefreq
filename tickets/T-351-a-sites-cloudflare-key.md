@@ -3,10 +3,10 @@ id: T-351
 name: "A site's Cloudflare key"
 epic: 'Split: setting up a site'
 type: feature
-state: started
+state: done
 priority:
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 related: [T-163, T-326, T-332, T-342, T-346, T-349, T-350]
 ---
 

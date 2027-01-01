@@ -3,10 +3,10 @@ id: T-350
 name: 'Signing in set up by a site itself'
 epic: 'Split: setting up a site'
 type: feature
-state: started
+state: done
 priority:
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 related: [T-163, T-181, T-348, T-349, T-351, T-352]
 ---
 

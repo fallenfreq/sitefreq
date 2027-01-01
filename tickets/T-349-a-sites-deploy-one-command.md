@@ -3,10 +3,10 @@ id: T-349
 name: "A site's deploy, one command of the platform's"
 epic: 'Split: setting up a site'
 type: feature
-state: started
+state: done
 priority:
 created: 2027-01-01
-completed:
+completed: 2027-01-01
 related: [T-162, T-163, T-341, T-348, T-351, T-354]
 ---
 
@@ -82,5 +82,5 @@ ask about the Worker deployed. Accepted limits:
 - Two first deploys of a new site at once could each make a secret, the second winning; only what
   was sealed between them is lost.
 - The queue's subscriptions are read one page (20) at a time; a queue holds one site's.
-- Somefreq's older build key listing subscriptions isn't tried: watch step 5 on its first switched
-  deploy.
+- Somefreq's older build key listing subscriptions: tried on its first switched deploy
+  (2027-01-01), allowed; the subscription is there.
