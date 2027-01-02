@@ -35,7 +35,16 @@ frame's decorations are drawn over its scroll area. Root's corner keeps its besi
 strips shared one decoration, the winner picked by the stylesheet's alphabetical order), and the cells
 pinned across give the shadow below it. Plan and reviews: ~/cfp-stack-parked/t360/plan.md.
 
-**Found:** Root's cover on a pinned table row (`tr.sl-pin-top`) takes a table column while content passes
-under, so the heading row shifts one column right (Chrome and WebKit; `thead` is fine). For the owner.
+**Row shift and corner shadow fixed (2027-01-02):** the heading row shifted one column right while content
+passed under it: Chrome and WebKit lay out a row's `::before` as a table cell before its first, even placed
+absolutely, and Root's gap cover was one. A row's `::after` (Root's shadow strip) is a cell after its last,
+empty and as wide as the gap between cells (none in the reset), which moves no cell into another column
+(measured: uneven rows, colspan and rowspan, caption and row groups, a stretched table); a `thead`'s are
+harmless too. So the fixed CSS draws no `tr::before`, for every theme. And a table's row (heading or totals)
+is pinned whole, as its `<tr>`: one box, so its shadow runs its whole length and stays put under the corner,
+where cells pinned one by one can't share it between the corner and the cells sliding under without it
+sliding in or doubling. A row with cells pinned top or bottom gets a suggestion (`prefer-pinned-row`); a
+heading column has no element of its own, so its cells stay pinned one by one. Pinning a `<thead>` isn't
+offered: the editor reads a table's rows without their row groups.
 
 **Still to do:** fault 2 (for the owner); the Theme states page's grids as tables (from T-358).

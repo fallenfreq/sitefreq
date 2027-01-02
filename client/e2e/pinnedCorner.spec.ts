@@ -95,3 +95,29 @@ test("a frame's own drawing and controls are drawn over its scroll area", async 
 	).toEqual([0, 0, 255])
 	expect(await drawnAt(page, '#control'), 'the control over a pinned part').toBe('Copy')
 })
+
+test("a table row's cells stay in their columns whatever the theme draws before the row", async ({
+	page,
+	themeClass,
+}) => {
+	await show(
+		page,
+		`<style>#table .sl-pin-top::before { content: ""; position: absolute; }</style>
+		<div class="sl-scroll-y" style="height: 6rem">
+			<table id="table" class="sf">
+				<tr class="sl-pin-top"><th class="sf">Name</th><th class="sf">Size</th></tr>
+				<tr><td class="sf">One</td><td class="sf">1</td></tr>
+			</table>
+		</div>`,
+		themeClass,
+	)
+	const lefts = (row: number) =>
+		page.evaluate(
+			(row) =>
+				[...document.querySelectorAll('#table tr')[row]!.children].map((cell) =>
+					Math.round(cell.getBoundingClientRect().left),
+				),
+			row,
+		)
+	expect(await lefts(0)).toEqual(await lefts(1))
+})

@@ -58,6 +58,10 @@ export const VALIDATOR_RULES = {
 		type: 'suggestion',
 		description: `\`sl-over\` without \`sf-is-overlay\` (placing-over.md).`,
 	},
+	'prefer-pinned-row': {
+		type: 'suggestion',
+		description: `A table row with cells pinned to the top or bottom (\`sl-pin-top\`, \`sl-pin-bottom\`), one result per row (scroll-areas.md, "A table's row is pinned whole").`,
+	},
 	'prefer-plain-box-around-pinned-layout': {
 		type: 'suggestion',
 		description: `A pinned layout with a pinned child of its own (scroll-areas.md, "A pinned layout with pinned items of its own goes in a plain pinned box").`,

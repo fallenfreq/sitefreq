@@ -15,7 +15,7 @@ reason is in the section named in brackets at the end of its line, so it's writt
 **Rules that read elements** (a page's [blocks](../../glossary.md#block)). A rule holds anywhere on
 a page, unless its description says where.
 
-<!-- begin rule list: no-duplicate-id one-arrangement-per-box no-bleeding-center no-collapse-straight-in-columns no-over-with-placement no-over-in-component require-picture-size require-picture-description require-icon-name valid-heading-class prefer-center-around-video prefer-overlay-on-over prefer-table-for-pinned-headings prefer-plain-box-around-pinned-layout max-hide-show-run -->
+<!-- begin rule list: no-duplicate-id one-arrangement-per-box no-bleeding-center no-collapse-straight-in-columns no-over-with-placement no-over-in-component require-picture-size require-picture-description require-icon-name valid-heading-class prefer-center-around-video prefer-overlay-on-over prefer-table-for-pinned-headings prefer-pinned-row prefer-plain-box-around-pinned-layout max-hide-show-run -->
 
 - **`no-duplicate-id`**: Two or more elements with the same id, matched exactly (`Intro` and `intro` differ) (page-format.md, "An id is one block's").
 - **`one-arrangement-per-box`**: A box with two or more classes that arrange what's inside it, a component block's own classes included (layout.md, "Layout primitives", "One arrangement per box").
@@ -30,6 +30,7 @@ a page, unless its description says where.
 - **`prefer-center-around-video`** (a suggestion): `sl-center` on a video (page-format.md, "Defaults the author can override").
 - **`prefer-overlay-on-over`** (a suggestion): `sl-over` without `sf-is-overlay` (placing-over.md).
 - **`prefer-table-for-pinned-headings`** (a suggestion): A pinned child of `sl-grid`, `sl-columns` or `sl-row` (scroll-areas.md, "Pinned headings of rows and columns are a table").
+- **`prefer-pinned-row`** (a suggestion): A table row with cells pinned to the top or bottom (`sl-pin-top`, `sl-pin-bottom`), one result per row (scroll-areas.md, "A table's row is pinned whole").
 - **`prefer-plain-box-around-pinned-layout`** (a suggestion): A pinned layout with a pinned child of its own (scroll-areas.md, "A pinned layout with pinned items of its own goes in a plain pinned box").
 - **`max-hide-show-run`** (a suggestion): 100 or more blocks one after another in one box, each hiding or showing by width (responsive.md, "A hidden block leaves nothing behind").
 

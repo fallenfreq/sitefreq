@@ -82,10 +82,19 @@ to the left or right, and one pinned both ways, to a side and to the top or bott
 corner heading), over both. An element inside
 a pinned box is drawn with its box.
 
+**Layout guarantee:** a table row (`<tr>`) has no `::before`, whatever the
+[theme](../../glossary.md#theme): a browser lays one out as a cell before the row's first, which
+moves the row's cells one column along.
+
 **Pinned headings of rows and columns are a table.** A grid with a [pinned](../../glossary.md#pinned) heading row or column
 holds data people read across and down, so it's a `<table>`: its cells sit edge to edge, each with
 its own padding, and its pinned cells make one unbroken strip. A grid that wraps or [collapses](../../glossary.md#collapse) has no
 steady column to pin.
+
+**A table's row is pinned whole.** Pin the `<tr>` of a heading row at the top, or a totals row at
+the bottom, rather than each of its cells: [pinned](../../glossary.md#pinned) as one box, it's drawn
+as one while content passes under it, the corner where it meets a heading pinned to the side
+included. A heading column has no element of its own, so its cells are pinned one by one.
 
 **A pinned layout with pinned items of its own goes in a plain pinned box.** An element has one
 `--sfx-gap-beside`: a [pinned](../../glossary.md#pinned) layout is told its parent's gap, so a pinned item inside it would be
@@ -128,7 +137,9 @@ is optional: a scroll area without one gets only what the theme does to the scro
   `sf-is-overflow-*`.
 - _Content is passing under a [pinned](../../glossary.md#pinned) element_: `sl-pin-*` inside
   `sf-is-overflow-*` for the same side, as in `.sf-is-overflow-top .sl-pin-top`. Cover the gap
-  beside it too, `--sfx-gap-beside` wide (0 where there's none), or content shows in the gap.
+  beside it too, `--sfx-gap-beside` wide (0 where there's none), or content shows in the gap. A
+  table row has no `::before`: draw on a row with its `::after`, placed absolutely, which a browser
+  lays out as an empty last cell, as wide as the gap between cells.
 - _An edge holds a pinned element_: `sf-is-overflow-*:has(.sl-pin-*)`. If your
   [theme](../../glossary.md#theme) fades edges, drop the fade there, or it covers the pinned
   element.

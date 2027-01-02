@@ -73,6 +73,10 @@ import { throughNodeViews } from './nodeViewSelectors.js'
 //     placed boxes (sl-over) included. Top and bottom over left and right, so a header or footer
 //     is drawn over a pinned column scrolling under it, whatever the order in the page (a pinned
 //     row holding its corner cell included); a part pinned both ways over both (slCombined.ts).
+//   tr::before — none, whatever the theme: a browser lays a row's ::before out as a table cell
+//     before its first, even placed absolutely, so it moves the row's cells one column along (a
+//     theme's cover on a pinned row did). A row's ::after is an empty cell after its last, as wide
+//     as the gap between cells, which moves no cell into another column, so it stays.
 //   sl-align-x-* / sl-align-y-* — x is sideways and y is up and down, on every layout. After
 //     the layouts, so they beat a layout's own alignment (sl-cover's place-items,
 //     sl-cluster's align-items). A grid aligns with justify-items (x) and align-items
@@ -269,6 +273,7 @@ export const SL_LAYOUT = `@layer sl-layout {
 	.sl-pin-left { position: sticky; left: 0; z-index: 2; }
 	.sl-pin-right { position: sticky; right: 0; z-index: 2; }
 	.sl-pin-top { position: sticky; top: 0; z-index: 3; }
+	tr::before { display: none; }
 	.sl-row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
 	.sl-scroll-frame { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); }
 	.sl-scroll-frame::before, .sl-scroll-frame::after { z-index: 1; }
