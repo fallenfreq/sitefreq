@@ -28,7 +28,7 @@
 				"description": "Your Zitadel instance's address, such as `https://example-abc123.zitadel.cloud`."
 			},
 			"ZITADEL_SERVICE_TOKEN": {
-				"description": "The key of the service user you made in Zitadel, with Project Owner on the site's project."
+				"description": "The personal access token of the service account you made in Zitadel, with Project Owner Global on the site's project."
 			},
 			"ADMIN_EMAIL": {
 				"description": "Your email, as your Zitadel account has it: that account becomes the site's admin."
@@ -36,8 +36,8 @@
 		}
 	},
 	"dependencies": {
-		"@sitefreq/api": "0.10.3",
-		"@sitefreq/client": "0.10.3",
+		"@sitefreq/api": "0.10.4",
+		"@sitefreq/client": "0.10.4",
 		"@tanstack/vue-query": "^5.87.1",
 		"drizzle-orm": "1.0.0-rc.4",
 		"pinia": "^3.0.4",
@@ -47,8 +47,8 @@
 	},
 	"devDependencies": {
 		"@cloudflare/workers-types": "^5.20261229.1",
-		"@sitefreq/eslint-config": "0.10.3",
-		"@sitefreq/tsconfig": "0.10.3",
+		"@sitefreq/eslint-config": "0.10.4",
+		"@sitefreq/tsconfig": "0.10.4",
 		"@tsconfig/node24": "24.0.6",
 		"@types/node": "24.19.5",
 		"@vue/tsconfig": "^0.9.1",
