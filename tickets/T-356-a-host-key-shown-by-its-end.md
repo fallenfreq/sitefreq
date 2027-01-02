@@ -3,10 +3,10 @@ id: T-356
 name: A host key shown by its end, and no brands on the Email page
 epic: Small clean-ups
 type: feature
-state: started
+state: done
 priority:
 created: 2027-01-02
-completed:
+completed: 2027-01-02
 related: [T-342, T-351]
 ---
 
