@@ -1,6 +1,6 @@
 {
-	"platform": "0.10.3",
-	"spec": "0.3.1",
+	"platform": "0.10.4",
+	"spec": "0.3.2",
 	"lastChangeForThemes": "0.9.0",
 	"names": {
 		"class": [
@@ -614,6 +614,7 @@
 			"--sf-padding",
 			"--sf-shadow-alpha",
 			"--sf-shadow-color",
+			"--sfx-gap-beside",
 			"--sfx-line-gap",
 			"--sfx-line-width",
 			"--sfx-ring-alpha"
@@ -2816,6 +2817,7 @@
 		"--sf-padding": "<length>",
 		"--sf-shadow-alpha": "<number>",
 		"--sf-shadow-color": "<color>",
+		"--sfx-gap-beside": "<length>",
 		"--sfx-line-gap": "<length>",
 		"--sfx-line-width": "<length>",
 		"--sfx-ring-alpha": "<number [0,1]>",
@@ -3119,11 +3121,11 @@
 		"z-index": "decorations"
 	},
 	"themeFileFormatHash": "bee6402fe0dfbed101e218d4967d529862d914349e33a1006eda3cbe84caf13a",
-	"specPackageHash": "ce01d43a65f9ba97f4ea0e61e84d86fcea9ee4a267ff36779c876ba8e40ee26c",
+	"specPackageHash": "62bae47544809be0d9b9e3d487f59ea6a1729b4c0e98a27171bd5d0bf5ed332b",
 	"platformThemes": {
 		"01000000-0000-7000-8000-000000000000": {
-			"version": "2.135.11",
-			"fileHash": "bc1a98c6ff61155e60ed481636b5d68c12d86f929d2293f82d469dbe38395ffe",
+			"version": "2.135.12",
+			"fileHash": "20c1ba5969e3562e62ef1f58d0e4b75b65f2efa14075de9ab9f7610da7ec3495",
 			"interface": {
 				"class": "theme-root",
 				"parts": {
