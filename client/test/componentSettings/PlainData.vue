@@ -30,3 +30,7 @@ withDefaults(
 	{ columns: 2 },
 )
 </script>
+
+<style scoped>
+/* Scoped, so the Vue plugins' development code writes its export over several lines (T-366). */
+</style>

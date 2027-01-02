@@ -15,7 +15,8 @@ const EMPTY = 'export default {}'
 function withItsSettings(url) {
 	const { settingsReaderOf } = require('../build/componentSettings/readSettings.ts')
 	const { withSettings } = require('../build/componentSettings/plugin.ts')
-	return withSettings(EMPTY, settingsReaderOf(TSCONFIG).read(fileURLToPath(url)))
+	const file = fileURLToPath(url)
+	return withSettings(file, EMPTY, settingsReaderOf(TSCONFIG).read(file))
 }
 
 registerHooks({

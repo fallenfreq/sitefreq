@@ -3,12 +3,14 @@
 import { Validator } from '@cfworker/json-schema'
 import { KEPT_AS } from '@sitefreq/shared/componentSettings'
 import { faultsIn } from '@sitefreq/shared/dataSchema'
+import vue from '@vitejs/plugin-vue'
 import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { withSettings } from '../build/componentSettings/plugin.ts'
+import { createServer, parseSync } from 'vite'
+import { componentSettings, withSettings } from '../build/componentSettings/plugin.ts'
 import { fileChanged, settingsReaderOf } from '../build/componentSettings/readSettings.ts'
 
 const here = (file) => fileURLToPath(new URL(`componentSettings/${file}`, import.meta.url))
@@ -242,13 +244,30 @@ defineProps<{ late: Late }>()
 })
 
 test('settings are kept on a component so one nothing uses is still dropped', () => {
-	const kept = withSettings('const _sfc_main = {}\nexport default _sfc_main', {
-		settings: {},
-		cannotBeGiven: {},
-	})
+	// As the Vue plugins write it in development: over several lines, marked as free of side effects.
+	const kept = withSettings(
+		'A.vue',
+		'const _sfc_main = {}\nexport default /* @__PURE__ */ _export_sfc(_sfc_main, [\n\t["render", _sfc_render],\n\t["__scopeId", "data-v-1"],\n\t["__file", "A.vue"]\n]);\n',
+		{ settings: {}, cannotBeGiven: {} },
+	)
 	assert.equal(
 		kept,
-		`const _sfc_main = {}\nexport default /*#__PURE__*/Object.assign(_sfc_main, {"${KEPT_AS}":{"settings":{},"cannotBeGiven":{}}})`,
+		`const _sfc_main = {}\nexport default /*#__PURE__*/Object.assign( /* @__PURE__ */ _export_sfc(_sfc_main, [\n\t["render", _sfc_render],\n\t["__scopeId", "data-v-1"],\n\t["__file", "A.vue"]\n]), {"${KEPT_AS}":{"settings":{},"cannotBeGiven":{}}});\n`,
 	)
-	assert.equal(withSettings('const a = 1', { settings: {}, cannotBeGiven: {} }), null)
+	assert.equal(withSettings('A.vue', 'const a = 1', { settings: {}, cannotBeGiven: {} }), null)
+})
+
+test("a component served by Vite's dev server still parses", async (t) => {
+	const vite = await createServer({
+		root: here(''),
+		configFile: false,
+		logLevel: 'silent',
+		plugins: [vue(), componentSettings(here(''))],
+		server: { middlewareMode: true, ws: false },
+		// Closing at once stops pre-bundling, which the component's vue import waits on, so it would never close.
+		optimizeDeps: { noDiscovery: true },
+	})
+	t.after(() => vite.close())
+	const served = await vite.transformRequest('/PlainData.vue')
+	assert.deepEqual(parseSync('PlainData.js', served.code).errors, [])
 })
