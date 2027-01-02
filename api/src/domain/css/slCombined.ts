@@ -57,6 +57,8 @@ import {
 //     Other edges keep their padding; they come after the bar's padding so they win.
 //     Nested caveat: docs/design-system/essentials/scroll-areas.md,
 //     "Caveat — nested scroll areas", "Theme authors".
+//   Pinned corners — a part pinned across and up and down (a table's corner heading) is drawn over
+//     the parts pinned one way (slLayout.ts), which scroll under it.
 
 // How wide the gap beside a pinned part is, told to the pinned part alone (--sfx-gap-beside) so
 // the theme can cover it while content passes under: the gap stays, and nothing is taken away or
@@ -162,6 +164,7 @@ export const SL_COMBINED = `@property --sfx-bleed-width {
 	.sl-scroll-x:has(.sl-pin-right) { padding-right: 0; }
 	.sl-scroll-y:has(.sl-pin-top) { padding-top: 0; }
 	.sl-scroll-y:has(.sl-pin-bottom) { padding-bottom: 0; }
+	:is(.sl-pin-top, .sl-pin-bottom):is(.sl-pin-left, .sl-pin-right) { z-index: 4; }
 	:is(${GAPS_SIDEWAYS}, ${GAPS_DOWN}):not(.sl-pin-top, .sl-pin-right, .sl-pin-bottom, .sl-pin-left) { --sfx-gap-beside: ${LAYOUT_GAP}; }
 	:is(${GAPS_SIDEWAYS}, ${GAPS_DOWN}) > [data-node-view-content] { --sfx-gap-beside: inherit; }
 	${forBlocks(`:is(${GAPS_SIDEWAYS}) > :is(.sl-pin-left, .sl-pin-right)`)}, ${forBlocks(`:is(${GAPS_DOWN}) > :is(.sl-pin-top, .sl-pin-bottom)`)} { --sfx-gap-beside: inherit; }

@@ -196,6 +196,298 @@
 	<p>Filler</p>
 </div>
 
+<h3>
+	A table's corner heading stays drawn over the headings scrolling under it, and under a bar
+	pinned outside its scroll area
+</h3>
+<div
+	data-container
+	id="corner-cells-area"
+	class="sl-scroll-x sl-scroll-y"
+	style="width: 18rem; height: 10rem"
+>
+	<table>
+		<tbody>
+			<tr>
+				<th id="corner-cells-corner" class="sl-pin-left sl-pin-top"><p>Corner</p></th>
+				<th class="sl-pin-top"><p>Column&nbsp;1</p></th>
+				<th class="sl-pin-top"><p>Column&nbsp;2</p></th>
+				<th class="sl-pin-top"><p>Column&nbsp;3</p></th>
+				<th class="sl-pin-top"><p>Column&nbsp;4</p></th>
+				<th class="sl-pin-top"><p>Column&nbsp;5</p></th>
+				<th class="sl-pin-top"><p>Column&nbsp;6</p></th>
+			</tr>
+			<tr>
+				<th class="sl-pin-left"><p>Row&nbsp;1</p></th>
+				<td><p>Cell&nbsp;1.1</p></td>
+				<td><p>Cell&nbsp;1.2</p></td>
+				<td><p>Cell&nbsp;1.3</p></td>
+				<td><p>Cell&nbsp;1.4</p></td>
+				<td><p>Cell&nbsp;1.5</p></td>
+				<td><p>Cell&nbsp;1.6</p></td>
+			</tr>
+			<tr>
+				<th class="sl-pin-left"><p>Row&nbsp;2</p></th>
+				<td><p>Cell&nbsp;2.1</p></td>
+				<td><p>Cell&nbsp;2.2</p></td>
+				<td><p>Cell&nbsp;2.3</p></td>
+				<td><p>Cell&nbsp;2.4</p></td>
+				<td><p>Cell&nbsp;2.5</p></td>
+				<td><p>Cell&nbsp;2.6</p></td>
+			</tr>
+			<tr>
+				<th class="sl-pin-left"><p>Row&nbsp;3</p></th>
+				<td><p>Cell&nbsp;3.1</p></td>
+				<td><p>Cell&nbsp;3.2</p></td>
+				<td><p>Cell&nbsp;3.3</p></td>
+				<td><p>Cell&nbsp;3.4</p></td>
+				<td><p>Cell&nbsp;3.5</p></td>
+				<td><p>Cell&nbsp;3.6</p></td>
+			</tr>
+			<tr>
+				<th class="sl-pin-left"><p>Row&nbsp;4</p></th>
+				<td><p>Cell&nbsp;4.1</p></td>
+				<td><p>Cell&nbsp;4.2</p></td>
+				<td><p>Cell&nbsp;4.3</p></td>
+				<td><p>Cell&nbsp;4.4</p></td>
+				<td><p>Cell&nbsp;4.5</p></td>
+				<td><p>Cell&nbsp;4.6</p></td>
+			</tr>
+			<tr>
+				<th class="sl-pin-left"><p>Row&nbsp;5</p></th>
+				<td><p>Cell&nbsp;5.1</p></td>
+				<td><p>Cell&nbsp;5.2</p></td>
+				<td><p>Cell&nbsp;5.3</p></td>
+				<td><p>Cell&nbsp;5.4</p></td>
+				<td><p>Cell&nbsp;5.5</p></td>
+				<td><p>Cell&nbsp;5.6</p></td>
+			</tr>
+			<tr>
+				<th class="sl-pin-left"><p>Row&nbsp;6</p></th>
+				<td><p>Cell&nbsp;6.1</p></td>
+				<td><p>Cell&nbsp;6.2</p></td>
+				<td><p>Cell&nbsp;6.3</p></td>
+				<td><p>Cell&nbsp;6.4</p></td>
+				<td><p>Cell&nbsp;6.5</p></td>
+				<td><p>Cell&nbsp;6.6</p></td>
+			</tr>
+			<tr>
+				<th class="sl-pin-left"><p>Row&nbsp;7</p></th>
+				<td><p>Cell&nbsp;7.1</p></td>
+				<td><p>Cell&nbsp;7.2</p></td>
+				<td><p>Cell&nbsp;7.3</p></td>
+				<td><p>Cell&nbsp;7.4</p></td>
+				<td><p>Cell&nbsp;7.5</p></td>
+				<td><p>Cell&nbsp;7.6</p></td>
+			</tr>
+			<tr>
+				<th class="sl-pin-left"><p>Row&nbsp;8</p></th>
+				<td><p>Cell&nbsp;8.1</p></td>
+				<td><p>Cell&nbsp;8.2</p></td>
+				<td><p>Cell&nbsp;8.3</p></td>
+				<td><p>Cell&nbsp;8.4</p></td>
+				<td><p>Cell&nbsp;8.5</p></td>
+				<td><p>Cell&nbsp;8.6</p></td>
+			</tr>
+		</tbody>
+	</table>
+</div>
+<div
+	data-container
+	id="corner-row-area"
+	class="sl-scroll-x sl-scroll-y"
+	style="width: 18rem; height: 10rem"
+>
+	<table>
+		<tbody>
+			<tr class="sl-pin-top">
+				<th id="corner-row-corner" class="sl-pin-left"><p>Corner</p></th>
+				<th><p>Column&nbsp;1</p></th>
+				<th><p>Column&nbsp;2</p></th>
+				<th><p>Column&nbsp;3</p></th>
+				<th><p>Column&nbsp;4</p></th>
+				<th><p>Column&nbsp;5</p></th>
+				<th><p>Column&nbsp;6</p></th>
+			</tr>
+			<tr>
+				<th class="sl-pin-left"><p>Row&nbsp;1</p></th>
+				<td><p>Cell&nbsp;1.1</p></td>
+				<td><p>Cell&nbsp;1.2</p></td>
+				<td><p>Cell&nbsp;1.3</p></td>
+				<td><p>Cell&nbsp;1.4</p></td>
+				<td><p>Cell&nbsp;1.5</p></td>
+				<td><p>Cell&nbsp;1.6</p></td>
+			</tr>
+			<tr>
+				<th class="sl-pin-left"><p>Row&nbsp;2</p></th>
+				<td><p>Cell&nbsp;2.1</p></td>
+				<td><p>Cell&nbsp;2.2</p></td>
+				<td><p>Cell&nbsp;2.3</p></td>
+				<td><p>Cell&nbsp;2.4</p></td>
+				<td><p>Cell&nbsp;2.5</p></td>
+				<td><p>Cell&nbsp;2.6</p></td>
+			</tr>
+			<tr>
+				<th class="sl-pin-left"><p>Row&nbsp;3</p></th>
+				<td><p>Cell&nbsp;3.1</p></td>
+				<td><p>Cell&nbsp;3.2</p></td>
+				<td><p>Cell&nbsp;3.3</p></td>
+				<td><p>Cell&nbsp;3.4</p></td>
+				<td><p>Cell&nbsp;3.5</p></td>
+				<td><p>Cell&nbsp;3.6</p></td>
+			</tr>
+			<tr>
+				<th class="sl-pin-left"><p>Row&nbsp;4</p></th>
+				<td><p>Cell&nbsp;4.1</p></td>
+				<td><p>Cell&nbsp;4.2</p></td>
+				<td><p>Cell&nbsp;4.3</p></td>
+				<td><p>Cell&nbsp;4.4</p></td>
+				<td><p>Cell&nbsp;4.5</p></td>
+				<td><p>Cell&nbsp;4.6</p></td>
+			</tr>
+			<tr>
+				<th class="sl-pin-left"><p>Row&nbsp;5</p></th>
+				<td><p>Cell&nbsp;5.1</p></td>
+				<td><p>Cell&nbsp;5.2</p></td>
+				<td><p>Cell&nbsp;5.3</p></td>
+				<td><p>Cell&nbsp;5.4</p></td>
+				<td><p>Cell&nbsp;5.5</p></td>
+				<td><p>Cell&nbsp;5.6</p></td>
+			</tr>
+			<tr>
+				<th class="sl-pin-left"><p>Row&nbsp;6</p></th>
+				<td><p>Cell&nbsp;6.1</p></td>
+				<td><p>Cell&nbsp;6.2</p></td>
+				<td><p>Cell&nbsp;6.3</p></td>
+				<td><p>Cell&nbsp;6.4</p></td>
+				<td><p>Cell&nbsp;6.5</p></td>
+				<td><p>Cell&nbsp;6.6</p></td>
+			</tr>
+			<tr>
+				<th class="sl-pin-left"><p>Row&nbsp;7</p></th>
+				<td><p>Cell&nbsp;7.1</p></td>
+				<td><p>Cell&nbsp;7.2</p></td>
+				<td><p>Cell&nbsp;7.3</p></td>
+				<td><p>Cell&nbsp;7.4</p></td>
+				<td><p>Cell&nbsp;7.5</p></td>
+				<td><p>Cell&nbsp;7.6</p></td>
+			</tr>
+			<tr>
+				<th class="sl-pin-left"><p>Row&nbsp;8</p></th>
+				<td><p>Cell&nbsp;8.1</p></td>
+				<td><p>Cell&nbsp;8.2</p></td>
+				<td><p>Cell&nbsp;8.3</p></td>
+				<td><p>Cell&nbsp;8.4</p></td>
+				<td><p>Cell&nbsp;8.5</p></td>
+				<td><p>Cell&nbsp;8.6</p></td>
+			</tr>
+		</tbody>
+	</table>
+</div>
+<div data-container id="corner-outer-area" class="sl-scroll-y" style="height: 12rem">
+	<p id="corner-outer-bar" class="sl-pin-top">Bar</p>
+	<div
+		data-container
+		id="corner-inner-area"
+		class="sl-scroll-x sl-scroll-y"
+		style="width: 18rem; height: 10rem"
+	>
+		<table>
+			<tbody>
+				<tr>
+					<th id="corner-inner-corner" class="sl-pin-left sl-pin-top"><p>Corner</p></th>
+					<th class="sl-pin-top"><p>Column&nbsp;1</p></th>
+					<th class="sl-pin-top"><p>Column&nbsp;2</p></th>
+					<th class="sl-pin-top"><p>Column&nbsp;3</p></th>
+					<th class="sl-pin-top"><p>Column&nbsp;4</p></th>
+					<th class="sl-pin-top"><p>Column&nbsp;5</p></th>
+					<th class="sl-pin-top"><p>Column&nbsp;6</p></th>
+				</tr>
+				<tr>
+					<th class="sl-pin-left"><p>Row&nbsp;1</p></th>
+					<td><p>Cell&nbsp;1.1</p></td>
+					<td><p>Cell&nbsp;1.2</p></td>
+					<td><p>Cell&nbsp;1.3</p></td>
+					<td><p>Cell&nbsp;1.4</p></td>
+					<td><p>Cell&nbsp;1.5</p></td>
+					<td><p>Cell&nbsp;1.6</p></td>
+				</tr>
+				<tr>
+					<th class="sl-pin-left"><p>Row&nbsp;2</p></th>
+					<td><p>Cell&nbsp;2.1</p></td>
+					<td><p>Cell&nbsp;2.2</p></td>
+					<td><p>Cell&nbsp;2.3</p></td>
+					<td><p>Cell&nbsp;2.4</p></td>
+					<td><p>Cell&nbsp;2.5</p></td>
+					<td><p>Cell&nbsp;2.6</p></td>
+				</tr>
+				<tr>
+					<th class="sl-pin-left"><p>Row&nbsp;3</p></th>
+					<td><p>Cell&nbsp;3.1</p></td>
+					<td><p>Cell&nbsp;3.2</p></td>
+					<td><p>Cell&nbsp;3.3</p></td>
+					<td><p>Cell&nbsp;3.4</p></td>
+					<td><p>Cell&nbsp;3.5</p></td>
+					<td><p>Cell&nbsp;3.6</p></td>
+				</tr>
+				<tr>
+					<th class="sl-pin-left"><p>Row&nbsp;4</p></th>
+					<td><p>Cell&nbsp;4.1</p></td>
+					<td><p>Cell&nbsp;4.2</p></td>
+					<td><p>Cell&nbsp;4.3</p></td>
+					<td><p>Cell&nbsp;4.4</p></td>
+					<td><p>Cell&nbsp;4.5</p></td>
+					<td><p>Cell&nbsp;4.6</p></td>
+				</tr>
+				<tr>
+					<th class="sl-pin-left"><p>Row&nbsp;5</p></th>
+					<td><p>Cell&nbsp;5.1</p></td>
+					<td><p>Cell&nbsp;5.2</p></td>
+					<td><p>Cell&nbsp;5.3</p></td>
+					<td><p>Cell&nbsp;5.4</p></td>
+					<td><p>Cell&nbsp;5.5</p></td>
+					<td><p>Cell&nbsp;5.6</p></td>
+				</tr>
+				<tr>
+					<th class="sl-pin-left"><p>Row&nbsp;6</p></th>
+					<td><p>Cell&nbsp;6.1</p></td>
+					<td><p>Cell&nbsp;6.2</p></td>
+					<td><p>Cell&nbsp;6.3</p></td>
+					<td><p>Cell&nbsp;6.4</p></td>
+					<td><p>Cell&nbsp;6.5</p></td>
+					<td><p>Cell&nbsp;6.6</p></td>
+				</tr>
+				<tr>
+					<th class="sl-pin-left"><p>Row&nbsp;7</p></th>
+					<td><p>Cell&nbsp;7.1</p></td>
+					<td><p>Cell&nbsp;7.2</p></td>
+					<td><p>Cell&nbsp;7.3</p></td>
+					<td><p>Cell&nbsp;7.4</p></td>
+					<td><p>Cell&nbsp;7.5</p></td>
+					<td><p>Cell&nbsp;7.6</p></td>
+				</tr>
+				<tr>
+					<th class="sl-pin-left"><p>Row&nbsp;8</p></th>
+					<td><p>Cell&nbsp;8.1</p></td>
+					<td><p>Cell&nbsp;8.2</p></td>
+					<td><p>Cell&nbsp;8.3</p></td>
+					<td><p>Cell&nbsp;8.4</p></td>
+					<td><p>Cell&nbsp;8.5</p></td>
+					<td><p>Cell&nbsp;8.6</p></td>
+				</tr>
+			</tbody>
+		</table>
+	</div>
+	<p>Filler</p>
+	<p>Filler</p>
+	<p>Filler</p>
+	<p>Filler</p>
+	<p>Filler</p>
+	<p>Filler</p>
+	<p>Filler</p>
+	<p>Filler</p>
+</div>
+
 <h3>Below md the Card is hidden and leaves one gap, not two</h3>
 <layout-stack id="hide-stack" class="sf-gap-md">
 	<p id="hide-above">Above</p>

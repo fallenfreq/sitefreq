@@ -3,7 +3,7 @@ id: T-360
 name: Root's pinned-part decorations
 epic: Layout
 type: bug
-state: unstarted
+state: started
 priority:
 created: 2027-01-02
 completed:
@@ -28,4 +28,14 @@ table has none); at rest nothing is drawn. The shadow already sat over the line 
 
 Needed before or with the Theme states grids becoming tables, the first table pinned both ways.
 
-**Still to do:** the Theme states page's grids as tables (from T-358), after the faults above.
+**Fault 1 fixed (2027-01-02):** a corner heading was hidden under the cells pinned one way, as every
+pinned part had one layer and the page's order decided. Now the layers go by how a part is pinned (top
+and bottom over left and right, both ways over both), each scroll area keeps its layers to itself, and a
+frame's decorations are drawn over its scroll area. Root's corner keeps its beside strip (both sides'
+strips shared one decoration, the winner picked by the stylesheet's alphabetical order), and the cells
+pinned across give the shadow below it. Plan and reviews: ~/cfp-stack-parked/t360/plan.md.
+
+**Found:** Root's cover on a pinned table row (`tr.sl-pin-top`) takes a table column while content passes
+under, so the heading row shifts one column right (Chrome and WebKit; `thead` is fine). For the owner.
+
+**Still to do:** fault 2 (for the owner); the Theme states page's grids as tables (from T-358).

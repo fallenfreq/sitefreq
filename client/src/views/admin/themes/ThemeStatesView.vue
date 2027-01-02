@@ -514,7 +514,7 @@ onBeforeUnmount(() => {
 
 	/* The headings draw on the grid's surface, so cells scroll out of sight under them: each fills
 	   its row or column and the gap beside the cells. Row and column headings meet only in the
-	   corner, which is last in the grid so it's drawn over both. */
+	   corner, which is pinned both ways, so it's drawn over both. */
 	.column-head,
 	.row-head,
 	.corner {

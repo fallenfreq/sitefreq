@@ -686,3 +686,19 @@ export async function typeAtEnd(page: Page, text: string) {
 	await expect(page.locator('.tiptap.page-document').first()).toBeFocused()
 	await page.keyboard.type(text)
 }
+
+/** The colour drawn at one point of the page, as red, green and blue: elementFromPoint never finds a ::before or ::after, so this reads the pixel. */
+export async function pixelAt(page: Page, x: number, y: number): Promise<[number, number, number]> {
+	const shot = await page.screenshot({ clip: { x, y, width: 1, height: 1 }, scale: 'css' })
+	return page.evaluate(async (png) => {
+		const img = new Image()
+		img.src = `data:image/png;base64,${png}`
+		await img.decode()
+		const canvas = document.createElement('canvas')
+		canvas.width = canvas.height = 1
+		const drawn = canvas.getContext('2d')!
+		drawn.drawImage(img, 0, 0)
+		const [r, g, b] = drawn.getImageData(0, 0, 1, 1).data
+		return [r!, g!, b!] as [number, number, number]
+	}, shot.toString('base64'))
+}

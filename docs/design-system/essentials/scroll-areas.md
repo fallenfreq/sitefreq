@@ -75,6 +75,13 @@ below one pinned top or bottom) is told that gap's width in `--sfx-gap-beside`, 
 Nothing moves when an element is pinned; the [theme](../../glossary.md#theme) covers the gap while
 content passes under.
 
+**Layout guarantee:** what's [pinned](../../glossary.md#pinned) in a
+[scroll area](../../glossary.md#scroll-area) is drawn over that area's content only, never over
+anything outside it. Of its pinned elements, one pinned to the top or bottom is drawn over one pinned
+to the left or right, and one pinned both ways, to a side and to the top or bottom (a table's
+corner heading), over both. An element inside
+a pinned box is drawn with its box.
+
 **Pinned headings of rows and columns are a table.** A grid with a [pinned](../../glossary.md#pinned) heading row or column
 holds data people read across and down, so it's a `<table>`: its cells sit edge to edge, each with
 its own padding, and its pinned cells make one unbroken strip. A grid that wraps or [collapses](../../glossary.md#collapse) has no
@@ -111,7 +118,8 @@ Wrap the [scroll area](../../glossary.md#scroll-area) in an `sl-scroll-frame` wh
 show more than the theme draws on the scroll area itself: the theme's signs of more content, or your
 own controls (a carousel's arrows) positioned on the frame. A look on the scroll area, such as a
 fade drawn as a mask, applies to everything inside it, so anything drawn there fades with the
-content. The frame is outside the scroll area, so what's drawn on the frame is untouched. The frame
+content. The frame is outside the scroll area, so what's drawn on the frame is untouched by it and
+drawn over the scroll area. The frame
 is optional: a scroll area without one gets only what the theme does to the scroll area itself.
 
 **Theme authors:** there are four situations to style, each with its own selector:

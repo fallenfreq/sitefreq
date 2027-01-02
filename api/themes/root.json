@@ -9818,6 +9818,442 @@
 		},
 		{
 			"classes": [
+				"sl-pin-bottom",
+				"sl-pin-left"
+			],
+			"decoration": "after",
+			"inside": [
+				"sf-is-overflow-bottom",
+				"sf-is-overflow-left"
+			],
+			"properties": {
+				"bottom": {
+					"value": {
+						"value": 0,
+						"unit": "px"
+					}
+				},
+				"box-shadow": {
+					"value": [
+						"inset",
+						{
+							"value": 10,
+							"unit": "px"
+						},
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						{
+							"value": 8,
+							"unit": "px"
+						},
+						{
+							"value": -8,
+							"unit": "px"
+						},
+						{
+							"function": "rgb",
+							"args": [
+								"from",
+								{
+									"token": "--sf-shadow"
+								},
+								"r",
+								"g",
+								"b",
+								"/",
+								{
+									"token": "--sf-shadow-opacity"
+								}
+							]
+						}
+					]
+				},
+				"content": {
+					"value": {
+						"text": ""
+					}
+				},
+				"height": {
+					"value": "auto"
+				},
+				"left": {
+					"value": {
+						"function": "calc",
+						"args": [
+							{
+								"value": 100,
+								"unit": "%"
+							},
+							"+",
+							{
+								"firstSet": [
+									{
+										"specPart": "--sfx-gap-beside"
+									},
+									{
+										"value": 0,
+										"unit": "px"
+									}
+								]
+							}
+						]
+					}
+				},
+				"pointer-events": {
+					"value": "none"
+				},
+				"position": {
+					"value": "absolute"
+				},
+				"right": {
+					"value": "auto"
+				},
+				"top": {
+					"value": {
+						"value": 0,
+						"unit": "px"
+					}
+				},
+				"width": {
+					"value": {
+						"value": 12,
+						"unit": "px"
+					}
+				}
+			},
+			"note": "A part pinned two ways (a table's corner heading) with content passing under both sides keeps the strip beside it: both sides' strips would share this decoration, so this one outranks them and states its whole box. The shadow across comes from the cells pinned across, which are drawn over the column's cells and slide under the corner."
+		},
+		{
+			"classes": [
+				"sl-pin-bottom",
+				"sl-pin-right"
+			],
+			"decoration": "after",
+			"inside": [
+				"sf-is-overflow-bottom",
+				"sf-is-overflow-right"
+			],
+			"properties": {
+				"bottom": {
+					"value": {
+						"value": 0,
+						"unit": "px"
+					}
+				},
+				"box-shadow": {
+					"value": [
+						"inset",
+						{
+							"value": -10,
+							"unit": "px"
+						},
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						{
+							"value": 8,
+							"unit": "px"
+						},
+						{
+							"value": -8,
+							"unit": "px"
+						},
+						{
+							"function": "rgb",
+							"args": [
+								"from",
+								{
+									"token": "--sf-shadow"
+								},
+								"r",
+								"g",
+								"b",
+								"/",
+								{
+									"token": "--sf-shadow-opacity"
+								}
+							]
+						}
+					]
+				},
+				"content": {
+					"value": {
+						"text": ""
+					}
+				},
+				"height": {
+					"value": "auto"
+				},
+				"left": {
+					"value": "auto"
+				},
+				"pointer-events": {
+					"value": "none"
+				},
+				"position": {
+					"value": "absolute"
+				},
+				"right": {
+					"value": {
+						"function": "calc",
+						"args": [
+							{
+								"value": 100,
+								"unit": "%"
+							},
+							"+",
+							{
+								"firstSet": [
+									{
+										"specPart": "--sfx-gap-beside"
+									},
+									{
+										"value": 0,
+										"unit": "px"
+									}
+								]
+							}
+						]
+					}
+				},
+				"top": {
+					"value": {
+						"value": 0,
+						"unit": "px"
+					}
+				},
+				"width": {
+					"value": {
+						"value": 12,
+						"unit": "px"
+					}
+				}
+			},
+			"note": "A part pinned two ways (a table's corner heading) with content passing under both sides keeps the strip beside it: both sides' strips would share this decoration, so this one outranks them and states its whole box. The shadow across comes from the cells pinned across, which are drawn over the column's cells and slide under the corner."
+		},
+		{
+			"classes": [
+				"sl-pin-left",
+				"sl-pin-top"
+			],
+			"decoration": "after",
+			"inside": [
+				"sf-is-overflow-left",
+				"sf-is-overflow-top"
+			],
+			"properties": {
+				"bottom": {
+					"value": {
+						"value": 0,
+						"unit": "px"
+					}
+				},
+				"box-shadow": {
+					"value": [
+						"inset",
+						{
+							"value": 10,
+							"unit": "px"
+						},
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						{
+							"value": 8,
+							"unit": "px"
+						},
+						{
+							"value": -8,
+							"unit": "px"
+						},
+						{
+							"function": "rgb",
+							"args": [
+								"from",
+								{
+									"token": "--sf-shadow"
+								},
+								"r",
+								"g",
+								"b",
+								"/",
+								{
+									"token": "--sf-shadow-opacity"
+								}
+							]
+						}
+					]
+				},
+				"content": {
+					"value": {
+						"text": ""
+					}
+				},
+				"height": {
+					"value": "auto"
+				},
+				"left": {
+					"value": {
+						"function": "calc",
+						"args": [
+							{
+								"value": 100,
+								"unit": "%"
+							},
+							"+",
+							{
+								"firstSet": [
+									{
+										"specPart": "--sfx-gap-beside"
+									},
+									{
+										"value": 0,
+										"unit": "px"
+									}
+								]
+							}
+						]
+					}
+				},
+				"pointer-events": {
+					"value": "none"
+				},
+				"position": {
+					"value": "absolute"
+				},
+				"right": {
+					"value": "auto"
+				},
+				"top": {
+					"value": {
+						"value": 0,
+						"unit": "px"
+					}
+				},
+				"width": {
+					"value": {
+						"value": 12,
+						"unit": "px"
+					}
+				}
+			},
+			"note": "A part pinned two ways (a table's corner heading) with content passing under both sides keeps the strip beside it: both sides' strips would share this decoration, so this one outranks them and states its whole box. The shadow across comes from the cells pinned across, which are drawn over the column's cells and slide under the corner."
+		},
+		{
+			"classes": [
+				"sl-pin-right",
+				"sl-pin-top"
+			],
+			"decoration": "after",
+			"inside": [
+				"sf-is-overflow-right",
+				"sf-is-overflow-top"
+			],
+			"properties": {
+				"bottom": {
+					"value": {
+						"value": 0,
+						"unit": "px"
+					}
+				},
+				"box-shadow": {
+					"value": [
+						"inset",
+						{
+							"value": -10,
+							"unit": "px"
+						},
+						{
+							"value": 0,
+							"unit": "px"
+						},
+						{
+							"value": 8,
+							"unit": "px"
+						},
+						{
+							"value": -8,
+							"unit": "px"
+						},
+						{
+							"function": "rgb",
+							"args": [
+								"from",
+								{
+									"token": "--sf-shadow"
+								},
+								"r",
+								"g",
+								"b",
+								"/",
+								{
+									"token": "--sf-shadow-opacity"
+								}
+							]
+						}
+					]
+				},
+				"content": {
+					"value": {
+						"text": ""
+					}
+				},
+				"height": {
+					"value": "auto"
+				},
+				"left": {
+					"value": "auto"
+				},
+				"pointer-events": {
+					"value": "none"
+				},
+				"position": {
+					"value": "absolute"
+				},
+				"right": {
+					"value": {
+						"function": "calc",
+						"args": [
+							{
+								"value": 100,
+								"unit": "%"
+							},
+							"+",
+							{
+								"firstSet": [
+									{
+										"specPart": "--sfx-gap-beside"
+									},
+									{
+										"value": 0,
+										"unit": "px"
+									}
+								]
+							}
+						]
+					}
+				},
+				"top": {
+					"value": {
+						"value": 0,
+						"unit": "px"
+					}
+				},
+				"width": {
+					"value": {
+						"value": 12,
+						"unit": "px"
+					}
+				}
+			},
+			"note": "A part pinned two ways (a table's corner heading) with content passing under both sides keeps the strip beside it: both sides' strips would share this decoration, so this one outranks them and states its whole box. The shadow across comes from the cells pinned across, which are drawn over the column's cells and slide under the corner."
+		},
+		{
+			"classes": [
 				"sl-scroll-frame"
 			],
 			"hasChild": [
@@ -10005,9 +10441,6 @@
 						"value": 0,
 						"unit": "px"
 					}
-				},
-				"z-index": {
-					"value": 1
 				}
 			}
 		},
@@ -10146,9 +10579,6 @@
 						"value": 0,
 						"unit": "px"
 					}
-				},
-				"z-index": {
-					"value": 1
 				}
 			}
 		},

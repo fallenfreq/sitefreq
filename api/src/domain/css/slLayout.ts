@@ -64,10 +64,15 @@ import { throughNodeViews } from './nodeViewSelectors.js'
 //     grid): an exception to the hiding rather than a rule of its own, so no `::-webkit-scrollbar`
 //     rule matches it at all and the browser draws its own.
 //     (`::-webkit-scrollbar` stays until the browser floor has `scrollbar-width`: Safari 18.2.)
+//     A scroll area is a stacking context (isolation), so what's pinned in it is drawn over its own
+//     content only, never over a bar or box outside it, whatever the theme draws on it.
 //   sl-scroll-frame — positions overlays on a scroll area's edges; the scroll area fills it
-//     and can still shrink (minmax(0, …)).
+//     and can still shrink (minmax(0, …)). Its decorations have a layer, as the scroll area, a
+//     stacking context, would be drawn over one without (placed before it, or in its grid area).
 //   sl-pin-* — sticky to one edge of the nearest scroll area, drawn over what scrolls under it,
-//     placed boxes (sl-over) included.
+//     placed boxes (sl-over) included. Top and bottom over left and right, so a header or footer
+//     is drawn over a pinned column scrolling under it, whatever the order in the page (a pinned
+//     row holding its corner cell included); a part pinned both ways over both (slCombined.ts).
 //   sl-align-x-* / sl-align-y-* — x is sideways and y is up and down, on every layout. After
 //     the layouts, so they beat a layout's own alignment (sl-cover's place-items,
 //     sl-cluster's align-items). A grid aligns with justify-items (x) and align-items
@@ -260,16 +265,17 @@ export const SL_LAYOUT = `@layer sl-layout {
 	${INSET_DOCUMENT_MOUNT} { grid-column: full; }
 	${INSET_DOCUMENT} { padding-inline: ${LINE_MARGIN}; }
 	${RAISED}.sl-inset { --sfx-inset-margin: var(--sf-padding, 0px); --sfx-inset-width: ${NO_WIDTH_LIMIT}; }
-	.sl-pin-bottom { position: sticky; bottom: 0; z-index: 2; }
+	.sl-pin-bottom { position: sticky; bottom: 0; z-index: 3; }
 	.sl-pin-left { position: sticky; left: 0; z-index: 2; }
 	.sl-pin-right { position: sticky; right: 0; z-index: 2; }
-	.sl-pin-top { position: sticky; top: 0; z-index: 2; }
+	.sl-pin-top { position: sticky; top: 0; z-index: 3; }
 	.sl-row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
 	.sl-scroll-frame { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); }
-	.sl-scroll-x { overflow-x: auto; overscroll-behavior-x: contain; }
+	.sl-scroll-frame::before, .sl-scroll-frame::after { z-index: 1; }
+	.sl-scroll-x { overflow-x: auto; overscroll-behavior-x: contain; isolation: isolate; }
 	.sl-scroll-x:not(.sl-scrollbars) { scrollbar-width: none; }
 	.sl-scroll-x:not(.sl-scrollbars)::-webkit-scrollbar { display: none; }
-	.sl-scroll-y { overflow-y: auto; }
+	.sl-scroll-y { overflow-y: auto; isolation: isolate; }
 	.sl-split { display: grid; grid-template-columns: var(--sl-template, auto 1fr); gap: ${LAYOUT_GAP}; }
 	.sl-stack { display: flex; flex-direction: column; gap: ${LAYOUT_GAP}; }
 	.sl-align-x-center { justify-items: center; }

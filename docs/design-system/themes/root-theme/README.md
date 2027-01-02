@@ -224,8 +224,13 @@ A side of a [scroll area](../../../glossary.md#scroll-area) with hidden content 
 60px (a mask on the scroll area). A [pinned](../../../glossary.md#pinned) element turns solid, in what its box's content sits on (a
 [depth](../../../glossary.md#depth)'s [surface](../../../glossary.md#surface), a
 [fill](../../../glossary.md#fill), a code block's background), and casts a shadow onto the content
-passing under it. A scroll area in a frame (`sl-scroll-frame`) that scrolls
-sideways shows an arrow on the frame's edge. An edge that holds a pinned element drops its fade and
+passing under it. A corner pinned both ways (a table's corner heading) casts its shadow beside it,
+and the cells pinned across, sliding under it, cast the one below: so while scrolled both ways,
+until the content has scrolled sideways by the corner's width, that shadow is there only where cells
+have slid under it. Where the corner's shadows meet
+the row's and the column's, they overlap by the shadow's width. A part pinned both ways in a layout
+with a gap leaves the gap beside it uncovered while content passes under both its sides. A scroll
+area in a frame (`sl-scroll-frame`) that scrolls sideways shows an arrow on the frame's edge. An edge that holds a pinned element drops its fade and
 its arrow: the fade would cover the pinned element, which already shows content passing under it.
 A scroll area that shows its scrollbars (`sl-scrollbars`) drops its fades on every side: a fade
 would fade the scrollbars too, and they already show there's more.
