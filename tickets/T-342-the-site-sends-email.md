@@ -43,6 +43,9 @@ first being a failed build (T-341).
 Sending with a mail account, the Email page, alerts and the failed deployment's email
 (docs/hosting.md, "Email").
 
+2027-01-02: Cloudflare's own email as the second way ("The switch, cut"; docs/hosting.md, "Email"), with
+the key's reasons worded once for the Logs and Email pages. Not yet released or on Somefreq.
+
 ## Cloudflare's own email, as a switch
 
 Still to do. What the owner wants (2026-12-31): nobody goes to Cloudflare for a key. Automatic setup leaves a site either
@@ -167,6 +170,9 @@ without signing in or sending:
   works, and no new one goes), and email to visitors.
 - A mail account's CPU time on Cloudflare isn't measured first (owner): emails are rare, and an odd
   request over the free plan's 10 ms is allowed.
+- Cloudflare's list of addresses is read through every page (20 a page): more than one page is
+  unlikely on a site owner's own account, but the hosted plan puts many sites' addresses in one account
+  (owner, 2027-01-02: kept for the hosting we'll offer).
 
 ## Accepted limits
 
