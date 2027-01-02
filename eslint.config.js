@@ -27,6 +27,9 @@ export default defineConfig([
 			// Generated locally, ignored by git: the built component preview.
 			'**/preview/out',
 			'**/.turbo',
+			// The starter's own files, linted with its own settings once it's put together and
+			// installed (starter/README.md, "Its checks").
+			'starter/files',
 		],
 		'Repo ignores',
 	),

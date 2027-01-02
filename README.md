@@ -7,6 +7,8 @@ and styled by themes kept in the database. It runs on Cloudflare Workers, and be
 
 - **`client/`**: the platform's pages and editor, in Vue 3, and the build setup a site uses
   (`client/README.md`).
+- **`starter/`**: what a new site starts as, put together from test-site and its own files, which
+  Cloudflare's Deploy button copies (`starter/README.md`).
 - **`test-site/`**: a site of the platform's own and the template a new site starts from, with a
   call and a table of its own. The browser checks run against it, and changes are tried by hand on
   its dev server; each has a database of its own. Never deployed, and the platform never imports
@@ -29,7 +31,8 @@ and styled by themes kept in the database. It runs on Cloudflare Workers, and be
 
 Sitefreq is meant to be run the way WordPress is: most people who run a site don't write code.
 
-- **Site owners** set up a site, pick its themes and components, write its pages in the editor,
+- **Site owners** set up a site (with Cloudflare's Deploy button: `docs/hosting.md`, "Setting a
+  site up"), pick its themes and components, write its pages in the editor,
   and update it. None of that asks them to write code.
 - **Theme and component authors** make themes and components within the design system's rules.
 - **Super users** write a site's own code: its own pages, server calls and tables, as Somefreq's

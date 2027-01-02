@@ -1,8 +1,8 @@
 # Building a site
 
 A site built on Sitefreq is its own package: its start, its settings and its own pages and
-components, built together with the platform's. test-site (`test-site/`), the template a new site
-starts from, is one; Somefreq, in a repo of its own, is another.
+components, built together with the platform's. test-site (`test-site/`), the template a new site's
+starter is made from (`starter/README.md`), is one; Somefreq, in a repo of its own, is another.
 
 ## A site's package
 

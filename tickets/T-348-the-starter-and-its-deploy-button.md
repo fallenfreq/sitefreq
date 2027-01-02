@@ -3,7 +3,7 @@ id: T-348
 name: 'The starter and its Deploy button'
 epic: 'Split: setting up a site'
 type: feature
-state: unstarted
+state: started
 priority:
 created: 2027-01-01
 completed:
@@ -43,3 +43,27 @@ up), tried end to end on 2027-01-01 (T-163, its trials).
 To find out: whether the button's copy keeps `.github/` (Cloudflare's GitHub app has no
 "workflows" permission, and the trial's starter had none); whether the starter can turn the
 button's "Enable Preview builds" off itself, or the guide (T-352) unticks it.
+
+## Found when picked up (2027-01-02)
+
+Tried through the button on the owner's accounts (throwaway repos `sitefreq/t348-trial` and
+`sitefreq/t348-site`, Worker `t348-site`; the log in `~/cfp-stack-parked/t348/`):
+
+- The copy drops `.github/workflows/` and keeps `.github/dependabot.yml`, so the checks workflow is
+  cut: it can't be shipped, and a site with no code of its own has nothing it would catch that the
+  platform's checks and its own failing build don't.
+- The form has no setting a repo gives for "Enable Preview builds", and names both KV namespaces
+  after the Worker: both go in the guide (T-352).
+- With no lockfile, the build installs with bun, not pnpm. A lockfile names the release's packages
+  as npm has them, so it's made only after npm has the release, when `main` can't take it (it takes
+  only checked commits, and a key to land it is what the decision refused). So the starter is the
+  branch `starter`, written by Publish after a full release, with its lockfile; its folder of files
+  and the build are `starter/` (`starter/README.md`).
+- The first deploy of a new site failed: `sitefreq-deploy` piped the session secret to Wrangler as
+  `/dev/stdin`, which Linux won't open on Node's pipe (a socket). Fixed here, with a test that runs
+  on Linux on GitHub.
+
+Tried again with the starter as built (lockfile, and the packed archives for the deploy fix), as
+`sitefreq/t348-site2`: the form offered `pnpm run build` and `pnpm run deploy`, the build installed
+with pnpm 12.31 from the lockfile, the deploy applied the 37 migrations, set the session secret and
+subscribed the queue to failed builds, and the site showed "Nothing here yet.".

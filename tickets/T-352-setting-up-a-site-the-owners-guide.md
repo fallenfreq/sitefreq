@@ -27,9 +27,11 @@ A guide in the docs, once T-348, T-350 and T-351 are built:
   Global (as the console names it) on that project only, with no organisation role, and make its key with no expiry date. One line
   says why: so the key can't touch your own account, and the site keeps it to look after its
   sign-in (T-163, its decisions: signing in).
-- Press "Deploy to Cloudflare": pick "Create new" for each resource, type Zitadel's address,
-  the key and your email, and untick "Enable Preview builds" unless the starter turns it off
-  itself (T-348): a new site has no staging (T-163, its decisions: staging).
+- Press "Deploy to Cloudflare": pick "Create new" for each resource, give the second KV namespace
+  a name of its own (the form names both after the Worker, and a namespace's name is its account's
+  only once), type Zitadel's address, the key and your email, and untick "Enable Preview builds",
+  which the starter can't turn off (T-348): a new site has no staging (T-163, its decisions:
+  staging).
 - Open your site and sign in with the account you signed up with (its email verified, the one
   you typed): you're its admin. Then connect Cloudflare in the admin (T-351), and
   approve the GitHub app that merges updates (T-162).

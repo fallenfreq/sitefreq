@@ -1,6 +1,7 @@
 {
 	"extends": ["@vue/tsconfig/tsconfig.dom.json", "@sitefreq/tsconfig"],
-	// The server's calls too, whose type the browser's call helper is made from (src/trpc.ts).
+	// The server's calls too, whose type a site's browser call helper is made from (Sitefreq's
+	// docs/sites.md, "Its calls").
 	"include": ["env.d.ts", "src/**/*.ts", "src/**/*.vue", "server/**/*.ts"],
 	"compilerOptions": {
 		// The platform's browser floor, Safari 17.4 (client/README.md), as the client's: the API's

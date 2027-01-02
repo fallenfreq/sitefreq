@@ -4,7 +4,8 @@ import globals from 'globals'
 
 export default defineConfig([
 	...sitefreq,
-	// The dev environment's build (wrangler.toml's [env.dev]), as the shared settings skip dist/.
+	// A dev environment's build, for a site that keeps one apart (wrangler.toml's `[env.dev]`), as
+	// the shared settings skip only dist/.
 	globalIgnores(['dist-dev'], "The dev environment's build"),
 	{ files: ['**/*.{js,mjs,cjs,ts,mts,cts,vue}'], languageOptions: { globals: globals.browser } },
 ])

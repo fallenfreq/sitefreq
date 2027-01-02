@@ -67,7 +67,8 @@ all.
 A site installs the platform's packages from npm, under `@sitefreq`. When a release reaches
 `main`, the publish workflow (`.github/workflows/publish.yml`) publishes each version npm hasn't got
 yet, by pnpm's own publish, with npm's trusted publishing: GitHub's own sign-in for the run, no npm
-token stored, and provenance tying each version to its commit. The design system's package carries
+token stored, and provenance tying each version to its commit. Then, for a full release, it writes
+the starter to its branch (`starter/README.md`). The design system's package carries
 the spec's version, so a release that leaves the spec as it was doesn't publish it again. A push
 that isn't a release doesn't run it.
 
@@ -131,7 +132,8 @@ day.
 Every check above runs inside the repo, where packages reach each other's source. The last steps
 of the checks install the packed archives (`pnpm sitefreq:pack`) into a copy of test-site outside
 the repo, as a site installs a release, then build it, run its tests, start it with the shipped
-commands, open its first page in Chrome and make one of its own calls. The copy has no lockfile: it gets what a new site would get that day, so
+commands, open its first page in Chrome and make one of its own calls; then the same for the starter
+(`starter/README.md`), short of starting it. The copy has no lockfile: it gets what a new site would get that day, so
 a library release that breaks a site shows on the next push. Type checks that the shipped types
 refuse a wrong use and hand back nothing typed `any` are test-site's `*.test-d.ts` files.
 

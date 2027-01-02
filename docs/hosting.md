@@ -395,6 +395,14 @@ provider's settings go together, so settings set by hand keep working and nothin
 
 ## Setting a site up
 
+With Cloudflare's Deploy button, which copies the starter (`starter/README.md`) into the owner's
+GitHub, makes its database, storage and queue, asks for signing in's settings (`docs/auth.md`,
+"Zitadel", set up by the site itself), and builds and deploys it ("The Worker"):
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/fallenfreq/sitefreq/tree/starter)
+
+Then steps 7 and 8 below. By hand, for a site of its own such as Somefreq:
+
 1. A D1 database (`wrangler d1 create`); its name and id go in the site's `wrangler.toml`.
 2. Zitadel (`docs/auth.md`, "Zitadel"): set up by hand, its ids go in its `wrangler.toml`'s `[vars]`;
    set up by the site itself, a project and a service user, whose key and the owner's email are

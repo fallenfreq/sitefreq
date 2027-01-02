@@ -1,6 +1,6 @@
 # Every branch pushed: lint and check formatting across the repo, then
 # build, type-check every package and run the tests, then pack the published packages, which
-# builds what a site installs, and check those as an outside site installs them. A push to main
+# builds what a site installs, and check those as an outside site installs them, and the starter. A push to main
 # that raises the version publishes a release, so GitHub takes a commit on main only once this has
 # passed on it elsewhere (a ruleset on main, CONTRIBUTING.md, "Pushing"). Not on main itself: what's pushed
 # there has passed already. Not on pull requests either: a pull request's branch is checked as
@@ -64,6 +64,21 @@ jobs:
             - name: The copy's themes, as its first start set them up
               working-directory: ${{ runner.temp }}/outside-site
               run: pnpm exec sitefreq-check-themes local
+            # The starter (starter/README.md), put together as a release's Publish puts it on its
+            # branch, but with the archives in place of npm's versions and no lockfile.
+            - name: The starter, put together from the archives
+              run: node starter/build.mjs "$RUNNER_TEMP/starter" --archives
+            # From its own folder, so it's the starter's own pnpm that installs it, as on Cloudflare.
+            - name: The starter, installed
+              working-directory: ${{ runner.temp }}/starter
+              run: pnpm install --no-frozen-lockfile
+            - name: The starter builds, type-checks, lints, passes its tests and would deploy
+              working-directory: ${{ runner.temp }}/starter
+              run: |
+                  pnpm build && pnpm type-check && pnpm exec eslint . && pnpm test
+                  pnpm exec wrangler deploy --dry-run --outdir "$RUNNER_TEMP/starter-bundle"
+              env:
+                  WRANGLER_HIDE_BANNER: true
 
     # Its one result job, "browser checks / browser checks", is what main's ruleset requires.
     browser-checks:

@@ -1,4 +1,4 @@
-// From test-site/: pnpm test.
+// From the site's folder: pnpm test.
 import { siteMigrations } from '@sitefreq/api/migrations'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'

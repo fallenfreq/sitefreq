@@ -1,5 +1,5 @@
 {
-	// The test site's server (server/), which runs on Cloudflare Workers.
+	// The site's server (server/), which runs on Cloudflare Workers.
 	"extends": "@sitefreq/tsconfig",
 	"include": ["server/**/*.ts"],
 	"compilerOptions": {

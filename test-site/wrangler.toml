@@ -43,6 +43,11 @@ name = "PROBLEM_REPORTS"
 namespace_id = "1001"
 simple = { limit = 10, period = 60 }
 
+# Failed builds, shown on the admin's Logs page (docs/hosting.md, "Failed deployments"). Locally
+# the queue is simulated and nothing sends to it.
+[[queues.consumers]]
+queue = "test-site-deployments"
+
 # Cloudflare's own email, offered on the Email page (docs/hosting.md, "Email"). Simulated locally,
 # so nothing is really sent.
 [[send_email]]
