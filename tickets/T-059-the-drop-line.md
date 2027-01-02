@@ -3,10 +3,10 @@ id: T-059
 name: 'The drop line'
 epic: Editor
 type: bug
-state: started
+state: done
 priority:
 created: 2026-10-21
-completed:
+completed: 2027-01-02
 related: [T-061, T-065, T-120, T-359]
 ---
 
