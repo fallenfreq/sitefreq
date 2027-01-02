@@ -5,7 +5,8 @@ import type { z } from 'zod'
 // Only its file knows which host it is; another host is another file meeting this, chosen in
 // hosting/index.ts.
 
-/** The host refused the key: said to the admin in these words. Any other failure is a fault. */
+/** The host refused the key, as it was pasted or while the site uses it: said to the admin in these
+ * words. Any other failure is a fault. */
 export class KeyRefused extends Error {
 	override name = 'KeyRefused'
 }

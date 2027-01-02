@@ -56,24 +56,25 @@
 						@open="takeWay(settings)"
 					>
 						<template #detail>
-							<template v-if="notReady">
+							<template v-if="notReady && 'keyProblem' in notReady">
+								{{ hostKeyWords(notReady.keyProblem, USES_THE_KEY) }}
+								<RouterLink
+									v-if="hostKeyLink(notReady.keyProblem)"
+									class="sf"
+									to="/admin/hosting"
+									>{{ hostKeyLink(notReady.keyProblem) }}</RouterLink
+								>
+							</template>
+							<template v-else-if="notReady">
 								{{ notReady.words }}
-								<template v-if="notReady.link">
-									<RouterLink
-										v-if="notReady.link.to === 'hostingPage'"
-										class="sf"
-										to="/admin/hosting"
-										>{{ notReady.link.words }}</RouterLink
-									>
-									<a
-										v-else
-										class="sf"
-										:href="notReady.link.address"
-										target="_blank"
-										rel="noopener"
-										>{{ notReady.link.words }}</a
-									>
-								</template>
+								<a
+									v-if="notReady.hostLink"
+									class="sf"
+									:href="notReady.hostLink.address"
+									target="_blank"
+									rel="noopener"
+									>{{ notReady.hostLink.words }}</a
+								>
 							</template>
 							<!-- Why is said as for any read that fails (config/queryClient.ts). -->
 							<template v-else-if="state.isError.value">
@@ -98,10 +99,10 @@
 					<EditableSetting
 						label="From"
 						:value="settings.fromName"
-						:detail="settings.fromAddress"
 						:save="() => saveFrom(from)"
 						@open="takeFrom(settings)"
 					>
+						<template #detail>{{ settings.fromAddress }}</template>
 						<FromFields v-model="from" />
 					</EditableSetting>
 					<div class="sl-stack sf-size-md">
@@ -146,14 +147,12 @@
 				<EditableSetting
 					label="Send to"
 					:value="alertsTo || 'Nobody yet'"
-					:detail="
-						state.data.value?.waiting.length
-							? 'Waiting for you to confirm: Cloudflare has emailed a link'
-							: ''
-					"
 					:save="() => savePeople({ kind: 'siteProblem', addresses: [typedAlertsTo] })"
 					@open="takeAlertsTo"
 				>
+					<template v-if="state.data.value?.waiting" #detail>{{
+						state.data.value.waiting.words
+					}}</template>
 					<FormField v-slot="{ control }" label="Send to">
 						<SfTextField
 							v-model="typedAlertsTo"
@@ -192,6 +191,7 @@ import {
 	useTestEmail,
 } from '#/services/email'
 import { errorMessage } from '#/services/errors'
+import { hostKeyLink, hostKeyWords } from '#/services/hostKey'
 import { computed, ref, useTemplateRef } from 'vue'
 import { RouterLink } from 'vue-router'
 
@@ -202,12 +202,8 @@ const settings = computed(() => data.value?.settings ?? null)
 // Whether the way saved is ready, asked for on its own so the page loads from the site's own data.
 const state = useEmailState(() => settings.value?.isOn ?? false)
 
-// The ways offered, and the one saved even when it no longer is, so changing it is one save.
-const choices = computed<SentWith[]>(() => {
-	const ways = data.value?.ways ?? []
-	const saved = settings.value?.sentWith
-	return saved && !ways.includes(saved) ? [...ways, saved] : ways
-})
+// The ways the site offers.
+const choices = computed<SentWith[]>(() => data.value?.ways ?? [])
 const sentWith = ref<SentWith | null>(null)
 
 // How the last test went is about the settings as they were, so changing one clears it.
@@ -264,6 +260,9 @@ function saveWay() {
 			: { sentWith: way },
 	)
 }
+
+// What the key to the host is used for here, in the words that say why it can't be.
+const USES_THE_KEY = "The site's email is set up"
 
 // What the way saved needs before it sends, or null: it's ready, or that isn't known yet.
 const notReady = computed(() => {

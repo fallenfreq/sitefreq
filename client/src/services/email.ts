@@ -1,6 +1,6 @@
 import { useReloadingMutation } from '#/composables/useReloadingMutation'
 import { trpc } from '#/trpc'
-import type { AppRouter, EmailState } from '@sitefreq/api/appRouter'
+import type { AppRouter, EmailState, EmailWaiting } from '@sitefreq/api/appRouter'
 import { useMutation, useQuery } from '@tanstack/vue-query'
 import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server'
 import { computed, type MaybeRefOrGetter, toValue } from 'vue'
@@ -11,7 +11,7 @@ type Answered = inferRouterOutputs<AppRouter>['adminEmail']
 export type EmailFrom = Sent['saveFrom']
 /** A way the site sends email. */
 export type SentWith = Answered['get']['ways'][number]
-export type { EmailState }
+export type { EmailState, EmailWaiting }
 
 const emailKey = ['email']
 

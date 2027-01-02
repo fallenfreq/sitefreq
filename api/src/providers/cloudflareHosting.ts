@@ -98,3 +98,14 @@ export const cloudflareHosting: HostingProvider<
 		+ `&permissionGroupKeys=${encodeURIComponent(JSON.stringify(PERMISSIONS))}`
 		+ `&name=${encodeURIComponent(`Sitefreq: ${workerName}`)}`,
 }
+
+/** Throws KeyRefused when Cloudflare refused the site's key to a feature's call: a 401 for a key it
+ * doesn't know, a 403 for one not allowed, or for another account. */
+export function refusedKey(response: Response): void {
+	if (response.status === 401)
+		throw new KeyRefused("Cloudflare doesn't know the site's key: it may have been deleted")
+	if (response.status === 403)
+		throw new KeyRefused(
+			"Cloudflare refused the site's key: it lacks a permission the site uses, or is for another account",
+		)
+}

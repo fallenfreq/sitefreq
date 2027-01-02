@@ -1,5 +1,6 @@
 import { problemSeen, sendReport } from '#/problemReports/sendReport'
 import { isBrowserBug, noAnswer } from '#/services/failureKinds'
+import { hostKeyLink, hostKeyWords } from '#/services/hostKey'
 import { notify } from '#/services/toast'
 import type { AppRouter } from '@sitefreq/api/appRouter'
 import { COULD_NOT_LOAD } from '@sitefreq/shared/firstLoad'
@@ -40,6 +41,10 @@ export function errorMessage(error: unknown): string {
 	const { data } = error as TRPCClientError<AppRouter>
 	if (data?.code === 'INTERNAL_SERVER_ERROR')
 		return 'Something went wrong on our side. Please try again.'
+	if (data?.hostKey) {
+		const link = hostKeyLink(data.hostKey)
+		return `${hostKeyWords(data.hostKey)}${link ? ` ${link}.` : ''}`
+	}
 	if (data?.zodError) {
 		const { formErrors, fieldErrors } = data.zodError
 		// Keyed by the input's fields, which the server's type can't name for every route.

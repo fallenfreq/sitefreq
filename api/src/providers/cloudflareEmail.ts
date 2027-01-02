@@ -1,12 +1,12 @@
 import { z } from 'zod'
 import {
+	EmailRefused,
 	type EmailSender,
 	type EmailSetup,
 	type EmailState,
-	EmailRefused,
 } from '../email/sender.js'
-import type { HostingState } from '../hosting/index.js'
-import type { CloudflareConnection } from './cloudflareHosting.js'
+import { HostKeyUnusable, type HostingState, withHostKey } from '../hosting/index.js'
+import { type CloudflareConnection, refusedKey } from './cloudflareHosting.js'
 
 // The only code that knows Cloudflare's email (docs/hosting.md, "Email"): sending through the site's
 // `send_email` binding, which needs no key, and the Email page's jobs with the site's key: turning a
@@ -65,74 +65,23 @@ export interface SiteHosting {
 	current: () => Promise<HostingState<unknown, CloudflareConnection>>
 }
 
-type NotReady = Extract<EmailState, { ready: false }>
-
-// Cloudflare refused the key: said as the Logs page says it.
-class KeyNotTaken extends Error {}
+const WAITING = 'Waiting for you to confirm: Cloudflare has emailed a link'
 
 /** The Email page's jobs, with the site's key. `isInConfig`: the site's config has the binding. */
 export function cloudflareSetup(isInConfig: boolean, hosting: SiteHosting): EmailSetup {
-	// The key, or why there's none that works.
-	async function keyOrWhy(): Promise<
-		{ connection: CloudflareConnection; setInHost: boolean } | { why: NotReady }
-	> {
-		const current = await hosting.current()
-		switch (current.state) {
-			case 'host':
-			case 'saved':
-				return { connection: current.connection, setInHost: current.state === 'host' }
-			case 'not-connected':
-				return {
-					why: notReady(
-						`${USES_THE_KEY}, and the site isn't connected to its host. Connecting it is in the hosting guide.`,
-					),
-				}
-			case 'none':
-				return {
-					why: notReady(`${USES_THE_KEY}, which hasn't been added yet.`, {
-						to: 'hostingPage',
-						words: 'Add the key on the Hosting page',
-					}),
-				}
-			case 'host-missing':
-				return {
-					why: notReady(
-						`${USES_THE_KEY}, set in the hosting's settings, and some of it is missing there.`,
-						{ to: 'hostingPage', words: "See what's missing on the Hosting page" },
-					),
-				}
-		}
-	}
-
-	// A job with the key. A refusal of the key is said in words, with where to replace it: where it
-	// was set.
-	async function withKey<T>(
-		job: (connection: CloudflareConnection) => Promise<T>,
-		refused: (why: NotReady) => T,
-	): Promise<T> {
-		const key = await keyOrWhy()
-		if ('why' in key) return refused(key.why)
-		try {
-			return await job(key.connection)
-		} catch (error) {
-			if (!(error instanceof KeyNotTaken)) throw error
-			return refused(
-				key.setInHost
-					? notReady(`${error.message} Replace it in the hosting's settings.`)
-					: notReady(error.message, {
-							to: 'hostingPage',
-							words: 'Replace the key on the Hosting page',
-						}),
-			)
-		}
-	}
-	const refuse = (why: NotReady): never => {
-		throw new EmailRefused(why.link ? `${why.words} ${why.link.words}.` : why.words)
+	// The key is read once for all of a request's jobs.
+	let current: ReturnType<SiteHosting['current']> | undefined
+	const withKey = async <Done>(job: (connection: CloudflareConnection) => Promise<Done>) =>
+		withHostKey(await (current ??= hosting.current()), job)
+	const orRefused = async <Done>(job: (connection: CloudflareConnection) => Promise<Done>) => {
+		const answer = await withKey(job)
+		if ('problem' in answer) throw new HostKeyUnusable(answer.problem)
+		return answer.done
 	}
 
 	return {
 		prepare: (fromAddress) =>
-			withKey(async (connection) => {
+			orRefused(async (connection) => {
 				const domain = domainOf(fromAddress)
 				const zone = await zoneOf(connection, domain)
 				if (zone === null) throw new EmailRefused(notOnAccount(domain))
@@ -141,71 +90,65 @@ export function cloudflareSetup(isInConfig: boolean, hosting: SiteHosting): Emai
 					await read(connection, `/zones/${zone}/email/sending/subdomains`, z.unknown(), {
 						name: domain,
 					})
-			}, refuse),
+			}),
 
 		async state(fromAddress) {
 			if (!isInConfig) return notReady(NOT_IN_CONFIG)
-			return withKey(
-				async (connection): Promise<EmailState> => {
-					const domain = domainOf(fromAddress)
-					const zone = await zoneOf(connection, domain)
-					if (zone === null) return notReady(notOnAccount(domain))
-					const sending = await sendingOf(connection, zone, domain)
-					if (!sending)
-						return notReady(
-							`Not ready yet: ${domain} isn't turned on for sending. Save From again to turn it on.`,
-						)
-					const { result } = await read(
-						connection,
-						`/zones/${zone}/email/sending/subdomains/${sending.tag}/dns/status`,
-						statusAnswer,
+			const answer = await withKey(async (connection): Promise<EmailState> => {
+				const domain = domainOf(fromAddress)
+				const zone = await zoneOf(connection, domain)
+				if (zone === null) return notReady(notOnAccount(domain))
+				const sending = await sendingOf(connection, zone, domain)
+				if (!sending)
+					return notReady(
+						`Not ready yet: ${domain} isn't turned on for sending. Save From again to turn it on.`,
 					)
-					switch (result.status) {
-						case 'ready':
-							return { ready: true }
-						// A record of the domain's is in the way, the one case an owner puts right there.
-						case 'misconfigured':
-						case 'unlocked':
-							return notReady('Not ready yet: a DNS record is in the way', {
-								to: 'host',
-								words: "See Cloudflare's email sending settings",
-								address: SENDING_SETTINGS,
-							})
-						// Its records are still going in.
-						default:
-							return notReady('Not ready yet')
-					}
-				},
-				(why) => why,
-			)
+				const { result } = await read(
+					connection,
+					`/zones/${zone}/email/sending/subdomains/${sending.tag}/dns/status`,
+					statusAnswer,
+				)
+				switch (result.status) {
+					case 'ready':
+						return { ready: true }
+					// A record of the domain's is in the way, the one case an owner puts right there.
+					case 'misconfigured':
+					case 'unlocked':
+						return notReady('Not ready yet: a DNS record is in the way', {
+							words: "See Cloudflare's email sending settings",
+							address: SENDING_SETTINGS,
+						})
+					// Its records are still going in.
+					default:
+						return notReady('Not ready yet')
+				}
+			})
+			return 'problem' in answer ? { ready: false, keyProblem: answer.problem } : answer.done
 		},
 
 		allow: (addresses) =>
-			withKey(async (connection) => {
+			orRefused(async (connection) => {
 				const confirmed = await confirmedOf(connection)
 				for (const address of addresses)
 					if (!confirmed.get(address.toLowerCase())) await register(connection, address)
-			}, refuse),
+			}),
 
-		// Without a key that works, nobody is known to be waiting: the state says why.
-		waiting: (addresses) =>
-			withKey(
-				async (connection) => {
-					const confirmed = await confirmedOf(connection)
-					return addresses.filter((address) => !confirmed.get(address.toLowerCase()))
-				},
-				() => [],
-			),
+		// Without a key that works nobody is known to be waiting: the state says why.
+		async waiting(addresses) {
+			const answer = await withKey(async (connection) => {
+				const confirmed = await confirmedOf(connection)
+				return addresses.filter((address) => !confirmed.get(address.toLowerCase()))
+			})
+			if ('problem' in answer || !answer.done.length) return null
+			return { addresses: answer.done, words: WAITING }
+		},
 	}
 }
 
-const USES_THE_KEY = "Cloudflare's email is set up with the site's key to its host"
-
-const notReady = (words: string, link: NotReady['link'] = null): NotReady => ({
-	ready: false,
-	words,
-	link,
-})
+const notReady = (
+	words: string,
+	hostLink: { words: string; address: string } | null = null,
+): EmailState => ({ ready: false, words, hostLink })
 const notOnAccount = (domain: string) =>
 	`The From address's domain, ${domain}, must be on the site's Cloudflare account to send from it.`
 const domainOf = (address: string) => (address.split('@').at(-1) ?? '').toLowerCase()
@@ -307,12 +250,6 @@ async function call(
 		headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
 		signal: AbortSignal.timeout(TIMEOUT_MS),
 	})
-	// A key Cloudflare doesn't know is a 401; one not allowed, or for another account, a 403.
-	if (response.status === 401)
-		throw new KeyNotTaken("Cloudflare doesn't know the site's key: it may have been deleted.")
-	if (response.status === 403)
-		throw new KeyNotTaken(
-			"Cloudflare refused the site's key: it isn't allowed to set up email, or is for another account.",
-		)
+	refusedKey(response)
 	return response
 }

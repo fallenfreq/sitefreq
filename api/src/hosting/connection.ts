@@ -1,7 +1,7 @@
 import { siteSealer } from '../auth/siteSealer.js'
 import type { Db } from '../db.js'
 import { hostingKey as table } from '../schemas/hosting.js'
-import type { HostingProvider } from './provider.js'
+import { type HostingProvider, KeyRefused } from './provider.js'
 
 // The site's connection to its host (docs/hosting.md, "The site's key to its host"), read in this one
 // place for every feature that uses it: the host's settings, which win as a group, else the key an
@@ -20,6 +20,43 @@ export type HostingState<Site, Connection> =
 	/** A key an admin pasted, which they can replace. */
 	| { state: 'saved'; site: Site; connection: Connection }
 	| { state: 'none'; site: Site }
+
+/** Why the site's key to its host can't be used, for a page to say: it isn't connected, there's no
+ * key, the host's settings have part of it, or the host refused it (said by `refusal`; where it was
+ * set is where it's replaced). */
+export type KeyProblem =
+	| { why: 'not-connected' | 'none' | 'host-missing' }
+	| { why: 'refused'; refusal: string; setInHost: boolean }
+
+/** A job needed the site's key to its host, which can't be used. */
+export class HostKeyUnusable extends Error {
+	override name = 'HostKeyUnusable'
+	constructor(readonly problem: KeyProblem) {
+		super(`The site's key to its host can't be used: ${problem.why}`)
+	}
+}
+
+/** Does a job with the site's key, or says why the key can't be used. The job throws KeyRefused
+ * when the host refuses the key; anything else it throws is passed on. */
+export async function withHostKey<Connection, Done>(
+	current: HostingState<unknown, Connection>,
+	job: (connection: Connection) => Promise<Done>,
+): Promise<{ done: Done } | { problem: KeyProblem }> {
+	if (current.state !== 'host' && current.state !== 'saved')
+		return { problem: { why: current.state } }
+	try {
+		return { done: await job(current.connection) }
+	} catch (error) {
+		if (!(error instanceof KeyRefused)) throw error
+		return {
+			problem: {
+				why: 'refused',
+				refusal: error.message,
+				setInHost: current.state === 'host',
+			},
+		}
+	}
+}
 
 export function hostingConnection<Site, Stored, Connection>(
 	db: Db,

@@ -21,7 +21,7 @@ test("a site whose logs aren't connected says so", async ({ page }) => {
 		'adminLogs.list': { connected: false, why: 'not-connected' },
 	})
 	await page.goto('/admin/logs')
-	await expect(page.getByText("This site's logs aren't connected")).toBeVisible()
+	await expect(page.getByText("the site isn't connected to its host")).toBeVisible()
 	await expect(page.getByRole('table')).toHaveCount(0)
 })
 

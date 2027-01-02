@@ -23,7 +23,7 @@ import {
 } from '../../email/index.js'
 import type { EmailWay } from '../../email/sender.js'
 import { errorForLogs } from '../../errorForLogs.js'
-import { hostingOf } from '../../hosting/index.js'
+import { hostingOf, HostKeyUnusable } from '../../hosting/index.js'
 import { nameRule } from '../../lib/index.js'
 import { emailMailAccount, emailPeople, emailSettings } from '../../schemas/email.js'
 
@@ -59,6 +59,13 @@ async function refusedToPage<T>(work: Promise<T>): Promise<T> {
 	try {
 		return await work
 	} catch (error) {
+		// The page says why the key can't be used, as it says it everywhere (config/trpc.ts).
+		if (error instanceof HostKeyUnusable)
+			throw new TRPCError({
+				code: 'PRECONDITION_FAILED',
+				message: error.message,
+				cause: error,
+			})
 		if (!(error instanceof EmailRefused)) throw error
 		console.warn('Email refused:', errorForLogs(error.cause ?? error))
 		throw new TRPCError({ code: 'PRECONDITION_FAILED', message: error.message })
@@ -68,20 +75,20 @@ async function refusedToPage<T>(work: Promise<T>): Promise<T> {
 const setupOf = (db: Db, env: unknown, sentWith: EmailWay['sentWith']) =>
 	setupFor(sentWith, env, hostingOf(db, env))
 
-// A way is saved once it can send, and the From address's step is done; then those who get alerts
-// are let be sent to.
+// A way is saved only once it can send, the From address's step is done and those who get alerts
+// may be sent to, so a refusal leaves nothing saved.
 async function saveWay(
 	db: Db,
 	env: unknown,
 	way: EmailWay,
-	fromAddress: string,
+	{ fromAddress, people }: { fromAddress: string; people: string[] },
 	save: () => Promise<void>,
 ): Promise<void> {
 	const setup = setupOf(db, env, way.sentWith)
 	await refusedToPage(senderFor(way, env).check())
 	await refusedToPage(setup.prepare(fromAddress))
+	await refusedToPage(setup.allow(people))
 	await save()
-	await refusedToPage(setup.allow(await peopleFor(db, 'siteProblem')))
 }
 
 const settingsOrNotSetUp = async (db: Db) => {
@@ -107,7 +114,7 @@ export const adminEmailRouter = router({
 	}),
 
 	// Whether the way saved is ready to send, and who still waits to be sent to; null until it's set
-	// up. A refusal is a state; a fault fails this alone.
+	// up. A refusal is a state; a fault fails this alone. One setup, so the key is read once.
 	state: adminProcedure.query(async ({ ctx }) => {
 		const settings = await readEmailSettings(ctx.db)
 		if (!settings) return null
@@ -119,7 +126,8 @@ export const adminEmailRouter = router({
 		return { state, waiting }
 	}),
 
-	// It's checked before it's saved, so what's saved works. Alerts start with whoever set it up.
+	// It's checked before it's saved, so what's saved works. Alerts start with whoever set it up,
+	// unless there are some already.
 	setUp: adminProcedure
 		.input(
 			z.discriminatedUnion('sentWith', [
@@ -129,10 +137,11 @@ export const adminEmailRouter = router({
 		)
 		.mutation(async ({ ctx, input: { fromName, fromAddress, ...sent } }) => {
 			const way = await refusedToPage(wayOf(ctx.db, ctx.env, sent))
-			await saveWay(ctx.db, ctx.env, way, fromAddress, async () => {
+			const saved = await peopleFor(ctx.db, 'siteProblem')
+			const people = saved.length || ctx.user.email === null ? saved : [ctx.user.email]
+			await saveWay(ctx.db, ctx.env, way, { fromAddress, people }, async () => {
 				await turnOnWith(ctx.db, ctx.env, way, { fromName, fromAddress })
-				if (ctx.user.email !== null && !(await peopleFor(ctx.db, 'siteProblem')).length)
-					await savePeople(ctx.db, 'siteProblem', [ctx.user.email])
+				if (!saved.length && people.length) await savePeople(ctx.db, 'siteProblem', people)
 			})
 		}),
 
@@ -147,7 +156,10 @@ export const adminEmailRouter = router({
 		.mutation(async ({ ctx, input }) => {
 			const { fromAddress } = await settingsOrNotSetUp(ctx.db)
 			const way = await refusedToPage(wayOf(ctx.db, ctx.env, input))
-			await saveWay(ctx.db, ctx.env, way, fromAddress, () => changeWay(ctx.db, ctx.env, way))
+			const people = await peopleFor(ctx.db, 'siteProblem')
+			await saveWay(ctx.db, ctx.env, way, { fromAddress, people }, () =>
+				changeWay(ctx.db, ctx.env, way),
+			)
 		}),
 
 	saveFrom: adminProcedure.input(from).mutation(async ({ ctx, input }) => {
@@ -167,11 +179,12 @@ export const adminEmailRouter = router({
 				addresses: z.array(peopleIn.shape.address).min(1).max(MAX_PEOPLE),
 			}),
 		)
+		// Let be sent to first, so a refusal leaves nothing saved.
 		.mutation(async ({ ctx, input: { kind, addresses } }) => {
-			await savePeople(ctx.db, kind, addresses)
 			const settings = await readEmailSettings(ctx.db)
 			if (settings)
 				await refusedToPage(setupOf(ctx.db, ctx.env, settings.sentWith).allow(addresses))
+			await savePeople(ctx.db, kind, addresses)
 		}),
 
 	// To those who get alerts, as one would go.

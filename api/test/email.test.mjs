@@ -178,7 +178,7 @@ test("a server that takes no sign-in, or turns us away, isn't saved as working",
 test("a mail account is ready once saved, nobody waits, and changing From doesn't sign in", async () => {
 	const { calls, setUp } = site()
 	await setUp()
-	assert.deepEqual(await calls.state(), { state: { ready: true }, waiting: [] })
+	assert.deepEqual(await calls.state(), { state: { ready: true }, waiting: null })
 	const signIns = server.signedIn.length
 	await calls.saveFrom({ ...from, fromName: 'Our shop' })
 	assert.equal(server.signedIn.length, signIns)

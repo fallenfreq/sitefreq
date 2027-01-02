@@ -162,8 +162,9 @@ without signing in or sending:
 - Cloudflare's confirmed list (the free plan sends only to those) needs no instructions: the
   platform registers each address it sends to when it's saved, and an address added by hand in
   Cloudflare does nothing for the site.
-- Not built: "Send the link again" as its own button (saving the address again sends one; Cloudflare's
-  "sent too recently" shows as its message), and email to visitors.
+- Not built: "Send the link again" as its own button (saving the address again sends one; within a
+  few minutes of the last, Cloudflare's "sent too recently" is taken as sent, as the earlier link still
+  works, and no new one goes), and email to visitors.
 - A mail account's CPU time on Cloudflare isn't measured first (owner): emails are rare, and an odd
   request over the free plan's 10 ms is allowed.
 
@@ -173,5 +174,8 @@ without signing in or sending:
 - Only port 465 is secure from the start; another service's own such port (2465) can't be used.
 - Cloudflare's confirmation link can be sent again only by saving the address again, and not for a
   few minutes after the last.
+- An email through Cloudflare to several people, one of them not confirmed, is likely refused whole
+  (untried). Alerts have one address, so it can't happen yet; when the page takes more, each person
+  gets their own email, and the send answers who it went to.
 - The page has one alerts address. When it takes more: its box, and a test that names those refused, as
   one refused among several counts as sent.

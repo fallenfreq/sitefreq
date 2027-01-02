@@ -8,5 +8,4 @@ import type { LogReader } from './reader.js'
 /** The reader of the site's logs. */
 export const logReader = (connection: HostingConnection): LogReader => cloudflareLogs(connection)
 
-export { LogsRefused } from './reader.js'
 export { logRow, markedFromBrowser, markedFromDeployment, type LogRow } from './rows.js'

@@ -179,7 +179,7 @@ test('set up, it saves Cloudflare and lets whoever set it up be sent to', async 
 		...from,
 		mailAccount: null,
 	})
-	assert.deepEqual(await calls.state(), { state: { ready: true }, waiting: [] })
+	assert.deepEqual(await calls.state(), { state: { ready: true }, waiting: null })
 	// The domain was on and the address confirmed, so nothing was changed.
 	assert.deepEqual(posted(), [])
 	assert.ok(cloudflare.asked.every(({ key }) => key === 'Bearer the key'))
@@ -220,33 +220,69 @@ test("a From address whose domain isn't on the site's account is refused, and no
 	assert.equal((await calls.get()).settings, null)
 })
 
-test('set up without a key says where to add it; a refused key says where to replace it', async () => {
+// Refused as the page words it everywhere: why the site's key to its host can't be used.
+const keyProblem = (problem) => (error) => {
+	assert.equal(error.code, 'PRECONDITION_FAILED')
+	assert.deepEqual(error.cause.problem, problem)
+	return true
+}
+const REFUSED =
+	"Cloudflare refused the site's key: it lacks a permission the site uses, or is for another account"
+
+test('set up without a key says so; a refused key says where it was set; nothing is saved', async () => {
 	fakeCloudflare()
 	const db = drizzle(createMemoryD1())
 	const noKey = site({ db, env: { ...WORKER, EMAIL: binding() } })
-	await assert.rejects(
-		noKey.setUp(),
-		refusal(
-			'PRECONDITION_FAILED',
-			"Cloudflare's email is set up with the site's key to its host, which hasn't been added yet. Add the key on the Hosting page.",
-		),
-	)
+	await assert.rejects(noKey.setUp(), keyProblem({ why: 'none' }))
 	assert.equal((await noKey.calls.get()).settings, null)
 
 	fakeCloudflare({ status: 403 })
-	const refused =
-		"Cloudflare refused the site's key: it isn't allowed to set up email, or is for another account."
 	await assert.rejects(
 		site().setUp(),
-		refusal('PRECONDITION_FAILED', `${refused} Replace it in the hosting's settings.`),
+		keyProblem({ why: 'refused', refusal: REFUSED, setInHost: true }),
 	)
 	fakeCloudflare()
 	await noKey.hosting.saveKey({ key: 'the pasted key' })
 	fakeCloudflare({ status: 403 })
 	await assert.rejects(
 		noKey.setUp(),
-		refusal('PRECONDITION_FAILED', `${refused} Replace the key on the Hosting page.`),
+		keyProblem({ why: 'refused', refusal: REFUSED, setInHost: false }),
 	)
+	assert.equal((await noKey.calls.get()).settings, null)
+})
+
+test('a registration refused leaves nothing saved, switching way or saving who gets alerts', async () => {
+	fakeCloudflare({ addresses: [] })
+	const db = drizzle(createMemoryD1())
+	const { calls } = site({ db })
+	await calls.setUp({ sentWith: 'mailAccount', ...mailAccount(), password: PASSWORD, ...from })
+	for (const [env, refused] of [
+		[{ ...WORKER, EMAIL: binding() }, { why: 'none' }],
+		[undefined, { why: 'refused', refusal: REFUSED, setInHost: true }],
+	]) {
+		if (refused.why === 'refused') fakeCloudflare({ status: 403 })
+		await assert.rejects(
+			site({ db, env }).calls.changeWay({ sentWith: 'cloudflare' }),
+			keyProblem(refused),
+		)
+		assert.equal((await calls.get()).settings.sentWith, 'mailAccount')
+	}
+	fakeCloudflare()
+	await calls.changeWay({ sentWith: 'cloudflare' })
+	for (const [env, refused] of [
+		[{ ...WORKER, EMAIL: binding() }, { why: 'none' }],
+		[undefined, { why: 'refused', refusal: REFUSED, setInHost: true }],
+	]) {
+		if (refused.why === 'refused') fakeCloudflare({ status: 403 })
+		await assert.rejects(
+			site({ db, env }).calls.savePeople({
+				kind: 'siteProblem',
+				addresses: ['someone@example.test'],
+			}),
+			keyProblem(refused),
+		)
+		assert.deepEqual((await calls.get()).people.siteProblem, [ADMIN])
+	}
 })
 
 test('the state says why it is not ready, as a state, with a link only where there is something to do', async () => {
@@ -257,38 +293,29 @@ test('the state says why it is not ready, as a state, with a link only where the
 	const withBinding = { ...WORKER, EMAIL: binding() }
 
 	cloudflare.dns = 'unconfigured'
-	assert.deepEqual(await stateOf(), { ready: false, words: 'Not ready yet', link: null })
+	assert.deepEqual(await stateOf(), { ready: false, words: 'Not ready yet', hostLink: null })
 	for (const dns of ['misconfigured', 'unlocked']) {
 		cloudflare.dns = dns
 		assert.deepEqual(await stateOf(), {
 			ready: false,
 			words: 'Not ready yet: a DNS record is in the way',
-			link: {
-				to: 'host',
-				words: "See Cloudflare's email sending settings",
-				address: SETTINGS,
-			},
+			hostLink: { words: "See Cloudflare's email sending settings", address: SETTINGS },
 		})
 	}
-	assert.deepEqual(await stateOf(withBinding), {
-		ready: false,
-		words: "Cloudflare's email is set up with the site's key to its host, which hasn't been added yet.",
-		link: { to: 'hostingPage', words: 'Add the key on the Hosting page' },
-	})
-	assert.equal(
-		(await stateOf({ ...withBinding, CLOUDFLARE_ACCOUNT_ID: 'account-1' })).link.words,
-		"See what's missing on the Hosting page",
-	)
-	assert.deepEqual(await stateOf({ ...SECRET, EMAIL: binding() }), {
-		ready: false,
-		words: "Cloudflare's email is set up with the site's key to its host, and the site isn't connected to its host. Connecting it is in the hosting guide.",
-		link: null,
-	})
+	for (const [env, keyProblem] of [
+		[withBinding, { why: 'none' }],
+		[{ ...withBinding, CLOUDFLARE_ACCOUNT_ID: 'account-1' }, { why: 'host-missing' }],
+		[{ ...SECRET, EMAIL: binding() }, { why: 'not-connected' }],
+	])
+		assert.deepEqual(await stateOf(env), { ready: false, keyProblem })
 	fakeCloudflare({ status: 401 })
 	assert.deepEqual(await stateOf(), {
 		ready: false,
-		words: "Cloudflare doesn't know the site's key: it may have been deleted. Replace it in the hosting's settings.",
-		link: null,
+		keyProblem: {
+			why: 'refused',
+			refusal: "Cloudflare doesn't know the site's key: it may have been deleted",
+			setInHost: true,
+		},
 	})
 })
 
@@ -359,20 +386,11 @@ test('a saved Cloudflare way without the binding still shows, and says why it se
 	const shown = await calls.get()
 	assert.deepEqual(shown.ways, ['mailAccount'])
 	assert.equal(shown.settings.sentWith, 'cloudflare')
-	assert.deepEqual((await calls.state()).state, {
-		ready: false,
-		words: NOT_IN_CONFIG,
-		link: null,
+	assert.deepEqual(await calls.state(), {
+		state: { ready: false, words: NOT_IN_CONFIG, hostLink: null },
+		waiting: null,
 	})
 	await assert.rejects(calls.sendTest(), refusal('PRECONDITION_FAILED', NOT_IN_CONFIG))
-	await assert.rejects(
-		calls.changeWay({ sentWith: 'cloudflare' }),
-		refusal('PRECONDITION_FAILED', NOT_IN_CONFIG),
-	)
-	await assert.rejects(
-		site({ env: { ...WORKER, ...HOST_KEY } }).setUp(),
-		refusal('PRECONDITION_FAILED', NOT_IN_CONFIG),
-	)
 })
 
 test('alerts addresses wait until confirmed, read across pages, and saving one sends its link', async () => {
@@ -385,14 +403,17 @@ test('alerts addresses wait until confirmed, read across pages, and saving one s
 	})
 	const { calls, setUp } = site()
 	await setUp()
-	assert.deepEqual((await calls.state()).waiting, [])
+	assert.equal((await calls.state()).waiting, null)
 	await calls.savePeople({ kind: 'siteProblem', addresses: ['someone@example.test'] })
 	assert.deepEqual(posted().at(-1).body, { email: 'someone@example.test' })
-	assert.deepEqual((await calls.state()).waiting, ['someone@example.test'])
+	assert.deepEqual((await calls.state()).waiting, {
+		addresses: ['someone@example.test'],
+		words: 'Waiting for you to confirm: Cloudflare has emailed a link',
+	})
 	// Saved again within a few minutes, Cloudflare says it's too soon: the first link still works.
 	await calls.savePeople({ kind: 'siteProblem', addresses: ['someone@example.test'] })
 	cloudflare.addresses.at(-1).verified = '2027-01-01T01:00:00Z'
-	assert.deepEqual((await calls.state()).waiting, [])
+	assert.equal((await calls.state()).waiting, null)
 	const pages = cloudflare.asked.filter(
 		({ path, method }) => path.endsWith('/addresses') && method === 'GET',
 	)

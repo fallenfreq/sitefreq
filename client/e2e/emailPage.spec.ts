@@ -17,7 +17,7 @@ const saved: Settings = {
 	mailAccount: { server: 'smtp.example.test', port: 587, userName: 'shop' },
 }
 const onCloudflare: Settings = { ...saved, sentWith: 'cloudflare', mailAccount: null }
-const ready = { state: { ready: true }, waiting: [] }
+const ready = { state: { ready: true }, waiting: null }
 /** The ways a site offers when its config has Cloudflare's binding. */
 const withCloudflare: SentWith[] = ['cloudflare', 'mailAccount']
 
@@ -282,27 +282,23 @@ test("Cloudflare's state shows beside it, with a link only where there is someth
 	page,
 }) => {
 	const states: Json[] = [
-		{ ready: false, words: 'Not ready yet', link: null },
+		{ ready: false, words: 'Not ready yet', hostLink: null },
 		{
 			ready: false,
 			words: 'Not ready yet: a DNS record is in the way',
-			link: {
-				to: 'host',
+			hostLink: {
 				words: "See Cloudflare's email sending settings",
 				address: 'https://dash.cloudflare.com/?to=/:account/email-service/sending',
 			},
 		},
-		{
-			ready: false,
-			words: "Cloudflare's email is set up with the site's key to its host, which hasn't been added yet.",
-			link: { to: 'hostingPage', words: 'Add the key on the Hosting page' },
-		},
+		// Said as the Logs page says it.
+		{ ready: false, keyProblem: { why: 'none' } },
 	]
 	let now: Json = { ready: true }
 	await openEmail(
 		page,
 		onCloudflare,
-		{ 'adminEmail.state': () => ({ state: now, waiting: [] }) },
+		{ 'adminEmail.state': () => ({ state: now, waiting: null }) },
 		withCloudflare,
 	)
 	await expect(page.getByText('Cloudflare', { exact: true })).toBeVisible()
@@ -319,6 +315,11 @@ test("Cloudflare's state shows beside it, with a link only where there is someth
 	).toHaveAttribute('href', 'https://dash.cloudflare.com/?to=/:account/email-service/sending')
 	now = noKey ?? null
 	await page.reload()
+	await expect(
+		page.getByText(
+			"The site's email is set up with its key to its host, which hasn't been added yet.",
+		),
+	).toBeVisible()
 	await expect(
 		page.getByRole('link', { name: 'Add the key on the Hosting page' }),
 	).toHaveAttribute('href', '/admin/hosting')
@@ -343,7 +344,15 @@ test('an alerts address still to be confirmed says so', async ({ page }) => {
 	await openEmail(
 		page,
 		onCloudflare,
-		{ 'adminEmail.state': { state: { ready: true }, waiting: ['admin@example.test'] } },
+		{
+			'adminEmail.state': {
+				state: { ready: true },
+				waiting: {
+					addresses: ['admin@example.test'],
+					words: 'Waiting for you to confirm: Cloudflare has emailed a link',
+				},
+			},
+		},
 		withCloudflare,
 	)
 	await expect(
@@ -351,10 +360,10 @@ test('an alerts address still to be confirmed says so', async ({ page }) => {
 	).toBeVisible()
 })
 
-test('a way no longer offered keeps its radio, and changing the way is one save', async ({
+test('changing the way is one save, asking for a password when none was saved', async ({
 	page,
 }) => {
-	const sent = await openEmail(page, onCloudflare)
+	const sent = await openEmail(page, onCloudflare, {}, withCloudflare)
 	await change(page, 'Sent with').click()
 	await expect(page.getByRole('radio', { name: 'Cloudflare' })).toBeChecked()
 	await expect(page.getByLabel('Server')).toHaveCount(0)

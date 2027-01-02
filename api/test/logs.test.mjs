@@ -138,10 +138,10 @@ test('one more than shown says there are older, from the last one shown', async 
 test('a refused key says so; any other refusal is a failure', async () => {
 	for (const [status, message] of [
 		[401, /doesn't know the site's key/],
-		[403, /isn't allowed to read logs/],
+		[403, /lacks a permission the site uses/],
 	]) {
 		cloudflare(() => Response.json({ success: false }, { status }))
-		await assert.rejects(read(), { name: 'LogsRefused', message })
+		await assert.rejects(read(), { name: 'KeyRefused', message })
 	}
 	cloudflare(() =>
 		Response.json({ success: false, errors: [{ message: 'Bad query' }] }, { status: 400 }),
@@ -234,7 +234,7 @@ test("the rows come a page at a time, and a refused key's words reach the page",
 		connected: false,
 		why: 'refused',
 		refusal:
-			"Cloudflare refused the site's key: it isn't allowed to read logs, or is for another account",
+			"Cloudflare refused the site's key: it lacks a permission the site uses, or is for another account",
 		setInHost: true,
 	})
 })

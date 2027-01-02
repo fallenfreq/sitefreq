@@ -6,6 +6,7 @@ import { SessionUnavailable, type WaitUntil } from '../auth/sessions.js'
 import type { Db } from '../db.js'
 import type { FindBodyContentFault } from '../domain/drawings.js'
 import { ConflictError, NotFoundError, ValidationError } from '../domain/errors.js'
+import { HostKeyUnusable } from '../hosting/index.js'
 import type { AppAddresses } from '../server/appAddresses.js'
 
 interface Context {
@@ -45,6 +46,8 @@ const t = initTRPC.context<Context>().create({
 				error.code === 'BAD_REQUEST' && error.cause instanceof z.ZodError
 					? z.flattenError(error.cause)
 					: null,
+			// Why the site's key to its host can't be used, which the page words as it does everywhere.
+			hostKey: error.cause instanceof HostKeyUnusable ? error.cause.problem : null,
 		},
 	}),
 })

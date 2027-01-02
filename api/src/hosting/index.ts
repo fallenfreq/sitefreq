@@ -11,5 +11,5 @@ export type HostingConnection = CloudflareConnection
 /** The site's connection to its host, for a request. */
 export const hostingOf = (db: Db, env: unknown) => hostingConnection(db, env, hostingProvider)
 
-export type { HostingState } from './connection.js'
+export { HostKeyUnusable, withHostKey, type HostingState, type KeyProblem } from './connection.js'
 export { KeyRefused } from './provider.js'

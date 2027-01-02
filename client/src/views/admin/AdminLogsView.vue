@@ -7,8 +7,8 @@
 			</label>
 		</template>
 		<SfStatusDisplay v-if="notConnected" state="empty" :message="words(notConnected)">
-			<RouterLink v-if="linkWords(notConnected)" class="sf" to="/admin/hosting">{{
-				linkWords(notConnected)
+			<RouterLink v-if="hostKeyLink(notConnected)" class="sf" to="/admin/hosting">{{
+				hostKeyLink(notConnected)
 			}}</RouterLink>
 		</SfStatusDisplay>
 		<template v-else>
@@ -54,6 +54,7 @@ import SfButton from '#/components/ui/SfButton.vue'
 import SfPageShell from '#/components/ui/SfPageShell.vue'
 import SfStatusDisplay from '#/components/ui/SfStatusDisplay.vue'
 import SfSwitch from '#/components/ui/SfSwitch.vue'
+import { hostKeyLink, hostKeyWords } from '#/services/hostKey'
 import { useLogs, type LogRow, type NotConnected } from '#/services/logs'
 import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -72,33 +73,8 @@ const {
 	fetchNextPage,
 } = useLogs(problemsOnly)
 
-// Why they can't be shown, from the site's connection to its host (docs/hosting.md, "The site's key
-// to its host"), and the way on: the Hosting page, unless a refused key is the hosting's settings',
-// replaced there.
-function words(why: NotConnected): string {
-	switch (why.why) {
-		case 'not-connected':
-			return "This site's logs aren't connected, so they can't be shown here. Connecting them is in the hosting guide."
-		case 'none':
-			return "The site's logs are read with its key to its host, which hasn't been added yet."
-		case 'host-missing':
-			return "The site's logs are read with its key to its host, set in the hosting's settings, and some of it is missing there."
-		case 'refused':
-			return `${why.refusal}.${why.setInHost ? " Replace it in the hosting's settings." : ''}`
-	}
-}
-function linkWords(why: NotConnected): string | null {
-	switch (why.why) {
-		case 'not-connected':
-			return null
-		case 'none':
-			return 'Add the key on the Hosting page'
-		case 'host-missing':
-			return "See what's missing on the Hosting page"
-		case 'refused':
-			return why.setInHost ? null : 'Replace the key on the Hosting page'
-	}
-}
+// Why they can't be shown: the site's key to its host can't be used (services/hostKey.ts).
+const words = (why: NotConnected) => hostKeyWords(why, "The site's logs are read")
 
 const levels: Record<LogRow['level'], { words: string; variant: string }> = {
 	error: { words: 'Error', variant: 'sf-variant-danger' },

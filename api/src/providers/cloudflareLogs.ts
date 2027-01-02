@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { type LogEntry, type LogLevel, type LogReader, LogsRefused } from '../logs/reader.js'
-import type { CloudflareConnection } from './cloudflareHosting.js'
+import type { LogEntry, LogLevel, LogReader } from '../logs/reader.js'
+import { type CloudflareConnection, refusedKey } from './cloudflareHosting.js'
 
 // The only code that knows Cloudflare's logs (docs/hosting.md, "Logs"): its query and its fields.
 // Workers Logs, read through Cloudflare's telemetry query API with the site's key.
@@ -72,15 +72,7 @@ export function cloudflareLogs({
 				}),
 				signal: AbortSignal.timeout(TIMEOUT_MS),
 			})
-			// A key Cloudflare doesn't know is a 401; one not allowed, or for another account, a 403.
-			if (response.status === 401)
-				throw new LogsRefused(
-					"Cloudflare doesn't know the site's key: it may have been deleted",
-				)
-			if (response.status === 403)
-				throw new LogsRefused(
-					"Cloudflare refused the site's key: it isn't allowed to read logs, or is for another account",
-				)
+			refusedKey(response)
 			// Any other refusal is a fault of ours or Cloudflare's, logged as any failed call.
 			if (!response.ok)
 				throw new Error(

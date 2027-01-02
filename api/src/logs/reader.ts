@@ -29,8 +29,3 @@ export interface LogReader {
 		older: string | null
 	}) => Promise<LogPage>
 }
-
-/** The provider refused the site's key to its logs: the message says so in words. */
-export class LogsRefused extends Error {
-	override name = 'LogsRefused'
-}

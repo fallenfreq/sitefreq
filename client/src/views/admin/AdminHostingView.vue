@@ -46,16 +46,13 @@
 						/>
 					</FormField>
 				</EditableSetting>
-				<EditableSetting
-					v-else
-					label="Key"
-					value="Set in the hosting's settings"
-					:detail="
+				<EditableSetting v-else label="Key" value="Set in the hosting's settings">
+					<template #detail>{{
 						data.missing.length
 							? `Missing there: ${data.missing.join(', ')}`
 							: data.words.keySetting
-					"
-				/>
+					}}</template>
+				</EditableSetting>
 			</section>
 		</div>
 	</SfPageShell>

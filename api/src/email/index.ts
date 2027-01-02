@@ -31,7 +31,7 @@ const mailAccountSetup: EmailSetup = {
 	prepare: () => Promise.resolve(),
 	state: () => Promise.resolve({ ready: true }),
 	allow: () => Promise.resolve(),
-	waiting: () => Promise.resolve([]),
+	waiting: () => Promise.resolve(null),
 }
 
 /** The Email page's jobs for a way. Only a way that uses the site's key asks `hosting` for it. */
@@ -91,7 +91,7 @@ export async function emailPeopleFor(
 }
 
 /** The way saved, with the saved password. */
-export async function savedWay(
+async function savedWay(
 	db: Db,
 	env: unknown,
 	{ sentWith, mailAccount }: Pick<NonNullable<EmailSettings>, 'sentWith' | 'mailAccount'>,
