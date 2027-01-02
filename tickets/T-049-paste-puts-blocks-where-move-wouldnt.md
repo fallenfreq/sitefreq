@@ -14,17 +14,32 @@ related: []
 some places but paste will paste in those will it? And should it?" Nothing had gone wrong for an
 author. It stays open as the place to note a paste that does, with what the author was doing.
 
-**A paste rule changes only for a real case** (owner, 2027-01-02). The rules (`copyAndPaste.ts`) were
-agreed on 2026-10-30 and 31, TipTap is widely used with ProseMirror's own paste, and a paste can be
-undone. So read the rules first: what looks wrong may be one of them.
+**A paste rule changes only for a real case** (owner, 2027-01-02). TipTap is widely used with
+ProseMirror's own paste, and a paste can be undone. Read the rules below first (in code,
+`copyAndPaste.ts`): what looks wrong may be one of them.
+
+**The rules** (agreed 2026-10-30 and 31, but the last, which is the table tool's own). A drop follows them
+too, except a block dragged by its handle, which goes where its line shows.
+
+1. Words from one line are text: they don't bring the heading, list or quote they came from.
+2. Several lines, or a whole block, keep what they are.
+3. The box around copied text stays behind: lines copied from inside a Card don't bring the Card.
+4. Text joins the line it's pasted in, which keeps its kind and settings.
+5. Lines and blocks go above the line with the cursor at its start, below it at its end, and in its middle
+   between its halves, split as Enter splits it.
+6. On an empty line, they take its place, never that of what holds it (a Card, a quote, a list).
+7. Over a block selected whole, they replace it; text becomes a plain line.
+8. In a list, a plain line becomes an item and copied items join the list. Anything else (a heading, a
+   picture, a table, a list copied whole) goes under the item's line.
+9. In code, text and lines go in as plain text.
+10. In a table, copied cells fill the cells from where they're pasted.
 
 **Measured** (2027-01-02, Chrome, 13 kinds of copy in 25 kinds of place):
 
 - At a cursor, no: a block copied whole goes where the rules say, and every kind of place tried takes
-  it. Under an item's line, where Move would put it beside the list, is the rule for lists.
+  it. Under an item's line, where Move would put it beside the list, is rule 8.
 - Over a list item selected whole, yes: a picture, say, can't replace it with Move, and pasted it does,
-  splitting the list. That's the rule too: what's pasted replaces a block selected whole, text as a
-  plain line.
+  splitting the list. That's rule 7.
 - No rule covers table cells copied and pasted outside a table, so ProseMirror places them. All of a
   table's cells on a Card's only line, empty: the table takes the Card's place. Some of them on an empty
   line: it stays, above the table. In the middle of an item's words: the second half is a second line of
