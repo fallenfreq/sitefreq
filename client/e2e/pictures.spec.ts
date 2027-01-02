@@ -786,6 +786,9 @@ test('a picture deleted while another replaces it takes the upload with it', asy
 		},
 	})
 	const buffer = await pictureFile(page)
+	// Clicked once it can be seen: Playwright scrolls the page each time it tries again, which can
+	// leave the picture's toolbar above the window.
+	await expect(picturesIn(page)).toBeVisible()
 	await picturesIn(page).click()
 	await page.getByRole('button', { name: 'Replace picture' }).click()
 	const picker = page.waitForEvent('filechooser')
