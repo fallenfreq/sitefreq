@@ -50,7 +50,9 @@
 					v-else
 					label="Key"
 					:value="
-						data.keyEnd ? `••••${data.keyEnd}` : `Set in ${data.words.host}'s settings`
+						data.keyEnd
+							? `••••${data.keyEnd}`
+							: `Set in part in ${data.words.host}'s settings`
 					"
 				>
 					<template #detail>{{

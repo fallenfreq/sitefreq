@@ -81,6 +81,7 @@ test("a key set in the hosting's settings is shown by its end, as changed there,
 
 test("one set there in part says what's missing", async ({ page }) => {
 	await openHosting(page, 'host-missing')
+	await expect(page.getByText("Set in part in Cloudflare's settings")).toBeVisible()
 	await expect(page.getByText('Missing there: CLOUDFLARE_ACCOUNT_ID')).toBeVisible()
 })
 

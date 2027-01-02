@@ -93,7 +93,8 @@ export const cloudflareHosting: HostingProvider<
 		return { token, accountId: account.id }
 	},
 
-	keyOf: ({ token }) => token,
+	// Cloudflare's list of keys shows their last four characters.
+	keyEnd: ({ token }) => token.slice(-4),
 
 	keyPage: ({ workerName }) =>
 		'https://dash.cloudflare.com/?to=/:account/api-tokens'

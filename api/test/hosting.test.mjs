@@ -59,7 +59,7 @@ test('a pasted key is checked, kept with its account, shown only by its end, and
 	const shown = await admin.adminHosting.get()
 	assert.equal(shown.state, 'saved')
 	assert.equal(shown.keyEnd, KEY.slice(-4))
-	assert.ok(!JSON.stringify(shown).includes(KEY), 'the key never goes out whole')
+	assert.ok(!JSON.stringify(shown).includes(KEY.slice(-5)), 'no more than its end goes out')
 	const sealed = (await d1.prepare('SELECT sealed FROM hosting_key').all()).results
 	assert.ok(!sealed[0].sealed.includes(KEY), 'kept sealed')
 

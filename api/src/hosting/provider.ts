@@ -41,6 +41,7 @@ export interface HostingProvider<Site, Stored, Connection> {
 	connect: (key: string) => Promise<Stored>
 	/** The host's page for making the key, filled in. */
 	keyPage: (site: Site) => string
-	/** The key itself, whose end the Hosting page shows; never sent out whole. */
-	keyOf: (connection: Connection) => string
+	/** The end of the key the Hosting page shows, as the host's own list of keys shows it: never
+	 * more than is safe to show. */
+	keyEnd: (connection: Connection) => string
 }
