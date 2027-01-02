@@ -7,10 +7,11 @@ state: unstarted
 priority:
 created: 2027-01-02
 completed:
-related: [T-003, T-279, T-300, T-315, T-316, T-363, T-365]
+related: [T-003, T-279, T-300, T-316, T-365, T-367, T-368]
 ---
 
-The direction is the owner's (2027-01-02). The rest is a proposal, to go through together before any code.
+The design is agreed with the owner (2027-01-02), together with T-365's. Next is a plan of both, and its review, before any
+code.
 
 ## Who it's for and the problem
 
@@ -22,15 +23,59 @@ editor, page frames included (T-300).
 
 ## What it should do
 
-- **A collection page is a page made in the editor.** It's the content, and sits in a page frame as any page
-  does.
+- **A collection page is a page made in the editor.** It's the content, and sits in a page frame as any page does.
+- **It's given the collection it's shown for,** its name and its pages, written as saved data is:
+  `<page-cards pages="{{_thisCollection.pages}}">`, and `{{_thisCollection.name}}` in a heading.
 - **There's a default one, and a collection can choose another,** as a page chooses its frame.
-- **The page is given the collection it's shown for,** its name and its pages, written as saved data is:
-  `<page-cards pages="{{collection.pages}}">`, and `{{collection.name}}` in a heading. The component takes
-  a list and never knows it came from a collection (T-003).
-- **A collection isn't on the Data page,** as it's made and changed elsewhere.
-- **The side panel is a setting of the cards:** a card opens its page, or opens it in the panel.
 - **The fixed view goes,** with no second way to show a collection left behind.
+
+## Decided (owner, 2027-01-02)
+
+### How a page gets its data, and when it's redrawn
+
+- **A collection is another kind of data a page names in `{{…}}`.** The server looks up only what the page and its frame
+  name, from the uses recorded at each save (T-316), and sends it with the page. A new kind of data later is one new
+  lookup. Only collections are built now.
+- **A component is given a plain list** and never knows it came from a collection (T-003).
+- **One rule for every page: it's redrawn when anything it was given changed.** One fingerprint covers the saved data,
+  whole as today, and what was looked up. The collections' own drawings, tables and check go.
+- **What's in the list for each page:** its name, address, picture and the date it was first published. Not its words,
+  which would make each list heavy and redraw it at every edit.
+- **Order: newest first, by when a page was first published.** That's a new date to store, set once, which
+  editing or publishing again doesn't change; pages already published start with the date they were made. Today it's by
+  last edit, so a typo put right moves a page to the top. The admin's Pages list stays by last edit.
+- **Accepted costs:** a changed page is served without its ready drawing until an admin's browser has redrawn it, usually
+  seconds, and now that can be the home page or every page in a frame; and the whole list is sent though
+  the cards show three.
+
+### Choosing and editing a collection's page
+
+- **The choice is on the Tags page:** each tag has "Shown in", the default or another collection page, and the default is
+  chosen once at the top. There's no new admin page.
+- **Nothing marks a page as a collection page but its use of `{{_thisCollection…}}`.** It's in the Pages list with the rest,
+  and is edited the same way. Every site starts with a default one. One in use can't be deleted, nor lose its last
+  `{{_thisCollection…}}`.
+- **The editor's "⋮" has "Preview with",** a list of the collections, on a page that uses `{{_thisCollection…}}`. It
+  starts on the first published one and is never saved with the page. Edit on `/c/recipes` opens the page with
+  Recipes picked.
+- **With no data, what shows is up to the component,** which gets an empty list. The platform adds nothing.
+- **An admin sees what's on any page, the floating Edit.** "New page" moves to the tag's "⋮" on the Tags page and still
+  adds the tag. Manage and the "Not published" line go.
+- **Two parts are made shared:** one control to choose a page or the default (a page's frame, a tag's page, the default
+  itself), and one "⋮" menu for anything with a name and an address (Pages, Page frames, Tags), to which each list adds
+  its own. No wider clean-up.
+
+### Names
+
+- **`_siteCollections`** is any collection, by its address, and **`_thisCollection`** the one a page is shown for.
+- **The platform's data names start with an underscore, and an admin's can't,** so the two never meet and nothing has to
+  handle a clash. It replaces T-316's rule (a capital in the platform's, none in an admin's), as a restriction belongs on the platform
+  and not on the person using it.
+- **The platform's three there now change once:** `_siteTitle`, `_mainMenu` and `_siteLogo` (T-367). The update changes them in
+  pages; a site's own code is changed by hand (Somefreq's nav and footer use two, and its `seed.sql`).
+- **An admin gives an entry any name, spaces too,** and its written name is made from it by the rule page and collection
+  addresses have: "Opening hours" is written `{{opening-hours}}`. It can be changed as the entry is made. Entries there
+  now keep the names they have.
 
 ## How it works today
 
@@ -41,23 +86,14 @@ editor, page frames included (T-300).
   (`collection_drawings`, a fingerprint of its reads), beside the pages'.
 - **`collection_entries`** is a table nothing reads or writes.
 
-## To settle
+## Told to the owner, to confirm with the plan
 
-- **How the collection's data reaches the page.** Saved data goes out whole with every page, at most
-  100,000 bytes together (T-316), so collections can't be entries there: a page is sent only those it uses.
-- **When a page is drawn again.** Today a page's drawing depends on its own content, its frame, the themes and the saved
-  data. One that shows a collection also depends on the collection and each page in it. Best is one way for both
-  kinds of page, in place of the collections' own.
-- **The names.** `collection` could meet an entry an admin has made: theirs are lower case, and the platform's
-  have a capital in them so the two never meet (T-316). `page-cards` is new too.
-- **Whether any page can be a collection page, or only marked ones,** as `frame-page` marks a frame. What one shows at its
-  own address, and in the editor, where there's no collection yet.
-- **What's in the list for each page:** today its name, address and picture.
-- **The admin's buttons** on today's view (New page, Manage) and its "Not published" line; and an Edit
-  button for a page open in the side panel, which has none.
-- **The cards that say "Coming Soon!"** to fill the last row: kept, or a setting.
+- At its own address a collection page has no collection, so it shows with gaps if it's published. It starts
+  unpublished, and collections still use it.
+- A change to a collection page changes every collection shown in it.
+- The names of the cards' settings (T-365).
 
-## Check first
+## Found when deciding
 
-How WordPress (archive templates with the Query Loop block) and Webflow (Collection pages and Collection
-lists) split these, from their docs.
+WordPress's Query Loop block shows the list of the page it's on or a chosen one, and Webflow has Collection pages and
+Collection lists: the same split as `_thisCollection` and `_siteCollections`. Read in search results, not their docs.
