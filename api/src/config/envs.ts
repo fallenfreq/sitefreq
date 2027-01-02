@@ -20,6 +20,15 @@ const kvNamespaceSchema = z.custom<KVNamespace>(
 export const pictureStorage = (env: Readonly<Record<string, unknown>>): KVNamespace | undefined =>
 	kvNamespaceSchema.safeParse(env['PICTURES']).data
 
+const sendEmailSchema = z.custom<SendEmail>(
+	(value) => typeof value === 'object' && value !== null && 'send' in value,
+)
+
+// The host's own email (docs/hosting.md, "Email"), or none: a site offers it only when its config
+// has it.
+export const emailBinding = (env: unknown): SendEmail | undefined =>
+	z.object({ EMAIL: sendEmailSchema }).safeParse(env).data?.EMAIL
+
 // Where drawings made ahead of time are kept (T-306), or none: without it nothing is drawn ahead of
 // time, and pages are answered undrawn.
 export const drawingStorage = (env: Readonly<Record<string, unknown>>): KVNamespace | undefined =>

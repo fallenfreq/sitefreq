@@ -56,4 +56,5 @@ export type JoinedCalls<SiteCalls extends AnyRouter> = ReturnType<
 // module.
 export type { AccountProfile } from '../auth/provider.js'
 export type { SiteData } from '../domain/siteData/entries.js'
+export type { EmailState } from '../email/sender.js'
 export type { LogRow } from '../logs/rows.js'

@@ -247,8 +247,8 @@ no preview, staging's those of its own (`CLOUDFLARE_PREVIEW_NAME`, below).
 
 ## The site's key to its host
 
-The running site asks its host for things: its logs now, and email through Cloudflare once that's
-turned on (T-342). It does so with one key, its own: an admin pastes it on the Hosting page (`/admin/hosting`), or it's
+The running site asks its host for things: its logs, and the setting up of Cloudflare's own email
+("Email"). It does so with one key, its own: an admin pastes it on the Hosting page (`/admin/hosting`), or it's
 set in the host's settings, which win as a group ("Settings"). The page asks the hosting's provider
 what connecting takes (`api/src/hosting/`, the provider named in `api/src/hosting/index.ts`), so another
 host brings its own way; every feature gets the connection from that one place. A pasted key is
@@ -281,7 +281,7 @@ The site has two Cloudflare keys, each for its own time:
 | Key                        | Set by                                               | Used                  | May                                       |
 | -------------------------- | ---------------------------------------------------- | --------------------- | ----------------------------------------- |
 | `CLOUDFLARE_API_TOKEN`     | Cloudflare's build (its name, not ours)              | While the site builds | Deploy: code, migrations, secrets, queues |
-| `CLOUDFLARE_RUNTIME_TOKEN` | The owner, pasted on the Hosting page or set by hand | While the site runs   | Read logs, send email through Cloudflare  |
+| `CLOUDFLARE_RUNTIME_TOKEN` | The owner, pasted on the Hosting page or set by hand | While the site runs   | Read logs, set up Cloudflare's email      |
 
 ## Failed deployments
 
@@ -321,7 +321,8 @@ queue = "somefreq-deployments"
 
 A site sends email once an admin sets it up on its Email page (`/admin/email`). It's optional, and
 everything about it is kept in the site's database, set on that page: nothing goes in the host's
-settings.
+settings, but Cloudflare's own email needs its binding in the site's config. "Sent with" chooses the
+way, with nothing chosen at first.
 
 - **Sent with a mail account** (`api/src/providers/smtp.ts`): any that takes SMTP, by its server, port,
   user name and password, whichever host the site is on. The account is signed in to before it's saved.
@@ -332,13 +333,42 @@ settings.
 - **The password** is sealed with the site's secret (docs/auth.md, "Tokens at rest"). No page or log
   shows it, and it's kept for the server and user name it was typed for: changing either asks for it
   again.
+- **Sent with Cloudflare** (`api/src/providers/cloudflareEmail.ts`): Cloudflare's own email, offered
+  when the site's `wrangler.toml` has the binding below; a site already set to it shows it without,
+  and says it sends nothing. Sending goes through the binding alone, with no key. Setting it up,
+  changing From and saving an alerts address use the site's key to its host ("The site's key to its
+  host"): the From address's domain, or its nearest parent, must be a domain on the site's
+  Cloudflare account, and is turned on for sending if it isn't, which adds its DNS records. The page
+  says whether it's ready, and links to Cloudflare's email sending settings when a record is in the
+  way. Cloudflare's free plan sends only to addresses confirmed on the account: enough for alerts,
+  not for visitors. Each alerts address is registered when it's saved, Cloudflare emails it a link,
+  and the page shows "Waiting for you to confirm" until it's followed; saving it again sends another
+  link, though not within a few minutes of the last.
+- **DMARC**: turning a domain on adds Cloudflare's strict DMARC record (`p=reject`) only when the
+  domain has none. Keep it only if Cloudflare is the domain's sole sender; if another service sends
+  as the domain too, add a record of `p=none` first, which is kept
+  ([Cloudflare's domain configuration](https://developers.cloudflare.com/email-service/configuration/domains/)).
 - **Alerts** are the emails about the site itself. What sends one names its kind
   (`api/src/email/people.ts`), never an address: who gets each kind is a table, a row for each kind and
   address. There's one kind so far, a problem with the site: a failed deployment ("Failed deployments").
 
-How it's sent is behind one shape (`api/src/email/sender.ts`): the code for a mail account is one file,
-named only in `api/src/email/index.ts`, and nothing that sends an email knows it. Another way needs a
-file of its own there, its settings and its place on the page.
+How it's sent is behind one shape (`api/src/email/sender.ts`), in two parts: sending, and the Email
+page's jobs (the From address's own step, whether it's ready, and the addresses it may send to), which
+may use the site's key. Each way's code is one file, named only in `api/src/email/index.ts`, and
+nothing that sends an email knows it. Another way needs a file of its own there, its settings and its
+place on the page.
+
+A site offers Cloudflare's way by this in its `wrangler.toml`, at the top and for its previews, as a
+preview, staging among them, takes none of the top's bindings ("Staging"); an environment such as
+`[env.dev]` names its own too. Locally it's simulated, so nothing is really sent:
+
+```toml
+[[send_email]]
+name = "EMAIL"
+
+[[previews.send_email]]
+name = "EMAIL"
+```
 
 ## Settings
 
@@ -368,7 +398,8 @@ provider's settings go together, so settings set by hand keep working and nothin
 2. Zitadel (`docs/auth.md`, "Zitadel"): set up by hand, its ids go in its `wrangler.toml`'s `[vars]`;
    set up by the site itself, a project and a service user, whose key and the owner's email are
    secrets (step 5).
-3. The failed deployments' queue ("Failed deployments").
+3. The failed deployments' queue ("Failed deployments"), and for Cloudflare's own email its binding
+   ("Email").
 4. The Worker: `pnpm exec sitefreq-deploy` from the site's folder, with `CLOUDFLARE_API_TOKEN` and
    `CLOUDFLARE_ACCOUNT_ID` set, makes it, with its tables, addresses, session secret and failed-build
    subscription ("The Worker"); then in its Settings → Builds, connect the site's GitHub repository.

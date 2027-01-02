@@ -12,9 +12,14 @@
 				aria-labelledby="sending"
 			>
 				<div v-if="isSettingUp" class="sl-stack sf-size-md sf-gap-md">
-					<h2 id="sending" class="sf-heading-3">Your mail account</h2>
+					<h2 id="sending" class="sf-heading-3">Set up email</h2>
 					<SettingForm :save="setUpNow" save-button-label="Turn on" @close="closeSetUp">
-						<MailAccountFields v-model="account" />
+						<SentWithFields
+							v-if="choices.length > 1"
+							v-model="sentWith"
+							:ways="choices"
+						/>
+						<MailAccountFields v-if="sentWith === 'mailAccount'" v-model="account" />
 						<FromFields v-model="from" />
 					</SettingForm>
 				</div>
@@ -26,7 +31,11 @@
 						<div class="sl-stack sf-gap-none">
 							<h2 id="sending" class="sf-heading-3">Send email from this site</h2>
 							<p v-if="!settings" class="sf-text-sm sf-loudness-1">
-								With your own mail account: Zoho, Gmail or any SMTP
+								{{
+									choices.includes('cloudflare')
+										? 'With Cloudflare or your own mail account'
+										: 'With your own mail account: Zoho, Gmail or any SMTP'
+								}}
 							</p>
 						</div>
 						<SfSwitch
@@ -42,12 +51,49 @@
 				<template v-if="settings?.isOn">
 					<EditableSetting
 						label="Sent with"
-						value="Your mail account"
-						:detail="settings.mailAccount.server"
-						:save="saveAccount"
-						@open="takeAccount(settings.mailAccount)"
+						:value="wayNames[settings.sentWith]"
+						:save="saveWay"
+						@open="takeWay(settings)"
 					>
-						<MailAccountFields v-model="account" is-saved />
+						<template #detail>
+							<template v-if="notReady">
+								{{ notReady.words }}
+								<template v-if="notReady.link">
+									<RouterLink
+										v-if="notReady.link.to === 'hostingPage'"
+										class="sf"
+										to="/admin/hosting"
+										>{{ notReady.link.words }}</RouterLink
+									>
+									<a
+										v-else
+										class="sf"
+										:href="notReady.link.address"
+										target="_blank"
+										rel="noopener"
+										>{{ notReady.link.words }}</a
+									>
+								</template>
+							</template>
+							<!-- Why is said as for any read that fails (config/queryClient.ts). -->
+							<template v-else-if="state.isError.value">
+								Its state couldn't be loaded.
+							</template>
+							<template v-else-if="settings.sentWith === 'mailAccount'">
+								{{ settings.mailAccount?.server }}
+							</template>
+							<template v-else-if="state.data.value">Ready</template>
+						</template>
+						<SentWithFields
+							v-if="choices.length > 1"
+							v-model="sentWith"
+							:ways="choices"
+						/>
+						<MailAccountFields
+							v-if="sentWith === 'mailAccount'"
+							v-model="account"
+							:is-saved="settings.mailAccount !== null"
+						/>
 					</EditableSetting>
 					<EditableSetting
 						label="From"
@@ -100,6 +146,11 @@
 				<EditableSetting
 					label="Send to"
 					:value="alertsTo || 'Nobody yet'"
+					:detail="
+						state.data.value?.waiting.length
+							? 'Waiting for you to confirm: Cloudflare has emailed a link'
+							: ''
+					"
 					:save="() => savePeople({ kind: 'siteProblem', addresses: [typedAlertsTo] })"
 					@open="takeAlertsTo"
 				>
@@ -123,6 +174,7 @@ import FromFields from '#/components/admin/email/FromFields.vue'
 import MailAccountFields, {
 	type TypedMailAccount,
 } from '#/components/admin/email/MailAccountFields.vue'
+import SentWithFields, { wayNames } from '#/components/admin/email/SentWithFields.vue'
 import SettingForm from '#/components/admin/SettingForm.vue'
 import FormField from '#/components/input/FormField.vue'
 import SfButton from '#/components/ui/SfButton.vue'
@@ -131,14 +183,32 @@ import SfStatusDisplay from '#/components/ui/SfStatusDisplay.vue'
 import SfSwitch from '#/components/ui/SfSwitch.vue'
 import SfTextField from '#/components/ui/SfTextField.vue'
 import { useSettingForm } from '#/composables/useSettingForm'
-import { type EmailFrom, useEmailChanges, useEmailSettings, useTestEmail } from '#/services/email'
+import {
+	type EmailFrom,
+	type SentWith,
+	useEmailChanges,
+	useEmailSettings,
+	useEmailState,
+	useTestEmail,
+} from '#/services/email'
 import { errorMessage } from '#/services/errors'
 import { computed, ref, useTemplateRef } from 'vue'
+import { RouterLink } from 'vue-router'
 
 // The site's email (docs/hosting.md, "Email"): a summary, whose boxes show only while it's changed.
 const { data, isPending } = useEmailSettings()
-const { setUp, changeMailAccount, saveFrom, savePeople, turn } = useEmailChanges()
+const { setUp, changeWay, saveFrom, savePeople, turn } = useEmailChanges()
 const settings = computed(() => data.value?.settings ?? null)
+// Whether the way saved is ready, asked for on its own so the page loads from the site's own data.
+const state = useEmailState(() => settings.value?.isOn ?? false)
+
+// The ways offered, and the one saved even when it no longer is, so changing it is one save.
+const choices = computed<SentWith[]>(() => {
+	const ways = data.value?.ways ?? []
+	const saved = settings.value?.sentWith
+	return saved && !ways.includes(saved) ? [...ways, saved] : ways
+})
+const sentWith = ref<SentWith | null>(null)
 
 // How the last test went is about the settings as they were, so changing one clears it.
 const testEmail = useTestEmail()
@@ -153,6 +223,11 @@ function takeFrom({ fromName, fromAddress }: EmailFrom) {
 	from.value = { fromName, fromAddress }
 	testEmail.reset()
 }
+const noAccount = { server: '', port: 465, userName: '' }
+function takeWay(saved: { sentWith: SentWith; mailAccount: typeof noAccount | null }) {
+	sentWith.value = saved.sentWith
+	takeAccount(saved.mailAccount ?? noAccount)
+}
 
 // Closed, focus goes to the switch once it's set up, or back to Set up.
 const {
@@ -161,14 +236,40 @@ const {
 	close: closeSetUp,
 } = useSettingForm(useTemplateRef('onOrSetUp'))
 function startSetUp() {
-	takeAccount({ server: '', port: 465, userName: '' })
+	// Chosen by the admin when there's a choice.
+	sentWith.value = choices.value.length > 1 ? null : 'mailAccount'
+	takeAccount(noAccount)
 	takeFrom({ fromName: data.value?.startsFrom ?? '', fromAddress: '' })
 	openSetUp()
 }
 const typed = () => ({ ...account.value, port: Number(account.value.port) })
-const setUpNow = () => setUp({ ...typed(), ...from.value })
-const saveAccount = () =>
-	changeMailAccount({ ...typed(), password: account.value.password || null })
+// The way chosen; its radios are required, so a form is sent only with one.
+function chosen() {
+	if (sentWith.value === null) throw new Error('No way of sending is chosen')
+	return sentWith.value
+}
+function setUpNow() {
+	const way = chosen()
+	return setUp(
+		way === 'mailAccount'
+			? { sentWith: way, ...typed(), ...from.value }
+			: { sentWith: way, ...from.value },
+	)
+}
+function saveWay() {
+	const way = chosen()
+	return changeWay(
+		way === 'mailAccount'
+			? { sentWith: way, ...typed(), password: account.value.password || null }
+			: { sentWith: way },
+	)
+}
+
+// What the way saved needs before it sends, or null: it's ready, or that isn't known yet.
+const notReady = computed(() => {
+	const wayState = state.data.value?.state
+	return wayState && !wayState.ready ? wayState : null
+})
 
 const alertsTo = computed(() => data.value?.people.siteProblem.join(', ') ?? '')
 const typedAlertsTo = ref('')

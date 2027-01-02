@@ -1,22 +1,27 @@
 import { sql } from 'drizzle-orm'
 import { check, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 
-// The site's email (docs/hosting.md, "Email"). No row until an admin sets it up; then one in each of
-// the first two.
+// The site's email (docs/hosting.md, "Email"). No row until an admin sets it up; then one in the
+// first, and one in the second once a mail account was typed.
 
-/** Whether the site sends email, and who it's from. */
+/** The ways a site sends email: its own mail account, or its host's (Cloudflare's) own email. */
+export const SENT_WITH = ['mailAccount', 'cloudflare'] as const
+
+/** Whether the site sends email, how, and who it's from. */
 export const emailSettings = sqliteTable(
 	'email_settings',
 	{
 		id: integer('id').primaryKey(),
 		isOn: integer('is_on', { mode: 'boolean' }).notNull(),
+		sentWith: text('sent_with', { enum: SENT_WITH }).notNull(),
 		fromName: text('from_name', { length: 100 }).notNull(),
 		fromAddress: text('from_address', { length: 254 }).notNull(),
 	},
 	(table) => [check('email_settings_one_row', sql`${table.id} = 1`)],
 )
 
-/** The mail account it's sent through. The password is sealed (auth/sealing.ts). */
+/** The mail account it's sent through, kept when another way is chosen. The password is sealed
+ * (auth/sealing.ts). */
 export const emailMailAccount = sqliteTable(
 	'email_mail_account',
 	{

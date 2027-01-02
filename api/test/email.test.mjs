@@ -46,7 +46,13 @@ function site({ roles = ['admin'], email = 'admin@example.test' } = {}) {
 	}).adminEmail
 	const mailAccount = { server: 'localhost', port: server.port, userName: 'shop' }
 	const setUp = (change = {}) =>
-		calls.setUp({ ...mailAccount, password: PASSWORD, ...from, ...change })
+		calls.setUp({
+			sentWith: 'mailAccount',
+			...mailAccount,
+			password: PASSWORD,
+			...from,
+			...change,
+		})
 	return { db, calls, mailAccount, setUp }
 }
 const refusal = (code, message) => (error) => {
@@ -60,15 +66,17 @@ test('until it is set up, email is off, from the site by its title', async () =>
 	const { calls, mailAccount } = site()
 	assert.deepEqual(await calls.get(), {
 		settings: null,
+		ways: ['mailAccount'],
 		startsFrom: 'My site',
 		people: { siteProblem: [] },
 	})
 	await assert.rejects(calls.turn({ isOn: true }), refusal('NOT_FOUND', "Email isn't set up yet"))
 	await assert.rejects(calls.saveFrom(from), refusal('NOT_FOUND', "Email isn't set up yet"))
 	await assert.rejects(
-		calls.changeMailAccount({ ...mailAccount, password: PASSWORD }),
+		calls.changeWay({ sentWith: 'mailAccount', ...mailAccount, password: PASSWORD }),
 		refusal('NOT_FOUND', "Email isn't set up yet"),
 	)
+	assert.equal(await calls.state(), null)
 	await assert.rejects(calls.sendTest(), refusal('BAD_REQUEST', 'There was nobody to send it to'))
 })
 
@@ -85,7 +93,8 @@ test('setting it up signs in, turns it on and sends alerts to whoever did it', a
 	assert.deepEqual(server.signedIn, [{ username: 'shop', password: PASSWORD }])
 	assert.deepEqual(server.received, [])
 	assert.deepEqual(await calls.get(), {
-		settings: { isOn: true, ...from, mailAccount },
+		settings: { isOn: true, sentWith: 'mailAccount', ...from, mailAccount },
+		ways: ['mailAccount'],
 		startsFrom: 'My site',
 		people: { siteProblem: ['admin@example.test'] },
 	})
@@ -166,6 +175,16 @@ test("a server that takes no sign-in, or turns us away, isn't saved as working",
 	assert.equal((await calls.get()).settings, null)
 })
 
+test("a mail account is ready once saved, nobody waits, and changing From doesn't sign in", async () => {
+	const { calls, setUp } = site()
+	await setUp()
+	assert.deepEqual(await calls.state(), { state: { ready: true }, waiting: [] })
+	const signIns = server.signedIn.length
+	await calls.saveFrom({ ...from, fromName: 'Our shop' })
+	assert.equal(server.signedIn.length, signIns)
+	assert.equal((await calls.get()).settings.fromName, 'Our shop')
+})
+
 test('a test goes to everyone who gets alerts, from who it says', async () => {
 	const { calls, setUp } = site()
 	await setUp()
@@ -204,12 +223,12 @@ test('turned off, nothing is sent; turned on again, the account is still there',
 test('the saved password is kept for the same server and user name only', async () => {
 	const { calls, mailAccount, setUp } = site()
 	await setUp()
-	await calls.changeMailAccount({ ...mailAccount, password: null })
+	await calls.changeWay({ sentWith: 'mailAccount', ...mailAccount, password: null })
 	const signIns = server.signedIn.length
 	assert.equal(signIns, 2)
 	for (const change of [{ server: 'mail.example.test' }, { userName: 'someone' }])
 		await assert.rejects(
-			calls.changeMailAccount({ ...mailAccount, ...change, password: null }),
+			calls.changeWay({ sentWith: 'mailAccount', ...mailAccount, ...change, password: null }),
 			refusal('PRECONDITION_FAILED', typeAgain),
 		)
 	assert.equal(server.signedIn.length, signIns)
@@ -234,7 +253,12 @@ test('what is typed is tidied, and refused when it could not be right', async ()
 		fromName: ' My shop ',
 		fromAddress: ' shop@example.test ',
 	})
-	assert.deepEqual((await calls.get()).settings, { isOn: true, ...from, mailAccount })
+	assert.deepEqual((await calls.get()).settings, {
+		isOn: true,
+		sentWith: 'mailAccount',
+		...from,
+		mailAccount,
+	})
 	for (const wrong of [
 		{ server: 'https://mail.example.test' },
 		{ port: 70000 },

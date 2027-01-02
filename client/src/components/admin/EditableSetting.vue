@@ -13,7 +13,9 @@
 				<span :id="labelId" class="sf-loudness-1">{{ label }}</span>
 				<div class="setting-value sl-stack sf-gap-none">
 					<span>{{ value }}</span>
-					<span v-if="detail" class="sf-text-sm sf-loudness-1">{{ detail }}</span>
+					<span v-if="detail || $slots['detail']" class="sf-text-sm sf-loudness-1">
+						<slot name="detail">{{ detail }}</slot>
+					</span>
 				</div>
 			</div>
 			<SfButton
@@ -37,7 +39,7 @@ import { useSettingForm } from '#/composables/useSettingForm'
 import { useId, useTemplateRef } from 'vue'
 
 // A setting as it is, with a button that opens the boxes to change it, in its slot; without `save`,
-// one the page can't change.
+// one the page can't change. Its detail is text, or the `detail` slot's when it holds more (a link).
 const { buttonLabel = 'Change' } = defineProps<{
 	label: string
 	value: string
@@ -48,6 +50,11 @@ const { buttonLabel = 'Change' } = defineProps<{
 }>()
 /** Its boxes are opening: they take what's saved. */
 const emit = defineEmits<{ open: [] }>()
+defineSlots<{
+	/** The boxes that change it. */
+	default?(): unknown
+	detail?(): unknown
+}>()
 
 const labelId = useId()
 const { isOpen, open: openForm, close } = useSettingForm(useTemplateRef('opener'))

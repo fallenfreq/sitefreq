@@ -1,5 +1,6 @@
 // From api/: pnpm test, which builds dist/ first. Sending through a mail account on a Worker (wrangler's
-// own, locally), whose connections aren't Node's: email.test.mjs has the rest.
+// own, locally), whose connections aren't Node's, and through its binding for Cloudflare's own email:
+// email.test.mjs and emailCloudflare.test.mjs have the rest.
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -14,6 +15,7 @@ before(async () => {
 	process.env.NODE_EXTRA_CA_CERTS = certificate.authorityFile
 	const { unstable_dev } = await import('wrangler')
 	worker = await unstable_dev(fileURLToPath(new URL('workers/email.mjs', import.meta.url)), {
+		config: fileURLToPath(new URL('workers/email.toml', import.meta.url)),
 		compatibilityDate: '2026-12-01',
 		compatibilityFlags: ['nodejs_compat'],
 		experimental: { disableExperimentalWarning: true },
@@ -31,7 +33,7 @@ const send = async (account = {}) => {
 	const response = await worker.fetch('http://email.test/', {
 		method: 'POST',
 		body: JSON.stringify({
-			account: {
+			account: account && {
 				server: 'localhost',
 				port: server.port,
 				userName: 'shop',
@@ -82,4 +84,8 @@ test('a server that never answers is given up on, whichever way it is connected 
 		"EmailRefused: Couldn't make a secure connection to 192.0.2.1 on port 587.",
 	])
 	assert.ok(Date.now() - started < 15_000)
+})
+
+test("an email is sent through the site's binding, as Wrangler simulates it", async () => {
+	assert.equal(await send(null), 'Sent')
 })

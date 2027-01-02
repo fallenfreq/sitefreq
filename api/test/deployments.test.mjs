@@ -142,7 +142,15 @@ test('a failure of the live site or staging is emailed to whoever gets alerts, a
 		await turnOnWith(
 			db,
 			env,
-			{ server: 'localhost', port: server.port, userName: 'shop', password: PASSWORD },
+			{
+				sentWith: 'mailAccount',
+				account: {
+					server: 'localhost',
+					port: server.port,
+					userName: 'shop',
+					password: PASSWORD,
+				},
+			},
 			{ fromName: 'My shop', fromAddress: SENDS_FROM },
 		)
 		await savePeople(db, 'siteProblem', ['admin@example.test'])

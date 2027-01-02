@@ -7,9 +7,9 @@ import { type HostingProvider, KeyRefused } from '../hosting/provider.js'
 const API = 'https://api.cloudflare.com/client/v4'
 const TIMEOUT_MS = 10 * 1000
 
-// What the site asks of Cloudflare while it runs: its logs (the Logs page), and email through
-// Cloudflare once T-342's switch turns it on, asked for now so the owner makes the key once. Ids from Cloudflare's list of
-// permission groups (2027-01-01); the key page takes them as `read` or `edit`.
+// What the site asks of Cloudflare while it runs: its logs (the Logs page), and setting up
+// Cloudflare's own email (the Email page). Ids from Cloudflare's list of permission groups
+// (2027-01-01); the key page takes them as `read` or `edit`.
 const PERMISSIONS = [
 	{ key: '42ef6300d09f4177b9b2ca522c418847', type: 'read' }, // Observability Read
 	{ key: '5df633d6b41c42bcaf5b4a62b9d14b64', type: 'edit' }, // Email Sending Edit

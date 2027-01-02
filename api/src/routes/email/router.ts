@@ -2,22 +2,28 @@ import { TRPCError } from '@trpc/server'
 import { createSelectSchema } from 'drizzle-orm/zod'
 import { z } from 'zod'
 import { adminProcedure, router } from '../../config/trpc.js'
+import type { Db } from '../../db.js'
 import { ValidationError } from '../../domain/errors.js'
 import { readSiteData } from '../../domain/siteData/siteData.js'
 import {
 	changeEmailSettings,
-	changeMailAccount,
+	changeWay,
 	emailKinds,
 	emailPeopleFor,
 	EmailRefused,
+	emailWays,
+	notSetUp,
 	peopleFor,
 	readEmailSettings,
-	savedPassword,
 	savePeople,
 	senderFor,
+	setupFor,
 	turnOnWith,
+	wayOf,
 } from '../../email/index.js'
+import type { EmailWay } from '../../email/sender.js'
 import { errorForLogs } from '../../errorForLogs.js'
+import { hostingOf } from '../../hosting/index.js'
 import { nameRule } from '../../lib/index.js'
 import { emailMailAccount, emailPeople, emailSettings } from '../../schemas/email.js'
 
@@ -41,6 +47,9 @@ const peopleIn = createSelectSchema(emailPeople, { address })
 const from = settingsIn.pick({ fromName: true, fromAddress: true })
 const mailAccount = accountIn.pick({ server: true, port: true, userName: true })
 const password = z.string().min(1, "Can't be empty").max(1000)
+// A way, as each is chosen under "Sent with".
+const mailAccountWay = z.object({ sentWith: z.literal('mailAccount'), ...mailAccount.shape })
+const cloudflareWay = z.object({ sentWith: z.literal('cloudflare') })
 
 /** More than a site's alerts have use for, and what one email may be sent to. */
 const MAX_PEOPLE = 20
@@ -51,12 +60,38 @@ async function refusedToPage<T>(work: Promise<T>): Promise<T> {
 		return await work
 	} catch (error) {
 		if (!(error instanceof EmailRefused)) throw error
-		console.warn('Email refused:', errorForLogs(error.cause))
+		console.warn('Email refused:', errorForLogs(error.cause ?? error))
 		throw new TRPCError({ code: 'PRECONDITION_FAILED', message: error.message })
 	}
 }
 
+const setupOf = (db: Db, env: unknown, sentWith: EmailWay['sentWith']) =>
+	setupFor(sentWith, env, hostingOf(db, env))
+
+// A way is saved once it can send, and the From address's step is done; then those who get alerts
+// are let be sent to.
+async function saveWay(
+	db: Db,
+	env: unknown,
+	way: EmailWay,
+	fromAddress: string,
+	save: () => Promise<void>,
+): Promise<void> {
+	const setup = setupOf(db, env, way.sentWith)
+	await refusedToPage(senderFor(way, env).check())
+	await refusedToPage(setup.prepare(fromAddress))
+	await save()
+	await refusedToPage(setup.allow(await peopleFor(db, 'siteProblem')))
+}
+
+const settingsOrNotSetUp = async (db: Db) => {
+	const settings = await readEmailSettings(db)
+	if (!settings) throw notSetUp()
+	return settings
+}
+
 export const adminEmailRouter = router({
+	// From the site's own data alone, so the page loads whatever its host says.
 	get: adminProcedure.query(async ({ ctx }) => {
 		const [settings, people] = await Promise.all([
 			readEmailSettings(ctx.db),
@@ -64,39 +99,62 @@ export const adminEmailRouter = router({
 		])
 		return {
 			settings,
+			ways: emailWays(ctx.env),
 			// What it's set up with, unless changed.
 			startsFrom: (await readSiteData(ctx.db)).platforms.siteTitle,
 			people: { siteProblem: people },
 		}
 	}),
 
-	// The account signs in before it's saved, so what's saved works.
+	// Whether the way saved is ready to send, and who still waits to be sent to; null until it's set
+	// up. A refusal is a state; a fault fails this alone.
+	state: adminProcedure.query(async ({ ctx }) => {
+		const settings = await readEmailSettings(ctx.db)
+		if (!settings) return null
+		const setup = setupOf(ctx.db, ctx.env, settings.sentWith)
+		const [state, waiting] = await Promise.all([
+			setup.state(settings.fromAddress),
+			setup.waiting(await peopleFor(ctx.db, 'siteProblem')),
+		])
+		return { state, waiting }
+	}),
+
+	// It's checked before it's saved, so what's saved works. Alerts start with whoever set it up.
 	setUp: adminProcedure
-		.input(z.object({ ...mailAccount.shape, password, ...from.shape }))
-		.mutation(async ({ ctx, input: { fromName, fromAddress, ...account } }) => {
-			await refusedToPage(senderFor(account).check())
-			await turnOnWith(ctx.db, ctx.env, account, { fromName, fromAddress })
-			// Alerts start with whoever set it up.
-			if (ctx.user.email !== null && !(await peopleFor(ctx.db, 'siteProblem')).length)
-				await savePeople(ctx.db, 'siteProblem', [ctx.user.email])
+		.input(
+			z.discriminatedUnion('sentWith', [
+				z.object({ ...mailAccountWay.shape, password, ...from.shape }),
+				z.object({ ...cloudflareWay.shape, ...from.shape }),
+			]),
+		)
+		.mutation(async ({ ctx, input: { fromName, fromAddress, ...sent } }) => {
+			const way = await refusedToPage(wayOf(ctx.db, ctx.env, sent))
+			await saveWay(ctx.db, ctx.env, way, fromAddress, async () => {
+				await turnOnWith(ctx.db, ctx.env, way, { fromName, fromAddress })
+				if (ctx.user.email !== null && !(await peopleFor(ctx.db, 'siteProblem')).length)
+					await savePeople(ctx.db, 'siteProblem', [ctx.user.email])
+			})
 		}),
 
-	// No password keeps the one saved.
-	changeMailAccount: adminProcedure
-		.input(z.object({ ...mailAccount.shape, password: password.nullable() }))
+	// One save changes the way. A mail account with no password keeps the one saved.
+	changeWay: adminProcedure
+		.input(
+			z.discriminatedUnion('sentWith', [
+				z.object({ ...mailAccountWay.shape, password: password.nullable() }),
+				cloudflareWay,
+			]),
+		)
 		.mutation(async ({ ctx, input }) => {
-			const account = {
-				...input,
-				password:
-					input.password ?? (await refusedToPage(savedPassword(ctx.db, ctx.env, input))),
-			}
-			await refusedToPage(senderFor(account).check())
-			await changeMailAccount(ctx.db, ctx.env, account)
+			const { fromAddress } = await settingsOrNotSetUp(ctx.db)
+			const way = await refusedToPage(wayOf(ctx.db, ctx.env, input))
+			await saveWay(ctx.db, ctx.env, way, fromAddress, () => changeWay(ctx.db, ctx.env, way))
 		}),
 
-	saveFrom: adminProcedure
-		.input(from)
-		.mutation(({ ctx, input }) => changeEmailSettings(ctx.db, input)),
+	saveFrom: adminProcedure.input(from).mutation(async ({ ctx, input }) => {
+		const { sentWith } = await settingsOrNotSetUp(ctx.db)
+		await refusedToPage(setupOf(ctx.db, ctx.env, sentWith).prepare(input.fromAddress))
+		await changeEmailSettings(ctx.db, input)
+	}),
 
 	turn: adminProcedure
 		.input(z.object({ isOn: settingsIn.shape.isOn }))
@@ -109,7 +167,12 @@ export const adminEmailRouter = router({
 				addresses: z.array(peopleIn.shape.address).min(1).max(MAX_PEOPLE),
 			}),
 		)
-		.mutation(({ ctx, input: { kind, addresses } }) => savePeople(ctx.db, kind, addresses)),
+		.mutation(async ({ ctx, input: { kind, addresses } }) => {
+			await savePeople(ctx.db, kind, addresses)
+			const settings = await readEmailSettings(ctx.db)
+			if (settings)
+				await refusedToPage(setupOf(ctx.db, ctx.env, settings.sentWith).allow(addresses))
+		}),
 
 	// To those who get alerts, as one would go.
 	sendTest: adminProcedure.mutation(async ({ ctx }) => {

@@ -1,0 +1,6 @@
+# The Worker emailOnWorkers.test.mjs runs locally: the site's binding for Cloudflare's own email,
+# which Wrangler simulates there, so nothing is really sent.
+name = "email-test"
+
+[[send_email]]
+name = "EMAIL"

@@ -7,16 +7,28 @@ import { fakeReplies, Refusal, type Json, type Reply } from './helpers'
 
 type MailAccount = Record<'server' | 'userName', string> & { port: number }
 type From = Record<'fromName' | 'fromAddress', string>
-type Settings = From & { isOn: boolean; mailAccount: MailAccount }
+type SentWith = 'mailAccount' | 'cloudflare'
+type Settings = From & { isOn: boolean; sentWith: SentWith; mailAccount: MailAccount | null }
 const saved: Settings = {
 	isOn: true,
+	sentWith: 'mailAccount',
 	fromName: 'My shop',
 	fromAddress: 'shop@example.test',
 	mailAccount: { server: 'smtp.example.test', port: 587, userName: 'shop' },
 }
+const onCloudflare: Settings = { ...saved, sentWith: 'cloudflare', mailAccount: null }
+const ready = { state: { ready: true }, waiting: [] }
+/** The ways a site offers when its config has Cloudflare's binding. */
+const withCloudflare: SentWith[] = ['cloudflare', 'mailAccount']
 
-/** The page open, on a server that keeps what's saved. `sent` has each change, in order. */
-async function openEmail(page: Page, settings: Settings | null, more: Record<string, Reply> = {}) {
+/** The page open, on a server that keeps what's saved. `sent` has each change, in order. Without
+ * `ways`, the site offers a mail account alone. */
+async function openEmail(
+	page: Page,
+	settings: Settings | null,
+	more: Record<string, Reply> = {},
+	ways: SentWith[] = ['mailAccount'],
+) {
 	const kept = { settings, alertsTo: settings ? ['admin@example.test'] : [] }
 	const sent: { call: string; input: Json }[] = []
 	const set = (change: Partial<Settings>) => {
@@ -34,21 +46,32 @@ async function openEmail(page: Page, settings: Settings | null, more: Record<str
 		'session.get': { name: 'Admin', email: 'admin@example.test', roles: ['admin'] },
 		'adminEmail.get': () => ({
 			settings: kept.settings,
+			ways,
 			startsFrom: 'My site',
 			people: { siteProblem: kept.alertsTo },
 		}),
+		'adminEmail.state': ready,
 		'adminEmail.setUp': takes(
 			'setUp',
-			({ server, port, userName, fromName, fromAddress }: MailAccount & From) => {
-				const mailAccount = { server, port, userName }
-				kept.settings = { isOn: true, fromName, fromAddress, mailAccount }
+			({
+				sentWith,
+				fromName,
+				fromAddress,
+				...account
+			}: From & { sentWith: SentWith } & Partial<MailAccount>) => {
+				const { server, port, userName } = account
+				const mailAccount = server && port && userName ? { server, port, userName } : null
+				kept.settings = { isOn: true, sentWith, fromName, fromAddress, mailAccount }
 				kept.alertsTo = ['admin@example.test']
 			},
 		),
-		'adminEmail.changeMailAccount': takes(
-			'changeMailAccount',
-			({ server, port, userName }: MailAccount) =>
-				set({ mailAccount: { server, port, userName } }),
+		'adminEmail.changeWay': takes(
+			'changeWay',
+			({ sentWith, server, port, userName }: { sentWith: SentWith } & Partial<MailAccount>) =>
+				set({
+					sentWith,
+					...(server && port && userName && { mailAccount: { server, port, userName } }),
+				}),
 		),
 		'adminEmail.saveFrom': takes('saveFrom', (from: From) => set(from)),
 		'adminEmail.savePeople': takes('savePeople', (people: { addresses: string[] }) => {
@@ -91,6 +114,7 @@ test('email is set up with a mail account, then shown as a summary', async ({ pa
 		{
 			call: 'setUp',
 			input: {
+				sentWith: 'mailAccount',
 				server: 'smtp.example.test',
 				port: 465,
 				userName: 'shop',
@@ -105,7 +129,7 @@ test('email is set up with a mail account, then shown as a summary', async ({ pa
 test('a refused sign-in says why, and what was typed stays', async ({ page }) => {
 	const refused = 'The mail account refused the user name or password.'
 	await openEmail(page, saved, {
-		'adminEmail.changeMailAccount': new Refusal('PRECONDITION_FAILED', refused),
+		'adminEmail.changeWay': new Refusal('PRECONDITION_FAILED', refused),
 	})
 	await change(page, 'Sent with').click()
 	await page.getByLabel('Password').fill('wrong')
@@ -133,7 +157,16 @@ test('each setting is changed in its place, and only it is sent', async ({ page 
 
 	expect(sent).toEqual([
 		// The saved password stays, as none was typed.
-		{ call: 'changeMailAccount', input: { ...saved.mailAccount, port: 465, password: null } },
+		{
+			call: 'changeWay',
+			input: {
+				sentWith: 'mailAccount',
+				server: 'smtp.example.test',
+				port: 465,
+				userName: 'shop',
+				password: null,
+			},
+		},
 		{ call: 'saveFrom', input: { fromName: 'Our shop', fromAddress: 'shop@example.test' } },
 		{
 			call: 'savePeople',
@@ -146,7 +179,7 @@ test('a save that ends while something else is typed in leaves the typing be', a
 	await openEmail(page, saved)
 	let answer!: () => void
 	const held = new Promise<void>((done) => (answer = done))
-	await page.route('**/trpc/adminEmail.changeMailAccount*', async (route) => {
+	await page.route('**/trpc/adminEmail.changeWay*', async (route) => {
 		await held
 		await route.fallback()
 	})
@@ -202,4 +235,147 @@ test('turned off, only the switch shows', async ({ page }) => {
 	await expect(onOff).toBeChecked()
 	await expect(page.getByText('smtp.example.test')).toBeVisible()
 	expect(sent.map(({ input }) => input)).toEqual([{ isOn: false }, { isOn: true }])
+})
+
+test('offered Cloudflare, the way is chosen first, and the account asks only when chosen', async ({
+	page,
+}) => {
+	const sent = await openEmail(page, null, {}, withCloudflare)
+	await expect(page.getByText('With Cloudflare or your own mail account')).toBeVisible()
+	await button(page, 'Set up').click()
+	await expect(page.getByRole('heading', { name: 'Set up email' })).toBeVisible()
+	const cloudflare = page.getByRole('radio', { name: 'Cloudflare' })
+	const account = page.getByRole('radio', { name: 'Your mail account' })
+	await expect(cloudflare).not.toBeChecked()
+	await expect(account).not.toBeChecked()
+	await expect(page.getByLabel('Server')).toHaveCount(0)
+	await account.check()
+	await expect(page.getByLabel('Server')).toBeVisible()
+	await cloudflare.check()
+	await expect(page.getByLabel('Server')).toHaveCount(0)
+	await page.getByLabel('From address').fill('shop@example.test')
+	await button(page, 'Turn on').click()
+	await expect(page.getByText('Ready', { exact: true })).toBeVisible()
+	expect(sent).toEqual([
+		{
+			call: 'setUp',
+			input: {
+				sentWith: 'cloudflare',
+				fromName: 'My site',
+				fromAddress: 'shop@example.test',
+			},
+		},
+	])
+})
+
+test("without Cloudflare's binding, set up asks for the mail account alone", async ({ page }) => {
+	await openEmail(page, null)
+	await expect(
+		page.getByText('With your own mail account: Zoho, Gmail or any SMTP'),
+	).toBeVisible()
+	await button(page, 'Set up').click()
+	await expect(page.getByRole('radio')).toHaveCount(0)
+	await expect(page.getByLabel('Server')).toBeVisible()
+})
+
+test("Cloudflare's state shows beside it, with a link only where there is something to do", async ({
+	page,
+}) => {
+	const states: Json[] = [
+		{ ready: false, words: 'Not ready yet', link: null },
+		{
+			ready: false,
+			words: 'Not ready yet: a DNS record is in the way',
+			link: {
+				to: 'host',
+				words: "See Cloudflare's email sending settings",
+				address: 'https://dash.cloudflare.com/?to=/:account/email-service/sending',
+			},
+		},
+		{
+			ready: false,
+			words: "Cloudflare's email is set up with the site's key to its host, which hasn't been added yet.",
+			link: { to: 'hostingPage', words: 'Add the key on the Hosting page' },
+		},
+	]
+	let now: Json = { ready: true }
+	await openEmail(
+		page,
+		onCloudflare,
+		{ 'adminEmail.state': () => ({ state: now, waiting: [] }) },
+		withCloudflare,
+	)
+	await expect(page.getByText('Cloudflare', { exact: true })).toBeVisible()
+	await expect(page.getByText('Ready', { exact: true })).toBeVisible()
+	const [recordsGoingIn, inTheWay, noKey] = states
+	now = recordsGoingIn ?? null
+	await page.reload()
+	await expect(page.getByText('Not ready yet', { exact: true })).toBeVisible()
+	await expect(page.getByRole('link', { name: /Cloudflare|Hosting page/ })).toHaveCount(0)
+	now = inTheWay ?? null
+	await page.reload()
+	await expect(
+		page.getByRole('link', { name: "See Cloudflare's email sending settings" }),
+	).toHaveAttribute('href', 'https://dash.cloudflare.com/?to=/:account/email-service/sending')
+	now = noKey ?? null
+	await page.reload()
+	await expect(
+		page.getByRole('link', { name: 'Add the key on the Hosting page' }),
+	).toHaveAttribute('href', '/admin/hosting')
+})
+
+test("the page loads when Cloudflare's state can't be read; that row says so", async ({ page }) => {
+	await openEmail(
+		page,
+		onCloudflare,
+		{ 'adminEmail.state': new Refusal('INTERNAL_SERVER_ERROR', 'Cloudflare answered 500') },
+		withCloudflare,
+	)
+	await expect(page.getByText('shop@example.test')).toBeVisible()
+	await expect(page.getByText("Its state couldn't be loaded.")).toBeVisible()
+	// Why, as for any read that fails.
+	await expect(
+		page.getByText('Something went wrong on our side. Please try again.'),
+	).toBeVisible()
+})
+
+test('an alerts address still to be confirmed says so', async ({ page }) => {
+	await openEmail(
+		page,
+		onCloudflare,
+		{ 'adminEmail.state': { state: { ready: true }, waiting: ['admin@example.test'] } },
+		withCloudflare,
+	)
+	await expect(
+		page.getByText('Waiting for you to confirm: Cloudflare has emailed a link'),
+	).toBeVisible()
+})
+
+test('a way no longer offered keeps its radio, and changing the way is one save', async ({
+	page,
+}) => {
+	const sent = await openEmail(page, onCloudflare)
+	await change(page, 'Sent with').click()
+	await expect(page.getByRole('radio', { name: 'Cloudflare' })).toBeChecked()
+	await expect(page.getByLabel('Server')).toHaveCount(0)
+	await page.getByRole('radio', { name: 'Your mail account' }).check()
+	// None was saved, so it asks for the password.
+	await expect(page.getByLabel('Password')).toHaveAttribute('required', '')
+	await page.getByLabel('Server').fill('smtp.example.test')
+	await page.getByLabel('User name').fill('shop')
+	await page.getByLabel('Password').fill('secret words')
+	await button(page, 'Save').click()
+	await expect(page.getByText('smtp.example.test')).toBeVisible()
+	expect(sent).toEqual([
+		{
+			call: 'changeWay',
+			input: {
+				sentWith: 'mailAccount',
+				server: 'smtp.example.test',
+				port: 465,
+				userName: 'shop',
+				password: 'secret words',
+			},
+		},
+	])
 })

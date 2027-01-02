@@ -145,8 +145,8 @@ importers:
         version: 2.2.1
     devDependencies:
       '@cloudflare/workers-types':
-        specifier: 4.20250906.0
-        version: 4.20250906.0
+        specifier: 5.20261229.1
+        version: 5.20261229.1
       '@sitefreq/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
@@ -167,7 +167,7 @@ importers:
         version: 1.0.0-rc.4
       drizzle-orm:
         specifier: 1.0.0-rc.4
-        version: 1.0.0-rc.4(@cloudflare/workers-types@4.20250906.0)(zod@4.6.5)
+        version: 1.0.0-rc.4(@cloudflare/workers-types@5.20261229.1)(zod@4.6.5)
       highlight.js:
         specifier: 11.11.1
         version: 11.11.1
@@ -526,7 +526,7 @@ importers:
         version: 5.87.1(vue@3.5.43(typescript@6.0.3))
       drizzle-orm:
         specifier: 1.0.0-rc.4
-        version: 1.0.0-rc.4(@cloudflare/workers-types@4.20250906.0)(zod@4.6.5)
+        version: 1.0.0-rc.4(@cloudflare/workers-types@5.20261229.1)(zod@4.6.5)
       pinia:
         specifier: ^3.0.4
         version: 3.0.4(typescript@6.0.3)(vue@3.5.43(typescript@6.0.3))
@@ -541,8 +541,8 @@ importers:
         version: 4.6.5
     devDependencies:
       '@cloudflare/workers-types':
-        specifier: ^4.20240821.1
-        version: 4.20250906.0
+        specifier: ^5.20261229.1
+        version: 5.20261229.1
       '@sitefreq/eslint-config':
         specifier: workspace:*
         version: link:../eslint-config
@@ -703,11 +703,11 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@cloudflare/workers-types@4.20250906.0':
-    resolution: {integrity: sha512-CMRTupQpAdNZJrxRGaM2JzxmpWOnzgxcyTGmjAOcosRfi1ZsNUTAZ0kj1dzY+4bPDIdFwvvJL3t91DEpqitOJg==}
-
   '@cloudflare/workers-types@5.20261216.1':
     resolution: {integrity: sha512-/mL94z0tfDmCqzcRegW8hJ/O8R8qMXXcTISmmmbWWVg7+t3m9O7s4h9o+NeIES5ZQH1i7C/rx6jg4Z4W5AgATw==}
+
+  '@cloudflare/workers-types@5.20261229.1':
+    resolution: {integrity: sha512-cr1P8So1O2AZSr9nE2irIZgtwXjvlip3Y4KSg9uy44qbKgmWRjNrtkZb5t1Z3jzIrSmiJIhUfbSgd3k+fgQuHA==}
 
   '@cloudflare/workers-utils@0.67.0':
     resolution: {integrity: sha512-7ZCqJV2qiOYJ91rF+2GZXSlT9IJnTEnVsYUhgujRsnd1OYw3Eq2FBlpsSxHVTG2TWF1vS+0OReZWUStmkPkV8w==}
@@ -5274,9 +5274,9 @@ snapshots:
   '@cloudflare/workerd-windows-64@1.20261216.1':
     optional: true
 
-  '@cloudflare/workers-types@4.20250906.0': {}
-
   '@cloudflare/workers-types@5.20261216.1': {}
+
+  '@cloudflare/workers-types@5.20261229.1': {}
 
   '@cloudflare/workers-utils@0.67.0':
     dependencies:
@@ -7213,9 +7213,9 @@ snapshots:
       get-tsconfig: 4.14.3
       jiti: 2.7.0
 
-  drizzle-orm@1.0.0-rc.4(@cloudflare/workers-types@4.20250906.0)(zod@4.6.5):
+  drizzle-orm@1.0.0-rc.4(@cloudflare/workers-types@5.20261229.1)(zod@4.6.5):
     optionalDependencies:
-      '@cloudflare/workers-types': 4.20250906.0
+      '@cloudflare/workers-types': 5.20261229.1
       zod: 4.6.5
 
   dunder-proto@1.0.1:
