@@ -3,10 +3,10 @@ id: T-342
 name: The site sends email
 epic: Bigger work
 type: feature
-state: started
+state: done
 priority:
 created: 2026-12-31
-completed:
+completed: 2027-01-02
 related: [T-162, T-163, T-341, T-346, T-351]
 ---
 
@@ -44,7 +44,8 @@ Sending with a mail account, the Email page, alerts and the failed deployment's 
 (docs/hosting.md, "Email").
 
 2027-01-02: Cloudflare's own email as the second way ("The switch, cut"; docs/hosting.md, "Email"), with
-the key's reasons worded once for the Logs and Email pages. Not yet released or on Somefreq.
+the key's reasons worded once for the Logs and Email pages. Released as 0.10.1; live on Somefreq
+2027-01-02 (its binding, #22; its key now from the Hosting page's link).
 
 ## Cloudflare's own email, as a switch
 
