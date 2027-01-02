@@ -3,10 +3,10 @@ id: T-358
 name: A code box shows its code is cut off
 epic: Editor
 type: bug
-state: started
+state: done
 priority:
 created: 2027-01-02
-completed:
+completed: 2027-01-02
 related: [T-343, T-338, T-260, T-321, T-360, T-357]
 ---
 
@@ -54,5 +54,5 @@ scrolling, so nothing showed that code was cut off.
   moves the code without resizing it, so the clearance catches up at the next resize. ProseMirror
   takes the clearance as a fixed number, so reading it at each scroll would need its own scrolling.
 
-**Still to do:** the Theme states page's grids as tables (after T-360); Root updated on
-/admin/themes on release.
+**Live:** released in 0.10.4, on Somefreq 2027-01-02 with Root 2.135.12. The Theme states page's
+grids as tables moved to T-360.

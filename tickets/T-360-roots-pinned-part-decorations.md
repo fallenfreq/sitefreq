@@ -7,7 +7,7 @@ state: unstarted
 priority:
 created: 2027-01-02
 completed:
-related: [T-343]
+related: [T-343, T-358]
 ---
 
 **A cell pinned two ways gets a small square for a shadow.** Root draws a pinned part's shadow as
@@ -27,3 +27,5 @@ under, the cover hides the line and the gap's last pixel shows. Only in a layout
 table has none); at rest nothing is drawn. The shadow already sat over the line before the cover.
 
 Needed before or with the Theme states grids becoming tables, the first table pinned both ways.
+
+**Still to do:** the Theme states page's grids as tables (from T-358), after the faults above.
