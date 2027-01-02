@@ -4,7 +4,9 @@ import { adminProcedure, router } from '../../config/trpc.js'
 import { hostingOf, hostingProvider, KeyRefused } from '../../hosting/index.js'
 
 // The Hosting page's calls (docs/hosting.md, "The site's key to its host"). Admins only. A key goes
-// in and never out.
+// in and never out: only its end, as the host's own list of keys shows it.
+
+const KEY_END = 4
 
 export const adminHostingRouter = router({
 	get: adminProcedure.query(async ({ ctx }) => {
@@ -13,6 +15,10 @@ export const adminHostingRouter = router({
 			state: hosting.state,
 			missing: hosting.state === 'host-missing' ? hosting.missing : [],
 			words: hostingProvider.words,
+			keyEnd:
+				'connection' in hosting
+					? hostingProvider.keyOf(hosting.connection).slice(-KEY_END)
+					: null,
 			// Only where a key can be pasted.
 			keyPage: 'site' in hosting ? hostingProvider.keyPage(hosting.site) : null,
 		}

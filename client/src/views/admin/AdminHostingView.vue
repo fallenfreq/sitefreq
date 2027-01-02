@@ -25,7 +25,7 @@
 				<EditableSetting
 					v-if="data.keyPage"
 					label="Key"
-					:value="data.state === 'saved' ? 'Saved' : 'None yet'"
+					:value="data.keyEnd ? `••••${data.keyEnd}` : 'None yet'"
 					:button-label="data.state === 'saved' ? 'Replace' : 'Add'"
 					:save="() => saveKey(typedKey)"
 					@open="typedKey = ''"
@@ -46,11 +46,17 @@
 						/>
 					</FormField>
 				</EditableSetting>
-				<EditableSetting v-else label="Key" value="Set in the hosting's settings">
+				<EditableSetting
+					v-else
+					label="Key"
+					:value="
+						data.keyEnd ? `••••${data.keyEnd}` : `Set in ${data.words.host}'s settings`
+					"
+				>
 					<template #detail>{{
 						data.missing.length
 							? `Missing there: ${data.missing.join(', ')}`
-							: data.words.keySetting
+							: `Set in ${data.words.host}'s settings as ${data.words.keySetting}, and changed there`
 					}}</template>
 				</EditableSetting>
 			</section>

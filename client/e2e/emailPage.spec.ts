@@ -270,9 +270,7 @@ test('offered Cloudflare, the way is chosen first, and the account asks only whe
 
 test("without Cloudflare's binding, set up asks for the mail account alone", async ({ page }) => {
 	await openEmail(page, null)
-	await expect(
-		page.getByText('With your own mail account: Zoho, Gmail or any SMTP'),
-	).toBeVisible()
+	await expect(page.getByText('With your own mail account', { exact: true })).toBeVisible()
 	await button(page, 'Set up').click()
 	await expect(page.getByRole('radio')).toHaveCount(0)
 	await expect(page.getByLabel('Server')).toBeVisible()

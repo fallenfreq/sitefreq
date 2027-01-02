@@ -93,6 +93,8 @@ export const cloudflareHosting: HostingProvider<
 		return { token, accountId: account.id }
 	},
 
+	keyOf: ({ token }) => token,
+
 	keyPage: ({ workerName }) =>
 		'https://dash.cloudflare.com/?to=/:account/api-tokens'
 		+ `&permissionGroupKeys=${encodeURIComponent(JSON.stringify(PERMISSIONS))}`

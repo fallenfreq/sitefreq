@@ -34,7 +34,7 @@
 								{{
 									choices.includes('cloudflare')
 										? 'With Cloudflare or your own mail account'
-										: 'With your own mail account: Zoho, Gmail or any SMTP'
+										: 'With your own mail account'
 								}}
 							</p>
 						</div>

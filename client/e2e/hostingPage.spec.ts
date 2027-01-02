@@ -22,6 +22,7 @@ async function openHosting(page: Page, state: string, more: Record<string, Reply
 			state: kept.state,
 			missing: kept.state === 'host-missing' ? ['CLOUDFLARE_ACCOUNT_ID'] : [],
 			words,
+			keyEnd: kept.state === 'saved' || kept.state === 'host' ? 'c119' : null,
 			keyPage: kept.state === 'none' || kept.state === 'saved' ? keyPage : null,
 		}),
 		'adminHosting.saveKey': (_, input) => {
@@ -37,7 +38,7 @@ async function openHosting(page: Page, state: string, more: Record<string, Reply
 
 const keyBox = (page: Page) => page.getByRole('textbox', { name: 'Key', exact: true })
 
-test('a key is added from the filled-in link, then shown as saved', async ({ page }) => {
+test('a key is added from the filled-in link, then shown by its end', async ({ page }) => {
 	const saved = await openHosting(page, 'none')
 	await expect(page.getByRole('heading', { name: 'Cloudflare key' })).toBeVisible()
 	await expect(page.getByText('None yet')).toBeVisible()
@@ -47,7 +48,7 @@ test('a key is added from the filled-in link, then shown as saved', async ({ pag
 	await expect(link).toHaveAttribute('target', '_blank')
 	await keyBox(page).fill('pasted key')
 	await page.getByRole('button', { name: 'Save' }).click()
-	await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+	await expect(page.getByText('••••c119', { exact: true })).toBeVisible()
 	await expect(page.getByRole('button', { name: 'Replace' })).toBeVisible()
 	expect(saved).toEqual([{ key: 'pasted key' }])
 })
@@ -64,12 +65,16 @@ test('a key the host refuses is said in the form, which stays open', async ({ pa
 	await expect(keyBox(page)).toBeVisible()
 })
 
-test("a key set in the hosting's settings is shown as set there, with nothing to change", async ({
+test("a key set in the hosting's settings is shown by its end, as changed there, with nothing to change here", async ({
 	page,
 }) => {
 	await openHosting(page, 'host')
-	await expect(page.getByText("Set in the hosting's settings")).toBeVisible()
-	await expect(page.getByText('CLOUDFLARE_RUNTIME_TOKEN')).toBeVisible()
+	await expect(page.getByText('••••c119', { exact: true })).toBeVisible()
+	await expect(
+		page.getByText(
+			"Set in Cloudflare's settings as CLOUDFLARE_RUNTIME_TOKEN, and changed there",
+		),
+	).toBeVisible()
 	await expect(page.getByRole('button', { name: /^(Add|Replace|Change)$/ })).toHaveCount(0)
 	await expect(page.getByRole('link', { name: 'Make the key on Cloudflare' })).toHaveCount(0)
 })

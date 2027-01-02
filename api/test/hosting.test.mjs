@@ -47,7 +47,7 @@ test('only an admin sees or saves it', async () => {
 	assert.equal(asked.length, 0)
 })
 
-test('a pasted key is checked, kept with its account, never shown, and the Logs page reads with it', async () => {
+test('a pasted key is checked, kept with its account, shown only by its end, and the Logs page reads with it', async () => {
 	cloudflare()
 	const d1 = createMemoryD1()
 	const admin = siteWith({ db: drizzle(d1) })
@@ -58,7 +58,8 @@ test('a pasted key is checked, kept with its account, never shown, and the Logs 
 	])
 	const shown = await admin.adminHosting.get()
 	assert.equal(shown.state, 'saved')
-	assert.ok(!JSON.stringify(shown).includes(KEY), 'the key never goes out')
+	assert.equal(shown.keyEnd, KEY.slice(-4))
+	assert.ok(!JSON.stringify(shown).includes(KEY), 'the key never goes out whole')
 	const sealed = (await d1.prepare('SELECT sealed FROM hosting_key').all()).results
 	assert.ok(!sealed[0].sealed.includes(KEY), 'kept sealed')
 
@@ -107,6 +108,7 @@ test("the host's settings win as a group over a saved key; one of the two alone 
 		state: 'host',
 		missing: [],
 		words: (await byHost.adminHosting.get()).words,
+		keyEnd: ' key',
 		keyPage: null,
 	})
 	await assert.rejects(byHost.adminHosting.saveKey({ key: KEY }), {

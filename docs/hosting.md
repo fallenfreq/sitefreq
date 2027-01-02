@@ -253,7 +253,8 @@ set in the host's settings, which win as a group ("Settings"). The page asks the
 what connecting takes (`api/src/hosting/`, the provider named in `api/src/hosting/index.ts`), so another
 host brings its own way; every feature gets the connection from that one place. A pasted key is
 checked with the host before it's kept, sealed with the site's secret (docs/auth.md, "Tokens at rest"),
-and never sent to the browser or shown again; it's replaced by pasting another, and taken away by
+and never sent to the browser or shown again, but for its last four characters, as the host's own
+list of keys shows them; it's replaced by pasting another, and taken away by
 deleting it at the host. A key that won't open (the site's secret changed without keeping the previous
 one) counts as none. Staging has its own database ("Staging"): its key is its own, or the one copied
 with live's data if its secret is live's.
