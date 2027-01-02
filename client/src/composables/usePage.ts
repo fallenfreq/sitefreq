@@ -3,7 +3,7 @@ import { readPublishedPage, trpc } from '#/trpc'
 import { publicPageReads } from '@sitefreq/api/publicPageReads'
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 
-/** The slug of the home page, which is drawn at `/` (HomeView). */
+/** The slug of the home page, which is drawn at `/`. */
 export { HOME_SLUG } from '@sitefreq/api/publicPageReads'
 
 // A page's data and info. Loads it, shows nothing — the caller decides what to do with it.

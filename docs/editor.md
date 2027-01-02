@@ -23,7 +23,8 @@ an [inset](glossary.md#inset) whose margin is its padding, so a page there sits 
 edges.
 
 **The home page** is the page at the address `home`, which a page named "Home" gets on its first
-save. Until there is one, the home page says "Nothing here yet.", and an admin also sees a link,
+save. It's shown at `/`, by the same view as any other page (`PagePreview`), with the same Edit link for an
+admin. Until there is one, the home page says "Nothing here yet.", and an admin also sees a link,
 Create a page named "Home", that opens a new page in the editor. The editor asks for the name on
 the first save, as for any new page. The link doesn't fill it in.
 

@@ -87,16 +87,16 @@ questions' words. A form that sends only the fields changed (the account's) need
 
 ## New versions
 
-A tab runs the version it opened. Each page's code is a file of its own, loaded when the page is
-first opened, and its name changes with each version; a deploy replaces every file. So in a tab
-open from before a deploy, a page it hasn't opened yet can't load: live answers the missing file
-with the site's page itself (404 signed out, 200 signed in), which the browser refuses as code.
-Vite's documented fix (`vite:preloadError`, in `src/start.ts`) shows "This page couldn't load.
-Refresh to try again." with a Refresh button, which loads the new version
-(`src/services/errors.ts`). It never reloads by itself, so the editor asks before unsaved
-edits go. Only before the app has started does the page reload by itself, when nothing can be
-unsaved: just after a deploy, a file may not have reached every server yet (docs/sites.md, "Its
-page").
+A tab runs the version it opened. The code of the app's own pages (the editor, the admin) is in
+files of their own, loaded when one is first opened; made pages come with the app. A file's name
+changes with each version; a deploy replaces every file. So in a tab open from before a deploy, a
+page it hasn't opened yet can't load: live answers the missing file with the site's page itself
+(404 signed out, 200 signed in), which the browser refuses as code. Vite's documented fix
+(`vite:preloadError`, in `src/start.ts`) shows "This page couldn't load. Refresh to try again."
+with a Refresh button, which loads the new version (`src/services/errors.ts`). It never reloads by
+itself, so the editor asks before unsaved edits go. Only before the app has started does the page
+reload by itself, when nothing can be unsaved: just after a deploy, a file may not have reached
+every server yet (docs/sites.md, "Its page").
 
 ## Checks
 

@@ -6,8 +6,8 @@ import {
 	type RouteRecordRedirect,
 	type RouteRecordSingleView,
 } from 'vue-router'
-import HomeView from '../views/HomeView.vue'
 import NotFoundView from '../views/NotFoundView.vue'
+import PagePreview from '../views/PagePreview.vue'
 
 /**
  * A site's own page or redirect: a Vue Router route record, with one component (`component`) or a
@@ -25,9 +25,10 @@ export type SiteRoute = (RouteRecordSingleView | RouteRecordRedirect) & {
 /** The platform's pages. */
 export const platformRoutes: readonly RouteRecordRaw[] = [
 	{
+		// The made page with the slug `home`, in the same view as any other.
 		path: publicPagePaths.home,
 		name: 'home',
-		component: HomeView,
+		component: PagePreview,
 	},
 	{
 		path: '/docs/:path(.*)*',
@@ -132,7 +133,7 @@ export const platformRoutes: readonly RouteRecordRaw[] = [
 		// code page at the same address wins over it, here and on the server (server/appAddresses.ts).
 		path: publicPagePaths.page,
 		name: 'page',
-		component: () => import('../views/PagePreview.vue'),
+		component: PagePreview,
 	},
 	{
 		path: '/no-access',

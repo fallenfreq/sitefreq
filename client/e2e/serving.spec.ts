@@ -683,17 +683,20 @@ test('a drawn page the reader scrolled before the app took it over stays where t
 	// it as a person until then; a person's scroll there is the same check of scrollY.
 	test.skip(browserName === 'webkit', "WebKit's own reset of a scroll made by a script")
 	await steadyRequests(page)
-	// The page's own code held back, so the reader can scroll the drawing before the app takes it
-	// over.
+	// The app's code held back, so the reader can scroll the drawing before the app takes it over.
 	let release: ((value: undefined) => void) | undefined
 	const held = new Promise<undefined>((resolve) => (release = resolve))
-	await page.route('**/assets/PagePreview-*.js', async (route) => {
+	await page.route('**/assets/*.js', async (route) => {
 		await held
 		await route.continue()
 	})
-	await page.goto(`/${stored.page}`)
+	// Not waited for to load, which its held code is part of.
+	await page.goto(`/${stored.page}`, { waitUntil: 'commit' })
 	await expect(page.getByText('Words drawn ahead of time')).toBeVisible()
 	await expect(page.getByText('Loading…')).toHaveCount(0)
+	// Its styles and fonts in, so its lines are where they stay.
+	await page.waitForFunction(() => document.readyState !== 'loading')
+	await page.evaluate(() => document.fonts.ready.then(() => undefined))
 	// Where the reader is: a line's place in the window.
 	const line = page.getByText('Line 20 of the page.')
 	const lineTop = () => line.evaluate((element) => element.getBoundingClientRect().top)

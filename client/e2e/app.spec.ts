@@ -223,6 +223,69 @@ test("a stored page sits on the page's line, as an app screen does", async ({
 	expect(Math.abs((await box(title)).left - nav.left)).toBeLessThanOrEqual(1)
 })
 
+// The home page is a made page like any other, so an admin gets to the editor from it, and back.
+test('the home page has an Edit button, for an admin only', async ({ page, themeClass }) => {
+	await steadyRequests(page)
+	const home = storedPage('home', 'Home', [
+		{ type: 'paragraph', content: [{ type: 'text', text: 'Welcome.' }] },
+	])
+	const edit = page.getByRole('link', { name: 'Edit', exact: true })
+	await fakeReplies(page, { 'session.get': null, 'Pages.getBySlug': home })
+	await page.goto('/')
+	await useTheme(page, themeClass)
+	await expect(page.getByText('Welcome.')).toBeVisible()
+	await expect(edit, 'a visitor').toHaveCount(0)
+
+	await fakeReplies(page, {
+		'session.get': { name: 'Admin', email: 'admin@example.test', roles: ['admin'] },
+		'Pages.getBySlug': { pageId: 1, version: 1, ...home },
+	})
+	await page.goto('/')
+	await useTheme(page, themeClass)
+	await edit.click()
+	await expect(page).toHaveURL(/\/editor\/home$/)
+	await expect(page.locator('.tiptap.page-document p').first()).toHaveText('Welcome.')
+	await page.getByRole('button', { name: 'Exit' }).click()
+	await expect(page).toHaveURL((url) => url.pathname === '/')
+	await expect(edit).toBeVisible()
+})
+
+// Both pages seen before, so nothing says "Loading…" between them: one page's blocks were turned into
+// the next's, and what the reader had done to one (a code block scrolled sideways) stayed on the other.
+test('a page opened from another starts afresh', async ({ page, themeClass }) => {
+	await steadyRequests(page)
+	const pageOf = (pageId: number, slug: string) => ({
+		pageId,
+		...storedPage(slug, slug, [
+			{ type: 'codeBlock', content: [{ type: 'text', text: `${slug} `.repeat(200) }] },
+		]),
+	})
+	await fakeReplies(page, {
+		'Pages.getBySlug': (_address, input) =>
+			JSON.stringify(input).includes('other') ? pageOf(2, 'other') : pageOf(1, 'home'),
+	})
+	const code = (slug: string) => page.locator('main pre').filter({ hasText: slug })
+	// How far the block, or what scrolls in it, is scrolled sideways.
+	const scrolled = (slug: string) =>
+		code(slug).evaluate((pre) =>
+			Math.max(...[pre, ...pre.querySelectorAll('*')].map((part) => part.scrollLeft)),
+		)
+	await page.goto('/')
+	await useTheme(page, themeClass)
+	await expect(code('home')).toBeVisible()
+	await moveTo(page, '/other')
+	await expect(code('other')).toBeVisible()
+	await moveTo(page, '/')
+	await expect(code('home')).toBeVisible()
+	await code('home').evaluate((pre) => {
+		for (const part of [pre, ...pre.querySelectorAll('*')]) part.scrollLeft = 100
+	})
+	expect(await scrolled('home')).toBe(100)
+	await moveTo(page, '/other')
+	await expect(code('other')).toBeVisible()
+	expect(await scrolled('other')).toBe(0)
+})
+
 // A visitor's page is drawn by the same blocks as the editor, so with their own look (ownLook.ts).
 test("a stored page's blocks are drawn with their own look", async ({ page }) => {
 	await steadyRequests(page)
