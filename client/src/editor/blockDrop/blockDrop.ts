@@ -1,10 +1,10 @@
-import { askMultiSelect, moveBlocks } from '#/editor/extensions/multiSelect'
+import { askMultiSelect, moveBlocks, type MovedBlocks } from '#/editor/extensions/multiSelect'
 import { NodeSelection, Plugin, type Transaction } from '@tiptap/pm/state'
 import { type EditorView } from '@tiptap/pm/view'
 import { Extension } from '@tiptap/vue-3'
 import { pageBlocksOver } from './dragged'
 import { dropLine } from './dropLine'
-import { placeAt, textPlaceAt, type DraggedBlocks } from './placeAt'
+import { placeAt, textPlaceAt } from './placeAt'
 
 interface BlockDropOptions {
 	/** Called just before a drop changes the page, with how deep in the page what's dropped will be,
@@ -17,7 +17,7 @@ interface BlockDropOptions {
 const dropBlocks = (
 	view: EditorView,
 	event: DragEvent,
-	dragged: DraggedBlocks,
+	dragged: MovedBlocks,
 ): Transaction | null => {
 	const place = placeAt(view, event, dragged)
 	if (!place) return null

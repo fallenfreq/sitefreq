@@ -1,4 +1,9 @@
-import { blocksToMoveTo, whereBlocksGo, type BlockPlace } from '#/editor/extensions/multiSelect'
+import {
+	blocksToMoveTo,
+	whereBlocksGo,
+	type BlockPlace,
+	type MovedBlocks,
+} from '#/editor/extensions/multiSelect'
 import { nodeAt, type NodePosition } from '#/utils/editor/editorUtils'
 import { type Fragment, type Node as PMNode, type Slice } from '@tiptap/pm/model'
 import { dropPoint } from '@tiptap/pm/transform'
@@ -15,13 +20,6 @@ import {
 
 // Where something let go at a point on the screen goes. The line that shows it and the drop both ask
 // here, so they can't disagree.
-
-/** Whole blocks on their way: the page's own, moved or copied, or new ones (no blocks). */
-export interface DraggedBlocks {
-	content: Fragment
-	blocks: NodePosition[]
-	isCopy: boolean
-}
 
 /** Beside a block, or in one that holds nothing yet. */
 export interface Spot {
@@ -99,19 +97,13 @@ const edgeOf = (doc: PMNode, { block, side }: Spot): number => {
 
 /** Where whole blocks let go at a point go, or null when they go nowhere: on one of themselves, where
  *  they already are, or where they aren't allowed. */
-export const placeAt = (
-	view: EditorView,
-	point: Point,
-	{ content, blocks, isCopy }: DraggedBlocks,
-): DropPlace | null => {
+export const placeAt = (view: EditorView, point: Point, moved: MovedBlocks): DropPlace | null => {
 	const { doc } = view.state
-	const spot = spotAt(view, point, content)
+	const spot = spotAt(view, point, moved.content)
 	// Nowhere beside or in one of themselves.
-	if (!spot || !blocksToMoveTo(doc, blocks, spot.block)) return null
+	if (!spot || !blocksToMoveTo(doc, moved.blocks, spot.block)) return null
 	const edge = edgeOf(doc, spot)
-	const place = whereBlocksGo(doc, content, isCopy ? [] : blocks, edge, edge, (block) =>
-		sideOf(view, block, point),
-	)
+	const place = whereBlocksGo(doc, moved, edge, edge, (block) => sideOf(view, block, point))
 	if (!place) return null
 	const { beside } = place
 	return {

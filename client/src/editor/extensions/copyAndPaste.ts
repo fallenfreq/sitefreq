@@ -1,6 +1,8 @@
 import { textPlaceAt } from '#/editor/blockDrop/placeAt'
+import { inNew } from '#/editor/extensions/multiSelect'
 import { Fragment, Slice, type Node as PMNode, type ResolvedPos } from '@tiptap/pm/model'
-import { Plugin, Selection, TextSelection, type Transaction } from '@tiptap/pm/state'
+import { NodeSelection, Plugin, Selection, TextSelection, type Transaction } from '@tiptap/pm/state'
+import { type EditorView } from '@tiptap/pm/view'
 import { Extension, getSplittedAttributes, type ChainedCommands } from '@tiptap/vue-3'
 
 // The kinds of item whose line Enter splits as the item (TipTap's `splitListItem`).
@@ -187,6 +189,26 @@ const copiedText = (copied: Slice) => {
 	const plain = line.type.schema.topNodeType.contentMatch.defaultType
 	if (!plain) return slice
 	return new Slice(Fragment.from(plain.create(null, line.content)), 1, 1)
+}
+
+// An item selected whole is copied in a list of its list's kind, open into it: alone, outside a list, a
+// numbered item would be a bullet (multiSelect.ts, `wrapper`). Null for any other copy.
+const copiedItem = (copied: Slice, { state: { selection } }: EditorView) => {
+	if (!(selection instanceof NodeSelection) || copied.content.firstChild !== selection.node)
+		return null
+	if (!ITEMS.includes(selection.node.type.name)) return null
+	const list = inNew(selection.$from.parent.type, Fragment.from(selection.node))
+	return list && new Slice(list, 1, 1)
+}
+
+// An item copied so, as a whole block for where it goes: alone in a list, in its own list elsewhere.
+// Any other copy as it is.
+const itemFor = ($place: ResolvedPos, slice: Slice) => {
+	const list = slice.content.firstChild
+	if (slice.openStart !== 1 || slice.openEnd !== 1 || !list || !isList(list)) return slice
+	const around = $place.parent.isTextblock ? $place.node(-1) : $place.parent
+	const inList = isList(around) || ITEMS.includes(around.type.name)
+	return new Slice(inList ? list.content : slice.content, 0, 0)
 }
 
 // What a copy holds and where it goes, for paste and drop alike. Text joins the line it lands in,
@@ -490,24 +512,33 @@ export const CopyAndPaste = Extension.create({
 		return [
 			new Plugin({
 				props: {
-					transformCopied: copiedText,
+					transformCopied: (slice, view) => copiedItem(slice, view) ?? copiedText(slice),
 					transformPasted: closedAtInlineBlocks,
-					handlePaste(view, _event, slice) {
+					handlePaste(view, _event, pasted) {
 						const { $from, $to } = view.state.selection
+						const slice = itemFor($from, pasted)
 						const how = howToPut($from, $to, slice)
-						if (!how) return false
+						if (!how) {
+							if (slice === pasted) return false
+							// Over a block selected whole, as ProseMirror pastes it.
+							const { tr } = view.state
+							marked(tr.replaceSelection(slice), 'paste')
+							view.dispatch(tr)
+							return true
+						}
 						put(editor.chain(), slice, how, 'paste')
 						return true
 					},
 					// Where ProseMirror would drop it, after the text dragged away goes.
-					handleDrop(view, event, slice, moved) {
-						if (!slice.content.size) return false
-						const dropAt = textPlaceAt(view, event, slice)
+					handleDrop(view, event, dropped, moved) {
+						if (!dropped.content.size) return false
+						const dropAt = textPlaceAt(view, event, dropped)
 						if (dropAt === null) return false
 						const tr = view.state.tr
 						if (moved) tr.deleteSelection()
 						const pos = tr.mapping.map(dropAt)
 						const $pos = tr.doc.resolve(pos)
+						const slice = itemFor($pos, dropped)
 						// Into code, the copy's text, as pasting puts it; a block dragged whole goes beside it.
 						if ($pos.parent.type.spec.code) {
 							if (copiedWhole(slice)) return false

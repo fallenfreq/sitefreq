@@ -1,10 +1,9 @@
-import { selectedToMove } from '#/editor/extensions/multiSelect'
+import { selectedToMove, type MovedBlocks } from '#/editor/extensions/multiSelect'
 import { nodeAt, nodeSelectionPos, type NodePosition } from '#/utils/editor/editorUtils'
 import { isiOS, isMacOS } from '@tiptap/core'
 import { Fragment, type Schema } from '@tiptap/pm/model'
 import { NodeSelection } from '@tiptap/pm/state'
 import { type EditorView } from '@tiptap/pm/view'
-import { type DraggedBlocks } from './placeAt'
 
 // What's being dragged over the page.
 
@@ -40,13 +39,13 @@ const blocksDragged = (view: EditorView): NodePosition[] | null => {
 }
 
 /** A picture on its way in, from a file. */
-export const newPicture = (schema: Schema): DraggedBlocks | null => {
+export const newPicture = (schema: Schema): MovedBlocks | null => {
 	const picture = schema.nodes['image']?.create()
 	return picture ? { content: Fragment.from(picture), blocks: [], isCopy: false } : null
 }
 
 /** The page's blocks a drag is moving or copying, or null when it has none. */
-export const pageBlocksOver = (view: EditorView, event: DragEvent): DraggedBlocks | null => {
+export const pageBlocksOver = (view: EditorView, event: DragEvent): MovedBlocks | null => {
 	const blocks = blocksDragged(view)
 	if (!blocks) return null
 	const { doc } = view.state
@@ -55,7 +54,7 @@ export const pageBlocksOver = (view: EditorView, event: DragEvent): DraggedBlock
 }
 
 /** The whole blocks a drag would put in the page: its own, or a file's picture. Null when it's text. */
-export const draggedOver = (view: EditorView, event: DragEvent): DraggedBlocks | null => {
+export const draggedOver = (view: EditorView, event: DragEvent): MovedBlocks | null => {
 	const isFile = !view.dragging && event.dataTransfer?.types.includes('Files')
 	return isFile ? newPicture(view.state.schema) : pageBlocksOver(view, event)
 }

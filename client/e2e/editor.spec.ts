@@ -787,6 +787,54 @@ test('a block dragged out of the block it was let go in goes to its end nearer t
 	)
 })
 
+// Bullets and numbered items are one kind of item, and only their list says which: an item that needs
+// a new list gets one of the kind it came from.
+test('a numbered item moved or dragged out of its list stays numbered', async ({ page }) => {
+	await insertAtEnd(
+		page,
+		'<p id="nk-top">Top</p><p id="nk-to">To</p>'
+			+ '<ol id="nk-ol"><li id="nk-1"><p>One</p></li><li id="nk-2"><p>Two</p></li><li id="nk-3"><p>Three</p></li><li id="nk-4"><p>Four</p></li></ol>'
+			+ '<p id="nk-end">End</p>',
+	)
+	const listsAndItems = () =>
+		page.evaluate(() => {
+			const { doc } =
+				document.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!.editor!
+					.state
+			const lists: string[] = []
+			doc.forEach((node) => {
+				if (node.firstChild?.attrs['id']?.startsWith('nk-'))
+					lists.push(
+						`${node.type.name}: ${node.content.content.map((item) => item.textContent).join(', ')}`,
+					)
+			})
+			return lists
+		})
+
+	await selectBlock(page, 'nk-2')
+	await page
+		.locator('.floating-drag-handle-wrapper')
+		.dragTo(page.locator('#nk-to'), { targetPosition: { x: 20, y: 2 } })
+	await settle(page)
+	expect(await listsAndItems(), 'dragged').toEqual([
+		'orderedList: Two',
+		'orderedList: One, Three, Four',
+	])
+
+	for (const id of ['nk-3', 'nk-4']) await toggleSelection(page, await nodePosition(page, id))
+	await selectBlock(page, 'nk-end')
+	await page
+		.locator('.floating-toolbar')
+		.getByRole('button', { name: 'Move after target' })
+		.click()
+	await settle(page)
+	expect(await listsAndItems(), 'two, by Move').toEqual([
+		'orderedList: Two',
+		'orderedList: One',
+		'orderedList: Three, Four',
+	])
+})
+
 // The Move tools put blocks as a drag does, on the side asked for, and are greyed out where the
 // blocks would go nowhere, or where they already are. Replace only where they fit as they are: in
 // a new item, a paragraph put in place of one would become a list item.
@@ -2742,6 +2790,7 @@ test('blocks copied whole go in as copied lines do, and in a list, under the lin
 		+ '<layout-card class="sf-size-md"><p id="kl1">kline one</p><p class="k2-c">kline two</p>'
 		+ '<p id="kl3">kline three</p></layout-card>'
 		+ '<blockquote><p id="ql1">qline one</p><p class="q2-c">qline two</p><p id="ql3">qline three</p></blockquote>'
+		+ '<ol class="no-c"><li id="no1" class="n1-c"><p>number one</p></li><li><p>number two</p></li></ol>'
 	const list = '<ul id="tl"><li id="tl1" class="tl1-c"><p>Target item</p></li></ul>'
 	const line = 'p#tp.tp-c{margin-top: 4px}'
 	const card = '1e4d245a-16ac-4e60-96e9-1cf4ff6e2b93'
@@ -2796,6 +2845,7 @@ test('blocks copied whole go in as copied lines do, and in a list, under the lin
 			['wn2', 5],
 		],
 		'a to-do item': 'wt1',
+		'a numbered item': 'no1',
 		'from inside a nested item': [
 			['wn11', 6],
 			['wn2', 5],
@@ -2863,6 +2913,18 @@ test('blocks copied whole go in as copied lines do, and in a list, under the lin
 		],
 		// An item copied whole joins the list as its items do, of its kind.
 		['a to-do item', 'item end', 'ul#tl[li#tl1.tl1-c[p "Target item"] li[p "todo one"]]'],
+		// Outside a list it keeps its kind, in a list of its own.
+		[
+			'a numbered item',
+			'item end',
+			'ul#tl[li#tl1.tl1-c[p "Target item"] li.n1-c[p "number one"]]',
+		],
+		['a numbered item', 'empty line', 'orderedList[li.n1-c[p "number one"]]'],
+		[
+			'a numbered item',
+			'line middle',
+			`${line} "Target " orderedList[li.n1-c[p "number one"]] p.tp-c{margin-top: 4px} "line"`,
+		],
 		// A copy starting inside what an item holds, at an item's start: in the item Enter makes.
 		[
 			'from inside a nested item',
@@ -2924,6 +2986,16 @@ test('blocks copied whole go in as copied lines do, and in a list, under the lin
 		await paste(copied, place)
 		expect.soft(await pastedShape(page), `${copied}, pasted at the ${place}`).toBe(shape)
 	}
+
+	// Over a Card's only line, selected whole: the line goes, not the Card.
+	await pasteInto(page, places['empty line in a Card'][0], sources)
+	await copy('a numbered item')
+	await selectBlock(page, 'te')
+	await page.keyboard.press('ControlOrMeta+v')
+	await settle(page)
+	expect
+		.soft(await pastedShape(page), "a numbered item, pasted over a Card's only line")
+		.toBe(`${card}#tk.sf-size-md[orderedList[li.n1-c[p "number one"]]]`)
 
 	// The cursor after what's pasted; after a picture, in the line after it. One Undo puts it back.
 	await paste('a paragraph', 'line middle')

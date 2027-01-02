@@ -1,6 +1,6 @@
 import { PAGE_DOCUMENT } from '#/editor/pageDocument'
 import { nodeAt, resolvedNodePos, type NodePosition } from '#/utils/editor/editorUtils'
-import { Fragment, type Node as PMNode } from '@tiptap/pm/model'
+import { Fragment, type NodeType, type Node as PMNode } from '@tiptap/pm/model'
 import {
 	NodeSelection,
 	Plugin,
@@ -109,6 +109,13 @@ export type MoveSide = 'before' | 'after' | 'replace'
 // by where the pointer is.
 type SideOfBlock = (block: NodePosition) => 'before' | 'after'
 
+// Whole blocks on their way: the page's own, moved or copied, or new ones (no blocks).
+export interface MovedBlocks {
+	content: Fragment
+	blocks: NodePosition[]
+	isCopy: boolean
+}
+
 // Where blocks go, in the page as it is: in place of from–to, with what's put in there.
 export interface BlockPlace {
 	from: number
@@ -122,21 +129,22 @@ export interface BlockPlace {
 // The page decides what a block may hold, and putting blocks where it doesn't allow them would have
 // ProseMirror split blocks or add empty lines to make them fit. So: at the spot if they fit as they
 // are, else beside the nearest block around it that holds them, else where one new wrapper holds
-// them all (a new list around items), as ProseMirror's own drop does (dropPoint, which here keeps a
-// Move tool's side, and checks the wrapper holds every block, not just the first). Replace takes
-// only blocks that fit there as they are: a wrapper would make a paragraph a list item. For a move,
-// the fit is checked on the page with the blocks taken out: one taken out can be the line an item
-// must start with. A move to where the blocks already are goes nowhere. A copy, or something new,
-// takes none out.
+// them all (a new list around items, of the first one's kind), as ProseMirror's own drop does
+// (dropPoint, which here keeps a Move tool's side, and checks the wrapper holds every block, not
+// just the first). Replace takes only blocks that fit there as they are: a wrapper would make a
+// paragraph a list item. For a move, the fit is checked on the page with the blocks taken out: one
+// taken out can be the line an item must start with. A move to where the blocks already are goes
+// nowhere. A copy, or something new, takes none out.
 export const whereBlocksGo = (
 	doc: PMNode,
-	content: Fragment,
-	takenOut: NodePosition[],
+	{ content, blocks, isCopy }: MovedBlocks,
 	from: number,
 	to: number,
 	side: MoveSide | SideOfBlock,
 ): BlockPlace | null => {
 	const end = (p: NodePosition) => p + nodeAt(doc, p).nodeSize
+	const takenOut = isCopy ? [] : blocks
+	const cameFrom = blocks[0] === undefined ? null : doc.resolve(blocks[0]).parent.type
 	const into = new Transform(doc)
 	for (const p of [...takenOut].reverse()) into.delete(p, end(p))
 	const $into = (pos: number) => into.doc.resolve(into.mapping.map(pos))
@@ -159,7 +167,7 @@ export const whereBlocksGo = (
 			const where = beside !== null && typeof side === 'function' ? side(beside) : side
 			const pos = beside === null ? from : where === 'after' ? $from.after(d + 1) : beside
 			const $pos = $into(pos)
-			const put = wrap ? wrapper($pos.parent, $pos.index(), content) : content
+			const put = wrap ? wrapper($pos.parent, $pos.index(), content, cameFrom) : content
 			if (!put || !$pos.parent.canReplace($pos.index(), $pos.index(), put)) continue
 			return alreadyThere(pos) ? null : { from: pos, to: pos, content: put, beside }
 		}
@@ -167,14 +175,28 @@ export const whereBlocksGo = (
 	return null
 }
 
+// Blocks in one new block of a kind, or null when it can't hold them all.
+export const inNew = (type: NodeType, content: Fragment): Fragment | null =>
+	type.validContent(content) ? Fragment.from(type.create(null, content)) : null
+
 // The blocks inside the new wrapper (or wrappers: a table and a row around cells) that the parent
-// takes at index i, or null when there's none or it can't hold them all.
-const wrapper = (parent: PMNode, i: number, content: Fragment): Fragment | null => {
-	const wrapping = parent.contentMatchAt(i).findWrapping(content.firstChild!.type)
+// takes at index i, or null when there's none or it can't hold them all. The kind the first came
+// from, if the parent takes it: bullets and numbered items are one kind of item, and only their
+// list says which, so any other would make a numbered item a bullet.
+const wrapper = (
+	parent: PMNode,
+	i: number,
+	content: Fragment,
+	cameFrom: NodeType | null,
+): Fragment | null => {
+	const match = parent.contentMatchAt(i)
+	const wrapping =
+		cameFrom && match.matchType(cameFrom)
+			? [cameFrom]
+			: match.findWrapping(content.firstChild!.type)
 	if (!wrapping?.length) return null
 	return wrapping.reduceRight<Fragment | null>(
-		(inner, type) =>
-			inner && type.validContent(inner) ? Fragment.from(type.create(null, inner)) : null,
+		(inner, type) => inner && inNew(type, inner),
 		content,
 	)
 }

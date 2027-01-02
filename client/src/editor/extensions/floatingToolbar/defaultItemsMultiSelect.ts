@@ -60,7 +60,7 @@ const selMovePlace = (editor: Editor, ctx: ToolbarItemContext, where: MoveSide) 
 	const from = where === 'after' ? end : nodePos
 	const to = where === 'before' ? nodePos : end
 	const content = Fragment.fromArray(blocks.map((p) => nodeAt(doc, p)))
-	const place = whereBlocksGo(doc, content, blocks, from, to, where)
+	const place = whereBlocksGo(doc, { content, blocks, isCopy: false }, from, to, where)
 	return place && { blocks, place }
 }
 
