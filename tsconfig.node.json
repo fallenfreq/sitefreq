@@ -1,0 +1,16 @@
+{
+	"extends": ["@tsconfig/node24/tsconfig.json", "@sitefreq/tsconfig"],
+	"include": ["vite.config.ts"],
+	"compilerOptions": {
+		"noEmit": true,
+		// A fixed standard Node 24 has all of: @tsconfig/node24's ESNext lists grow with TypeScript,
+		// past what Node 24 has (Map's getOrInsert in TypeScript 6).
+		"lib": ["ES2025"],
+		"tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
+		"module": "ESNext",
+		"moduleResolution": "Bundler",
+		"types": ["node"],
+		// The platform's build setup names its files' endings, as Node loads it.
+		"allowImportingTsExtensions": true
+	}
+}

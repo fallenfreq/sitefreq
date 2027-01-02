@@ -1,0 +1,16 @@
+# pnpm's settings for the site (https://pnpm.io/settings); one package, so no `packages`.
+#
+# allowBuilds: the dependencies whose install scripts may run (esbuild's and workerd's binaries,
+# vue-demi's Vue version); pnpm stops the install at any other.
+# minimumReleaseAgeExclude: pnpm holds back a release under a day old; Sitefreq's are exempt, so an
+# update to one made today installs.
+# saveExact: `pnpm add` writes an exact version, so a dependency changes only when package.json does.
+allowBuilds:
+    esbuild: true
+    vue-demi: true
+    workerd: true
+
+minimumReleaseAgeExclude:
+    - '@sitefreq/*'
+
+saveExact: true

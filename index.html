@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta
+			name="viewport"
+			content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content"
+		/>
+		<!-- The site's icon: without one, a browser asks for /favicon.ico, which no site file answers. -->
+		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		<style>
+			/* The page's "Loading…" (in #app) is hidden for its first 200 ms. */
+			@keyframes hidden-at-first {
+				from {
+					visibility: hidden;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<div id="app">
+			<!-- Until the app starts, which replaces it: "Loading…" as the app says it, shown once
+			     it has been on the page 200 ms, so a fast load never flashes it. The platform puts
+			     its own words in #app-loading while the page reloads or if it couldn't load
+			     (docs/sites.md, "Its page"). -->
+			<div
+				class="sl-cover"
+				style="--sl-cover-min: 20rem; animation: 0s 200ms both hidden-at-first"
+			>
+				<div class="sl-stack sf-gap-sm">
+					<p id="app-loading" class="sf-loudness-1">Loading…</p>
+				</div>
+			</div>
+		</div>
+		<script type="module" src="/src/main.ts"></script>
+	</body>
+</html>

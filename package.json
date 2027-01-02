@@ -1,0 +1,65 @@
+{
+	"name": "sitefreq-site",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"packageManager": "pnpm@12.31.0",
+	"scripts": {
+		"dev": "sitefreq-migrations && wrangler d1 migrations apply DB --local && vite build --mode development --emptyOutDir && concurrently \"vite build --mode development --watch\" \"wrangler dev --live-reload --var APP_ORIGINS:http://localhost:8787 --var DEV_INSECURE_COOKIES:true\"",
+		"build": "vite build --emptyOutDir",
+		"deploy": "sitefreq-deploy",
+		"type-check": "vue-tsc --build --force --pretty",
+		"lint": "eslint --fix",
+		"test": "node --test 'test/*.test.mjs'",
+		"migrate": "drizzle-kit generate"
+	},
+	"cloudflare": {
+		"bindings": {
+			"DB": {
+				"description": "The site's database: its pages, menus, themes and settings."
+			},
+			"PICTURES": {
+				"description": "Where the pictures added to the site's pages are kept."
+			},
+			"DRAWINGS": {
+				"description": "Where the site's pages, drawn ahead of time, are kept."
+			},
+			"OIDC_ISSUER": {
+				"description": "Your Zitadel instance's address, such as `https://example-abc123.zitadel.cloud`."
+			},
+			"ZITADEL_SERVICE_TOKEN": {
+				"description": "The key of the service user you made in Zitadel, with Project Owner on the site's project."
+			},
+			"ADMIN_EMAIL": {
+				"description": "Your email, as your Zitadel account has it: that account becomes the site's admin."
+			}
+		}
+	},
+	"dependencies": {
+		"@sitefreq/api": "0.10.3",
+		"@sitefreq/client": "0.10.3",
+		"@tanstack/vue-query": "^5.87.1",
+		"drizzle-orm": "1.0.0-rc.4",
+		"pinia": "^3.0.4",
+		"vue": "^3.5.43",
+		"vue-router": "^5.4.0",
+		"zod": "^4.6.5"
+	},
+	"devDependencies": {
+		"@cloudflare/workers-types": "^5.20261229.1",
+		"@sitefreq/eslint-config": "0.10.3",
+		"@sitefreq/tsconfig": "0.10.3",
+		"@tsconfig/node24": "24.0.6",
+		"@types/node": "24.19.5",
+		"@vue/tsconfig": "^0.9.1",
+		"concurrently": "8.2.2",
+		"drizzle-kit": "1.0.0-rc.4",
+		"eslint": "^9.35.0",
+		"expect-type": "1.4.0",
+		"globals": "^16.2.0",
+		"typescript": "~6.0.3",
+		"vite": "^8.0.14",
+		"vue-tsc": "^3.3.3",
+		"wrangler": "4.176.0"
+	}
+}

@@ -1,0 +1,57 @@
+# The site's Worker: its server and its built pages (Sitefreq's docs/hosting.md, "The Worker"). The
+# format: https://developers.cloudflare.com/workers/wrangler/configuration/
+#
+# Cloudflare's Deploy button named the Worker, the database, the storage and the queue, and wrote
+# their ids here. Its addresses and its Worker's name reach the site with each deploy.
+
+name = "sitefreq-site"
+main = "server/index.ts"
+compatibility_date = "2026-12-01"
+compatibility_flags = [
+  "nodejs_compat"
+]
+
+# The built site, served before the server is asked; `/` reaches the server too, as it answers every
+# page (Sitefreq's docs/sites.md, "Its server").
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+run_worker_first = ["/"]
+
+# Workers Logs, in the Worker's Observability in Cloudflare's dashboard.
+[observability]
+enabled = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sitefreq-site"
+database_id = "00000000-0000-0000-0000-000000000000"
+# The platform's migrations and the site's own, gathered by sitefreq-migrations (Sitefreq's
+# docs/database.md, "Migrations").
+migrations_dir = "gathered"
+migrations_pattern = "gathered/**/migration.sql"
+
+# Where the pictures added to pages are kept (Sitefreq's docs/hosting.md, "Pictures").
+[[kv_namespaces]]
+binding = "PICTURES"
+id = "00000000000000000000000000000000"
+
+# Where pages drawn ahead of time are kept (Sitefreq's docs/hosting.md, "Drawings").
+[[kv_namespaces]]
+binding = "DRAWINGS"
+id = "00000000000000000000000000000001"
+
+# At most 10 browser problem reports a minute from one address (Sitefreq's docs/hosting.md, "Problem
+# reports").
+[[ratelimits]]
+name = "PROBLEM_REPORTS"
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }
+
+# Failed builds, shown on the admin's Logs page (Sitefreq's docs/hosting.md, "Failed deployments").
+[[queues.consumers]]
+queue = "sitefreq-site-deployments"
+
+# Cloudflare's own email, offered on the Email page (Sitefreq's docs/hosting.md, "Email").
+[[send_email]]
+name = "EMAIL"
