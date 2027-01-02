@@ -1,12 +1,12 @@
 import { FILLS, GAP_LAYOUTS, SHAPES } from '@sitefreq/design-system/layouts'
 import type { Element } from 'hast'
 import { visitParents } from 'unist-util-visit-parents'
+import { classesOf } from '../classes.ts'
 import type { ElementRule } from '../core.ts'
 
 const shapes = new Set<string>(Object.keys(SHAPES))
 const fills = new Set<string>(Object.keys(FILLS))
 const layouts = new Set<string>(GAP_LAYOUTS)
-const classesOf = (element: Element) => element.properties.className ?? []
 
 // An aspect ratio with a fit: on a picture, it fills its box's width at the aspect ratio's height;
 // on a frame, the picture that's its only block covers it.

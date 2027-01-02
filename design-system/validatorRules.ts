@@ -58,6 +58,14 @@ export const VALIDATOR_RULES = {
 		type: 'suggestion',
 		description: `\`sl-over\` without \`sf-is-overlay\` (placing-over.md).`,
 	},
+	'prefer-plain-box-around-pinned-layout': {
+		type: 'suggestion',
+		description: `A pinned layout with a pinned child of its own (scroll-areas.md, "A pinned layout with pinned items of its own goes in a plain pinned box").`,
+	},
+	'prefer-table-for-pinned-headings': {
+		type: 'suggestion',
+		description: `A pinned child of \`sl-grid\`, \`sl-columns\` or \`sl-row\` (scroll-areas.md, "Pinned headings of rows and columns are a table").`,
+	},
 	'prefer-theme-color': {
 		type: 'suggestion',
 		description: `In a block's own inline style or its text's: a fixed colour, such as a hex, \`red\`, or \`rgb()\` with no \`var()\` in it; \`transparent\` and \`currentColor\` aren't flagged (page-format.md, "Theme values, or a value of its own").`,

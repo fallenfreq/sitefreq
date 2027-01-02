@@ -8,6 +8,7 @@ import {
 	moveTo,
 	Refusal,
 	settle,
+	sidewaysScrollIn,
 	steadyRequests,
 	useTheme,
 	type Json,
@@ -349,43 +350,57 @@ test('what is cut off in a field fades, and its box never does', async ({ page, 
 	await fadesAtEachEnd(title, 'scrollLeft')
 	expect(await fade(boxOf(title))).toBe('none')
 
-	// A code box shows its scrollbars instead, so its code at the edges, where there's more, is drawn
-	// at full strength: nothing from there out to the box is faded.
+	// A code box fades its code at the edges where there's more too, unless its scrollbars are chosen
+	// instead: then its code there is drawn at full strength, as nothing out to the box is faded.
 	await writeMenu(`[\n${`"${'A long line '.repeat(12)}",\n`.repeat(25)}2]`)
 	await menu.evaluate((box) =>
 		(box as TiptapEditorHTMLElement).editor!.chain().setTextSelection(1).scrollIntoView().run(),
 	)
 	await settle(page)
-	const fadedAtEdges = await menu.evaluate((box) => {
-		const { left, right, top, bottom } = box.getBoundingClientRect()
-		const { view, state } = (box as TiptapEditorHTMLElement).editor!
-		const lineEnd = view.coordsAtPos(state.doc.textContent.indexOf('",') + 1)
-		const lastLine = view.coordsAtPos(state.doc.content.size - 1)
-		if (lineEnd.right <= right || lastLine.bottom <= bottom) return 'all of it shows'
-		const middle = (top + bottom) / 2
-		// A mask fades where it's less than opaque: a colour in it with an alpha below 1.
-		const fades = (mask: string) =>
-			mask.includes('transparent')
-			|| [...mask.matchAll(/(?:rgba?|color)\(([^()]*)\)/g)].some(([, inner = '']) => {
-				const alpha = inner.includes('/') ? inner.split('/')[1] : inner.split(',')[3]
-				if (alpha === undefined) return false
-				return alpha.trim().endsWith('%') ? parseFloat(alpha) < 100 : parseFloat(alpha) < 1
+	// Where the code is cut off: the edges of the box in it that scrolls.
+	await menu.scrollIntoViewIfNeeded()
+	const area = await sidewaysScrollIn(menu)
+	expect(area, 'its code scrolls').not.toBeNull()
+	const fadedAtEdges = () =>
+		menu.evaluate((box, { left, right, top, bottom }) => {
+			const { view, state } = (box as TiptapEditorHTMLElement).editor!
+			const lineEnd = view.coordsAtPos(state.doc.textContent.indexOf('",') + 1)
+			const lastLine = view.coordsAtPos(state.doc.content.size - 1)
+			if (lineEnd.right <= right || lastLine.bottom <= bottom) return 'all of it shows'
+			const middle = (top + bottom) / 2
+			// A mask fades where it's less than opaque: a colour in it with an alpha below 1.
+			const fades = (mask: string) =>
+				mask.includes('transparent')
+				|| [...mask.matchAll(/(?:rgba?|color)\(([^()]*)\)/g)].some(([, inner = '']) => {
+					const alpha = inner.includes('/') ? inner.split('/')[1] : inner.split(',')[3]
+					if (alpha === undefined) return false
+					return alpha.trim().endsWith('%')
+						? parseFloat(alpha) < 100
+						: parseFloat(alpha) < 1
+				})
+			return [
+				document.elementFromPoint(right - 10, middle),
+				document.elementFromPoint((left + right) / 2, bottom - 10),
+			].map((edge) => {
+				if (!edge || !box.contains(edge)) return 'not the code'
+				for (
+					let at: Element | null = edge;
+					at && at !== box.parentElement;
+					at = at.parentElement
+				)
+					if (fades(getComputedStyle(at).maskImage)) return 'faded'
+				return 'full strength'
 			})
-		return [
-			document.elementFromPoint(right - 30, middle),
-			document.elementFromPoint((left + right) / 2, bottom - 8),
-		].map((edge) => {
-			if (!edge || !box.contains(edge)) return 'not the code'
-			for (
-				let at: Element | null = edge;
-				at && at !== box.parentElement;
-				at = at.parentElement
-			)
-				if (fades(getComputedStyle(at).maskImage)) return 'faded'
-			return 'full strength'
-		})
-	})
-	expect(fadedAtEdges, 'the right and the bottom').toEqual(['full strength', 'full strength'])
+		}, area!)
+	expect(await fadedAtEdges(), 'the right and the bottom').toEqual(['faded', 'faded'])
+	await page.getByRole('button', { name: 'Code options' }).click()
+	await page.getByRole('button', { name: 'Show scrollbars' }).click()
+	await page.keyboard.press('Escape')
+	await settle(page)
+	expect(await fadedAtEdges(), 'with its scrollbars shown').toEqual([
+		'full strength',
+		'full strength',
+	])
 })
 
 test('a text field is pressed and dragged from its very edge', async ({ page, themeClass }) => {

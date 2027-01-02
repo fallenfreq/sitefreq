@@ -14,6 +14,8 @@ import { noWidthContainer } from './rules/noWidthContainer.ts'
 import { oneArrangementPerBox } from './rules/oneArrangementPerBox.ts'
 import { preferCenterAroundVideo } from './rules/preferCenterAroundVideo.ts'
 import { preferOverlayOnOver } from './rules/preferOverlayOnOver.ts'
+import { preferPlainBoxAroundPinnedLayout } from './rules/preferPlainBoxAroundPinnedLayout.ts'
+import { preferTableForPinnedHeadings } from './rules/preferTableForPinnedHeadings.ts'
 import { preferThemeColor } from './rules/preferThemeColor.ts'
 import { preferThemeRadius } from './rules/preferThemeRadius.ts'
 import { preferThemeText } from './rules/preferThemeText.ts'
@@ -37,6 +39,8 @@ export const RULES = [
 	oneArrangementPerBox,
 	preferCenterAroundVideo,
 	preferOverlayOnOver,
+	preferPlainBoxAroundPinnedLayout,
+	preferTableForPinnedHeadings,
 	preferThemeColor,
 	preferThemeRadius,
 	preferThemeText,

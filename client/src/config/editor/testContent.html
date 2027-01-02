@@ -161,6 +161,41 @@
 	</layout-card>
 </div>
 
+<h3>A pinned block is told the gap beside it, and pinning moves nothing</h3>
+<div data-container id="gap-pin-area" class="sl-split sf-gap-lg sl-scroll-x" style="width: 20rem">
+	<p id="gap-pin" class="sl-pin-left">Pinned</p>
+	<p id="gap-pin-content" style="width: 40rem">Content wider than its scroll area</p>
+</div>
+<div
+	data-container
+	id="gap-pin-twin-area"
+	class="sl-split sf-gap-lg sl-scroll-x"
+	style="width: 20rem"
+>
+	<p>Pinned</p>
+	<p id="gap-pin-twin-content" style="width: 40rem">Content wider than its scroll area</p>
+</div>
+<layout-stack id="gap-pin-stack" class="sf-gap-lg sl-scroll-y" style="height: 8rem">
+	<p id="gap-pin-in-stack" class="sl-pin-top">Pinned in a Stack block</p>
+	<p>Filler</p>
+	<p>Filler</p>
+	<p>Filler</p>
+	<p>Filler</p>
+	<p>Filler</p>
+	<p>Filler</p>
+</layout-stack>
+<div data-container class="sl-scroll-y" style="height: 8rem">
+	<div data-container id="gap-pin-layout" class="sl-cluster sf-gap-lg sl-pin-top">
+		<p>A pinned layout, in no layout</p>
+	</div>
+	<p>Filler</p>
+	<p>Filler</p>
+	<p>Filler</p>
+	<p>Filler</p>
+	<p>Filler</p>
+	<p>Filler</p>
+</div>
+
 <h3>Below md the Card is hidden and leaves one gap, not two</h3>
 <layout-stack id="hide-stack" class="sf-gap-md">
 	<p id="hide-above">Above</p>

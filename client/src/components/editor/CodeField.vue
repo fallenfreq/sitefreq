@@ -21,6 +21,7 @@
 				<div class="code-field__actions">
 					<SfOverflowMenu tooltip="Code options">
 						<li><WrapLinesMenuItem /></li>
+						<li><ShowScrollbarsMenuItem /></li>
 					</SfOverflowMenu>
 					<SfIconButton
 						class="sf-is-contained"
@@ -57,6 +58,7 @@ import type { languages } from '#/config/editor/lowlight'
 import type { CodeProblem } from '#/editor/extensions/codeProblems'
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import CodeBox from './CodeBox.vue'
+import ShowScrollbarsMenuItem from './ShowScrollbarsMenuItem.vue'
 import WrapLinesMenuItem from './WrapLinesMenuItem.vue'
 
 // Code as a field: a frame round the part typed in and its buttons, which can fill the screen. `hljs`

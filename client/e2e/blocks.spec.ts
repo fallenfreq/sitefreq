@@ -228,6 +228,41 @@ test('a block pinned inside a Card stays at the top of the scroll area around th
 	expect(Math.abs(offset)).toBeLessThanOrEqual(1)
 })
 
+// The gap beside a pinned block stays, and the block is told its width for the theme to cover it
+// (docs/design-system/essentials/scroll-areas.md, "Layout guarantee").
+const gapBeside = (target: Locator) =>
+	target.evaluate((el) => {
+		const told = getComputedStyle(el).getPropertyValue('--sfx-gap-beside').trim()
+		if (!told) return null
+		const probe = document.createElement('div')
+		probe.style.width = told
+		document.body.append(probe)
+		const width = probe.getBoundingClientRect().width
+		probe.remove()
+		return width
+	})
+
+test('a pinned block is told the gap beside it, and pinning it moves nothing', async ({ page }) => {
+	const gap = parseFloat(await css(page.locator('#gap-pin-area'), 'column-gap'))
+	expect(gap, 'the layout keeps its gap').toBeGreaterThan(0)
+	expect(await gapBeside(page.locator('#gap-pin'))).toBeCloseTo(gap, 0)
+	const start = async (area: string, content: string) =>
+		(await box(page.locator(content))).left - (await box(page.locator(area))).left
+	expect(await start('#gap-pin-area', '#gap-pin-content')).toBeCloseTo(
+		await start('#gap-pin-twin-area', '#gap-pin-twin-content'),
+		0,
+	)
+	const stackGap = parseFloat(await css(page.locator('#gap-pin-stack'), 'row-gap'))
+	expect(await gapBeside(page.locator('#gap-pin-in-stack')), 'in a Stack block too').toBeCloseTo(
+		stackGap,
+		0,
+	)
+	expect(
+		await gapBeside(page.locator('#gap-pin-layout')),
+		'a pinned layout in no layout is told no gap, not its own',
+	).toBeNull()
+})
+
 test('below md a hidden Card or video leaves one gap, not two', async ({ page }) => {
 	await setShellWidth(page, breakpoints()['md']! - 40)
 	for (const [hidden, prefix] of [

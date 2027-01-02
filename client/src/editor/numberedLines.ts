@@ -16,10 +16,11 @@ const lineAt = (text: string, offset: number) => lineStarts(text.slice(0, offset
  * A code block drawn as its own `pre`, holding its lines' numbers and its code as two cells side by
  * side in a scroll area: the numbers outside the code that's typed in, where the cursor would stop
  * at one, and not part of the document, so they're never copied, saved or undone. Not read out. A
- * press on them puts the cursor at the start of the line beside it. The cells wear the box's size
- * (`sizeClass`, the one the box wears), so their room follows it. `shows` is given the scroll area,
- * as it's drawn, and `codeStart` how far in from its left edge the code starts, past the numbers and
- * the code's room, as drawn and whenever that changes, to keep the cursor clear of the numbers.
+ * press before the code puts the cursor at the start of the line beside it. The box keeps its size's
+ * room, and the numbers and the code are a gap apart, which the theme covers while code passes under
+ * the pinned numbers. `shows` is given the scroll area, as it's drawn, and `codeStart` how far in
+ * from its left edge the code starts, past the numbers and the gap, as drawn and whenever either
+ * resizes, to keep the cursor clear of the numbers.
  *
  * Each number is one row of the code's. A line that wraps takes more, so while lines wrap each
  * number is as many rows as its line. A line's rows change only with its text or the code's width
@@ -29,12 +30,10 @@ const lineAt = (text: string, offset: number) => lineStarts(text.slice(0, offset
 export const numberedLines =
 	({
 		wraps,
-		sizeClass,
 		shows,
 		codeStart,
 	}: {
 		wraps: () => boolean
-		sizeClass: () => string | undefined
 		shows: (scrollArea: HTMLElement) => void
 		codeStart: (distance: number) => void
 	}) =>
@@ -53,44 +52,49 @@ export const numberedLines =
 		if (!(dom instanceof HTMLElement) || !contentDOM)
 			throw new Error(`${node.type.name} draws no element to type in`)
 
-		// The box: its content, the scroll area, reaches its edges, and its cells keep the room.
-		dom.classList.add('sf-flush')
-		// The scroll area, of two cells that touch, as in a table: the numbers keep their width and the
+		// Code reads left to right on any page, as the numbers are pinned to the left.
+		dom.dir = 'ltr'
+		// The scroll area, of the numbers and the code a gap apart: the numbers keep their width and the
 		// code takes the rest. It scrolls both ways once the code outgrows it: how tall it may be is the
-		// place it's in's. It shows its scrollbars: code is too big to find your way round without them.
-		// The numbers stay at its edge as the code passes under them.
+		// place it's in's. Whether it shows its scrollbars is the reader's (CodeBox.vue). The numbers
+		// stay at its edge as the code passes under them.
 		const scrollArea = document.createElement('span')
-		scrollArea.className = 'sl-split sf-gap-none sl-scroll-x sl-scroll-y sl-scrollbars'
+		scrollArea.className = 'sl-split sl-scroll-x sl-scroll-y'
 		const numbers = document.createElement('span')
-		numbers.className = 'code-box__numbers sf-cell sl-pin-left'
+		numbers.className = 'code-box__numbers sl-pin-left'
 		numbers.contentEditable = 'false'
 		numbers.ariaHidden = 'true'
-		// The code is wrapped, so no theme rule can tell the two cells apart.
 		const codeCell = document.createElement('span')
-		codeCell.className = 'sf-cell'
 		codeCell.appendChild(contentDOM)
 		scrollArea.appendChild(numbers)
 		scrollArea.appendChild(codeCell)
 		dom.replaceChildren(scrollArea)
 
-		let worn: string | undefined
-		const wearSize = () => {
-			const next = sizeClass()
-			if (next === worn) return
-			for (const cell of [numbers, codeCell]) {
-				if (worn) cell.classList.remove(worn)
-				if (next) cell.classList.add(next)
-			}
-			worn = next
-		}
-		wearSize()
-
 		let shown = node
 
-		// A press on the numbers puts the cursor at the start of the line beside it, as one in the room
-		// before the line does, and a drag from there selects to where it goes: over the numbers, to the
-		// start of the line beside the pointer. Left to the browser, Chrome puts the cursor at the
-		// code's start, as the numbers are a cell of their own that holds nothing to type in.
+		// A press before the code (the box's room, the numbers, the gap) puts the cursor at the start of
+		// the line beside it, as one in an input's room does, and a drag from there selects to where it
+		// goes: before the code, to the start of the line beside the pointer. Left to the browser, Chrome
+		// puts the cursor at the code's start, as nothing there holds anything to type in.
+		// Decided by where, not what's pressed: code scrolled under the numbers' gap is under the
+		// theme's cover there, and a press on it is still before the code.
+		const codeStartX = () =>
+			numbers.getBoundingClientRect().right
+			+ parseFloat(getComputedStyle(scrollArea).columnGap)
+		// The scroll area's own scrollbars are the browser's, to scroll by.
+		const isOnScrollbar = (x: number, y: number) => {
+			const { left, top, right, bottom } = scrollArea.getBoundingClientRect()
+			const inside = x >= left && x < right && y >= top && y < bottom
+			return (
+				inside
+				&& (y >= top + scrollArea.clientTop + scrollArea.clientHeight
+					|| x >= left + scrollArea.clientLeft + scrollArea.clientWidth)
+			)
+		}
+		const pressedBeforeCode = (event: Event) =>
+			event instanceof MouseEvent
+			&& event.clientX < codeStartX()
+			&& !isOnScrollbar(event.clientX, event.clientY)
 		const lineStartBeside = (y: number) => {
 			const rows = [...numbers.children]
 			const line = Math.max(
@@ -99,8 +103,8 @@ export const numberedLines =
 			)
 			return (getPos() ?? 0) + 1 + (lineStarts(shown.textContent)[line] ?? 0)
 		}
-		const pressNumber = (event: MouseEvent) => {
-			if (event.button !== 0) return
+		const pressBeforeCode = (event: MouseEvent) => {
+			if (event.button !== 0 || !pressedBeforeCode(event)) return
 			event.preventDefault()
 			const anchor = lineStartBeside(event.clientY)
 			const select = (head: number) => {
@@ -116,7 +120,7 @@ export const numberedLines =
 			view.focus()
 			const drag = ({ clientX, clientY }: MouseEvent) =>
 				select(
-					clientX < numbers.getBoundingClientRect().right
+					clientX < codeStartX()
 						? lineStartBeside(clientY)
 						: (view.posAtCoords({ left: clientX, top: clientY })?.pos ?? anchor),
 				)
@@ -127,7 +131,7 @@ export const numberedLines =
 			addEventListener('mousemove', drag)
 			addEventListener('mouseup', drop)
 		}
-		numbers.addEventListener('mousedown', pressNumber)
+		dom.addEventListener('mousedown', pressBeforeCode)
 
 		const draw = () => {
 			const count = lineStarts(shown.textContent).length
@@ -142,17 +146,8 @@ export const numberedLines =
 		// The rows each line takes while lines wrap, as last counted, and the width they were counted at.
 		let rows: number[] = []
 		let countedAt = 0
-		// Measured on the code's cell, inside its room: the code in it has no room of its own and takes
-		// the cell's line height.
+		// Measured on the code's cell: the code in it takes the cell's line height.
 		const rowHeight = () => parseFloat(getComputedStyle(codeCell).lineHeight)
-		const linesHeight = () => {
-			const style = getComputedStyle(codeCell)
-			return (
-				codeCell.getBoundingClientRect().height
-				- parseFloat(style.paddingBlockStart)
-				- parseFloat(style.paddingBlockEnd)
-			)
-		}
 		/** The rows of lines `from` up to `to`: the step from each one's start to the next's, in rows.
 		 * Counted, as a browser puts an empty line's start a little off its row (Firefox). All read
 		 * before any is written, so the page is laid out once. */
@@ -160,14 +155,14 @@ export const numberedLines =
 			const starts = lineStarts(shown.textContent)
 			const at = (getPos() ?? 0) + 1
 			const row = rowHeight()
-			const end = () => {
-				const style = getComputedStyle(codeCell)
-				return codeCell.getBoundingClientRect().bottom - parseFloat(style.paddingBlockEnd)
-			}
 			const tops: number[] = []
 			for (let line = from; line <= to; line++) {
 				const start = starts[line]
-				tops.push(start === undefined ? end() : view.coordsAtPos(at + start, 1).top)
+				tops.push(
+					start === undefined
+						? codeCell.getBoundingClientRect().bottom
+						: view.coordsAtPos(at + start, 1).top,
+				)
 			}
 			return tops.slice(1).map((top, i) => Math.max(1, Math.round((top - tops[i]!) / row)))
 		}
@@ -196,7 +191,8 @@ export const numberedLines =
 		// already counted are the code's height, as after a change counted line by line.
 		const resized = new ResizeObserver(() => {
 			const counted = rows.reduce((sum, count) => sum + count, 0)
-			const fits = Math.round(linesHeight() / rowHeight()) === counted
+			const fits =
+				Math.round(codeCell.getBoundingClientRect().height / rowHeight()) === counted
 			if (!wraps() ? rows.length > 0 : codeCell.clientWidth !== countedAt || !fits) countAll()
 		})
 		draw()
@@ -204,14 +200,11 @@ export const numberedLines =
 		shows(scrollArea)
 
 		// The numbers are in front of code scrolled along, so the cursor is kept clear of them by the
-		// editor's own scrolling (CodeBox.vue), back to where the code starts. Both cells' room is the
-		// theme's, so that's measured: a change to the room alone resizes only a cell's border box.
+		// editor's own scrolling (CodeBox.vue), back to where the code starts. Measured, as the numbers'
+		// width and the gap are the theme's, whenever the numbers or the code's cell resize. A new gap
+		// alone moves code too long for the box without resizing it: caught at the next resize.
 		const measured = new ResizeObserver(() =>
-			codeStart(
-				numbers.getBoundingClientRect().right
-					- scrollArea.getBoundingClientRect().left
-					+ parseFloat(getComputedStyle(codeCell).paddingInlineStart),
-			),
+			codeStart(codeStartX() - scrollArea.getBoundingClientRect().left),
 		)
 		measured.observe(numbers, { box: 'border-box' })
 		measured.observe(codeCell, { box: 'border-box' })
@@ -230,7 +223,7 @@ export const numberedLines =
 				})
 		}
 
-		const styledHere: readonly Node[] = [dom, scrollArea, codeCell, contentDOM]
+		const styledHere: readonly Node[] = [dom, scrollArea, contentDOM]
 		return {
 			dom,
 			contentDOM,
@@ -244,8 +237,6 @@ export const numberedLines =
 				const ends = shown.content.findDiffEnd(next.content)
 				const was = shown
 				shown = next
-				// The box's size can change with the same code, as in full screen.
-				wearSize()
 				draw()
 				if (start === null || !ends) return true
 				// As ProseMirror reads a change: where the changed parts overlap, the end moves on.
@@ -260,16 +251,16 @@ export const numberedLines =
 				return true
 			},
 			// The numbers, and the classes and style this view and its place give the box, its scroll
-			// area, its cells and the code.
+			// area and the code.
 			ignoreMutation: (mutation) =>
 				numbers.contains(mutation.target)
 				|| (mutation.type === 'attributes' && styledHere.includes(mutation.target)),
-			// The press on the numbers is this view's, not ProseMirror's, which would put the cursor at
-			// the code's start.
+			// A press before the code is this view's, not ProseMirror's, which would put the cursor at the
+			// code's start; one on the scroll area's scrollbars is the browser's, to scroll by.
 			stopEvent: (event) =>
 				event.type === 'mousedown'
-				&& event.target instanceof Node
-				&& numbers.contains(event.target),
+				&& event instanceof MouseEvent
+				&& (pressedBeforeCode(event) || isOnScrollbar(event.clientX, event.clientY)),
 			destroy: () => {
 				resized.disconnect()
 				measured.disconnect()

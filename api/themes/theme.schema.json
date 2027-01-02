@@ -1645,6 +1645,7 @@
 								"--sfx-line-width",
 								"--sfx-line-gap",
 								"--sfx-ring-alpha",
+								"--sfx-gap-beside",
 								"--sf-divider"
 							]
 						},
@@ -3475,6 +3476,7 @@
 								"--sfx-line-width",
 								"--sfx-line-gap",
 								"--sfx-ring-alpha",
+								"--sfx-gap-beside",
 								"--sf-divider"
 							],
 							"description": "Reads one of the spec's parts"

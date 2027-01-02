@@ -1,7 +1,16 @@
 import type { Locator, Page } from '@playwright/test'
 import type { TiptapEditorHTMLElement } from '@tiptap/vue-3'
 import { expect, test } from './fixtures'
-import { finishFades, openTests, selectBlock, settle } from './helpers'
+import {
+	codeView,
+	finishFades,
+	openCodeView,
+	openTests,
+	selectBlock,
+	setPage,
+	settle,
+	sidewaysScrollIn,
+} from './helpers'
 
 // The code box (CodeBox.vue, CodeField.vue), in the Style box and the code view: numbered lines, lines
 // that wrap or scroll, and full screen (docs/editor.md, "The code box").
@@ -12,14 +21,6 @@ test.beforeEach(async ({ page, themeClass }) => {
 
 const panel = (page: Page) => page.locator('.toolbar-panel:popover-open')
 const style = (page: Page) => page.getByRole('textbox', { name: 'Style', exact: true })
-const codeView = (page: Page) => page.getByRole('textbox', { name: 'Code view' })
-
-const setPage = (page: Page, html: string) =>
-	page.evaluate((html) => {
-		document
-			.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
-			.editor!.commands.setContent(html)
-	}, html)
 
 async function openStyle(page: Page, css = 'color: red') {
 	await setPage(page, `<p id="styled" style="${css}">Styled</p>`)
@@ -29,12 +30,6 @@ async function openStyle(page: Page, css = 'color: red') {
 		.getByRole('button', { name: /^Attributes/ })
 		.click()
 	await expect(style(page)).toContainText('color')
-}
-
-async function openCodeView(page: Page, html: string) {
-	await setPage(page, html)
-	await page.getByRole('button', { name: 'Code view' }).click()
-	await expect(codeView(page)).toBeFocused()
 }
 
 /** Each line's number, with whether it's on the line it numbers. */
@@ -281,6 +276,30 @@ test('long lines wrap in every box once chosen, and still do after a reload', as
 	await expect.poll(() => scrolls(codeView(page))).toBe(true)
 })
 
+test('the code shows its scrollbars once chosen, in every box, and still does after a reload', async ({
+	page,
+	themeClass,
+}) => {
+	const scrollbars = async () =>
+		(await sidewaysScrollIn(codeView(page)))?.scrollbars ?? 'nothing scrolls'
+	await openCodeView(page, `<p>${'A long paragraph. '.repeat(30)}</p>`)
+	expect(await scrollbars(), 'by default its scrollbars are hidden').toBe('none')
+	await page.getByRole('button', { name: 'Editor actions' }).click()
+	const show = page.getByRole('button', { name: 'Show scrollbars' })
+	await expect(show).toHaveAttribute('aria-pressed', 'false')
+	await show.click()
+	await expect.poll(scrollbars).toBe('auto')
+
+	await page.reload()
+	await openTests(page, themeClass)
+	await openCodeView(page, `<p>${'A long paragraph. '.repeat(30)}</p>`)
+	expect(await scrollbars()).toBe('auto')
+	await page.getByRole('button', { name: 'Editor actions' }).click()
+	await expect(show).toHaveAttribute('aria-pressed', 'true')
+	await show.click()
+	await expect.poll(scrollbars).toBe('none')
+})
+
 test('in the code view, a line scrolled along goes under its number, and the cursor stays clear of it', async ({
 	page,
 }) => {
@@ -292,6 +311,16 @@ test('in the code view, a line scrolled along goes under its number, and the cur
 	const scrolled = await numberColumn(page, box)
 	await wheelAlong(page, box, 105)
 	expect((await numberColumn(page, box)).equals(scrolled)).toBe(true)
+
+	// Pressed in the gap beside the numbers, over code scrolled under it: still before the code, so
+	// the cursor goes to the line's start.
+	await wheelToStart(page, box)
+	await page.mouse.click(codeStart + 300, (top + bottom) / 2)
+	await wheelAlong(page, box, 100)
+	await page.mouse.click(codeStart - 2, (top + bottom) / 2)
+	expect(
+		await box.evaluate((box) => (box as TiptapEditorHTMLElement).editor!.state.selection.head),
+	).toBe(1)
 
 	await wheelToStart(page, box)
 	await page.mouse.click(codeStart + 300, (top + bottom) / 2)

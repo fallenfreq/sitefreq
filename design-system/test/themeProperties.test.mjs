@@ -110,6 +110,7 @@ test("a spec part's type is worked out from what its classes set, or the spec's 
 		'--sfx-line-width': '<length>',
 		'--sfx-line-gap': '<length>',
 		'--sfx-ring-alpha': '<number [0,1]>',
+		'--sfx-gap-beside': '<length>',
 		'--sf-divider': "<'border'>",
 	})
 })

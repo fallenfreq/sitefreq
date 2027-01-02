@@ -123,6 +123,7 @@
 							</SfMenuItem>
 						</li>
 						<li><WrapLinesMenuItem /></li>
+						<li><ShowScrollbarsMenuItem /></li>
 					</template>
 					<li><SfMenuItem disabled>Settings</SfMenuItem></li>
 					<li><SfMenuItem to="/docs">Docs</SfMenuItem></li>
@@ -170,6 +171,7 @@ import CodeViewToggle from './CodeViewToggle.vue'
 import EditorExitButton from './EditorExitButton.vue'
 import NodePath from './NodePath.vue'
 import PageFrameChoice from './PageFrameChoice.vue'
+import ShowScrollbarsMenuItem from './ShowScrollbarsMenuItem.vue'
 import WrapLinesMenuItem from './WrapLinesMenuItem.vue'
 
 const props = defineProps<{ editor: Editor }>()

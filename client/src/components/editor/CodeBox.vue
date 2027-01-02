@@ -72,7 +72,7 @@ const blockOf = (text: string) => ({
 const typed = shallowRef<HTMLElement | null>(null)
 /** The scroll area in the code block, whose edge its numbers are pinned to. */
 const scrollArea = shallowRef<HTMLElement | null>(null)
-/** How far in from the scroll area's left edge its code starts, past the numbers and its room. */
+/** How far in from the scroll area's left edge its code starts, past the numbers and the gap. */
 const codeStart = ref(0)
 const opensWith = () => blockOf(code.value)
 const editor = useEditor({
@@ -80,13 +80,12 @@ const editor = useEditor({
 		Document.extend({ content: 'codeBlock' }),
 		Text,
 		// Without the code block's keys: they leave the block or turn it into a paragraph, which a
-		// document of only code can't hold. Its lines numbered beside it, their room the box's size.
+		// document of only code can't hold. Its lines numbered beside it.
 		CodeBlockExtension.extend({
 			addKeyboardShortcuts: () => ({}),
 			addNodeView: () =>
 				numberedLines({
 					wraps: () => codeBox.wraps,
-					sizeClass: () => sizeClass.value,
 					shows: (area) => (scrollArea.value = area),
 					codeStart: (distance) => (codeStart.value = distance),
 				}),
@@ -122,11 +121,12 @@ const editor = useEditor({
 	},
 })
 // The scroll area is drawn by the editor, so its classes are put on it here: the sides with more,
-// where its numbers turn solid over the code.
+// where its numbers turn solid over the code, and its scrollbars if the reader has them shown.
 const { top, right, bottom, left } = useScrollOverflow(scrollArea, code)
 watchEffect(() => {
 	const area = scrollArea.value
 	if (!area) return
+	area.classList.toggle('sl-scrollbars', codeBox.showsScrollbars)
 	area.classList.toggle('sf-is-overflow-top', top.value)
 	area.classList.toggle('sf-is-overflow-right', right.value)
 	area.classList.toggle('sf-is-overflow-bottom', bottom.value)
@@ -152,8 +152,8 @@ defineExpose({ typed, focus: () => editor.value?.commands.focus() })
 
 <style>
 @layer ui {
-	/* The numbers, a cell beside the code's: in the scheme's quieter text, ending level with each
-	   other. Their room and their background when pinned are the theme's. */
+	/* The numbers, beside the code: in the scheme's quieter text, ending level with each other. What
+	   covers the gap beside them when code passes under is the theme's. */
 	.code-box__numbers {
 		color: var(--code-base04);
 		text-align: end;

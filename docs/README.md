@@ -88,8 +88,9 @@ contents; a rule said on two pages is written on its subject's page, and the oth
 
 The app's fixed CSS is sent whatever the root theme, and some `--sfx-` parts are split by who
 relies on them: those the app's own code reads from the root theme are spec (`--sfx-line-width`,
-`--sfx-line-gap`, `--sfx-ring-alpha`); those the fixed CSS keeps to itself are how it's built;
-the rest are our root theme's own. A part the theme editor comes to use joins the spec then, as
+`--sfx-line-gap`, `--sfx-ring-alpha`), and so is the one the fixed CSS gives a theme
+(`--sfx-gap-beside`); those the fixed CSS keeps to itself are how it's built; the rest are our root
+theme's own. A part the theme editor comes to use joins the spec then, as
 every theme must work with the editor.
 
 An example is written as a component's file writes it, for every reader; a page's HTML is

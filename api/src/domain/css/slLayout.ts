@@ -94,6 +94,9 @@ import { throughNodeViews } from './nodeViewSelectors.js'
 //     sl-scroll-*:has(.sl-pin-*) rules in slCombined.ts (0-2-0) beat this (0-1-0).
 
 // The lists of layouts are shared/'s (layouts.ts), as the validator reads them too.
+// The gap a layout puts between its items: its gap class's, else the middle step.
+export const LAYOUT_GAP = 'var(--sf-gap, var(--sf-spacing-md))'
+
 export const GAP_LAYOUT_SELECTOR = GAP_LAYOUTS.map((name) => `.${name}`).join(', ')
 
 // Fixed CSS with a child or sibling combinator goes through forBlocks, so it also reaches the
@@ -241,16 +244,16 @@ const SHAPE_RULES = Object.entries(SHAPES)
 export const SL_LAYOUT = `@layer sl-layout {
 	${SHAPE_RULES}
 	.sl-center { max-width: var(--sl-measure, 65ch); margin-inline: auto; padding-inline: var(--sf-padding); }
-	.sl-cluster { display: flex; flex-wrap: wrap; gap: var(--sf-gap, var(--sf-spacing-md)); align-items: center; }
-	.sl-columns { display: grid; grid-template-columns: var(--sl-cols, repeat(auto-fit, minmax(0, 1fr))); gap: var(--sf-gap, var(--sf-spacing-md)); }
-	.sl-cover { display: grid; place-items: center; min-height: var(--sl-cover-min, 100dvh); gap: var(--sf-gap, var(--sf-spacing-md)); }
-	.sl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--sl-min, 250px), 1fr)); gap: var(--sf-gap, var(--sf-spacing-md)); }
+	.sl-cluster { display: flex; flex-wrap: wrap; gap: ${LAYOUT_GAP}; align-items: center; }
+	.sl-columns { display: grid; grid-template-columns: var(--sl-cols, repeat(auto-fit, minmax(0, 1fr))); gap: ${LAYOUT_GAP}; }
+	.sl-cover { display: grid; place-items: center; min-height: var(--sl-cover-min, 100dvh); gap: ${LAYOUT_GAP}; }
+	.sl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--sl-min, 250px), 1fr)); gap: ${LAYOUT_GAP}; }
 	.sl-inset {
 		display: grid;
 		--sfx-inset-width: var(--sf-width_page);
 		grid-template-columns: [full-start] ${LINE_MARGIN} [content-start] minmax(0, 1fr) [content-end] ${LINE_MARGIN} [full-end];
 		padding-inline: 0;
-		row-gap: var(--sf-gap, var(--sf-spacing-md));
+		row-gap: ${LAYOUT_GAP};
 		align-content: start;
 	}
 	${forBlocks('.sl-inset > *')} { grid-column: content; }
@@ -267,8 +270,8 @@ export const SL_LAYOUT = `@layer sl-layout {
 	.sl-scroll-x:not(.sl-scrollbars) { scrollbar-width: none; }
 	.sl-scroll-x:not(.sl-scrollbars)::-webkit-scrollbar { display: none; }
 	.sl-scroll-y { overflow-y: auto; }
-	.sl-split { display: grid; grid-template-columns: var(--sl-template, auto 1fr); gap: var(--sf-gap, var(--sf-spacing-md)); }
-	.sl-stack { display: flex; flex-direction: column; gap: var(--sf-gap, var(--sf-spacing-md)); }
+	.sl-split { display: grid; grid-template-columns: var(--sl-template, auto 1fr); gap: ${LAYOUT_GAP}; }
+	.sl-stack { display: flex; flex-direction: column; gap: ${LAYOUT_GAP}; }
 	.sl-align-x-center { justify-items: center; }
 	.sl-align-x-end { justify-items: end; }
 	.sl-align-x-start { justify-items: start; }

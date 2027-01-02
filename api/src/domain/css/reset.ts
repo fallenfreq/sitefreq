@@ -22,11 +22,16 @@ const SHADOW_PARTS = [
 	CLASS_FAMILIES.seeThrough.classes.shadow.pairProperty,
 ]
 
+// How wide the gap beside a pinned part is, for the theme to cover it while content passes under
+// (docs/design-system/essentials/scroll-areas.md, "Layout guarantee").
+const PINNED_PARTS = ['--sfx-gap-beside']
+
 export const SPEC_PARTS_KEPT_BY_THEIR_BOX = [
 	...CHANNELS,
 	...LINE_PARTS,
 	...RING_PARTS,
 	...SHADOW_PARTS,
+	...PINNED_PARTS,
 ]
 
 // Typeless and with no starting value, so a reader's own default still applies when it's unset.
@@ -56,6 +61,9 @@ ${notInherited(RING_PARTS)}
 
 /* A shadow's colour likewise: a box inside one with a coloured shadow keeps its own. */
 ${notInherited(SHADOW_PARTS)}
+
+/* The gap beside a pinned part likewise: only the pinned part itself is told it. */
+${notInherited(PINNED_PARTS)}
 
 @layer reset {
 	/* Width includes padding and border. A border shows by giving it a width. */

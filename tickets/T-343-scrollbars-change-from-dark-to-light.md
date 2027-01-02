@@ -7,7 +7,7 @@ state: done
 priority:
 created: 2026-12-31
 completed: 2027-01-01
-related: [T-260, T-338]
+related: [T-260, T-338, T-358]
 ---
 
 ## What happens
@@ -77,7 +77,7 @@ the stylesheet says `color-scheme` light for Root and Lilac and dark for Dark.
 - On a dark page, Chrome paints an opaque backdrop behind an embedded page that says no
   `color-scheme` (an accepted limit; a YouTube player fills its box, so it doesn't show).
 - A code box lost its fades to its scrollbars in T-338, and a Mac shows them only while scrolling,
-  so nothing then shows code is cut off (the third question above).
+  so nothing then shows code is cut off (the third question above): T-358.
 - A release that makes Root a major (a token Root sets taken away) would fail its own checks:
   test-site's example theme keeps `parent.versions` `^2.x`, and the release's re-stamp of
   test-site's themes doesn't rewrite it as it does Dark's (found reviewing the release fixes).

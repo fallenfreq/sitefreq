@@ -4,14 +4,13 @@ import {
 	COLLAPSING_LAYOUTS,
 	COLUMN_LAYOUTS,
 } from '@sitefreq/design-system/layouts'
-import type { Element } from 'hast'
 import { visitParents } from 'unist-util-visit-parents'
+import { classesOf } from '../classes.ts'
 import type { ElementRule } from '../core.ts'
 
 const hosts = new Set<string>(COLLAPSE_HOSTS)
 const collapsing = new Set<string>(COLLAPSING_LAYOUTS)
 const columnLayouts = new Set<string>(COLUMN_LAYOUTS)
-const classesOf = (element: Element) => element.properties.className ?? []
 
 export const noCollapseStraightInColumns = {
 	name: 'no-collapse-straight-in-columns',

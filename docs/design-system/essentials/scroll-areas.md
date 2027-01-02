@@ -69,6 +69,22 @@ area runs from edge to edge, and its content starts on the
 `sl-scroll-y`'s top or bottom edge. A pinned element sits right against that edge; padding there
 would leave a strip where content scrolls past beside it. Other edges keep their padding.
 
+**Layout guarantee:** a [pinned](../../glossary.md#pinned) element that is a child of a layout with
+a gap between its items along the way it's pinned (beside an item pinned left or right, above or
+below one pinned top or bottom) is told that gap's width in `--sfx-gap-beside`, and the gap stays.
+Nothing moves when an element is pinned; the [theme](../../glossary.md#theme) covers the gap while
+content passes under.
+
+**Pinned headings of rows and columns are a table.** A grid with a [pinned](../../glossary.md#pinned) heading row or column
+holds data people read across and down, so it's a `<table>`: its cells sit edge to edge, each with
+its own padding, and its pinned cells make one unbroken strip. A grid that wraps or [collapses](../../glossary.md#collapse) has no
+steady column to pin.
+
+**A pinned layout with pinned items of its own goes in a plain pinned box.** An element has one
+`--sfx-gap-beside`: a [pinned](../../glossary.md#pinned) layout is told its parent's gap, so a pinned item inside it would be
+told that too. Pin a plain box around the layout instead, and the layout tells its own pinned items
+its own gap.
+
 **Keep the box and the scroll area apart.** `sf-depth-*` styles a box as a
 [surface](../../glossary.md#surface), such as a card; `sl-scroll-*` and `sf-is-overflow-*` style the
 content scrolling inside a box. Put them on separate elements: the card outside, the
@@ -103,7 +119,8 @@ is optional: a scroll area without one gets only what the theme does to the scro
 - _A [scroll area](../../glossary.md#scroll-area) has hidden content on a side_:
   `sf-is-overflow-*`.
 - _Content is passing under a [pinned](../../glossary.md#pinned) element_: `sl-pin-*` inside
-  `sf-is-overflow-*` for the same side, as in `.sf-is-overflow-top .sl-pin-top`.
+  `sf-is-overflow-*` for the same side, as in `.sf-is-overflow-top .sl-pin-top`. Cover the gap
+  beside it too, `--sfx-gap-beside` wide (0 where there's none), or content shows in the gap.
 - _An edge holds a pinned element_: `sf-is-overflow-*:has(.sl-pin-*)`. If your
   [theme](../../glossary.md#theme) fades edges, drop the fade there, or it covers the pinned
   element.

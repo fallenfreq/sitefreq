@@ -283,6 +283,49 @@ export const columnCount = (target: Locator): Promise<number> =>
 export const isShown = (target: Locator): Promise<boolean> =>
 	target.evaluate((el) => el.checkVisibility())
 
+/** The page editor's content, set at once, as a person's edits would leave it. */
+export const setPage = (page: Page, html: string) =>
+	page.evaluate((html) => {
+		document
+			.querySelector<TiptapEditorHTMLElement>('.tiptap.page-document')!
+			.editor!.commands.setContent(html)
+	}, html)
+
+/** The code view's code box. */
+export const codeView = (page: Page) => page.getByRole('textbox', { name: 'Code view' })
+
+/** The page set to `html`, then shown in the code view, the cursor in its code. */
+export async function openCodeView(page: Page, html: string) {
+	await setPage(page, html)
+	await page.getByRole('button', { name: 'Code view' }).click()
+	await expect(codeView(page)).toBeFocused()
+}
+
+/**
+ * The box in `target` whose content is cut off sideways, found as the one that scrolls that way:
+ * its edges on the page, whether it shows its scrollbars (`none` when hidden), how tall its
+ * sideways scrollbar is drawn below its content (0 when drawn over it), and how far it's scrolled.
+ */
+export const sidewaysScrollIn = (target: Locator) =>
+	target.evaluate((el) => {
+		const area = [...el.querySelectorAll('*')].find(
+			(box) =>
+				box.scrollWidth > box.clientWidth
+				&& ['auto', 'scroll'].includes(getComputedStyle(box).overflowX),
+		)
+		if (!area) return null
+		const { left, right, top, bottom } = area.getBoundingClientRect()
+		return {
+			left,
+			right,
+			top,
+			bottom,
+			scrollbars: getComputedStyle(area).scrollbarWidth,
+			barHeight: (area as HTMLElement).offsetHeight - area.clientHeight,
+			scrolled: area.scrollLeft,
+		}
+	})
+
 export const css = (target: Locator, property: string, pseudo?: string): Promise<string> =>
 	target.evaluate(
 		(el, [property, pseudo]) => getComputedStyle(el, pseudo).getPropertyValue(property!),

@@ -250,6 +250,15 @@ divider passes down, so the nearest box that sets it wins: on the list or table 
 on a box around it (a menu), or on one child (the line under a header row). Where nothing sets it,
 no line is drawn.
 
+## Parts a theme reads
+
+One `--sfx-` [part](../../glossary.md#part) is set by the [fixed CSS](../../glossary.md#fixed-css)
+for a theme to read, on the element it describes only (not inherited).
+
+| Part               | Says                                                                                                    | Set on                                                                            | Unset  |
+| ------------------ | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------ |
+| `--sfx-gap-beside` | how wide the gap beside a [pinned](../../glossary.md#pinned) element is, on the side facing the content | a pinned child of a layout with a gap along the way it's pinned (scroll-areas.md) | no gap |
+
 ## Writing a theme's CSS
 
 Theme authors: most of a [theme](../../glossary.md#theme) is [token](../../glossary.md#token)

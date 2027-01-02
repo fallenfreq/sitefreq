@@ -9123,6 +9123,65 @@
 			"classes": [
 				"sl-pin-top"
 			],
+			"decoration": "before",
+			"inside": [
+				"sf-is-overflow-top"
+			],
+			"properties": {
+				"background-color": {
+					"value": {
+						"part": "surface-color"
+					}
+				},
+				"content": {
+					"value": {
+						"text": ""
+					}
+				},
+				"height": {
+					"value": {
+						"firstSet": [
+							{
+								"specPart": "--sfx-gap-beside"
+							},
+							{
+								"value": 0,
+								"unit": "px"
+							}
+						]
+					}
+				},
+				"left": {
+					"value": {
+						"value": 0,
+						"unit": "px"
+					}
+				},
+				"pointer-events": {
+					"value": "none"
+				},
+				"position": {
+					"value": "absolute"
+				},
+				"right": {
+					"value": {
+						"value": 0,
+						"unit": "px"
+					}
+				},
+				"top": {
+					"value": {
+						"value": 100,
+						"unit": "%"
+					}
+				}
+			},
+			"note": "Content passing under a pinned element: the gap beside it (--sfx-gap-beside) is covered in the surface it sits on, so content never shows in it; none outside a gap layout."
+		},
+		{
+			"classes": [
+				"sl-pin-top"
+			],
 			"decoration": "after",
 			"inside": [
 				"sf-is-overflow-top"
@@ -9196,12 +9255,29 @@
 				},
 				"top": {
 					"value": {
-						"value": 100,
-						"unit": "%"
+						"function": "calc",
+						"args": [
+							{
+								"value": 100,
+								"unit": "%"
+							},
+							"+",
+							{
+								"firstSet": [
+									{
+										"specPart": "--sfx-gap-beside"
+									},
+									{
+										"value": 0,
+										"unit": "px"
+									}
+								]
+							}
+						]
 					}
 				}
 			},
-			"note": "A shadow strip just outside the pinned element, exactly its length. Strips of pinned cells meet edge to edge, so a pinned column reads as one shadow (a shadow on each cell blurs past it and doubles up at every row line)."
+			"note": "A shadow strip just outside the pinned element, exactly its length. Strips of pinned cells meet edge to edge, so a pinned column reads as one shadow (a shadow on each cell blurs past it and doubles up at every row line), past the gap beside it (--sfx-gap-beside), which the cover before it fills."
 		},
 		{
 			"classes": [
@@ -9226,6 +9302,65 @@
 			"classes": [
 				"sl-pin-bottom"
 			],
+			"decoration": "before",
+			"inside": [
+				"sf-is-overflow-bottom"
+			],
+			"properties": {
+				"background-color": {
+					"value": {
+						"part": "surface-color"
+					}
+				},
+				"bottom": {
+					"value": {
+						"value": 100,
+						"unit": "%"
+					}
+				},
+				"content": {
+					"value": {
+						"text": ""
+					}
+				},
+				"height": {
+					"value": {
+						"firstSet": [
+							{
+								"specPart": "--sfx-gap-beside"
+							},
+							{
+								"value": 0,
+								"unit": "px"
+							}
+						]
+					}
+				},
+				"left": {
+					"value": {
+						"value": 0,
+						"unit": "px"
+					}
+				},
+				"pointer-events": {
+					"value": "none"
+				},
+				"position": {
+					"value": "absolute"
+				},
+				"right": {
+					"value": {
+						"value": 0,
+						"unit": "px"
+					}
+				}
+			},
+			"note": "Content passing under a pinned element: the gap beside it (--sfx-gap-beside) is covered in the surface it sits on, so content never shows in it; none outside a gap layout."
+		},
+		{
+			"classes": [
+				"sl-pin-bottom"
+			],
 			"decoration": "after",
 			"inside": [
 				"sf-is-overflow-bottom"
@@ -9233,8 +9368,25 @@
 			"properties": {
 				"bottom": {
 					"value": {
-						"value": 100,
-						"unit": "%"
+						"function": "calc",
+						"args": [
+							{
+								"value": 100,
+								"unit": "%"
+							},
+							"+",
+							{
+								"firstSet": [
+									{
+										"specPart": "--sfx-gap-beside"
+									},
+									{
+										"value": 0,
+										"unit": "px"
+									}
+								]
+							}
+						]
 					}
 				},
 				"box-shadow": {
@@ -9304,7 +9456,7 @@
 					}
 				}
 			},
-			"note": "A shadow strip just outside the pinned element, exactly its length. Strips of pinned cells meet edge to edge, so a pinned column reads as one shadow (a shadow on each cell blurs past it and doubles up at every row line)."
+			"note": "A shadow strip just outside the pinned element, exactly its length. Strips of pinned cells meet edge to edge, so a pinned column reads as one shadow (a shadow on each cell blurs past it and doubles up at every row line), past the gap beside it (--sfx-gap-beside), which the cover before it fills."
 		},
 		{
 			"classes": [
@@ -9324,6 +9476,65 @@
 				"background-color"
 			],
 			"note": "Content passing under a pinned element: the pinned element turns solid in the surface it sits on."
+		},
+		{
+			"classes": [
+				"sl-pin-left"
+			],
+			"decoration": "before",
+			"inside": [
+				"sf-is-overflow-left"
+			],
+			"properties": {
+				"background-color": {
+					"value": {
+						"part": "surface-color"
+					}
+				},
+				"bottom": {
+					"value": {
+						"value": 0,
+						"unit": "px"
+					}
+				},
+				"content": {
+					"value": {
+						"text": ""
+					}
+				},
+				"left": {
+					"value": {
+						"value": 100,
+						"unit": "%"
+					}
+				},
+				"pointer-events": {
+					"value": "none"
+				},
+				"position": {
+					"value": "absolute"
+				},
+				"top": {
+					"value": {
+						"value": 0,
+						"unit": "px"
+					}
+				},
+				"width": {
+					"value": {
+						"firstSet": [
+							{
+								"specPart": "--sfx-gap-beside"
+							},
+							{
+								"value": 0,
+								"unit": "px"
+							}
+						]
+					}
+				}
+			},
+			"note": "Content passing under a pinned element: the gap beside it (--sfx-gap-beside) is covered in the surface it sits on, so content never shows in it; none outside a gap layout."
 		},
 		{
 			"classes": [
@@ -9384,8 +9595,25 @@
 				},
 				"left": {
 					"value": {
-						"value": 100,
-						"unit": "%"
+						"function": "calc",
+						"args": [
+							{
+								"value": 100,
+								"unit": "%"
+							},
+							"+",
+							{
+								"firstSet": [
+									{
+										"specPart": "--sfx-gap-beside"
+									},
+									{
+										"value": 0,
+										"unit": "px"
+									}
+								]
+							}
+						]
 					}
 				},
 				"pointer-events": {
@@ -9407,7 +9635,7 @@
 					}
 				}
 			},
-			"note": "A shadow strip just outside the pinned element, exactly its length. Strips of pinned cells meet edge to edge, so a pinned column reads as one shadow (a shadow on each cell blurs past it and doubles up at every row line)."
+			"note": "A shadow strip just outside the pinned element, exactly its length. Strips of pinned cells meet edge to edge, so a pinned column reads as one shadow (a shadow on each cell blurs past it and doubles up at every row line), past the gap beside it (--sfx-gap-beside), which the cover before it fills."
 		},
 		{
 			"classes": [
@@ -9427,6 +9655,65 @@
 				"background-color"
 			],
 			"note": "Content passing under a pinned element: the pinned element turns solid in the surface it sits on."
+		},
+		{
+			"classes": [
+				"sl-pin-right"
+			],
+			"decoration": "before",
+			"inside": [
+				"sf-is-overflow-right"
+			],
+			"properties": {
+				"background-color": {
+					"value": {
+						"part": "surface-color"
+					}
+				},
+				"bottom": {
+					"value": {
+						"value": 0,
+						"unit": "px"
+					}
+				},
+				"content": {
+					"value": {
+						"text": ""
+					}
+				},
+				"pointer-events": {
+					"value": "none"
+				},
+				"position": {
+					"value": "absolute"
+				},
+				"right": {
+					"value": {
+						"value": 100,
+						"unit": "%"
+					}
+				},
+				"top": {
+					"value": {
+						"value": 0,
+						"unit": "px"
+					}
+				},
+				"width": {
+					"value": {
+						"firstSet": [
+							{
+								"specPart": "--sfx-gap-beside"
+							},
+							{
+								"value": 0,
+								"unit": "px"
+							}
+						]
+					}
+				}
+			},
+			"note": "Content passing under a pinned element: the gap beside it (--sfx-gap-beside) is covered in the surface it sits on, so content never shows in it; none outside a gap layout."
 		},
 		{
 			"classes": [
@@ -9493,8 +9780,25 @@
 				},
 				"right": {
 					"value": {
-						"value": 100,
-						"unit": "%"
+						"function": "calc",
+						"args": [
+							{
+								"value": 100,
+								"unit": "%"
+							},
+							"+",
+							{
+								"firstSet": [
+									{
+										"specPart": "--sfx-gap-beside"
+									},
+									{
+										"value": 0,
+										"unit": "px"
+									}
+								]
+							}
+						]
 					}
 				},
 				"top": {
@@ -9510,7 +9814,7 @@
 					}
 				}
 			},
-			"note": "A shadow strip just outside the pinned element, exactly its length. Strips of pinned cells meet edge to edge, so a pinned column reads as one shadow (a shadow on each cell blurs past it and doubles up at every row line)."
+			"note": "A shadow strip just outside the pinned element, exactly its length. Strips of pinned cells meet edge to edge, so a pinned column reads as one shadow (a shadow on each cell blurs past it and doubles up at every row line), past the gap beside it (--sfx-gap-beside), which the cover before it fills."
 		},
 		{
 			"classes": [

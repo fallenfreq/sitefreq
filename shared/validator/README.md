@@ -50,6 +50,7 @@ gzipped, as its main entry, the only one typed, loads CSS's syntax data too.
 
 - `core.ts`: what a rule and a result are, running the rules, and reading a block's own style.
 - `rules/`: a file for each rule.
+- `classes.ts`: an element's classes, and whether it's pinned, for the rules that read them.
 - `ownValue.ts`: whether a value is one of its own, for the rules that point one out.
 - Read by the client through its exports: `@sitefreq/shared/validator` (the editor's
   page reader, `client/src/editor/readPage.ts`) and

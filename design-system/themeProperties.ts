@@ -637,6 +637,7 @@ const SPEC_PARTS_IN_WORDS = [
 	['--sfx-line-width', '<length>'],
 	['--sfx-line-gap', '<length>'],
 	['--sfx-ring-alpha', '<number [0,1]>'],
+	['--sfx-gap-beside', '<length>'],
 	['--sf-divider', "<'border'>"],
 ] as const
 

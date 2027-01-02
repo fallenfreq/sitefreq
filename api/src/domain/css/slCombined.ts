@@ -1,4 +1,4 @@
-import { COLLAPSING_LAYOUTS } from '@sitefreq/design-system/layouts'
+import { COLLAPSING_LAYOUTS, GAP_LAYOUTS } from '@sitefreq/design-system/layouts'
 import {
 	ALIGNED_SIDEWAYS,
 	COLLAPSE_CLASS_SELECTOR,
@@ -7,6 +7,7 @@ import {
 	IN_BOX_SIZED_BY_CONTENT,
 	INSET_DOCUMENT,
 	INSET_DOCUMENT_MOUNT,
+	LAYOUT_GAP,
 	LINE_MARGIN,
 	NO_WIDTH_LIMIT,
 	PLACED_SIDEWAYS,
@@ -56,6 +57,31 @@ import {
 //     Other edges keep their padding; they come after the bar's padding so they win.
 //     Nested caveat: docs/design-system/essentials/scroll-areas.md,
 //     "Caveat — nested scroll areas", "Theme authors".
+
+// How wide the gap beside a pinned part is, told to the pinned part alone (--sfx-gap-beside) so
+// the theme can cover it while content passes under: the gap stays, and nothing is taken away or
+// added, so pinning moves nothing. Only a gap along the way its layout spaces its items (an
+// inset's sides are margins; a row of a grid has the grid's gaps, and a grid with pinned headings
+// is a table). A layout carries its gap for its children unless it's pinned itself, when it has its
+// parent's or none, and so do its own pinned items (it goes in a plain pinned box). A layout's
+// content box in the editor (a component's) hands it on to its blocks.
+type Way = 'sideways' | 'down'
+const GAP_WAYS: Record<(typeof GAP_LAYOUTS)[number], readonly Way[]> = {
+	'sl-stack': ['down'],
+	'sl-cluster': ['sideways', 'down'],
+	'sl-columns': ['sideways', 'down'],
+	'sl-row': [],
+	'sl-split': ['sideways', 'down'],
+	'sl-grid': ['sideways', 'down'],
+	'sl-inset': ['down'],
+	'sl-cover': ['down'],
+}
+const gapsGoing = (way: Way) =>
+	GAP_LAYOUTS.filter((name) => GAP_WAYS[name].includes(way))
+		.map((name) => `.${name}`)
+		.join(', ')
+const GAPS_SIDEWAYS = gapsGoing('sideways')
+const GAPS_DOWN = gapsGoing('down')
 
 // A top-level block that bleeds out of a document in an inset. One class's specificity, as
 // sl-bleed has; the collapse layer reads it too.
@@ -136,5 +162,8 @@ export const SL_COMBINED = `@property --sfx-bleed-width {
 	.sl-scroll-x:has(.sl-pin-right) { padding-right: 0; }
 	.sl-scroll-y:has(.sl-pin-top) { padding-top: 0; }
 	.sl-scroll-y:has(.sl-pin-bottom) { padding-bottom: 0; }
+	:is(${GAPS_SIDEWAYS}, ${GAPS_DOWN}):not(.sl-pin-top, .sl-pin-right, .sl-pin-bottom, .sl-pin-left) { --sfx-gap-beside: ${LAYOUT_GAP}; }
+	:is(${GAPS_SIDEWAYS}, ${GAPS_DOWN}) > [data-node-view-content] { --sfx-gap-beside: inherit; }
+	${forBlocks(`:is(${GAPS_SIDEWAYS}) > :is(.sl-pin-left, .sl-pin-right)`)}, ${forBlocks(`:is(${GAPS_DOWN}) > :is(.sl-pin-top, .sl-pin-bottom)`)} { --sfx-gap-beside: inherit; }
 }
 `

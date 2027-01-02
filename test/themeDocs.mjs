@@ -60,8 +60,8 @@ export function frontMatter(text) {
 }
 
 // What doesn't belong, by kind. History goes to commits whatever the kind. A spec page names no
-// code file, and no `--sfx-` part but the three the app's own code reads from any root theme;
-// `--sfx-*`, the prefix itself, is no part.
+// code file, and no `--sfx-` part but the three the app's own code reads from any root theme and
+// the one the fixed CSS gives it; `--sfx-*`, the prefix itself, is no part.
 const PATTERNS = {
 	dates: { kinds: KINDS, find: /\b20\d\d-\d\d-\d\d\b/g, why: 'a date: history goes to commits' },
 	owner: { kinds: KINDS, find: /\(owner\b/g, why: '"(owner": who decided goes to commits' },
@@ -72,7 +72,7 @@ const PATTERNS = {
 	},
 	sfx: {
 		kinds: ['spec'],
-		find: /--sfx-(?!line-width\b|line-gap\b|ring-alpha\b|\*)[\w-]+/g,
+		find: /--sfx-(?!line-width\b|line-gap\b|ring-alpha\b|gap-beside\b|\*)[\w-]+/g,
 		why: "an --sfx- part the app doesn't read: the root theme's (root-theme/) or the fixed CSS's",
 	},
 }
