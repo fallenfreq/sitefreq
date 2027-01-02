@@ -4,7 +4,6 @@ import { isPrettierLanguage, prettifyCode, whyNotFormatted } from '#/utils/codeF
 import { getNodeAlias } from '#/utils/editor/nodeRegistry'
 import { type Node as ProseMirrorNode, type ResolvedPos } from '@tiptap/pm/model'
 import { NodeSelection } from '@tiptap/pm/state'
-import { type EditorView } from '@tiptap/pm/view'
 import { type Editor } from '@tiptap/vue-3'
 
 // A position that is the "before" offset of an existing node in the document. Made by a cast
@@ -134,48 +133,9 @@ const allAreSiblings = (doc: ProseMirrorNode, positions: NodePosition[]): boolea
 	return rest.every((pos) => siblingSet.has(pos))
 }
 
-// Resolves the nearest block at the given mouse/drag event coordinates.
-// Returns the node's position, the node itself, and whether to insert before or after it.
-// insertBefore is determined by: gap direction (nodeAfter → before, nodeBefore → after)
-// or vertical cursor position within the node's bounding box (top half → before).
-const findBlockAtCoords = (
-	view: EditorView,
-	event: MouseEvent,
-): { pos: NodePosition; node: ProseMirrorNode; insertBefore: boolean } | null => {
-	const rawPos = view.posAtCoords({ left: event.clientX, top: event.clientY })
-	if (!rawPos) return null
-
-	const doc = view.state.doc
-	const $drop = doc.resolve(rawPos.pos)
-
-	// Cursor is in the gap between siblings — direction follows which side the cursor is on.
-	const adjacent = $drop.nodeAfter ?? $drop.nodeBefore
-	if (adjacent && adjacent.isBlock) {
-		const pos = ($drop.nodeAfter ? $drop.pos : $drop.pos - adjacent.nodeSize) as NodePosition
-		return { pos, node: adjacent, insertBefore: !!$drop.nodeAfter }
-	}
-
-	// Walk up to the nearest block ancestor
-	for (let d = $drop.depth; d >= 1; d--) {
-		const node = $drop.node(d)
-		if (!node.isBlock) continue
-		const pos = resolvedNodePos($drop, d)
-		const nodeDOM = view.nodeDOM(pos) as HTMLElement | null
-		const rect = nodeDOM?.getBoundingClientRect()
-		return {
-			pos,
-			node,
-			insertBefore: rect ? event.clientY < (rect.top + rect.bottom) / 2 : true,
-		}
-	}
-
-	return null
-}
-
 export {
 	allAreSiblings,
 	filterNonDefaultAttrs,
-	findBlockAtCoords,
 	getChildBlockPositions,
 	getExtensionOptions,
 	getSiblingPositions,

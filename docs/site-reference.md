@@ -927,10 +927,11 @@ the page, and stacks its parts without margins of its own.
 A box that opens over everything, below what opens it (or to its right) and lined up with its edge,
 else wherever it fits, and never taller than the screen: past that, what's in it scrolls, with the theme's
 fade where there's more. A button of the site's own opens it, given the `trigger` slot's props;
-Esc and a click outside close it (the browser's own popover). Given an `anchor` instead, it's
-placed against that element and only `open` opens and closes it, for a box its owner opens and
-closes, such as suggestions under a field. Classes given to it go to the box (a size); never a
-display class (`sl-stack`), which would show it closed: put the layout inside it.
+Esc and a click outside close it (the browser's own popover), and so does a drag begun outside.
+Given an `anchor` instead, it's placed against that element and only `open` opens and closes it,
+for a box its owner opens and closes, such as suggestions under a field. Classes given to it go to
+the box (a size); never a display class (`sl-stack`), which would show it closed: put the layout
+inside it.
 
 **Props**
 

@@ -1,7 +1,13 @@
 import { PAGE_DOCUMENT } from '#/editor/pageDocument'
-import { findBlockAtCoords, nodeAt, type NodePosition } from '#/utils/editor/editorUtils'
+import { nodeAt, resolvedNodePos, type NodePosition } from '#/utils/editor/editorUtils'
 import { Fragment, type Node as PMNode } from '@tiptap/pm/model'
-import { NodeSelection, Plugin, PluginKey, type Transaction } from '@tiptap/pm/state'
+import {
+	NodeSelection,
+	Plugin,
+	PluginKey,
+	type EditorState,
+	type Transaction,
+} from '@tiptap/pm/state'
 import { CellSelection } from '@tiptap/pm/tables'
 import { ReplaceAroundStep, ReplaceStep, Transform, type Step } from '@tiptap/pm/transform'
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view'
@@ -27,7 +33,7 @@ export const multiSelectPluginKey = new PluginKey<MultiSelectState>('multiSelect
 
 // The one way to change which blocks are selected together: the commands below use it, and so
 // does dropping several blocks. Requests in one transaction apply in the order asked.
-const askMultiSelect = (tr: Transaction, action: MultiSelectAction): Transaction => {
+export const askMultiSelect = (tr: Transaction, action: MultiSelectAction): Transaction => {
 	const asked: MultiSelectRequest[] = tr.getMeta(multiSelectPluginKey) ?? []
 	return tr.setMeta(multiSelectPluginKey, [...asked, { at: tr.steps.length, action }])
 }
@@ -96,15 +102,20 @@ export const blocksToMoveTo = (
 	return blocks.some((p) => target >= p && target < p + nodeAt(doc, p).nodeSize) ? null : blocks
 }
 
-// Where blocks are put: before or after a block (the Move tools), in its place (Replace), or, in a
-// drag, beside it and, when they can't be there, at the end nearer the drop of a block around it.
-export type MoveSide = 'before' | 'after' | 'replace' | 'nearer'
+// Where the Move tools put blocks: before or after a block, or in its place (Replace).
+export type MoveSide = 'before' | 'after' | 'replace'
+
+// Which side of a block around the spot blocks go, when they can't be at the spot itself: a drag's,
+// by where the pointer is.
+type SideOfBlock = (block: NodePosition) => 'before' | 'after'
 
 // Where blocks go, in the page as it is: in place of from–to, with what's put in there.
 export interface BlockPlace {
 	from: number
 	to: number
 	content: Fragment
+	// The block around the spot they go beside, or null at the spot itself.
+	beside: NodePosition | null
 }
 
 // Where blocks put at a spot (from = to), or in place of a block (from–to), go; null when nowhere.
@@ -115,43 +126,42 @@ export interface BlockPlace {
 // Move tool's side, and checks the wrapper holds every block, not just the first). Replace takes
 // only blocks that fit there as they are: a wrapper would make a paragraph a list item. For a move,
 // the fit is checked on the page with the blocks taken out: one taken out can be the line an item
-// must start with. A move to where the blocks already are goes nowhere; a copy goes there.
+// must start with. A move to where the blocks already are goes nowhere. A copy, or something new,
+// takes none out.
 export const whereBlocksGo = (
 	doc: PMNode,
-	blocks: NodePosition[],
+	content: Fragment,
+	takenOut: NodePosition[],
 	from: number,
 	to: number,
-	side: MoveSide,
-	copy = false,
+	side: MoveSide | SideOfBlock,
 ): BlockPlace | null => {
-	const content = Fragment.fromArray(blocks.map((p) => nodeAt(doc, p)))
 	const end = (p: NodePosition) => p + nodeAt(doc, p).nodeSize
 	const into = new Transform(doc)
-	if (!copy) for (const p of [...blocks].reverse()) into.delete(p, end(p))
+	for (const p of [...takenOut].reverse()) into.delete(p, end(p))
 	const $into = (pos: number) => into.doc.resolve(into.mapping.map(pos))
 	if (side === 'replace') {
 		const $a = $into(from)
 		const $b = $into(to)
 		return $a.sameParent($b) && $a.parent.canReplace($a.index(), $b.index(), content)
-			? { from, to, content }
+			? { from, to, content, beside: null }
 			: null
 	}
-	const together = blocks.every((p, i) => i === 0 || p === end(blocks[i - 1]!))
+	const first = takenOut[0]
+	const last = takenOut.at(-1)
+	const together = takenOut.every((p, i) => i === 0 || p === end(takenOut[i - 1]!))
 	const alreadyThere = (pos: number) =>
-		!copy && together && pos >= blocks[0]! && pos <= end(blocks.at(-1)!)
+		first !== undefined && last !== undefined && together && pos >= first && pos <= end(last)
 	const $from = doc.resolve(from)
 	for (const wrap of [false, true]) {
 		for (let d = $from.depth; d >= 0; d--) {
-			const around = d < $from.depth
-			const after =
-				around
-				&& (side === 'after'
-					|| (side === 'nearer' && from > ($from.start(d + 1) + $from.end(d + 1)) / 2))
-			const pos = !around ? from : after ? $from.after(d + 1) : $from.before(d + 1)
+			const beside = d < $from.depth ? resolvedNodePos($from, d + 1) : null
+			const where = beside !== null && typeof side === 'function' ? side(beside) : side
+			const pos = beside === null ? from : where === 'after' ? $from.after(d + 1) : beside
 			const $pos = $into(pos)
 			const put = wrap ? wrapper($pos.parent, $pos.index(), content) : content
 			if (!put || !$pos.parent.canReplace($pos.index(), $pos.index(), put)) continue
-			return alreadyThere(pos) ? null : { from: pos, to: pos, content: put }
+			return alreadyThere(pos) ? null : { from: pos, to: pos, content: put, beside }
 		}
 	}
 	return null
@@ -180,29 +190,6 @@ export const moveBlocks = (tr: Transaction, blocks: NodePosition[], place: Block
 	return at
 }
 
-// A drop of blocks dragged by the handle, moved or (Alt) copied to where whereBlocksGo puts them
-// from beside the block under the pointer, with the first selected whole so the toolbar follows
-// it. Null when nothing moves: let go on one of them or inside one, or where they can't go.
-export const dropBlocks = (
-	view: EditorView,
-	event: MouseEvent,
-	blocks: NodePosition[],
-	copy: boolean,
-): Transaction | null => {
-	const { doc } = view.state
-	const target = findBlockAtCoords(view, event)
-	const moving = target && blocksToMoveTo(doc, blocks, target.pos)
-	if (!target || !moving) return null
-	const spot = target.insertBefore ? target.pos : target.pos + target.node.nodeSize
-	const place = whereBlocksGo(doc, moving, spot, spot, 'nearer', copy)
-	if (!place) return null
-	const tr = view.state.tr
-	const at = copy ? place.from : moveBlocks(tr, moving, place)
-	if (copy) tr.insert(at, place.content)
-	if (tr.doc.nodeAt(at)) tr.setSelection(NodeSelection.create(tr.doc, at))
-	return tr
-}
-
 const MultiSelectExtension = Extension.create({
 	name: 'multiSelect',
 
@@ -222,7 +209,6 @@ const MultiSelectExtension = Extension.create({
 
 	addProseMirrorPlugins() {
 		return [
-			multiDragPlugin,
 			new Plugin<MultiSelectState>({
 				key: multiSelectPluginKey,
 
@@ -282,10 +268,6 @@ const MultiSelectExtension = Extension.create({
 })
 
 // --- Multi-drag ---
-// Positions of the blocks being dragged. Set by buildMultiDragSlice (called from the drag
-// handle's dragstart), cleared on drop or dragend.
-let pendingMultiDrag: NodePosition[] | null = null
-
 // The picture that follows the pointer while dragging several blocks: a floating card with
 // a count and copies of the first three blocks. It's placed at the page's corner and all but
 // invisible; the browser takes its snapshot from it, then it's removed.
@@ -325,64 +307,30 @@ const createMultiDragPreview = (view: EditorView, sorted: NodePosition[]): HTMLE
 	return wrap
 }
 
-export const buildMultiDragSlice = (view: EditorView, pos: number, event: DragEvent) => {
-	const positions = multiSelectPluginKey.getState(view.state)?.positions ?? []
-	const doc = view.state.doc
-	const dragNode = doc.nodeAt(pos)
-	if (!dragNode) return null
+// The blocks selected together that move, in page order.
+export const selectedToMove = (state: EditorState): NodePosition[] =>
+	blocksToMove(state.doc, multiSelectPluginKey.getState(state)?.positions ?? [])
 
-	// Activate if the dragged node is one that moves or is an ancestor of one (handles the case
-	// where activeDepth shows a parent of the selected items). A block inside one that moves is
-	// dragged on its own, selected or not; so is one block to move.
-	const sorted = blocksToMove(doc, positions)
-	const isRelevant = sorted.some((p) => p === pos || (p > pos && p < pos + dragNode.nodeSize))
-	if (!isRelevant || sorted.length < 2) return null
-	const [firstPos] = sorted
-	if (firstPos === undefined) return null
-
-	pendingMultiDrag = sorted
-
-	if (event.dataTransfer) {
-		const preview = createMultiDragPreview(view, sorted)
-		document.body.appendChild(preview)
-		event.dataTransfer.setDragImage(preview, 0, 0)
-		requestAnimationFrame(() => preview.remove())
-	}
-
-	const firstNode = nodeAt(doc, firstPos)
-	// A placeholder slice: handleDrop does the drop. Alt copies, as with one block.
-	return {
-		slice: doc.slice(firstPos, firstPos + firstNode.nodeSize),
-		move: !event.altKey,
-	}
+// The blocks that go with a block as it's dragged: the selected ones when it's one of them, or holds
+// one (the handle can show for a block around those selected), else the block alone. One inside a
+// selected block is dragged on its own, selected or not.
+export const blocksDraggedWith = (view: EditorView, pos: NodePosition): NodePosition[] => {
+	const end = pos + nodeAt(view.state.doc, pos).nodeSize
+	const selected = selectedToMove(view.state)
+	return selected.length > 1 && selected.some((p) => p >= pos && p < end) ? selected : [pos]
 }
 
-const multiDragPlugin = new Plugin({
-	props: {
-		handleDrop(view, event) {
-			if (!pendingMultiDrag) return false
-			const blocks = pendingMultiDrag
-			pendingMultiDrag = null
-			const tr = dropBlocks(view, event, blocks, view.dragging?.move === false)
-			view.dragging = null
-			if (tr) view.dispatch(askMultiSelect(tr, { action: 'clear' }))
-			// Handled even when nothing moves: ProseMirror's own drop would put in the placeholder
-			// slice, a copy of the first block.
-			return true
-		},
-	},
-
-	view() {
-		const onDragEnd = () => {
-			pendingMultiDrag = null
-		}
-		window.addEventListener('dragend', onDragEnd)
-		return {
-			destroy() {
-				window.removeEventListener('dragend', onDragEnd)
-			},
-		}
-	},
-})
+// Shows several blocks by the pointer as they're dragged.
+export const showMultiDragPreview = (
+	view: EditorView,
+	blocks: NodePosition[],
+	{ dataTransfer }: DragEvent,
+): void => {
+	if (!dataTransfer) return
+	const preview = createMultiDragPreview(view, blocks)
+	document.body.appendChild(preview)
+	dataTransfer.setDragImage(preview, 0, 0)
+	requestAnimationFrame(() => preview.remove())
+}
 
 export { MultiSelectExtension }

@@ -31,10 +31,11 @@
  * A box that opens over everything, below what opens it (or to its right) and lined up with its edge,
  * else wherever it fits, and never taller than the screen: past that, what's in it scrolls, with the theme's
  * fade where there's more. A button of the site's own opens it, given the `trigger` slot's props;
- * Esc and a click outside close it (the browser's own popover). Given an `anchor` instead, it's
- * placed against that element and only `open` opens and closes it, for a box its owner opens and
- * closes, such as suggestions under a field. Classes given to it go to the box (a size); never a
- * display class (`sl-stack`), which would show it closed: put the layout inside it.
+ * Esc and a click outside close it (the browser's own popover), and so does a drag begun outside.
+ * Given an `anchor` instead, it's placed against that element and only `open` opens and closes it,
+ * for a box its owner opens and closes, such as suggestions under a field. Classes given to it go to
+ * the box (a size); never a display class (`sl-stack`), which would show it closed: put the layout
+ * inside it.
  */
 export default {}
 </script>
@@ -42,7 +43,7 @@ export default {}
 import { useAnchorFallback } from '#/composables/useAnchorFallback'
 import { usePopoverComingAndGoing } from '#/composables/usePopoverComingAndGoing'
 import { useScrollOverflow } from '#/composables/useScrollOverflow'
-import { computed, onMounted, ref, useId, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, useId, watch } from 'vue'
 
 // The box follows the trigger in the DOM, so Tab moves from the trigger into the content, and it
 // still inherits from where it sits (colour, context selectors).
@@ -118,6 +119,15 @@ const sync = () => {
 }
 watch(open, sync)
 onMounted(sync)
+
+// A drag begun outside closes it, as a click there does. The browser waits for the press to be let
+// go, which it doesn't hear of in a drag, so the box would stay over what's dragged across.
+const onDragStart = (event: DragEvent) => {
+	if (!props.anchor && event.target instanceof Node && !box.value?.contains(event.target))
+		open.value = false
+}
+onMounted(() => window.addEventListener('dragstart', onDragStart))
+onUnmounted(() => window.removeEventListener('dragstart', onDragStart))
 
 // Browsers without anchor positioning get the CSS's placement from script, with its spacing.
 useAnchorFallback(

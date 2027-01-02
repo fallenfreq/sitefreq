@@ -50,11 +50,7 @@ const selNextUnselected = (editor: Editor, ctx: ToolbarItemContext): NodePositio
 // The selected blocks that move before the target, after it, or in its place, and where they go;
 // null when they can't (the target is one of them or inside one, or they don't fit or are there
 // already: whereBlocksGo), and the tool is greyed out.
-const selMovePlace = (
-	editor: Editor,
-	ctx: ToolbarItemContext,
-	where: Exclude<MoveSide, 'nearer'>,
-) => {
+const selMovePlace = (editor: Editor, ctx: ToolbarItemContext, where: MoveSide) => {
 	const nodePos = ctx.nodePos
 	if (nodePos === null) return null
 	const doc = editor.state.doc
@@ -63,14 +59,15 @@ const selMovePlace = (
 	const end = nodePos + nodeAt(doc, nodePos).nodeSize
 	const from = where === 'after' ? end : nodePos
 	const to = where === 'before' ? nodePos : end
-	const place = whereBlocksGo(doc, blocks, from, to, where)
+	const content = Fragment.fromArray(blocks.map((p) => nodeAt(doc, p)))
+	const place = whereBlocksGo(doc, content, blocks, from, to, where)
 	return place && { blocks, place }
 }
 
 // Moves the selected blocks before the target, after it, or in its place. Asked first: a chain
 // sends its change whatever its commands return, and would clear the selected blocks with nothing
 // moved.
-const selMove = (editor: Editor, ctx: ToolbarItemContext, where: Exclude<MoveSide, 'nearer'>) => {
+const selMove = (editor: Editor, ctx: ToolbarItemContext, where: MoveSide) => {
 	const move = selMovePlace(editor, ctx, where)
 	if (!move) return
 	editor

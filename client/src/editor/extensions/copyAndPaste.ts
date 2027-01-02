@@ -1,6 +1,6 @@
+import { textPlaceAt } from '#/editor/blockDrop/placeAt'
 import { Fragment, Slice, type Node as PMNode, type ResolvedPos } from '@tiptap/pm/model'
-import { Plugin, TextSelection, type Transaction } from '@tiptap/pm/state'
-import { dropPoint } from '@tiptap/pm/transform'
+import { Plugin, Selection, TextSelection, type Transaction } from '@tiptap/pm/state'
 import { Extension, getSplittedAttributes, type ChainedCommands } from '@tiptap/vue-3'
 
 // The kinds of item whose line Enter splits as the item (TipTap's `splitListItem`).
@@ -502,9 +502,8 @@ export const CopyAndPaste = Extension.create({
 					// Where ProseMirror would drop it, after the text dragged away goes.
 					handleDrop(view, event, slice, moved) {
 						if (!slice.content.size) return false
-						const at = view.posAtCoords({ left: event.clientX, top: event.clientY })
-						if (!at) return false
-						const dropAt = dropPoint(view.state.doc, at.pos, slice) ?? at.pos
+						const dropAt = textPlaceAt(view, event, slice)
+						if (dropAt === null) return false
 						const tr = view.state.tr
 						if (moved) tr.deleteSelection()
 						const pos = tr.mapping.map(dropAt)
@@ -515,6 +514,16 @@ export const CopyAndPaste = Extension.create({
 							const text = event.dataTransfer?.getData('text/plain') ?? ''
 							tr.insertText(text, pos)
 							tr.setSelection(TextSelection.create(tr.doc, pos, pos + text.length))
+							view.dispatch(tr.setMeta('uiEvent', 'drop'))
+							view.focus()
+							return true
+						}
+						// Into an empty block, such as a Card: ProseMirror would put it in the block's place.
+						if (!$pos.parent.isTextblock && $pos.parent.childCount === 0) {
+							tr.replace(pos, pos, slice)
+							tr.setSelection(
+								Selection.near(tr.doc.resolve(tr.mapping.map(dropAt)), -1),
+							)
 							view.dispatch(tr.setMeta('uiEvent', 'drop'))
 							view.focus()
 							return true

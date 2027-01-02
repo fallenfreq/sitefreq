@@ -3,12 +3,16 @@
 	<div v-if="editor">
 		<EditorTopBar :editor="editor" />
 		<!-- The code view shows instead of the page, which stays underneath with its undo. -->
-		<template v-if="!editorStore.isCodeView">
+		<div
+			v-if="!editorStore.isCodeView"
+			class="editor-tools"
+			:class="{ 'editor-tools--aside': isDragOver }"
+		>
 			<FloatingToolbar :editor="editor" />
 			<ToolbarScrollHint :editor="editor" />
 			<FloatingDragHandle :editor="editor" />
 			<TableControls :editor="editor" :top-inset="editorTopBarHeight" />
-		</template>
+		</div>
 		<!-- The document sits in the page shell, as a stored page does; the bars are the editor's.
 		     page-content: in an inset, its blocks become the inset's items (slLayout.ts). -->
 		<SfPageShell>
@@ -21,9 +25,11 @@
 <script setup lang="ts">
 import SfPageShell from '#/components/ui/SfPageShell.vue'
 import { settingsCheck } from '#/componentSettings/settingWarnings'
+import { useDragOver } from '#/composables/editor/useDragOver'
 import { useNodeViewInteractions } from '#/composables/editor/useNodeViewInteractions'
 import { getContentExtensions } from '#/config/editor/contentExtensions'
 import { usePageComponents } from '#/config/editor/pageComponents'
+import { BlockDrop } from '#/editor/blockDrop/blockDrop'
 import Commands from '#/editor/extensions/commands/commands'
 import suggestion from '#/editor/extensions/commands/suggestion'
 import { CursorBeforeFocus } from '#/editor/extensions/cursorBeforeFocus'
@@ -34,11 +40,7 @@ import {
 	FloatingToolbarExtension,
 	type ToolbarItem,
 } from '#/editor/extensions/floatingToolbar/index'
-import {
-	buildMultiDragSlice,
-	MultiSelectExtension,
-	multiSelectPluginKey,
-} from '#/editor/extensions/multiSelect'
+import { MultiSelectExtension, multiSelectPluginKey } from '#/editor/extensions/multiSelect'
 import { PageWarnings } from '#/editor/extensions/pageWarnings'
 import { PasteNotice } from '#/editor/extensions/pasteNotice'
 import { PictureUploads } from '#/editor/extensions/pictureUploads'
@@ -83,6 +85,9 @@ provide(framePageDraws, FramePagePlace)
 const toolbarItems: ToolbarItem[] = defaultToolbarItems
 const dragHandleStore = useDragHandleStore()
 const multiSelectStore = useMultiSelectStore()
+// The toolbar, the handle and the table's controls step aside while something is dragged: they'd cover
+// the blocks under them, which then couldn't be dropped on.
+const isDragOver = useDragOver()
 
 // The site's saved data, which the page shows values of.
 const siteData = useAllSiteData()
@@ -99,9 +104,12 @@ const editor = useEditor({
 			shouldShowHandle: (node, depth) =>
 				depth <= dragHandleStore.activeDepth
 				&& !!(node.isBlock || node.isAtom || node.type.spec.draggable),
-			buildDragSlice: buildMultiDragSlice,
-			onDrop: (depth) => dragHandleStore.setActiveDepth(depth),
-			onSingleDropConsumed: () => {
+		}),
+		BlockDrop.configure({
+			// Before the drop changes the page, so the handle and the toolbar, which follow every change,
+			// go to what was dropped and not to where it was dragged from.
+			onDrop: (depth) => {
+				dragHandleStore.setActiveDepth(depth)
 				dragHandleStore.setIsDragging(false)
 				dragHandleStore.setFrozenTargetPos(null)
 			},
@@ -186,6 +194,12 @@ onBeforeUnmount(() => {
    Content looks come from the theme (elements wearing sf); how the document's blocks sit
    (how its text runs, spacing, node views, a video's default box) is fixed CSS served with the
    theme (api/src/domain/css/documentText.ts, blockSpacing.ts, nodeViews.ts, embeds.ts). */
+
+/* But not while one is used: a file goes on the open Picture panel, words within a field. A file's drag
+   starts in another window, which takes the focus, so an open panel is asked for too. */
+.editor-tools--aside:not(:focus-within, :has(:popover-open)) {
+	visibility: hidden;
+}
 
 .tiptap div[data-container],
 .tiptap img[draggable='true'] {

@@ -1,4 +1,6 @@
 import PictureOnItsWay from '#/components/editor/PictureOnItsWay.vue'
+import { newPicture } from '#/editor/blockDrop/dragged'
+import { placeAt } from '#/editor/blockDrop/placeAt'
 import { filesIn, takeFilesDropped } from '#/pictures/filesDropped'
 import type { ShrunkPicture } from '#/pictures/messages'
 import { pictureSizeAt } from '#/pictures/pictureSize'
@@ -9,7 +11,6 @@ import type { Picture } from '#/services/pictures'
 import { notify } from '#/services/toast'
 import { uploadAddress } from '@sitefreq/shared/uploads'
 import type { Command, Editor } from '@tiptap/core'
-import { Fragment, Slice } from '@tiptap/pm/model'
 import {
 	NodeSelection,
 	Plugin,
@@ -17,7 +18,6 @@ import {
 	type Selection,
 	type Transaction,
 } from '@tiptap/pm/state'
-import { dropPoint } from '@tiptap/pm/transform'
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view'
 import { Extension, VueRenderer } from '@tiptap/vue-3'
 import { computed, shallowReactive, shallowRef, type ShallowRef } from 'vue'
@@ -275,16 +275,11 @@ export const PictureUploads = Extension.create<Record<string, never>, PictureUpl
 							// One already on the page, moved.
 							if (view.dragging) return false
 							const files = filesIn(event.dataTransfer)
-							const at = view.posAtCoords({ left: event.clientX, top: event.clientY })
-							const { image } = view.state.schema.nodes
-							if (files.length === 0 || !at || !image) return false
+							const picture = newPicture(view.state.schema)
+							const place = picture && placeAt(view, event, picture)
+							if (files.length === 0 || !place) return false
 							event.preventDefault()
-							const picture = new Slice(Fragment.from(image.create()), 0, 0)
-							addFiles(
-								view,
-								files,
-								dropPoint(view.state.doc, at.pos, picture) ?? at.pos,
-							)
+							addFiles(view, files, place.from)
 							return true
 						},
 					},

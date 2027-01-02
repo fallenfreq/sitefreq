@@ -71,4 +71,11 @@ img.ProseMirror-separator {
 		border: calc(var(--sf-stroke-2) / 2) solid;
 		margin: calc(var(--sf-stroke-2) / -2);
 	}
+
+	/* The page's, for what's dragged over it, in the box the page scrolls in (blockDrop/dropLine.ts). */
+	.drop-line--page {
+		position: absolute;
+		z-index: calc(var(--z-toolbar) - 1);
+		pointer-events: none;
+	}
 }

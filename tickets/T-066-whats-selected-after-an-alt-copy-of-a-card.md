@@ -11,5 +11,5 @@ related: []
 ---
 
 **What's selected after an Alt-copy of a Card or a to-do item.** The selection across the copy
-(`dropBlocks`, `multiSelect.ts`) becomes a cursor in the next block when the copy's id is taken
+(`dropBlocks`, `client/src/editor/blockDrop/`) becomes a cursor in the next block when the copy's id is taken
 off (`allowAttributesExtension.ts`), so the toolbar follows that block.

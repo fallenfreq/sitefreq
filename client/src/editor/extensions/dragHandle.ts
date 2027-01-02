@@ -1,40 +1,11 @@
-import { dropBlocks } from '#/editor/extensions/multiSelect'
 import { type NodePosition } from '#/utils/editor/editorUtils'
-import type { Node as ProseMirrorNode, Slice } from '@tiptap/pm/model'
-import { NodeSelection, Plugin, TextSelection } from '@tiptap/pm/state'
-import { dropPoint } from '@tiptap/pm/transform'
+import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
+import { NodeSelection, TextSelection } from '@tiptap/pm/state'
 import { type EditorView } from '@tiptap/pm/view'
 import { Extension } from '@tiptap/vue-3'
 
-// Source pos of an in-flight single-node drag from the unified drag handle.
-// Set by the handle's onDragstart, consumed (and cleared) by handleDrop when the
-// drop lands inside the editor, or by a window 'dragend' listener if the drop
-// went outside.  Mirrors the pendingMultiDrag pattern in multiSelect.ts.
-let pendingDrag: { pos: number } | null = null
-
-const setPendingDrag = (pos: number): void => {
-	pendingDrag = { pos }
-}
-
-const clearPendingDrag = (): void => {
-	pendingDrag = null
-}
-
 interface DragHandleOptions {
 	shouldShowHandle: (node: ProseMirrorNode, depth: number) => boolean
-	buildDragSlice?: (
-		view: EditorView,
-		pos: number,
-		event: DragEvent,
-	) => { slice: Slice; move: boolean } | null
-	// Fired from the plugin's handleDrop, before the drop transaction is
-	// dispatched, with the dropped block's depth — wire this to setActiveDepth so
-	// the toolbar follows the dragged node when its depth changes on drop.
-	onDrop: (depth: number) => void
-	// Called from the single-drag branch of handleDrop, BEFORE dispatch.  Wires
-	// to clearing isDragging/frozenTargetPos so the handle doesn't render with
-	// a stale frozen pos for the brief window between drop and dragend.
-	onSingleDropConsumed?: () => void
 }
 
 interface DragHandleTarget {
@@ -146,96 +117,9 @@ const DragHandle = Extension.create<DragHandleOptions>({
 	name: 'dragHandle',
 
 	addOptions() {
-		const noop = () => {
-			/* default: caller wires real callbacks via .configure() */
-		}
-		return {
-			shouldShowHandle: (node, depth) => depth === 1 && node.isBlock,
-			onDrop: noop,
-		}
-	},
-
-	addProseMirrorPlugins() {
-		const options = this.options
-		return [
-			new Plugin({
-				view() {
-					// Single-drag's source-of-truth is the module-scoped pendingDrag.  If the
-					// browser releases the drag outside the editor, handleDrop never fires; this
-					// window listener guarantees the pending state is cleared.  Mirrors
-					// multiSelect.ts's pendingMultiDrag recovery.
-					const onWindowDragEnd = () => {
-						pendingDrag = null
-					}
-					window.addEventListener('dragend', onWindowDragEnd)
-					return {
-						destroy() {
-							window.removeEventListener('dragend', onWindowDragEnd)
-						},
-					}
-				},
-
-				props: {
-					// Two-branch drop handler.
-					//
-					// Branch 1 — pendingDrag set (drag started from our unified handle):
-					//   we own the entire drop (dropBlocks, multiSelect.ts, as for several
-					//   blocks): the block goes where it fits and is selected so the toolbar
-					//   follows it.  PM selection was never mutated during the drag, so
-					//   toolbar items couldn't shrink mid-drag.
-					//
-					// Branch 2 — no pendingDrag (external drop, paste, etc.):
-					//   non-consuming observer.  Compute the dropped node's new depth from
-					//   the drop coords (same path PM uses) and call onDrop synchronously,
-					//   so activeDepth is bumped before PM's drop transaction reaches
-					//   FloatingToolbar's transaction listener.
-					handleDrop(view, event, slice) {
-						if (pendingDrag) {
-							const source = pendingDrag.pos as NodePosition
-							pendingDrag = null
-							const tr = dropBlocks(
-								view,
-								event,
-								[source],
-								view.dragging?.move === false,
-							)
-							if (tr) options.onDrop(tr.selection.$from.depth + 1)
-
-							// Clear drag state BEFORE dispatch so the handle, which repositions on
-							// every transaction (FloatingDragHandle.vue), sees isDragging=false and
-							// resolves its target from the post-drop selection, not the stale
-							// frozen source pos that no longer exists after the delete.
-							options.onSingleDropConsumed?.()
-							view.dragging = null
-							if (tr) view.dispatch(tr)
-							return true
-						}
-
-						const coords = view.posAtCoords({
-							left: event.clientX,
-							top: event.clientY,
-						})
-						if (!coords) return false
-						const insertPos = dropPoint(view.state.doc, coords.pos, slice)
-						if (insertPos === null) return false
-						const $insert = view.state.doc.resolve(insertPos)
-						const newDepth = $insert.depth + 1
-						if (newDepth > 0) options.onDrop(newDepth)
-						return false
-					},
-				},
-			}),
-		]
+		return { shouldShowHandle: (node, depth) => depth === 1 && node.isBlock }
 	},
 })
 
-export {
-	blockAt,
-	clearPendingDrag,
-	DragHandle,
-	findNodeDOM,
-	isMovedAsBlock,
-	resolveDragHandleTargetFromSelection,
-	setPendingDrag,
-}
+export { blockAt, DragHandle, findNodeDOM, isMovedAsBlock, resolveDragHandleTargetFromSelection }
 export type { DragHandleOptions, DragHandleTarget }

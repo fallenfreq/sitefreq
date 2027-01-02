@@ -1805,16 +1805,19 @@ const cursorInView = async (page: Page, id: string, offset: number) => {
 		.evaluate((el) => el.scrollIntoView({ block: 'center' }))
 	return cursorAt(page, id, offset)
 }
-/** Drags the block with this id by its handle to just under another, Alt held for a copy. */
+/** Drags the block with this id by its handle to just under another, for a copy holding the key the
+ * system copies with. */
 const dragUnder = async (page: Page, id: string, under: string, copy = false) => {
 	await selectBlock(page, id)
 	const target = page.locator(`#${under}`)
 	const { height } = await box(target)
-	if (copy) await page.keyboard.down('Alt')
+	const isMac = await page.evaluate(() => navigator.platform.startsWith('Mac'))
+	const copyKey = isMac ? 'Alt' : 'Control'
+	if (copy) await page.keyboard.down(copyKey)
 	await page.locator('.floating-drag-handle-wrapper').dragTo(target, {
 		targetPosition: { x: 20, y: height - 2 },
 	})
-	if (copy) await page.keyboard.up('Alt')
+	if (copy) await page.keyboard.up(copyKey)
 	await settle(page)
 }
 
@@ -3744,8 +3747,8 @@ test('a block whose type changes keeps its own id, class and style', async ({ pa
 		expect.soft(await typesWithSettings(page, ids), `${kind}, undone`).toEqual(undone)
 	}
 
-	// An Alt-drag copy holds the very lines of the list copied: after a list button the cursor is
-	// still in the copy (dropBlocks, multiSelect.ts).
+	// A dragged copy holds the very lines of the list copied: after a list button the cursor is
+	// still in the copy (blockDrop/).
 	await insertAtEnd(
 		page,
 		'<ul id="kt-copied"><li><p>One</p></li><li><p>Two</p></li></ul><p id="kt-copy-under">Under</p>',

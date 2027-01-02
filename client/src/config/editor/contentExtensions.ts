@@ -161,8 +161,8 @@ export function getContentExtensions({
 			bulletList: false,
 			code: false,
 			codeBlock: false,
-			// The same line as for a table's rows and columns, drawn by its class (tiptap-editing.css).
-			dropcursor: { color: false, width: 0, class: 'drop-line sf-border-accent_ink' },
+			// The editor's own (blockDrop/dropLine.ts).
+			dropcursor: false,
 			heading: false,
 			horizontalRule: false,
 			italic: false,

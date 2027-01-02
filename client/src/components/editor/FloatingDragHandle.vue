@@ -6,7 +6,6 @@
 			ref="handle"
 			class="floating-drag-handle-wrapper sf sf-icon sf-drag-handle sf-depth-2 sf-size-2xs sf-is-overlay sf-on-hover"
 			:class="{
-				'sf-on-dragging': isDragging,
 				'sf-is-contained': isOverToolbar,
 				'sf-is-entering': moving === 'entering',
 				'sf-is-leaving': moving === 'leaving',
@@ -28,15 +27,12 @@
 import SfIcon from '#/components/ui/SfIcon.vue'
 import { useHandleHover } from '#/composables/editor/useHandleHover'
 import { useToolbarRect } from '#/composables/editor/useToolbarRect'
-import {
-	clearPendingDrag,
-	findNodeDOM,
-	setPendingDrag,
-	type DragHandleOptions,
-} from '#/editor/extensions/dragHandle'
+import { handleDrag } from '#/editor/blockDrop/dragged'
+import { findNodeDOM } from '#/editor/extensions/dragHandle'
+import { blocksDraggedWith, showMultiDragPreview } from '#/editor/extensions/multiSelect'
 import { useDragHandleStore } from '#/stores/dragHandleStore'
-import { getExtensionOptions } from '#/utils/editor/editorUtils'
-import { Fragment, Slice, type Node as PMNode } from '@tiptap/pm/model'
+import type { NodePosition } from '#/utils/editor/editorUtils'
+import type { Node as PMNode } from '@tiptap/pm/model'
 import type { Editor } from '@tiptap/vue-3'
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 
@@ -47,7 +43,6 @@ useHandleHover(props.editor)
 
 const HANDLE_GAP = 10
 
-const isDragging = computed(() => store.isDragging)
 const handle = useTemplateRef<HTMLElement>('handle')
 
 // The block the handle is drawn for. When the block it's for changes, it goes where it is and comes
@@ -150,14 +145,14 @@ const onDragstart = (event: DragEvent) => {
 	const pos = shownPos.value
 	if (pos === null) return
 
-	const node = view.state.doc.nodeAt(pos)
-	if (!node) return
+	if (!view.state.doc.nodeAt(pos)) return
 
+	const block = pos as NodePosition
+	const blocks = blocksDraggedWith(view, block)
 	const nodeDOM = findNodeDOM(view, pos)
-	if (nodeDOM && event.dataTransfer) {
-		event.dataTransfer.effectAllowed = 'move'
-		event.dataTransfer.setDragImage(nodeDOM, 0, 0)
-	}
+	if (event.dataTransfer) event.dataTransfer.effectAllowed = 'copyMove'
+	if (blocks.length > 1) showMultiDragPreview(view, blocks, event)
+	else if (nodeDOM) event.dataTransfer?.setDragImage(nodeDOM, 0, 0)
 
 	// Lock the target so hover changes during the drag don't move the handle.
 	// PM selection is intentionally NOT mutated — toolbar items stay stable.
@@ -168,28 +163,13 @@ const onDragstart = (event: DragEvent) => {
 	dragged = { pos, doc: view.state.doc }
 	store.setIsDragging(true)
 
-	// Multi-drag takes precedence when the drag target is part of an active
-	// multi-selection.  buildMultiDragSlice caches positions in its plugin and
-	// returns a custom slice; its handleDrop (registered before single-drag's)
-	// will fire on drop.  We deliberately don't call setPendingDrag in that
-	// case so the single-drag branch in dragHandle.ts's handleDrop never fires.
-	const opts = getExtensionOptions<DragHandleOptions>(props.editor, 'dragHandle')
-	const custom = opts?.buildDragSlice?.(view, pos, event)
-	if (custom) {
-		view.dragging = custom
-	} else {
-		setPendingDrag(pos)
-		view.dragging = {
-			slice: new Slice(Fragment.from(node), 0, 0),
-			move: !event.altKey,
-		}
-	}
+	// Where they go, and whether they're moved or copied, is asked as they're let go (blockDrop/).
+	view.dragging = handleDrag(view, blocks, block)
 }
 
 const onDragend = () => {
 	store.setIsDragging(false)
 	store.setFrozenTargetPos(null)
-	clearPendingDrag()
 	// Clear drag state in case the drop landed outside the editor, where
 	// ProseMirror's own dragend listener won't fire.
 	// eslint-disable-next-line vue/no-mutating-props
@@ -225,10 +205,6 @@ const onDragend = () => {
 		user-select: none;
 		box-sizing: border-box;
 		transform: translateY(-100%);
-	}
-
-	.floating-drag-handle-wrapper.sf-on-dragging {
-		cursor: grabbing;
 	}
 
 	.floating-drag-handle-wrapper.sf-is-contained {
