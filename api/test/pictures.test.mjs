@@ -342,9 +342,10 @@ test('one in use says where and is kept; taken off, it is unused and deleted wit
 		newVersion: 1,
 	})
 	const unused = async () => (await calls.adminPictures.list({ isUnused: true })).pictures.length
-	assert.deepEqual(await calls.adminPictures.uses({ pictureId }), [
-		{ pageId: page.pageId, name: 'Bakery', slug: 'bakery' },
-	])
+	assert.deepEqual(await calls.adminPictures.uses({ pictureId }), {
+		pages: [{ pageId: page.pageId, name: 'Bakery', slug: 'bakery' }],
+		entries: [],
+	})
 	assert.equal(await unused(), 0)
 	await assert.rejects(calls.adminPictures.delete({ pictureId }), { code: 'CONFLICT' })
 	assert.equal(kept.size, 1)
@@ -362,6 +363,80 @@ test('one in use says where and is kept; taken off, it is unused and deleted wit
 	assert.deepEqual((await calls.adminPictures.list({})).pictures, [])
 	// Sent again after a lost answer.
 	await calls.adminPictures.delete({ pictureId })
+})
+
+// ─── The site's data using them (T-367) ──────────────────────────────────
+
+const saveLogo = (calls, address, version = 0) =>
+	calls.adminSiteData.save({
+		id: 'siteLogo',
+		value: JSON.stringify(address),
+		version,
+		newVersion: version + 1,
+		savedFrom: randomUUID(),
+	})
+
+test("the logo's picture says so and is kept; taken off, it is unused and deleted", async () => {
+	const { calls, kept } = site()
+	const { pictureId } = await calls.adminPictures.add(form())
+	await saveLogo(calls, uploadAddress(pictureId))
+	const unused = async () => (await calls.adminPictures.list({ isUnused: true })).pictures.length
+	assert.deepEqual(await calls.adminPictures.uses({ pictureId }), {
+		pages: [],
+		entries: [{ id: 'siteLogo', label: 'Logo' }],
+	})
+	assert.equal(await unused(), 0)
+	await assert.rejects(calls.adminPictures.delete({ pictureId }), {
+		code: 'CONFLICT',
+		message: "Logo in the site's data uses this picture: take it off there first",
+	})
+	assert.equal(kept.size, 1)
+
+	await saveLogo(calls, null, 1)
+	assert.equal(await unused(), 1)
+	await calls.adminPictures.delete({ pictureId })
+	assert.equal(kept.size, 0)
+})
+
+test('an entry an admin added uses the pictures its value holds, as the logo does', async () => {
+	const { calls } = site()
+	const add = async () => (await calls.adminPictures.add(form())).pictureId
+	const [a, b] = [await add(), await add()]
+	await calls.adminSiteData.add({
+		id: 'gallery',
+		type: JSON.stringify({ type: 'array', items: { type: 'string' } }),
+		value: JSON.stringify([uploadAddress(a), uploadAddress(b)]),
+		savedFrom: randomUUID(),
+	})
+	await saveLogo(calls, uploadAddress(a))
+	assert.deepEqual((await calls.adminPictures.uses({ pictureId: a })).entries, [
+		{ id: 'gallery', label: 'gallery' },
+		{ id: 'siteLogo', label: 'Logo' },
+	])
+	await assert.rejects(calls.adminPictures.delete({ pictureId: b }), {
+		message: "gallery in the site's data uses this picture: take it off there first",
+	})
+})
+
+test('those not used are listed a whole page at a time, however many the data holds', async () => {
+	const { calls } = site()
+	for (let i = 0; i < 70; i++) await calls.adminPictures.add(form())
+	const first = await calls.adminPictures.list({})
+	const second = await calls.adminPictures.list({ cursor: first.next })
+	const ids = [...first.pictures, ...second.pictures].map(({ pictureId }) => pictureId)
+	// The first 65 listed are in the data: the 5 left come after more than a page's worth of them.
+	await calls.adminSiteData.add({
+		id: 'gallery',
+		type: JSON.stringify({ type: 'array' }),
+		value: JSON.stringify(ids.slice(0, 65).map(uploadAddress)),
+		savedFrom: randomUUID(),
+	})
+	const listed = await calls.adminPictures.list({ isUnused: true })
+	assert.deepEqual(
+		listed.pictures.map(({ pictureId }) => pictureId),
+		ids.slice(65),
+	)
+	assert.equal(listed.next, null)
 })
 
 // ─── What a form is refused for before it's read ─────────────────────────

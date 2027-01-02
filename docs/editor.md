@@ -324,9 +324,10 @@ go.
 - **A copy of something else that also carries a picture of itself** (a spreadsheet's cells) is pasted
   as what it is.
 
-**The Pictures page** (`/admin/pictures`) shows every picture uploaded, and the pages using each as they
-were last saved: a save records them with the page, in one write (`api/src/domain/pictures.ts`).
-Files can be dropped anywhere on it; leaving while some are still
-being added asks. Taking a picture off a page keeps it there. Deleting is only on that page, and only once no page uses
-it, which the database holds to. A picture in a change nobody has saved, or on another site, isn't
+**The Pictures page** (`/admin/pictures`) shows every picture uploaded, and what uses each: the pages as
+they were last saved, as a save records them with the page, in one write (`api/src/domain/pictures.ts`),
+and the entries of the site's data whose value holds its address, such as the Logo, read from the data
+when it's asked. Files can be dropped anywhere on it; leaving while some are still
+being added asks. Taking a picture off a page keeps it there. Deleting is only on that page, and only once
+nothing uses it: the database holds to it for pages. A picture in a change nobody has saved, or on another site, isn't
 seen. A page keeps its own description of a picture; the Pictures page's is offered the next time.

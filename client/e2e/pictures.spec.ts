@@ -914,11 +914,14 @@ async function openPictures(page: Page) {
 		'adminPictures.space': () => ({ pictures: pictures.length, bytes: 620_000 }),
 		'adminPictures.uses': (_, input) =>
 			(input as { pictureId: string }).pictureId === uploaded(1).pictureId
-				? [
-						{ pageId: 1, name: 'Home', slug: 'home' },
-						{ pageId: 2, name: 'About us', slug: 'about-us' },
-					]
-				: [],
+				? {
+						pages: [
+							{ pageId: 1, name: 'Home', slug: 'home' },
+							{ pageId: 2, name: 'About us', slug: 'about-us' },
+						],
+						entries: [{ id: 'siteLogo', label: 'Logo' }],
+					}
+				: { pages: [], entries: [] },
 		'adminPictures.delete': (_, input) => {
 			const { pictureId } = input as { pictureId: string }
 			deleted.push(pictureId)
@@ -948,7 +951,7 @@ test('the Pictures page searches, and shows those not used', async ({ page }) =>
 	expect(asked.at(-1)).toEqual({ search: '', isUnused: true })
 })
 
-test('a picture in use says where, with no way to delete it; one not used is deleted once sure', async ({
+test('a picture in use says where, pages and data, with no way to delete it; one not used is deleted once sure', async ({
 	page,
 }) => {
 	const { deleted } = await openPictures(page)
@@ -959,6 +962,8 @@ test('a picture in use says where, with no way to delete it; one not used is del
 		'href',
 		'/editor/about-us',
 	)
+	await expect(first.getByText("Used in the site's data: Logo")).toBeVisible()
+	await expect(first.getByRole('link', { name: 'Logo' })).toHaveAttribute('href', '/admin/data')
 	await expect(first.getByRole('button', { name: 'Delete' })).toBeHidden()
 
 	await card(page, 2).click()

@@ -3,4 +3,5 @@
 export const STARTING_SITE_DATA = {
 	siteTitle: 'My site',
 	mainMenu: [],
+	siteLogo: null,
 }

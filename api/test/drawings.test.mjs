@@ -1,5 +1,6 @@
 // From api/: pnpm test, which builds dist/ first: the calls are read from it.
 import { FRAME_PAGE_ID } from '@sitefreq/shared/pageFrames'
+import { STARTING_SITE_DATA } from '@sitefreq/shared/siteData'
 import { drizzle } from 'drizzle-orm/d1'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
@@ -37,7 +38,7 @@ const THEMES = { on: ['theme-root', 'theme-dark'], light: 'theme-root', dark: 't
 const start = `<!--${PAGE_START_MARK}-->`
 const end = `<!--${PAGE_END_MARK}-->`
 // A new site's title and menu.
-const SITE_DATA = await siteDataFingerprint({ json: '{"siteTitle":"My site","mainMenu":[]}' })
+const SITE_DATA = await siteDataFingerprint({ json: JSON.stringify(STARTING_SITE_DATA) })
 // The page frame every site starts with, the default (T-300).
 const MAIN_FRAME = { pageId: 1, version: 1 }
 const drawing = (frameWords, part) => ({
@@ -196,7 +197,7 @@ test('nothing is listed while the stylesheet says nothing of the themes', async 
 	assert.deepEqual(await notCurrent(), {
 		releaseStamp: BUILD,
 		publishedThemes: null,
-		siteData: '{"siteTitle":"My site","mainMenu":[]}',
+		siteData: JSON.stringify(STARTING_SITE_DATA),
 		siteDataFingerprint: SITE_DATA,
 		defaultFrame: await caller.publicPages.defaultFrame(),
 		pages: [],

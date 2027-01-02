@@ -2,7 +2,12 @@
 // server saves it by, with each thing wrong placed in its text.
 import type { CodeProblem } from '#/editor/extensions/codeProblems'
 import { isTextType, typeRefusals, valueRefusals } from '@sitefreq/api/addedDataEntries'
-import { siteDataEntryId, takenBy, type EntryRefusal } from '@sitefreq/api/siteDataEntries'
+import {
+	siteDataEntryId,
+	takenBy,
+	type EditedAs,
+	type EntryRefusal,
+} from '@sitefreq/api/siteDataEntries'
 import { asWritten, textPaths } from '@sitefreq/shared/dataInText'
 import { placeInJson, readJson } from './readJson'
 
@@ -11,7 +16,7 @@ export interface WrittenEntry {
 	id: string
 	/** Its type's text; none for one of the platform's, whose type is in code. */
 	type: string | null
-	editedAs: 'text' | 'json'
+	editedAs: EditedAs
 	text: string
 }
 
@@ -31,7 +36,12 @@ export function readType(text: string): Read<unknown> {
 /** What's written in an entry, by the rules the server saves it by, or what's wrong with it. One whose
  * type is wrong is read as JSON alone: the type says so. */
 export function readEntry({ id, type, editedAs, text }: WrittenEntry): Read<unknown> {
-	const written = editedAs === 'json' ? readJson(text) : { value: text }
+	const written =
+		editedAs === 'json'
+			? readJson(text)
+			: editedAs === 'picture'
+				? { value: text || null }
+				: { value: text }
 	if ('problem' in written) return { problems: [written.problem] }
 	const { value } = written
 	const platforms = siteDataEntryId.safeParse(id)

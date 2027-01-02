@@ -239,6 +239,14 @@ mainMenu: Menu
 
 The main menu's links and groups, in order, as SiteNav takes them.
 
+##### siteLogo
+
+```ts
+siteLogo: string | null
+```
+
+The site's logo: an uploaded picture's address, or null for none.
+
 ##### siteTitle
 
 ```ts

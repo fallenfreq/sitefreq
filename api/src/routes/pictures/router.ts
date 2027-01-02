@@ -9,11 +9,11 @@ import { NotFoundError, ValidationError } from '../../domain/errors.js'
 import {
 	deletePicture,
 	listPictures,
-	pagesUsing,
 	PictureNotKept,
 	pictureTypeOf,
 	spaceUsed,
 	storePicture,
+	usesOf,
 } from '../../domain/pictures.js'
 import { errorForLogs } from '../../errorForLogs.js'
 import { nameRule } from '../../lib/index.js'
@@ -65,7 +65,7 @@ export const adminPicturesRouter = router({
 
 	uses: adminProcedure
 		.input(pictureInput.pick({ pictureId: true }))
-		.query(({ input, ctx }) => pagesUsing(ctx.db, input.pictureId)),
+		.query(({ input, ctx }) => usesOf(ctx.db, input.pictureId)),
 
 	delete: adminProcedure
 		.input(pictureInput.pick({ pictureId: true }))

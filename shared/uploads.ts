@@ -11,8 +11,12 @@ export const uploadAddress = (pictureId: string) => `${UPLOADS_PATH}/${pictureId
 const ID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 const wholeId = new RegExp(`^${ID}$`)
 const inText = new RegExp(`${UPLOADS_PATH}/(${ID})`, 'g')
+const wholeAddress = new RegExp(`^${UPLOADS_PATH}/${ID}$`)
 
 export const isPictureId = (text: string) => wholeId.test(text)
+
+/** Whether a text is an uploaded picture's address and nothing else. */
+export const isUploadAddress = (text: string) => wholeAddress.test(text)
 
 /** The uploaded pictures a text names by their addresses (a page's content as it's stored), each once. */
 export const uploadsIn = (text: string): string[] => [

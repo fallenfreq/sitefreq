@@ -41,25 +41,37 @@
 				state="error"
 				message="Where it's used couldn't be loaded, so it can't be deleted."
 			/>
-			<p v-else-if="!pages" class="sf-loudness-1">Looking for where it's used…</p>
-			<template v-else-if="pages.length">
-				<h2 class="sf-heading-3">
-					Used on {{ pages.length }} {{ pages.length === 1 ? 'page' : 'pages' }}
-				</h2>
-				<ul class="sf">
-					<li v-for="page in pages" :key="page.pageId">
-						<RouterLink class="sf" :to="editorPageLink(page.slug)">{{
-							page.name
-						}}</RouterLink>
-					</li>
-				</ul>
-				<p>
-					To delete this picture, take it off
-					{{ pages.length === 1 ? 'that page' : 'those pages' }} first.
+			<p v-else-if="!uses" class="sf-loudness-1">Looking for where it's used…</p>
+			<template v-else-if="uses.pages.length || uses.entries.length">
+				<template v-if="uses.pages.length">
+					<h2 class="sf-heading-3">
+						Used on {{ uses.pages.length }}
+						{{ uses.pages.length === 1 ? 'page' : 'pages' }}
+					</h2>
+					<ul class="sf">
+						<li v-for="page in uses.pages" :key="page.pageId">
+							<RouterLink class="sf" :to="editorPageLink(page.slug)">{{
+								page.name
+							}}</RouterLink>
+						</li>
+					</ul>
+				</template>
+				<p v-if="uses.entries.length">
+					Used in the site's data:
+					<template v-for="(entry, i) in uses.entries" :key="entry.id"
+						>{{ i ? ', ' : ''
+						}}<RouterLink class="sf" to="/admin/data">{{
+							entry.label
+						}}</RouterLink></template
+					>
 				</p>
+				<p>To delete this picture, take it off there first.</p>
 			</template>
 			<template v-else>
-				<p>Not used on any page. Changes nobody has saved yet don't show here.</p>
+				<p>
+					Not used on any page or in the site's data. Changes nobody has saved yet don't
+					show here.
+				</p>
 				<div class="sl-cluster">
 					<SfButton
 						:loudness="2"
@@ -83,7 +95,7 @@ import { editorPageLink } from '#/router/pageLinks'
 import {
 	useDeletePicture,
 	useDescribePicture,
-	usePagesUsing,
+	usePictureUses,
 	type Picture,
 } from '#/services/pictures'
 import { showConfirm } from '#/services/promptModal'
@@ -92,13 +104,13 @@ import { uploadAddress } from '@sitefreq/shared/uploads'
 import { ref, useId } from 'vue'
 import { RouterLink } from 'vue-router'
 
-// One uploaded picture: what it is, its description, the pages using it, and deleting it. Each
-// picture gets its own (keyed by its ID).
+// One uploaded picture: what it is, its description, the pages and the site's data using it, and deleting
+// it. Each picture gets its own (keyed by its ID).
 const props = defineProps<{ picture: Picture }>()
 const emit = defineEmits<{ deleted: []; described: [description: string] }>()
 
 const id = useId()
-const { data: pages, isLoadingError } = usePagesUsing(() => props.picture.pictureId)
+const { data: uses, isLoadingError } = usePictureUses(() => props.picture.pictureId)
 const remove = useDeletePicture()
 const describe = useDescribePicture()
 

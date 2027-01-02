@@ -3,7 +3,7 @@ id: T-367
 name: "A logo on the Data page, shown by the platform's nav"
 epic: 'Split: site from platform'
 type: feature
-state: unstarted
+state: started
 priority:
 created: 2027-01-02
 completed:
@@ -46,6 +46,15 @@ A site with no code of its own can't have a logo at all: `site-nav` is its only 
 - **A picture logo looks the same in light and dark themes.** An uploaded SVG is drawn as a picture, so
   it can't take the theme's colours; putting one in the page would need it cleaned of scripts first.
   A themed SVG logo is a ticket of its own if a site with no code asks for one.
+
+## Decided while planning (owner, 2027-01-02)
+
+- **The entry is `siteLogo`, "Logo",** its value the picture's address (`/uploads/<id>`) or `null`, edited
+  on the Data page with the picture control (`PictureField`): Choose a picture, Your pictures, Remove.
+- **A picture is in use by the site's data when any entry's value holds its address,** the Logo or one an
+  admin added, found by reading the data when it's asked, never recorded on save: the data is small, and
+  recording uses on every save was more than this needs. Pages keep their own table of uses.
+- **The nav draws it 2rem tall,** as wide as its shape, shrunk whole where there's less room.
 
 ## Somefreq
 

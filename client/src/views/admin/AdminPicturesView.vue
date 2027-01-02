@@ -68,10 +68,8 @@ import SfButton from '#/components/ui/SfButton.vue'
 import SfPageShell from '#/components/ui/SfPageShell.vue'
 import SfProgressBar from '#/components/ui/SfProgressBar.vue'
 import { takeFilesDropped } from '#/pictures/filesDropped'
-import { PictureRefused, shrinkPicture } from '#/pictures/shrink'
-import { sendPicture } from '#/pictures/upload'
+import { addPictureFile, whyNotAdded } from '#/pictures/upload'
 import { useLeaveGuard } from '#/saving/leaveGuard'
-import { errorMessage, logProblem } from '#/services/errors'
 import { picturesKey, useSpaceUsed, type Picture } from '#/services/pictures'
 import { sizeInWords } from '#/utils/sizeInWords'
 import { useQueryClient } from '@tanstack/vue-query'
@@ -137,20 +135,11 @@ async function add(files: readonly File[]) {
 		adding.at++
 		adding.sent = 0
 		try {
-			const shrunk = await shrinkPicture(file, signal)
-			await sendPicture(shrunk, {
-				name: file.name || 'picture',
-				signal,
-				onSent: (sent) => (adding.sent = sent),
-			})
+			await addPictureFile(file, { signal, onSent: (sent) => (adding.sent = sent) })
 			void queryClient.invalidateQueries({ queryKey: picturesKey })
 		} catch (error) {
 			if (signal.aborted) return
-			if (error instanceof PictureRefused) refused.value.push(error.message)
-			else {
-				logProblem(error)
-				refused.value.push(`${file.name}: ${errorMessage(error)}`)
-			}
+			refused.value.push(whyNotAdded(error, file))
 		}
 	}
 	isAdding.value = false

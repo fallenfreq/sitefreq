@@ -291,10 +291,13 @@ not Workers'.
 
 ## Its saved data
 
-What a site keeps in one place and shows in many, changed without code: its title, its main menu, and any
-entries an admin adds. Each is on the admin's Data page, saved as JSON in the database, and is plain data:
-what an entry's values mean is up to what shows them. The title is text; the menu is a list the nav takes as
-its links (a title, and an address or the links it opens; an icon if it likes).
+What a site keeps in one place and shows in many, changed without code: its title, its main menu, its logo,
+and any entries an admin adds. Each is on the admin's Data page, saved as JSON in the database, and is plain
+data: what an entry's values mean is up to what shows them. The title is text; the menu is a list the nav takes
+as its links (a title, and an address or the links it opens; an icon if it likes); the logo is an uploaded
+picture's address (`/uploads/…`), or `null`, which the platform's nav shows as its link home in place of the
+title. A picture whose address is in any entry's value is in use: the Pictures page names the entry, and won't
+delete it.
 
 **An entry an admin adds** has a name, a type and a value. Its type is a
 [JSON Schema](https://json-schema.org) (draft 7), which its value is checked by as it's written and as it's
@@ -343,7 +346,7 @@ const siteData = useSiteData()
 ```
 
 The server puts them in every page, so the first thing drawn has them; a tab already open shows a change
-once it's reloaded. Until an admin saves one, the title is "My site" and the menu is empty. A save of the
+once it's reloaded. Until an admin saves one, the title is "My site", the menu is empty and there's no logo. A save of the
 platform's is checked against what its code takes, so a release that takes less brings a migration of what's
 saved.
 

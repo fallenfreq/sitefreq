@@ -1,5 +1,6 @@
 // Reading and saving the site's saved data (T-304, T-316).
 import type { DataValues } from '@sitefreq/shared/dataInText'
+import { uploadsIn } from '@sitefreq/shared/uploads'
 import { and, eq } from 'drizzle-orm'
 import type { Db } from '../../db.js'
 import { siteData } from '../../schemas/siteData.js'
@@ -8,6 +9,7 @@ import { ConflictError, NotFoundError, ValidationError } from '../errors.js'
 import { type SaveOrder, takesSave } from '../saveOrder.js'
 import { isTextType, MAX_DATA_BYTES, valueRefusals } from './addedEntries.js'
 import {
+	type EditedAs,
 	type Entry,
 	type EntryRefusal,
 	type SiteData,
@@ -44,6 +46,7 @@ function allIn(rows: readonly StoredRow[]): AllSiteData {
 	const platforms: SiteData = {
 		siteTitle: valueIn(rows, 'siteTitle', siteDataEntries.siteTitle),
 		mainMenu: valueIn(rows, 'mainMenu', siteDataEntries.mainMenu),
+		siteLogo: valueIn(rows, 'siteLogo', siteDataEntries.siteLogo),
 	}
 	const added = rows
 		.filter(({ entryId }) => !isPlatforms(entryId))
@@ -69,15 +72,17 @@ export interface EditedEntry {
 	help: string | null
 	/** Its type as it's written, for one an admin added; the platform's are in code. */
 	type: string | null
-	editedAs: 'text' | 'json'
-	/** A line of text, or the JSON as it's written. */
+	editedAs: EditedAs
+	/** A line of text, the JSON as it's written, or a picture's address ('' for none). */
 	text: string
 	/** What a save is made from: 0 with none saved yet. */
 	version: number
 }
 
-const written = (value: unknown, editedAs: EditedEntry['editedAs']) =>
-	editedAs === 'text' && typeof value === 'string' ? value : JSON.stringify(value, null, 2)
+function written(value: unknown, editedAs: EditedAs): string {
+	if (editedAs === 'picture') return typeof value === 'string' ? value : ''
+	return editedAs === 'text' && typeof value === 'string' ? value : JSON.stringify(value, null, 2)
+}
 
 function addedEntry({ entryId, value, type, version }: StoredRow & { type: string }): EditedEntry {
 	const parsedType: unknown = JSON.parse(type)
@@ -91,6 +96,19 @@ function addedEntry({ entryId, value, type, version }: StoredRow & { type: strin
 		text: written(JSON.parse(value), editedAs),
 		version,
 	}
+}
+
+/** The entries whose saved values hold each uploaded picture's address, each by its id and its name on the Data
+ * page, by the picture's id: read from the values as they are now, as they're few and small (at most
+ * MAX_DATA_BYTES together). */
+export async function entriesHoldingPictures(db: Db) {
+	const holding = new Map<string, { id: string; label: string }[]>()
+	for (const { entryId, value } of await readRows(db)) {
+		const label = isPlatforms(entryId) ? siteDataEntries[entryId].label : entryId
+		for (const pictureId of uploadsIn(value))
+			holding.set(pictureId, [...(holding.get(pictureId) ?? []), { id: entryId, label }])
+	}
+	return holding
 }
 
 /** Every entry, to edit: the platform's, then those added, by name. */
@@ -221,8 +239,10 @@ export async function saveEntry(
 		version: order.newVersion,
 		savedFrom: order.savedFrom,
 	}
-	const others = (await readRows(db)).filter(({ entryId }) => entryId !== id)
-	refuseTooMuch([...others, { entryId: id, type: null, ...row }])
+	// A page may show one of the platform's too (`{{siteLogo}}`), which a value of none takes away.
+	const rows = await readRows(db)
+	const others = rows.filter(({ entryId }) => entryId !== id)
+	await refuseHarm(db, rows, [...others, { entryId: id, type: null, ...row }], 'save this')
 	const [saved] = await db
 		.insert(siteData)
 		.values({ entryId: id, ...row })

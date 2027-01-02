@@ -34,9 +34,9 @@ function site() {
 const listed = async (admin, id) =>
 	(await admin.adminSiteData.list()).find((entry) => entry.id === id)
 
-test('a new site has a title and an empty menu, with nothing saved', async () => {
+test('a new site has a title, an empty menu and no logo, with nothing saved', async () => {
 	const { admin, get } = site()
-	assert.deepEqual(await get(), { siteTitle: 'My site', mainMenu: [] })
+	assert.deepEqual(await get(), { siteTitle: 'My site', mainMenu: [], siteLogo: null })
 	assert.deepEqual(
 		(await admin.adminSiteData.list()).map(({ help, ...entry }) => entry),
 		[
@@ -54,6 +54,14 @@ test('a new site has a title and an empty menu, with nothing saved', async () =>
 				type: null,
 				editedAs: 'json',
 				text: '[]',
+				version: 0,
+			},
+			{
+				id: 'siteLogo',
+				label: 'Logo',
+				type: null,
+				editedAs: 'picture',
+				text: '',
 				version: 0,
 			},
 		],
@@ -88,7 +96,7 @@ test('a title and a menu are saved, tidied, and given to everyone', async () => 
 ]`,
 	)
 	assert.equal((await listed(admin, 'mainMenu')).text, text)
-	assert.deepEqual(await get(), { siteTitle: 'Ada & Co', mainMenu: menu })
+	assert.deepEqual(await get(), { siteTitle: 'Ada & Co', mainMenu: menu, siteLogo: null })
 })
 
 test('a menu the nav could not draw is refused, naming the place', async () => {
@@ -117,7 +125,7 @@ test('a menu the nav could not draw is refused, naming the place', async () => {
 	for (const [menu, message] of refusals)
 		await assert.rejects(save('mainMenu', menu), { code: 'BAD_REQUEST', message })
 	await assert.rejects(save('siteTitle', ' '), { message: 'The title is empty.' })
-	assert.deepEqual(await get(), { siteTitle: 'My site', mainMenu: [] })
+	assert.deepEqual(await get(), { siteTitle: 'My site', mainMenu: [], siteLogo: null })
 })
 
 test('an address stays on the site or is a kind safe as a link', async () => {
@@ -168,7 +176,7 @@ const companyType = group({ phone: text, constructor: text })
 const company = { phone: '01234', constructor: 'Smith Ltd' }
 
 function siteWithEntries() {
-	const { db, admin, get } = site()
+	const { db, admin, get, save } = site()
 	const sent = (id, type, value) => ({
 		id,
 		type: JSON.stringify(type),
@@ -190,7 +198,7 @@ function siteWithEntries() {
 			savedFrom: randomUUID(),
 			newVersion: 1,
 		})
-	return { db, admin, get, add, saveAdded, remove, page }
+	return { db, admin, get, save, add, saveAdded, remove, page }
 }
 const words = (text, ...marks) => ({ type: 'text', text, marks })
 
@@ -210,12 +218,13 @@ test('an entry added has its own type, and is given to everyone as it was writte
 	assert.deepEqual(await get(), {
 		siteTitle: 'My site',
 		mainMenu: [],
+		siteLogo: null,
 		company,
 		opening_hours: '9 to 5',
 	})
 	assert.deepEqual(
 		(await admin.adminSiteData.list()).map(({ id }) => id),
-		['siteTitle', 'mainMenu', 'company', 'opening_hours'],
+		['siteTitle', 'mainMenu', 'siteLogo', 'company', 'opening_hours'],
 	)
 })
 
@@ -257,6 +266,23 @@ test("an entry's name is one the platform's never has, and is used once", async 
 	})
 })
 
+test("a logo is an uploaded picture's address, or none", async () => {
+	const { save, get } = site()
+	const address = `/uploads/${randomUUID()}`
+	assert.deepEqual(await save('siteLogo', address), { text: address, version: 1 })
+	assert.equal((await get()).siteLogo, address)
+	const refused = {
+		code: 'BAD_REQUEST',
+		message: "The logo isn't an uploaded picture's address.",
+	}
+	for (const other of ['https://example.com/logo.svg', `${address}x`, address.toUpperCase(), ''])
+		await assert.rejects(save('siteLogo', other, { version: 1, newVersion: 2 }), refused)
+	assert.deepEqual(await save('siteLogo', null, { version: 1, newVersion: 2 }), {
+		text: '',
+		version: 2,
+	})
+})
+
 test("every one of the platform's names has a capital, so an added one never meets it", () => {
 	for (const id of siteDataEntryId.options) assert.match(id, /[A-Z]/)
 })
@@ -269,7 +295,7 @@ test('an entry is saved in order, and one deleted since does not come back', asy
 	await remove('phone')
 	await remove('phone')
 	await assert.rejects(saveAdded('phone', text, '3', 2), { code: 'NOT_FOUND' })
-	assert.deepEqual(await get(), { siteTitle: 'My site', mainMenu: [] })
+	assert.deepEqual(await get(), { siteTitle: 'My site', mainMenu: [], siteLogo: null })
 })
 
 test('a change that takes away a value pages show is refused, naming them', async () => {
@@ -290,6 +316,19 @@ test('a change that takes away a value pages show is refused, naming them', asyn
 	// The misspelt one had no value to take away.
 	await saveAdded('company', companyType, { ...company, phone: '5' })
 	assert.equal((await get()).company.phone, '5')
+})
+
+test("taking the logo away is refused while a page shows it, as an added entry's value is", async () => {
+	const { get, save, page } = siteWithEntries()
+	const address = `/uploads/${randomUUID()}`
+	await save('siteLogo', address)
+	const link = { type: 'link', attrs: { href: '{{siteLogo}}' } }
+	await page('Press', words('Our logo', link))
+	await assert.rejects(save('siteLogo', null, { version: 1, newVersion: 2 }), {
+		code: 'BAD_REQUEST',
+		message: 'Pages use siteLogo: “Press”. Take it off them before you save this.',
+	})
+	assert.equal((await get()).siteLogo, address)
 })
 
 test("a list a component's setting uses isn't taken away, and the setting and its pages are listed", async () => {

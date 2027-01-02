@@ -39,8 +39,9 @@ export const useSpaceUsed = () =>
 		queryFn: () => trpc.adminPictures.space.query(),
 	})
 
-/** The pages using a picture. Asked afresh each time one is looked at, as it says what may be deleted. */
-export const usePagesUsing = (pictureId: MaybeRefOrGetter<string>) =>
+/** What uses a picture: pages, and entries of the site's data. Asked afresh each time one is looked at,
+ * as it says what may be deleted. */
+export const usePictureUses = (pictureId: MaybeRefOrGetter<string>) =>
 	useQuery({
 		queryKey: [...picturesKey, 'uses', computed(() => toValue(pictureId))],
 		queryFn: () => trpc.adminPictures.uses.query({ pictureId: toValue(pictureId) }),

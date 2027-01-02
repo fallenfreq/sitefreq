@@ -6,6 +6,7 @@ import { type Db, isInUseViolation } from '../db.js'
 import { sitePages } from '../schemas/page.js'
 import { type SitePicture, sitePagePictures, sitePictures } from '../schemas/picture.js'
 import { ConflictError } from './errors.js'
+import { entriesHoldingPictures } from './siteData/siteData.js'
 
 // A picture as a list shows it.
 const pictureColumns = {
@@ -102,7 +103,7 @@ export interface PictureCursor {
 const PICTURES_A_PAGE = 60
 
 /** Pictures, newest first: those with every word searched for in their name or description, and only
- * those no page uses, if asked. */
+ * those nothing uses (no page, no entry of the site's data), if asked. */
 export async function listPictures(
 	db: Db,
 	{
@@ -112,7 +113,9 @@ export async function listPictures(
 	}: { search: string; isUnused: boolean; after?: PictureCursor | undefined },
 ) {
 	const words = search.split(/\s+/).filter(Boolean).slice(0, 8).map(withinSearch)
-	const pictures = await db
+	// Those the site's data holds are left out after the query, which asks for that many more.
+	const held = isUnused ? await entriesHoldingPictures(db) : new Map<string, unknown>()
+	const found = await db
 		.select(pictureColumns)
 		.from(sitePictures)
 		.leftJoin(sitePagePictures, eq(sitePagePictures.pictureId, sitePictures.pictureId))
@@ -138,7 +141,8 @@ export async function listPictures(
 		)
 		.groupBy(sitePictures.pictureId)
 		.orderBy(desc(sitePictures.createdAt), desc(sitePictures.pictureId))
-		.limit(PICTURES_A_PAGE + 1)
+		.limit(PICTURES_A_PAGE + 1 + held.size)
+	const pictures = found.filter(({ pictureId }) => !held.has(pictureId))
 	const shown = pictures.slice(0, PICTURES_A_PAGE)
 	const last = shown.at(-1)
 	return {
@@ -159,18 +163,29 @@ export async function spaceUsed(db: Db) {
 	return { pictures: used?.pictures ?? 0, bytes: used?.bytes ?? 0 }
 }
 
-/** The pages using a picture, as they were last saved. */
-export const pagesUsing = (db: Db, pictureId: string) =>
-	db
-		.select({ pageId: sitePages.pageId, name: sitePages.name, slug: sitePages.slug })
-		.from(sitePagePictures)
-		.innerJoin(sitePages, eq(sitePages.pageId, sitePagePictures.pageId))
-		.where(eq(sitePagePictures.pictureId, pictureId))
-		.orderBy(sitePages.name)
+/** What uses a picture: the pages, as they were last saved, and the entries of the site's data. */
+export async function usesOf(db: Db, pictureId: string) {
+	const [pages, held] = await Promise.all([
+		db
+			.select({ pageId: sitePages.pageId, name: sitePages.name, slug: sitePages.slug })
+			.from(sitePagePictures)
+			.innerJoin(sitePages, eq(sitePages.pageId, sitePagePictures.pageId))
+			.where(eq(sitePagePictures.pictureId, pictureId))
+			.orderBy(sitePages.name),
+		entriesHoldingPictures(db),
+	])
+	return { pages, entries: held.get(pictureId) ?? [] }
+}
 
 /** Deletes a picture for good: its row, which the database refuses while a page uses it, then its
- * file. One already gone is no fault: a delete sent again after a lost answer finds it so. */
+ * file; refused first while an entry of the site's data holds it. One already gone is no fault: a delete
+ * sent again after a lost answer finds it so. */
 export async function deletePicture(db: Db, storage: KVNamespace, pictureId: string) {
+	const entries = (await entriesHoldingPictures(db)).get(pictureId)
+	if (entries)
+		throw new ConflictError(
+			`${entries.map(({ label }) => label).join(', ')} in the site's data uses this picture: take it off there first`,
+		)
 	try {
 		await db.delete(sitePictures).where(eq(sitePictures.pictureId, pictureId))
 	} catch (error) {

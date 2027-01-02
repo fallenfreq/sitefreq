@@ -61,6 +61,12 @@
 						v-bind="control"
 						@update:model-value="onEdited(entry)"
 					/>
+					<PictureField
+						v-else-if="entry.editedAs === 'picture'"
+						v-model="entry.text"
+						:control="control"
+						@update:model-value="onEdited(entry)"
+					/>
 					<CodeField
 						v-else
 						v-model="entry.text"
@@ -150,6 +156,7 @@
 <script setup lang="ts">
 import CodeField from '#/components/editor/CodeField.vue'
 import FormField from '#/components/input/FormField.vue'
+import PictureField from '#/components/input/PictureField.vue'
 import SfButton from '#/components/ui/SfButton.vue'
 import SfPageShell from '#/components/ui/SfPageShell.vue'
 import SfStatusDisplay from '#/components/ui/SfStatusDisplay.vue'

@@ -65,7 +65,7 @@ import { computed, ref, useId, useTemplateRef, watch } from 'vue'
 defineProps<{
 	/** The one picked, by its ID. */
 	picked?: string | undefined
-	/** Offers only those no page uses. */
+	/** Offers only those nothing uses: no page, no entry of the site's data. */
 	canFilter?: boolean
 }>()
 const emit = defineEmits<{ pick: [picture: Picture] }>()
@@ -89,7 +89,7 @@ const { pictures, isPending, isLoadingError, hasNextPage, isFetchingNextPage, fe
 
 const noneWords = computed(() => {
 	if (search.value.trim()) return 'No pictures match.'
-	return isUnused.value ? 'Every picture is used on a page.' : 'No pictures yet.'
+	return isUnused.value ? 'Every picture is used.' : 'No pictures yet.'
 })
 </script>
 

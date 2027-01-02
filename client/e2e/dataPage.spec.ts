@@ -19,6 +19,15 @@ import {
 
 const contact = { title: 'Contact', to: '/examples/code-page' }
 const startsWith = { siteTitle: 'Before', mainMenu: [contact] as Json[] }
+const logo = {
+	pictureId: '3f2b8c1e-0000-4000-8000-000000000201',
+	name: 'logo.svg',
+	description: '',
+	bytes: 200,
+	width: 120,
+	height: 24,
+	createdAt: new Date('2026-12-20T12:00:00Z'),
+}
 
 /** The Data page open, on a server that keeps what's saved and refuses a save made from an older
  * version than it has. */
@@ -26,6 +35,7 @@ async function openData(page: Page, themeClass: string | null) {
 	const kept = {
 		siteTitle: { value: startsWith.siteTitle as Json, version: 1 },
 		mainMenu: { value: startsWith.mainMenu as Json, version: 1 },
+		siteLogo: { value: null as Json, version: 0 },
 	}
 	const text = (value: Json) =>
 		typeof value === 'string' ? value : JSON.stringify(value, null, 2)
@@ -51,6 +61,7 @@ async function openData(page: Page, themeClass: string | null) {
 			JSON.stringify({
 				siteTitle: kept.siteTitle.value,
 				mainMenu: kept.mainMenu.value,
+				siteLogo: kept.siteLogo.value,
 				...Object.fromEntries([...added].map(([id, { value }]) => [id, value])),
 			}),
 		'adminSiteData.list': () => [
@@ -71,6 +82,15 @@ async function openData(page: Page, themeClass: string | null) {
 				editedAs: 'json',
 				text: text(kept.mainMenu.value),
 				version: kept.mainMenu.version,
+			},
+			{
+				id: 'siteLogo',
+				label: 'Logo',
+				help: 'Shown in the header.',
+				type: null,
+				editedAs: 'picture',
+				text: (kept.siteLogo.value as string | null) ?? '',
+				version: kept.siteLogo.version,
 			},
 			...[...added.keys()].map(listed),
 		],
@@ -105,7 +125,7 @@ async function openData(page: Page, themeClass: string | null) {
 		},
 		'adminSiteData.save': (_, input) => {
 			const { id, version, newVersion, ...sentAs } = input as {
-				id: 'siteTitle' | 'mainMenu'
+				id: 'siteTitle' | 'mainMenu' | 'siteLogo'
 				value: string
 				version: number
 				newVersion: number
@@ -115,9 +135,19 @@ async function openData(page: Page, themeClass: string | null) {
 			const value: Json = JSON.parse(sentAs.value)
 			sent.push({ id, value })
 			kept[id] = { value, version: newVersion }
-			return { text: text(value), version: newVersion }
+			return {
+				text: id === 'siteLogo' ? ((value as string | null) ?? '') : text(value),
+				version: newVersion,
+			}
 		},
+		'adminPictures.list': { pictures: [logo], next: null },
 	})
+	await page.route('**/uploads/*', (route) =>
+		route.fulfill({
+			contentType: 'image/svg+xml',
+			body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 24"><rect width="120" height="24" fill="teal"/></svg>',
+		}),
+	)
 	await page.goto('/admin/data')
 	await useTheme(page, themeClass)
 	const part = (name: string) => page.getByRole('form', { name })
@@ -185,6 +215,38 @@ test('a menu saved shows in the header: a page, a group and another site', async
 	await expect(page).toHaveURL(/\/examples\/code-page$/)
 	await both.last().click()
 	await expect(page.getByRole('heading', { name: 'Another site' })).toBeVisible()
+})
+
+test("a logo picked and saved is the header's link home, named by the title; removed, the title is back", async ({
+	page,
+	themeClass,
+}) => {
+	const { part, saveIn, savedIn, sent } = await openData(page, themeClass)
+	const field = part('Logo')
+	const nav = page.getByRole('navigation', { name: 'Main' })
+	await expect(field.getByText('No picture')).toBeVisible()
+	await field.getByRole('button', { name: 'Your pictures' }).click()
+	const sheet = page.getByRole('dialog', { name: 'Your pictures' })
+	await sheet.getByRole('button', { name: 'logo.svg' }).click()
+	await expect(sheet).toBeHidden()
+	await expect(field.getByRole('img', { name: 'The picture chosen' })).toBeVisible()
+	await saveIn('Logo').click()
+	await expect(savedIn('Logo')).toHaveText('Saved')
+	const address = `/uploads/${logo.pictureId}`
+	expect(sent).toEqual([{ id: 'siteLogo', value: address }])
+	const home = nav.getByRole('link', { name: 'Before' })
+	await expect(home.getByRole('img', { name: 'Before' })).toHaveAttribute('src', address)
+	// One height, as wide as its shape.
+	expect(await box(home.getByRole('img'))).toMatchObject({ height: 32, width: 160 })
+
+	await field.getByRole('button', { name: 'Remove' }).click()
+	await expect(field.getByText('No picture')).toBeVisible()
+	await expect(field.getByRole('button', { name: 'Choose a picture' })).toBeFocused()
+	await saveIn('Logo').click()
+	await expect(savedIn('Logo')).toHaveText('Saved')
+	expect(sent.at(-1)).toEqual({ id: 'siteLogo', value: null })
+	await expect(home).toHaveText('Before')
+	await expect(home.getByRole('img')).toHaveCount(0)
 })
 
 test('what is wrong is said on a save, then as it changes, until it is right', async ({
