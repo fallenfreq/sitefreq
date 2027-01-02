@@ -97,9 +97,8 @@ export async function turnOnWith(
 	])
 }
 
-/** Saves the way email is sent with. */
+/** Saves the way email is sent with, once it's set up. */
 export async function changeWay(db: Db, env: unknown, way: EmailWay): Promise<void> {
-	if (!(await readEmailSettings(db))) throw notSetUp()
 	await db.batch([
 		db.update(emailSettings).set({ sentWith: way.sentWith }),
 		...(await accountWrite(db, env, way)),

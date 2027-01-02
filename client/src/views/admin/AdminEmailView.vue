@@ -220,8 +220,15 @@ function takeFrom({ fromName, fromAddress }: EmailFrom) {
 	testEmail.reset()
 }
 const noAccount = { server: '', port: 465, userName: '' }
+// The way a form starts at: the one saved while it's offered; else unchosen, so nobody is steered,
+// unless only one is offered.
+function startingWay(saved: SentWith | null): SentWith | null {
+	if (saved && choices.value.includes(saved)) return saved
+	const [only, ...others] = choices.value
+	return only && !others.length ? only : null
+}
 function takeWay(saved: { sentWith: SentWith; mailAccount: typeof noAccount | null }) {
-	sentWith.value = saved.sentWith
+	sentWith.value = startingWay(saved.sentWith)
 	takeAccount(saved.mailAccount ?? noAccount)
 }
 
@@ -232,8 +239,7 @@ const {
 	close: closeSetUp,
 } = useSettingForm(useTemplateRef('onOrSetUp'))
 function startSetUp() {
-	// Chosen by the admin when there's a choice.
-	sentWith.value = choices.value.length > 1 ? null : 'mailAccount'
+	sentWith.value = startingWay(null)
 	takeAccount(noAccount)
 	takeFrom({ fromName: data.value?.startsFrom ?? '', fromAddress: '' })
 	openSetUp()

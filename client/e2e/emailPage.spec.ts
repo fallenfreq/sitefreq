@@ -388,3 +388,30 @@ test('changing the way is one save, asking for a password when none was saved', 
 		},
 	])
 })
+
+test('saved as Cloudflare but no longer offered, the form opens on the mail account and switches', async ({
+	page,
+}) => {
+	const sent = await openEmail(page, onCloudflare)
+	await change(page, 'Sent with').click()
+	// Only the mail account is offered, so its fields show at once.
+	await expect(page.getByRole('radio')).toHaveCount(0)
+	await expect(page.getByLabel('Password')).toHaveAttribute('required', '')
+	await page.getByLabel('Server').fill('smtp.example.test')
+	await page.getByLabel('User name').fill('shop')
+	await page.getByLabel('Password').fill('secret words')
+	await button(page, 'Save').click()
+	await expect(page.getByText('smtp.example.test')).toBeVisible()
+	expect(sent).toEqual([
+		{
+			call: 'changeWay',
+			input: {
+				sentWith: 'mailAccount',
+				server: 'smtp.example.test',
+				port: 465,
+				userName: 'shop',
+				password: 'secret words',
+			},
+		},
+	])
+})
