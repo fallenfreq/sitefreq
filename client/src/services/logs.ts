@@ -7,7 +7,7 @@ import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 type Listed = inferRouterOutputs<AppRouter>['adminLogs']['list']
 type Connected = Extract<Listed, { connected: true }>
 /** Why the logs can't be read. */
-export type NotConnected = Extract<Listed, { connected: false }>
+type NotConnected = Extract<Listed, { connected: false }>
 export type { LogRow }
 
 /** The site's recent logs, newest first, a page at a time: all, or problems only. */

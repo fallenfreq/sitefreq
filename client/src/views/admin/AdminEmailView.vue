@@ -57,7 +57,7 @@
 					>
 						<template #detail>
 							<template v-if="notReady && 'keyProblem' in notReady">
-								{{ hostKeyWords(notReady.keyProblem, USES_THE_KEY) }}
+								{{ hostKeyWords(notReady.keyProblem) }}
 								<RouterLink
 									v-if="hostKeyLink(notReady.keyProblem)"
 									class="sf"
@@ -266,9 +266,6 @@ function saveWay() {
 			: { sentWith: way },
 	)
 }
-
-// What the key to the host is used for here, in the words that say why it can't be.
-const USES_THE_KEY = "The site's email is set up"
 
 // What the way saved needs before it sends, or null: it's ready, or that isn't known yet.
 const notReady = computed(() => {

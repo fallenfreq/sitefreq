@@ -315,14 +315,32 @@ test("Cloudflare's state shows beside it, with a link only where there is someth
 	).toHaveAttribute('href', 'https://dash.cloudflare.com/?to=/:account/email-service/sending')
 	now = noKey ?? null
 	await page.reload()
-	await expect(
-		page.getByText(
-			"The site's email is set up with its key to its host, which hasn't been added yet.",
-		),
-	).toBeVisible()
+	await expect(page.getByText("The site's key to its host hasn't been added yet.")).toBeVisible()
 	await expect(
 		page.getByRole('link', { name: 'Add the key on the Hosting page' }),
 	).toHaveAttribute('href', '/admin/hosting')
+})
+
+test("a set-up refused for the site's key to its host says why, and where to add it", async ({
+	page,
+}) => {
+	const none = { why: 'none' }
+	const refused = new Refusal(
+		'PRECONDITION_FAILED',
+		"The site's key to its host can't be used: none",
+		null,
+		none,
+	)
+	await openEmail(page, null, { 'adminEmail.setUp': refused }, withCloudflare)
+	await button(page, 'Set up').click()
+	await page.getByRole('radio', { name: 'Cloudflare' }).check()
+	await page.getByLabel('From address').fill('shop@example.test')
+	await button(page, 'Turn on').click()
+	await expect(
+		page.getByText(
+			"The site's key to its host hasn't been added yet. Add the key on the Hosting page.",
+		),
+	).toBeVisible()
 })
 
 test("the page loads when Cloudflare's state can't be read; that row says so", async ({ page }) => {

@@ -6,15 +6,15 @@ import type { KeyProblem } from '@sitefreq/api/appRouter'
 
 export type { KeyProblem }
 
-/** `used` says what the key is used for, as "The site's logs are read". */
-export function hostKeyWords(problem: KeyProblem, used = 'This is done'): string {
+/** Said of the key or the connection alone, so it reads the same wherever the key was needed. */
+export function hostKeyWords(problem: KeyProblem): string {
 	switch (problem.why) {
 		case 'not-connected':
-			return `${used} with its key to its host, and the site isn't connected to its host. Connecting the site is in the hosting guide.`
+			return "The site isn't connected to its host. Connecting it is in the hosting guide."
 		case 'none':
-			return `${used} with its key to its host, which hasn't been added yet.`
+			return "The site's key to its host hasn't been added yet."
 		case 'host-missing':
-			return `${used} with its key to its host, set in the hosting's settings, and some of it is missing there.`
+			return "The site's key to its host is set in the hosting's settings, and some of it is missing there."
 		case 'refused':
 			return `${problem.refusal}.${problem.setInHost ? " Replace it in the hosting's settings." : ''}`
 	}

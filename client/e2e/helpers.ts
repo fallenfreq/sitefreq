@@ -472,10 +472,11 @@ export class Refusal {
 		readonly code: string,
 		readonly message: string,
 		readonly zodError: Json = null,
+		readonly hostKey: Json = null,
 	) {}
 	get answer(): Json {
-		const { code, message, zodError } = this
-		return { error: { json: { message, code: -32000, data: { code, zodError } } } }
+		const { code, message, zodError, hostKey } = this
+		return { error: { json: { message, code: -32000, data: { code, zodError, hostKey } } } }
 	}
 }
 

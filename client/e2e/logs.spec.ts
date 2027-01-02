@@ -21,14 +21,14 @@ test("a site whose logs aren't connected says so", async ({ page }) => {
 		'adminLogs.list': { connected: false, why: 'not-connected' },
 	})
 	await page.goto('/admin/logs')
-	await expect(page.getByText("the site isn't connected to its host")).toBeVisible()
+	await expect(page.getByText("The site isn't connected to its host.")).toBeVisible()
 	await expect(page.getByRole('table')).toHaveCount(0)
 })
 
 test('a site without its key to its host leads to the Hosting page', async ({ page }) => {
 	await fakeReplies(page, { ...admin, 'adminLogs.list': { connected: false, why: 'none' } })
 	await page.goto('/admin/logs')
-	await expect(page.getByText("which hasn't been added yet")).toBeVisible()
+	await expect(page.getByText("The site's key to its host hasn't been added yet.")).toBeVisible()
 	await page.getByRole('link', { name: 'Add the key on the Hosting page' }).click()
 	await expect(page).toHaveURL(/\/admin\/hosting$/)
 })

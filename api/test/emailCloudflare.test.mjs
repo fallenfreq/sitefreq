@@ -22,7 +22,8 @@ const ADMIN = 'admin@example.test'
 
 // Cloudflare's API as faked: its zones by name, each zone's domains turned on for sending, their
 // records' status, and the account's addresses (confirmed or not), listed `PAGE` at a time. `asked`
-// holds each call; `status` answers every call with a refusal.
+// holds each call; `status` answers every call with a refusal, `addressesRefused` only an address's
+// registration, with a 403.
 const PAGE = 2
 let cloudflare
 const real = globalThis.fetch
@@ -32,6 +33,7 @@ function fakeCloudflare({
 	dns = 'ready',
 	addresses = [{ email: ADMIN, verified: '2027-01-01T00:00:00Z' }],
 	status,
+	addressesRefused = false,
 } = {}) {
 	cloudflare = {
 		sending: sending.map((name) => ({ zone: 'zone-1', name })),
@@ -76,6 +78,7 @@ function fakeCloudflare({
 		if (/\/email\/sending\/subdomains\/[^/]+\/dns\/status$/.test(path))
 			return Response.json({ result: { status: cloudflare.dns, records: [], errors: [] } })
 		if (path === '/accounts/account-1/email/routing/addresses' && method === 'POST') {
+			if (addressesRefused) return Response.json({ success: false }, { status: 403 })
 			const known = cloudflare.addresses.find(({ email }) => email === body.email)
 			if (known?.verified) return Response.json({ result: known })
 			if (known?.sentAt)
@@ -251,38 +254,29 @@ test('set up without a key says so; a refused key says where it was set; nothing
 	assert.equal((await noKey.calls.get()).settings, null)
 })
 
-test('a registration refused leaves nothing saved, switching way or saving who gets alerts', async () => {
-	fakeCloudflare({ addresses: [] })
+test('a registration refused leaves nothing saved: setting up, switching way or saving who gets alerts', async () => {
+	fakeCloudflare({ addresses: [], addressesRefused: true })
 	const db = drizzle(createMemoryD1())
 	const { calls } = site({ db })
+	const refused = keyProblem({ why: 'refused', refusal: REFUSED, setInHost: true })
+	await assert.rejects(calls.setUp({ sentWith: 'cloudflare', ...from }), refused)
+	assert.equal((await calls.get()).settings, null)
 	await calls.setUp({ sentWith: 'mailAccount', ...mailAccount(), password: PASSWORD, ...from })
-	for (const [env, refused] of [
-		[{ ...WORKER, EMAIL: binding() }, { why: 'none' }],
-		[undefined, { why: 'refused', refusal: REFUSED, setInHost: true }],
-	]) {
-		if (refused.why === 'refused') fakeCloudflare({ status: 403 })
-		await assert.rejects(
-			site({ db, env }).calls.changeWay({ sentWith: 'cloudflare' }),
-			keyProblem(refused),
-		)
-		assert.equal((await calls.get()).settings.sentWith, 'mailAccount')
-	}
+	await assert.rejects(calls.changeWay({ sentWith: 'cloudflare' }), refused)
+	assert.equal((await calls.get()).settings.sentWith, 'mailAccount')
+	// The domain was ready both times, so each refusal was the admin's address's registration.
+	assert.deepEqual(
+		posted().map(({ path }) => path),
+		Array(2).fill('/accounts/account-1/email/routing/addresses'),
+	)
 	fakeCloudflare()
 	await calls.changeWay({ sentWith: 'cloudflare' })
-	for (const [env, refused] of [
-		[{ ...WORKER, EMAIL: binding() }, { why: 'none' }],
-		[undefined, { why: 'refused', refusal: REFUSED, setInHost: true }],
-	]) {
-		if (refused.why === 'refused') fakeCloudflare({ status: 403 })
-		await assert.rejects(
-			site({ db, env }).calls.savePeople({
-				kind: 'siteProblem',
-				addresses: ['someone@example.test'],
-			}),
-			keyProblem(refused),
-		)
-		assert.deepEqual((await calls.get()).people.siteProblem, [ADMIN])
-	}
+	fakeCloudflare({ addressesRefused: true })
+	await assert.rejects(
+		calls.savePeople({ kind: 'siteProblem', addresses: ['someone@example.test'] }),
+		refused,
+	)
+	assert.deepEqual((await calls.get()).people.siteProblem, [ADMIN])
 })
 
 test('the state says why it is not ready, as a state, with a link only where there is something to do', async () => {

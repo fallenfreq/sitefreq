@@ -6,7 +6,7 @@
 				<SfSwitch v-model="problemsOnly" />
 			</label>
 		</template>
-		<SfStatusDisplay v-if="notConnected" state="empty" :message="words(notConnected)">
+		<SfStatusDisplay v-if="notConnected" state="empty" :message="hostKeyWords(notConnected)">
 			<RouterLink v-if="hostKeyLink(notConnected)" class="sf" to="/admin/hosting">{{
 				hostKeyLink(notConnected)
 			}}</RouterLink>
@@ -55,7 +55,7 @@ import SfPageShell from '#/components/ui/SfPageShell.vue'
 import SfStatusDisplay from '#/components/ui/SfStatusDisplay.vue'
 import SfSwitch from '#/components/ui/SfSwitch.vue'
 import { hostKeyLink, hostKeyWords } from '#/services/hostKey'
-import { useLogs, type LogRow, type NotConnected } from '#/services/logs'
+import { useLogs, type LogRow } from '#/services/logs'
 import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
 
@@ -72,9 +72,6 @@ const {
 	isFetchingNextPage,
 	fetchNextPage,
 } = useLogs(problemsOnly)
-
-// Why they can't be shown: the site's key to its host can't be used (services/hostKey.ts).
-const words = (why: NotConnected) => hostKeyWords(why, "The site's logs are read")
 
 const levels: Record<LogRow['level'], { words: string; variant: string }> = {
 	error: { words: 'Error', variant: 'sf-variant-danger' },
