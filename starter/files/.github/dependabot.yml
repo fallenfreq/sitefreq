@@ -1,0 +1,14 @@
+# Dependabot prepares each update of Sitefreq's packages as one pull request (Sitefreq's
+# docs/sites.md, "Updating Sitefreq"). Its format:
+# https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
+version: 2
+updates:
+    - package-ecosystem: npm
+      directory: /
+      schedule:
+          interval: daily
+      allow:
+          - dependency-name: '@sitefreq/*'
+      groups:
+          sitefreq:
+              patterns: ['@sitefreq/*']

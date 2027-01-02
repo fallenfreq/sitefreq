@@ -5,7 +5,7 @@
 import { unstable_readConfig } from 'wrangler'
 import { z } from 'zod'
 import { STAGING_BRANCH } from '../../providers/cloudflareDeployments.js'
-import { DATABASE, wrangler } from '../wrangler.js'
+import { DATABASE, wrangler, wranglerReadingInput } from '../wrangler.js'
 import { stop, type DeployHost } from './host.js'
 
 // ─── Read from Cloudflare's answers (exported for the tests) ─────────────
@@ -201,10 +201,7 @@ export function cloudflareHost(): DeployHost {
 			}
 			// Piped in, as Wrangler's own help says: never in a file left behind or in the command's
 			// arguments. Wrangler keeps the Worker's other secrets.
-			wrangler([...args, '--secrets-file', '/dev/stdin'], {
-				input: JSON.stringify(secrets),
-				stdio: ['pipe', 'inherit', 'inherit'],
-			})
+			wranglerReadingInput([...args, '--secrets-file', '/dev/stdin'], JSON.stringify(secrets))
 		},
 
 		afterDeploy() {

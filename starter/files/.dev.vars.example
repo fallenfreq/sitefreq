@@ -1,0 +1,6 @@
+# Signing in, which the site sets up itself the first time someone presses Sign in; what each one
+# is: Sitefreq's docs/auth.md, "Settings". Cloudflare's Deploy button asks for them. For
+# development, copy this to .dev.vars and fill it in.
+OIDC_ISSUER = ""
+ZITADEL_SERVICE_TOKEN = ""
+ADMIN_EMAIL = ""

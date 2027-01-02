@@ -2,7 +2,7 @@
 // answers (src/node/deploy/cloudflare.ts), as Cloudflare gave them on the owner's account
 // (2027-01-01, T-349).
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -12,6 +12,7 @@ import {
 	hasSecretIn,
 	siteAddresses,
 } from '../dist/node/deploy/cloudflare.js'
+import { wranglerReadingInput } from '../dist/node/wrangler.js'
 
 const domain = (hostname, zone_name, enabled = true) => ({ hostname, zone_name, enabled })
 const WORKERS_DEV = 'https://my-site.someone.workers.dev'
@@ -136,4 +137,25 @@ test("the Worker is the one Cloudflare's build names, as Wrangler deploys to it,
 	const host = cloudflareHost()
 	assert.deepEqual(host.hostSettings, { CLOUDFLARE_WORKER_NAME: 'renamed-in-the-form' })
 	assert.deepEqual([...host.namedSettings], ['APP_ORIGINS'])
+})
+
+// A new site's session secret reaches Wrangler on its stdin, which it opens as the file /dev/stdin.
+// On Linux, as in Cloudflare's build, Node's own pipe to a child can't be opened so (T-348's trial).
+test('what Wrangler is given on its stdin, it reads as the file /dev/stdin', (t) => {
+	const folder = mkdtempSync(join(tmpdir(), 'sitefreq-stdin-'))
+	const path = process.env.PATH
+	t.after(() => {
+		process.env.PATH = path
+		rmSync(folder, { recursive: true })
+	})
+	const read = join(folder, 'read')
+	// A stand-in for Wrangler that keeps what it read from /dev/stdin.
+	writeFileSync(
+		join(folder, 'wrangler'),
+		`#!/usr/bin/env node\nrequire('node:fs').writeFileSync(${JSON.stringify(read)}, require('node:fs').readFileSync('/dev/stdin'))\n`,
+		{ mode: 0o755 },
+	)
+	process.env.PATH = `${folder}:${path}`
+	wranglerReadingInput(['deploy', '--secrets-file', '/dev/stdin'], '{"SESSION_SECRET":"s"}')
+	assert.equal(readFileSync(read, 'utf8'), '{"SESSION_SECRET":"s"}')
 })

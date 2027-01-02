@@ -1,0 +1,8 @@
+node_modules
+dist
+.wrangler
+# Made by sitefreq-migrations from the platform's migrations and migrations/.
+gathered
+# Settings and secrets, as wrangler's own template ignores them: only the example is kept.
+.dev.vars*
+!.dev.vars.example

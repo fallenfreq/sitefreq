@@ -64,6 +64,18 @@ export function wrangler(
 	return result
 }
 
+/** Runs wrangler with `input` on its stdin, which it reads as the file /dev/stdin; exits as it
+ * does if it fails. Node's pipe to a child is a socket, which Linux won't open as /dev/stdin
+ * (ENXIO; macOS does), so `cat` copies it into a real pipe. */
+export function wranglerReadingInput(args: string[], input: string): void {
+	const result = spawnSync('sh', ['-c', 'cat | exec wrangler "$@"', 'sh', ...args], {
+		cwd: process.cwd(),
+		input,
+		stdio: ['pipe', 'inherit', 'inherit'],
+	})
+	if (result.status !== 0) wranglerFailed(result)
+}
+
 // What `wrangler d1 execute --json` prints: one answer a statement; the rows of the first.
 const wranglerAnswer = z.array(z.object({ results: z.array(z.record(z.string(), z.unknown())) }))
 
