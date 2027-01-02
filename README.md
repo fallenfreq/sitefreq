@@ -31,8 +31,8 @@ and styled by themes kept in the database. It runs on Cloudflare Workers, and be
 
 Sitefreq is meant to be run the way WordPress is: most people who run a site don't write code.
 
-- **Site owners** set up a site (with Cloudflare's Deploy button: `docs/hosting.md`, "Setting a
-  site up"), pick its themes and components, write its pages in the editor,
+- **Site owners** set up a site (with Cloudflare's Deploy button: `docs/setting-up-a-site.md`),
+  pick its themes and components, write its pages in the editor,
   and update it. None of that asks them to write code.
 - **Theme and component authors** make themes and components within the design system's rules.
 - **Super users** write a site's own code: its own pages, server calls and tables, as Somefreq's

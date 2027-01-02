@@ -52,7 +52,7 @@ export function authFromEnv(env: { DB: D1Database }) {
 		const tokens = await siteSealer('session tokens', env)
 		return sessionStore(db, tokens, provider().identity)
 	}
-	// A Sign in press signs in with the settings it set up, never ones read before.
+	// A Log in press signs in with the settings it set up, never ones read before.
 	async function forSignIn(waitUntil: WaitUntil): Promise<IdentityProvider | SetupProblem> {
 		const ready = await settings.forSignIn(APP_ORIGINS, waitUntil)
 		if (ready instanceof SetupProblem) return ready

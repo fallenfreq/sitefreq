@@ -194,7 +194,7 @@ function reply(
 const text = (status: number, body: string) =>
 	reply(status, { 'Content-Type': 'text/plain; charset=utf-8' }, [], body)
 
-// Shown to whoever pressed Sign in: the adapter's own fixed words, naming settings, never their
+// Shown to whoever pressed Log in: the adapter's own fixed words, naming settings, never their
 // values.
 const notSetUp = ({ fix }: SetupProblem) =>
 	reply(

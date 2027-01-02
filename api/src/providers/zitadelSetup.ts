@@ -3,9 +3,10 @@ import { SetupProblem, type SignInSetup } from '../auth/provider.js'
 import { messageOf, TIMEOUT_MS, type ZitadelClient } from './zitadel.js'
 
 // Sign-in set up through Zitadel by the site itself (docs/auth.md, "Zitadel (the current
-// provider)"), with the key of a service user that is Project Owner Global on the one project the
-// site's owner made for it: the project role Zitadel's console offers, which can't read the
-// organisation's accounts, so the owner is given `admin` when they sign in (live run, T-350).
+// provider)"), with the personal access token of a service account that is Project Owner Global on
+// the one project the site's owner made for it: the project role Zitadel's console offers, which
+// can't read the organisation's accounts, so the owner is given `admin` when they sign in (live
+// run, T-350).
 // Zitadel's management API (v1).
 
 /** The app setup makes and finds again by its name when nothing is stored. */
@@ -41,11 +42,11 @@ const stored = z.object({
 type Stored = z.infer<typeof stored>
 
 const KEY_REFUSED =
-	"Signing in isn't set up yet: Zitadel refused the site's key (ZITADEL_SERVICE_TOKEN). It may have been deleted or have ended, or its service user may not be Project Owner Global on the site's project. Make a new key for the service user in Zitadel, put it in the site's settings, then press Sign in again."
+	"Signing in isn't set up yet: Zitadel refused the site's personal access token (ZITADEL_SERVICE_TOKEN). It may have been deleted or have ended, or its service account may not be Project Owner Global on the site's project. Make a new personal access token for the service account in Zitadel, put it in the site's settings, then press Log in again."
 const NO_PROJECT =
-	"Signing in isn't set up yet: the site's service user isn't Project Owner Global on any project. In Zitadel, give it Project Owner Global on the project you made for the site, then press Sign in again."
+	"Signing in isn't set up yet: the site's service account isn't Project Owner Global on any project. In Zitadel, give it Project Owner Global on the project you made for the site, then press Log in again."
 const MANY_PROJECTS =
-	"Signing in isn't set up yet: the site's service user is Project Owner Global on more than one project. In Zitadel, leave it only on the project you made for the site, then press Sign in again."
+	"Signing in isn't set up yet: the site's service account is Project Owner Global on more than one project. In Zitadel, leave it only on the project you made for the site, then press Log in again."
 
 // What's read of Zitadel's answers. A list it has nothing in comes without its `result`.
 const listOf = <T extends z.ZodType>(item: T) => z.object({ result: z.array(item).default([]) })
@@ -75,7 +76,7 @@ const newSecret = z.object({ clientSecret: z.string() })
 const grant = z.object({ roleKeys: z.array(z.string()).default([]) })
 const answered = z.object({})
 
-/** Zitadel refused the key: it's ended, deleted, or lacks the right. */
+/** Zitadel refused the token: it's ended, deleted, or lacks the right. */
 class KeyRefused extends Error {}
 
 /** `issuer` reads Zitadel's address, a setting sign-in reads for both ways (auth/index.ts). */
@@ -175,7 +176,7 @@ function management(issuer: string, token: string) {
 			signal: AbortSignal.timeout(TIMEOUT_MS),
 		})
 		if (response.status === 401 || response.status === 403)
-			throw new KeyRefused(`Zitadel refused the key: ${await messageOf(response)}`)
+			throw new KeyRefused(`Zitadel refused the token: ${await messageOf(response)}`)
 		if (!response.ok)
 			throw new Error(
 				`Zitadel's management API answered ${response.status} to ${method} ${path}: ${await messageOf(response)}`,
@@ -184,7 +185,7 @@ function management(issuer: string, token: string) {
 	}
 }
 
-// Zitadel lists only the projects the key's rights name.
+// Zitadel lists only the projects the token's rights name.
 async function findProject(call: Call) {
 	const { result } = await call('POST', 'projects/_search', {}, listOf(project))
 	const [found, ...others] = result

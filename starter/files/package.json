@@ -28,7 +28,7 @@
 				"description": "Your Zitadel instance's address, such as `https://example-abc123.zitadel.cloud`."
 			},
 			"ZITADEL_SERVICE_TOKEN": {
-				"description": "The key of the service user you made in Zitadel, with Project Owner on the site's project."
+				"description": "The personal access token of the service account you made in Zitadel, with Project Owner Global on the site's project."
 			},
 			"ADMIN_EMAIL": {
 				"description": "Your email, as your Zitadel account has it: that account becomes the site's admin."

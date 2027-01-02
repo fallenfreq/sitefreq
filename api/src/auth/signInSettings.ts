@@ -7,7 +7,7 @@ import type { WaitUntil } from './sessions.js'
 import { siteSealer } from './siteSealer.js'
 
 // Where sign-in's settings come from (docs/auth.md, "Settings"): the host's, which win as a group,
-// else the ones the site set up itself, kept sealed in its database and set up on a Sign in press.
+// else the ones the site set up itself, kept sealed in its database and set up on a Log in press.
 
 const ROW = 1
 const PLACE = 'sign-in settings'
@@ -26,7 +26,7 @@ export function signInSettings<Settings, Stored extends Settings>(
 	const sealer = () => siteSealer(PLACE, env)
 
 	// What's stored, or null: none yet, or it won't open (the site's secret changed without keeping
-	// the previous one), so the next Sign in press makes it again. A missing secret throws.
+	// the previous one), so the next Log in press makes it again. A missing secret throws.
 	async function read(): Promise<Stored | null> {
 		const row = await db.select({ settings: table.settings }).from(table).get()
 		if (!row?.settings) return null
@@ -36,7 +36,7 @@ export function signInSettings<Settings, Stored extends Settings>(
 			return setup.stored.parse(opened)
 		} catch {
 			console.warn(
-				"Sign-in's stored settings won't open: the next Sign in press sets them up again",
+				"Sign-in's stored settings won't open: the next Log in press sets them up again",
 			)
 			return null
 		}
@@ -94,7 +94,7 @@ export function signInSettings<Settings, Stored extends Settings>(
 		/** The settings in use: the host's, else the stored ones. Throws when there are none. */
 		async current(): Promise<Settings> {
 			const settings = setup.fromHost() ?? (await read())
-			if (!settings) throw new Error("Sign-in isn't set up yet: no one has pressed Sign in")
+			if (!settings) throw new Error("Sign-in isn't set up yet: no one has logged in")
 			return settings
 		},
 
@@ -115,7 +115,7 @@ export function signInSettings<Settings, Stored extends Settings>(
 		},
 
 		/**
-		 * For a Sign in press: the settings to sign in with, set up first when they need to be. The
+		 * For a Log in press: the settings to sign in with, set up first when they need to be. The
 		 * setup is kept alive past the response, so a press cut off (a second click, a reload) still
 		 * finishes it and frees the lease.
 		 */

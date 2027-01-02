@@ -14,6 +14,7 @@ that home, or is generated from it where a copy must exist.
 | `docs/auth.md`                                 | Signing in: sessions held by our server                         |
 | `docs/hosting.md`                              | What runs a site in Cloudflare, and the settings                |
 | `docs/sites.md`                                | Building a site on the platform: its package, build, settings   |
+| `docs/setting-up-a-site.md`                    | The owner's guide: a new site by Cloudflare's Deploy button     |
 | `docs/errors.md`                               | Failures: how they're raised, worded and shown                  |
 | `docs/themes.md`                               | Themes on the platform: their rules, managing them, the checks  |
 | `docs/site-reference.md`                       | What a site can import from the platform (made from the code)   |
@@ -48,6 +49,7 @@ that home, or is generated from it where a copy must exist.
 | What one person's Claude has learnt about working with them   | Claude's memory, outside the repo; anything about the project goes in the repo                                                                                                                                                                                                                                  |
 | Help for content authors                                      | The editor; the rules their pages follow are the design system's pages for `content` (below)                                                                                                                                                                                                                    |
 | Guides for theme and component authors                        | The page for its topic, starting with who it's for: `docs/design-system/components/README.md`, "Writing a component block"                                                                                                                                                                                      |
+| Guides for site owners                                        | `docs/setting-up-a-site.md`, in the words on the screens                                                                                                                                                                                                                                                        |
 
 **Plans** run their course: when one is done, what it found that's still open goes to its doc's
 known issues, its lasting facts to their homes, and the plan is deleted. Git keeps it.

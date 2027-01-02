@@ -123,7 +123,7 @@ export interface Provider {
 }
 
 /**
- * Why setting sign-in up stopped, and its fix, in words for whoever pressed Sign in: the adapter's,
+ * Why setting sign-in up stopped, and its fix, in words for whoever pressed Log in: the adapter's,
  * as they name its settings and its console. Never a setting's value.
  */
 export class SetupProblem {
@@ -131,7 +131,7 @@ export class SetupProblem {
 }
 
 /**
- * Sign-in set up by the site itself, the first time someone presses Sign in (docs/auth.md,
+ * Sign-in set up by the site itself, the first time someone presses Log in (docs/auth.md,
  * "Settings"). `Settings` is what the adapter signs in with; `Stored` is kept sealed in the
  * database, those settings and what setup needs to carry on.
  */

@@ -1,4 +1,4 @@
-// From api/: pnpm test, which builds dist/ first. Sign-in set up by the site itself on the first Sign in
+// From api/: pnpm test, which builds dist/ first. Sign-in set up by the site itself on the first Log in
 // press, and the owner given admin when they sign in (T-350, docs/auth.md, "Settings"), against a
 // Zitadel of our own that answers as Zitadel does, signing its own ID tokens.
 import assert from 'node:assert/strict'
@@ -11,7 +11,7 @@ const TOKEN = 'the service key'
 const OWNER = 'owner@example.test'
 const SITE = 'https://site.test'
 
-// Zitadel as the site's service user sees it: Project Owner Global on the projects listed, which
+// Zitadel as the site's service account sees it: Project Owner Global on the projects listed, which
 // can't search the organisation's accounts. `users` are those who can sign in. Each management call
 // is recorded; `failing` makes the call of that number fail. Its user info shows a grant only once
 // `shown` (its projections can lag).
@@ -451,7 +451,7 @@ test('each problem says its fix, saves nothing new, and the next press after the
 		],
 		[
 			{ ZITADEL_SERVICE_TOKEN: 'an ended key' },
-			/Zitadel refused the site's key/,
+			/Zitadel refused the site's personal access token/,
 			(env) => (env.ZITADEL_SERVICE_TOKEN = TOKEN),
 		],
 		[{}, /isn't Project Owner Global on any project/, null, () => (zitadel.projects = [])],

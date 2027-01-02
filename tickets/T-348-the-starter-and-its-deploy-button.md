@@ -3,10 +3,10 @@ id: T-348
 name: 'The starter and its Deploy button'
 epic: 'Split: setting up a site'
 type: feature
-state: started
+state: done
 priority:
 created: 2027-01-01
-completed:
+completed: 2027-01-02
 related: [T-161, T-162, T-163, T-301, T-341, T-342, T-349, T-350, T-351, T-352, T-354]
 ---
 
@@ -67,3 +67,6 @@ Tried again with the starter as built (lockfile, and the packed archives for the
 `sitefreq/t348-site2`: the form offered `pnpm run build` and `pnpm run deploy`, the build installed
 with pnpm 12.31 from the lockfile, the deploy applied the 37 migrations, set the session secret and
 subscribed the queue to failed builds, and the site showed "Nothing here yet.".
+
+The real button, from the `starter` branch of 0.10.3, in T-352's run (2027-01-02): the build passed,
+the site came up, its sign-in set itself up at the first log in, and its Hosting key read the logs.

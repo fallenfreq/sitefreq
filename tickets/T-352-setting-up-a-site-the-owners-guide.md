@@ -3,11 +3,11 @@ id: T-352
 name: "Setting up a site: the owner's guide"
 epic: 'Split: setting up a site'
 type: feature
-state: unstarted
+state: done
 priority:
 created: 2027-01-01
-completed:
-related: [T-162, T-163, T-348, T-350, T-351]
+completed: 2027-01-02
+related: [T-162, T-163, T-348, T-350, T-351, T-361]
 ---
 
 ## Who it's for and the problem
@@ -46,3 +46,29 @@ A guide in the docs, once T-348, T-350 and T-351 are built:
   who prefer it.
 
 Written from a real run through it, with its screens as they are then.
+
+## Found when picked up (2027-01-02)
+
+Run through on the owner's accounts with 0.10.3's starter (throwaway Zitadel project and service
+account `t352-site`, repo `sitefreq/t352-site`, Worker `t352-site`):
+
+- T-162 isn't built, so the guide has no GitHub app to approve and no Update button: its updates
+  part says what Dependabot does now, and that updating from the admin is planned.
+- The console says "Service Accounts" and "Personal Access Tokens", not service user and key, and
+  the site's button is "Log in", not Sign in: the setup messages, the form's description and the
+  docs now use the screens' words.
+- The form fills in the database's and queue's names from `sitefreq-site` as well as the two KV
+  namespaces', whatever the project is named; "Enable Preview builds" is a switch, on.
+- Claude can't type a key into a form, so the run deployed with a placeholder for
+  `ZITADEL_SERVICE_TOKEN`. Later the same day Claude made both keys and the owner pasted them: the
+  token deployed, the first Log in made the owner admin and set up the design, and the Hosting key
+  was saved and read the logs. The run added **Rotate** (a secret's value box is behind it, then
+  **Deploy**, not **Save version**) and Cloudflare's **Review token** and **Create token**.
+- A new site logs an Error on every visit until its first admin opens it: T-361.
+- A renamed queue works: the button writes the names into the site's `wrangler.toml`, and the
+  deploy subscribed `t352-site-deployments` to failed builds.
+- An owner whose email isn't verified isn't made admin and isn't told why (docs/auth.md), so the
+  guide's Zitadel part ends with checking it, and ticking **Email Verified** if not.
+- Not yet seen: Dependabot's pull request on a starter site (pnpm 12's lockfile). The trial site
+  stays until the first release after this lands shows one, then goes with the other trial
+  resources.

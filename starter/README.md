@@ -45,8 +45,10 @@ builds it and checks with Wrangler it would deploy.
 - The button can't copy `.github/workflows/`, so a new site has no checks workflow of its own; with
   no code of its own it has nothing one would catch that the platform's checks and its own build
   don't (a failing build leaves the live version up and shows on the Logs page).
-- The starter can't turn the button's "Enable Preview builds" off, and the form names both KV
-  namespaces after the Worker, so the owner's guide says to untick one and rename the other.
+- The starter can't turn the button's "Enable Preview builds" switch off, and the form fills in
+  the KV namespaces', database's and queue's names from `sitefreq-site`, whatever the project is
+  named, the two namespaces' alike, so the owner's guide says to turn the switch off and name each
+  (`docs/setting-up-a-site.md`).
 - The branch isn't protected: anyone who can push to the repo can change what new sites copy, and
   so could a dependency's install script in the Publish job, which holds the token that pushes. Hiding
   the token from those scripts wouldn't stop them changing the starter's files before the commit,

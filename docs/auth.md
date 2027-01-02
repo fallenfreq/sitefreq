@@ -68,7 +68,7 @@ provider (their ids differ) and every session ending once; those are migration t
 | `api/src/providers/zitadel.ts`      | With zitadelSetup.ts, the only code that knows Zitadel: its scopes, its role claim → our roles, and its `AccountProvider` (Zitadel's user API).                                                               |
 | `api/src/providers/zitadelSetup.ts` | Its `SignInSetup`: the host's group of settings, and setting sign-in up through Zitadel's management API.                                                                                                     |
 | `api/src/auth/index.ts`             | Puts sign-in together from its settings: chooses the adapter (its imports and calls), cookies, origins, the session store.                                                                                    |
-| `api/src/auth/signInSettings.ts`    | Where sign-in's settings come from: the host's, else the site's own, sealed in D1 and set up on a Sign in press (one request at a time).                                                                      |
+| `api/src/auth/signInSettings.ts`    | Where sign-in's settings come from: the host's, else the site's own, sealed in D1 and set up on a Log in press (one request at a time).                                                                       |
 | `api/src/auth/sessions.ts`          | Session rows in D1: create, read, refresh (one at a time), re-check, end. Uses `IdentityProvider`. No HTTP.                                                                                                   |
 | `api/src/auth/sealing.ts`           | Encrypting what's kept secret at rest (WebCrypto): tokens, the mail account's password, sign-in's own settings. No imports, so unit tests load it directly.                                                   |
 | `api/src/auth/siteSealer.ts`        | The same with the site's own secret, for one purpose.                                                                                                                                                         |
@@ -139,7 +139,7 @@ id hash, `subject` and the column), so a sealed token copied to another row won'
 rotating without it signs everyone out. The mail account's password is sealed the same way, bound to
 its server and user name (docs/hosting.md, "Email"), and isn't sealed again by a rotation: type it
 again on the Email page before `SESSION_SECRET_PREVIOUS` is taken away. Sign-in's settings that the
-site set up itself aren't sealed again either: once the previous secret is taken away, the next Sign
+site set up itself aren't sealed again either: once the previous secret is taken away, the next Log
 in press sets sign-in up again, which needs `ZITADEL_SERVICE_TOKEN` and `ADMIN_EMAIL` as the first
 setup did (the owner already admin in Zitadel is found, not given it twice), and sessions can't
 refresh until then ("Zitadel"). Nor is the site's key to its host (docs/hosting.md, "The site's key
@@ -236,20 +236,21 @@ cookie, `code`, the verifier, or request bodies.
       instance and projects are in its repo's README (`fallenfreq/somefreq`).
     - **By the site itself**, for a site made by the Deploy button (T-350). In Zitadel's console, in
       the organisation their own account is in, the owner makes a project for the site and a service
-      user, gives that user Project Owner Global on the project (the project role the console
-      offers) and no organisation role, and makes its key, `ZITADEL_SERVICE_TOKEN`; their own email
-      is `ADMIN_EMAIL`. The role reaches only the site's own sign-in and can't read the
-      organisation's accounts, so the key can't change the owner's (T-163, its decisions: signing
-      in). The first Sign in press, and each one while the site's addresses aren't the app's, sets
-      sign-in up before going on to Zitadel: it finds the one project the key can see and its
+      account, gives it Project Owner Global on the project (the project role the console offers)
+      and no organisation role, and makes its personal access token, `ZITADEL_SERVICE_TOKEN`; their
+      own email is `ADMIN_EMAIL`. The role reaches only the site's own sign-in and can't read the
+      organisation's accounts, so the token can't change the owner's (T-163, its decisions: signing
+      in). The first Log in press, and each one while the site's addresses aren't the app's, sets
+      sign-in up before going on to Zitadel: it finds the one project the token can see and its
       organisation; adds the `admin` role; and makes a Web app named `Sitefreq` (below), keeping its
       secret at once, as Zitadel gives it only then. The project's and app's ids, the organisation's
       and the app's secret are kept as one group, sealed in D1 ("Tokens at rest"). Each step reads
       what Zitadel has and makes only what's missing, so a press stopped anywhere is carried on by
       the next; what's stored is used as it is. A group that's lost or won't open gets the same app
       a new secret. When the site's addresses change, the next press brings the app's into line.
-      Problems (a missing setting, not one project, a refused key) are answered with their fix,
-      never a setting's value. The key stays, for new addresses, a new secret and the owner's admin.
+      Problems (a missing setting, not one project, a refused token) are answered with their fix,
+      never a setting's value. The token stays, for new addresses, a new secret and the owner's
+      admin.
     - **The owner made admin at their sign-in.** The first sign-in, before its session is made, by
       an account in the project's organisation with `ADMIN_EMAIL` verified (letter case ignored) is
       given `admin`, and its session has it at once, as Zitadel's user info can take a moment to
@@ -274,12 +275,12 @@ cookie, `code`, the verifier, or request bodies.
   working right now." and its cause in the log: the project or app deleted, or the app's secret
   renewed, in Zitadel's console after setup. To set up again, clear the stored
   group (`wrangler d1 execute <database> --remote --command "DELETE FROM sign_in_settings"`) and
-  press Sign in. `ADMIN_EMAIL` is read until the owner is made admin: changed after that, it gives
+  press Log in. `ADMIN_EMAIL` is read until the owner is made admin: changed after that, it gives
   nothing until the group is lost, cleared or won't open, when the next sign-in by its account gives
   it `admin`. A copy on `http://localhost` can't sign in through the app setup makes, which
   isn't in development mode: a local copy uses settings set by hand, as test-site's does, and two
-  copies setting up with one key would share the app and renew each other's secret. If the group is
-  lost while people are signed in, their sessions can't refresh until the next Sign in press: they
+  copies setting up with one token would share the app and renew each other's secret. If the group is
+  lost while people are signed in, their sessions can't refresh until the next Log in press: they
   are treated as the provider being unreachable ("Re-checking with the provider").
 - The instance's token lifetimes (its OIDC settings): access and ID tokens 12 hours, refresh
   tokens 30 days in all and 30 days idle, as long as a session.
@@ -293,10 +294,10 @@ cookie, `code`, the verifier, or request bodies.
 - Secrets: `OIDC_CLIENT_SECRET` (the Web app's), `SESSION_SECRET` (32 random bytes, made by the
   site's deploy when the site has none, and never again), optionally `SESSION_SECRET_PREVIOUS`.
 - For a site that sets sign-in up itself ("Zitadel"), in place of `OIDC_CLIENT_ID`,
-  `OIDC_CLIENT_SECRET` and `ZITADEL_PROJECT_ID`: `ZITADEL_SERVICE_TOKEN` (the service user's key)
-  and `ADMIN_EMAIL` (the owner's), both secrets. If the host's settings name any of those three,
-  they are sign-in's settings, all three needed, and nothing is set up or stored (docs/hosting.md,
-  "Settings").
+  `OIDC_CLIENT_SECRET` and `ZITADEL_PROJECT_ID`: `ZITADEL_SERVICE_TOKEN` (the service account's
+  personal access token) and `ADMIN_EMAIL` (the owner's), both secrets. If the host's settings name
+  any of those three, they are sign-in's settings, all three needed, and nothing is set up or stored
+  (docs/hosting.md, "Settings").
 - Dev only: `DEV_INSECURE_COOKIES`, as Safari won't keep a Secure cookie over
   `http://localhost`.
 - No longer read: `ZITADEL_INTROSPECTION_ENDPOINT`, and `ZITADEL_CLIENT_ID` /

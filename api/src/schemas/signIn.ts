@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm'
 import { check, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core'
 
 // Sign-in's settings as the site set them up itself (docs/auth.md, "Settings"). No row until someone
-// first presses Sign in on a site whose host names none; then one.
+// first presses Log in on a site whose host names none; then one.
 export const signInSettings = sqliteTable(
 	'sign_in_settings',
 	{
