@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs'
 import { expect, test } from './fixtures'
 import { fakeReplies, Refusal, steadyRequests, type Json, type Reply } from './helpers'
 
-// A new site's design set up by the first admin to open it (T-181): what their page asks, sends and
-// says. The server's side, and a whole setup, are the API's tests (api/test/designSetup.test.mjs):
+// A new site's design set up by the first admin to open it (T-181), when its deploy couldn't (T-361):
+// what their page asks, sends and says. The server's side, and a whole setup, are the API's tests (api/test/designSetup.test.mjs):
 // no check here can sign in, so the calls are faked, with the releases the checks' design is made of.
 
 const admin = { name: 'Admin', email: 'admin@example.test', roles: ['admin'] }

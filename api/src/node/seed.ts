@@ -14,7 +14,6 @@
 // wrangler says so for live), so a failed run can be retried.
 import { getTableName } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
-import { getTableConfig, type SQLiteTable } from 'drizzle-orm/sqlite-core'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { createInterface } from 'node:readline/promises'
@@ -25,7 +24,7 @@ import { readSiteDesign } from '../domain/siteDesign.js'
 import { buildStylesheet } from '../domain/stylesheetBuilder.js'
 import { createMemoryD1 } from './d1Memory.js'
 import { inserts, stylesheetSaveSql } from './sqlFile.js'
-import { siteThemeTables } from './themeTables.js'
+import { inInsertOrder, siteThemeTables } from './themeTables.js'
 import { commandTarget, d1Rows, DATABASE, wrangler } from './wrangler.js'
 
 const target = commandTarget('sitefreq-seed')
@@ -77,19 +76,9 @@ const seeded = named(await rows(THEMES_BY_VERSION))
 const written = new Set<string>()
 for (const name of await tableNames())
 	if ((await rowCount(name)) !== migrated.get(name)) written.add(name)
-const seededTables = siteThemeTables()
-const themeTablesInOrder: string[] = []
-const placeAfterWhatItPointsAt = (table: SQLiteTable) => {
-	const name = getTableName(table)
-	if (themeTablesInOrder.includes(name)) return
-	for (const key of getTableConfig(table).foreignKeys) {
-		const target = key.reference().foreignTable
-		if (target !== table && seededTables.includes(target)) placeAfterWhatItPointsAt(target)
-	}
-	themeTablesInOrder.push(name)
-}
-for (const table of seededTables) placeAfterWhatItPointsAt(table)
-const copied = themeTablesInOrder.filter((name) => written.has(name))
+const copied = inInsertOrder(siteThemeTables())
+	.map((table) => getTableName(table))
+	.filter((name) => written.has(name))
 // The collapse thresholds it names, which aren't theme data. Any other table the seed writes
 // would be silently missing.
 const THRESHOLDS = 'collapse_thresholds'

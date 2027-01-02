@@ -192,17 +192,22 @@ about six such installs fit in a day.
 
 ## A new site's design
 
-A site with no theme on is new. The first admin to open it sets its design up: their page installs
-this Sitefreq's Root and Dark as above, turns them on, Root as the main theme and Dark as the dark one, gives the site the
-default [collapse](glossary.md#collapse) widths if it has none, and builds its stylesheet. It says so while it works, and says
-why if it can't; the next admin visit then carries on from where it stopped. A visitor's page never
-does it, and shows no styles until it's done.
+A site with no theme on is new. Its deploy sets its design up: it installs this Sitefreq's Root and
+Dark as above, turns them on, Root as the main theme and Dark as the dark one, gives the site the
+default [collapse](glossary.md#collapse) widths if it has none, and stores its stylesheet, all as one
+save. So a site is styled from its first deploy, before anyone
+signs in.
+
+If the deploy couldn't, the first admin to open the site sets it up the same way from their page. It
+says so while it works, and says why if it can't; the next admin visit then carries on from where it
+stopped. A visitor's page never does it, and shows no styles until it's done.
 
 The last theme that's on can't be turned off, so a site is set up once. If a site's themes were all
-removed some other way, by a change to its database, the next admin visit sets it up again.
+removed some other way, by a change to its database, the next deploy or admin visit sets it up again.
 
-**For maintainers.** The page's part is `client/src/services/designSetup.ts`; the server's, the "new"
-answer and turning the themes on, is in `api/src/domain/siteDesign.ts`.
+**For maintainers.** The deploy's part is `api/src/node/newSiteSetup.ts`; the page's,
+`client/src/services/designSetup.ts`; the server's, the "new" answer and turning the themes on, is in
+`api/src/domain/siteDesign.ts`.
 
 ## Managing a site's themes
 

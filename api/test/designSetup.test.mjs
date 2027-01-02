@@ -1,5 +1,6 @@
 // From api/: pnpm test, which builds dist/ first. A new site's design set up by the first admin to
-// open it (T-181), through the calls their page makes.
+// open it (T-181), through the calls their page makes: the fallback when its deploy couldn't
+// (newSiteSetup.test.mjs).
 import { drizzle } from 'drizzle-orm/d1'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'

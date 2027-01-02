@@ -1,8 +1,9 @@
 import { designSaveFrom, installReads } from '#/services/designSaves'
 import { trpc } from '#/trpc'
 
-// A new site's design (T-181): the first admin to open the site installs Root and Dark and turns them
-// on, and the stylesheet is then built as after any change (stylesheetRebuild.ts). Each step is a save
+// A new site's design (T-181), when its deploy couldn't set it up (T-361, api/src/node/newSiteSetup.ts):
+// the first admin to open the site installs Root and Dark and turns them on, and the stylesheet is
+// then built as after any change (stylesheetRebuild.ts). Each step is a save
 // of its own, and one done before is left, so a setup that stopped halfway carries on at the next
 // visit. The install and the themes' files are loaded only here, so visitors never download them.
 

@@ -207,7 +207,7 @@ such as test-site's checks' server, may name its port on its command. Give each 
 set, Wrangler uses 8787, or any free port when another site's Worker has that one, and Vite would
 then show the other site's.
 
-A new site's design is set up by the first admin to open it (docs/themes.md, "A new site's design"), and
+A new site's design is set up by its first deploy (docs/themes.md, "A new site's design"), and
 its themes are managed on the themes page, a newer Root or Dark among them (docs/themes.md, "Managing a
 site's themes"). The seed, `sitefreq-seed local|live`, run from the site's folder, puts the design back to
 its start: it deletes every theme the site has. It's for developing.
@@ -215,10 +215,12 @@ its start: it deletes every theme the site has. It's for developing.
 `sitefreq-stylesheet local|live`, run from the site's folder after its build, stores the site's
 stylesheet for that build, as the first admin to open the site after an update otherwise does; the
 deploy runs it (docs/hosting.md, "The Worker"). It reads the build's stamp from the files Wrangler's `[assets] directory`
-names, builds the stylesheet from the database's design and stores it, asking nothing. It does
-nothing if the stored one is that build's already, or if no theme is on yet. A design saved while it
-builds wins: it stores nothing, and the next admin to open the site rebuilds it if need be. A
-build that stops exits 1, storing nothing; warnings are stored, as an admin's page stores them.
+names, builds the stylesheet from the database's design and stores it, asking nothing. On a site with
+no theme on yet, it first sets the design up (docs/themes.md, "A new site's design") and stores it with
+the stylesheet, as one save. It does nothing if the stored one is that build's already. A design saved
+while it works wins: it stores nothing, and the next admin to open the site rebuilds it, or sets it up,
+if need be. A build that stops, or a database it can't reach, stores nothing and leaves it to that
+admin too, without failing the deploy; warnings are stored, as an admin's page stores them.
 
 ## Its calls
 

@@ -30,3 +30,18 @@ export function siteThemeTables(): SQLiteTable[] {
 	const names = nameCopyTables(tables)
 	return tables.filter((table) => !names.has(table))
 }
+
+/** `tables` in an order their rows can be inserted in: each after those of them it points at. */
+export function inInsertOrder(tables: SQLiteTable[]): SQLiteTable[] {
+	const ordered: SQLiteTable[] = []
+	const place = (table: SQLiteTable) => {
+		if (ordered.includes(table)) return
+		for (const key of getTableConfig(table).foreignKeys) {
+			const target = key.reference().foreignTable
+			if (target !== table && tables.includes(target)) place(target)
+		}
+		ordered.push(table)
+	}
+	for (const table of tables) place(table)
+	return ordered
+}

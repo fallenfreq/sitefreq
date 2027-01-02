@@ -47,7 +47,8 @@ database and settings are in its repo's README (`fallenfreq/somefreq`).
     3. Puts up the code, giving it the settings its `[vars]` don't name and, when it has none, a session
        secret made then (32 random bytes, never shown or logged), in the same deploy.
     4. Stores the site's stylesheet built for this build (`sitefreq-stylesheet live`), so visitors
-       get it without an admin's visit.
+       get it without an admin's visit. A site with no theme on has its design set up first
+       (docs/themes.md, "A new site's design").
     5. Makes the failed-build subscription when it's missing ("Failed deployments").
 
     The Worker and account are the ones Wrangler deploys to: Cloudflare's build names the Worker
@@ -413,8 +414,8 @@ such as Somefreq:
    A domain is added in the dashboard, then deployed again ("Its address" in "The Worker").
 5. The other secrets ("Settings").
 6. Any rows of the site's own it needs.
-7. The design: open the site and sign in as an admin, which sets it up (docs/themes.md, "A new site's
-   design"). Until then its pages show unstyled. Set up by the site itself, the owner's first sign-in
+7. The design: the deploy (step 4) sets it up; if it couldn't, the first admin to sign in does
+   (docs/themes.md, "A new site's design"). Set up by the site itself, the owner's first sign-in
    makes them its admin (`docs/auth.md`, "Zitadel").
 8. The site's key to its host, pasted on its Hosting page once signed in as an admin ("The site's
    key to its host").

@@ -1,6 +1,7 @@
-// Root and Dark installed from their files: a new site's design, set up by the first admin to open it
-// (T-181), the reset seed's, and a newer release an admin switches to (T-232). Each goes through an
-// install's check and is stored as any theme is; its caller brings the site's calls, or a database.
+// Root and Dark installed from their files: a new site's design, set up by its deploy (T-361) or else
+// the first admin to open it (T-181), the reset seed's, and a newer release an admin switches to
+// (T-232). Each goes through an install's check and is stored as any theme is; its caller brings the
+// site's calls, or a database.
 //
 // Plain code, so an admin's browser runs it too (`@sitefreq/api/platformInstall`, loaded only to set
 // a site up, or to build or install one of its releases).

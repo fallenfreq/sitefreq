@@ -6,7 +6,7 @@
 			state="error"
 			message="The themes couldn't be loaded."
 		/>
-		<!-- The first admin's visit turns a new site's first themes on (stylesheetRebuild.ts). -->
+		<!-- A new site's deploy turns its first themes on, or else the first admin's visit (stylesheetRebuild.ts). -->
 		<SfStatusDisplay
 			v-else-if="!themesOn.length"
 			state="empty"
