@@ -8,13 +8,13 @@ yet: the home page's "Nothing here yet." and the admin are the start.
 ## Where it is
 
 The branch `starter`, which the button's link names. Publish writes it after each full release
-(`.github/workflows/publish.yml`, `publish.mjs`), once npm shows the release as its `latest`, so a
-pre-release never does, nor a run of an older release done again. A starter needs a lockfile: with
-none, Cloudflare's build installs with bun and resolves every dependency afresh each time. The
-lockfile names the release's packages as npm has them, so it's made only once they're published,
-after `main` has taken the release, and `main` takes only checked commits. A branch the workflow
-writes with its own token needs no key kept anywhere. Each commit is the whole starter for one
-release.
+(`.github/workflows/publish.yml`, `publish.mjs`), once the release's packages download from npm and
+it's npm's `latest`, so a pre-release never does, nor a run of an older release done again. A
+starter needs a lockfile: with none, Cloudflare's build installs with bun and resolves every
+dependency afresh each time. The lockfile names the release's packages as npm has them, so it's made
+only once they're published, after `main` has taken the release, and `main` takes only checked
+commits. A branch the workflow writes with its own token needs no key kept anywhere. Each commit is
+the whole starter for one release.
 
 ## Where its files come from
 

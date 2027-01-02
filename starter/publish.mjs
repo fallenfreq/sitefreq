@@ -21,34 +21,53 @@ const run = (command, args, options = {}) =>
 			...options,
 		}) ?? ''
 	).trim()
-const npmView = (spec) => {
+// One field of what npm has for the spec, or nothing when npm has no such version.
+const npmView = (spec, field) => {
 	try {
 		// From outside the repo, as npm refuses a project whose devEngines names pnpm.
-		return run('npm', ['view', spec, 'version', 'dist-tags.latest', '--json'], {
-			cwd: tmpdir(),
-			stdio: ['ignore', 'pipe', 'pipe'],
-		})
+		return JSON.parse(
+			run('npm', ['view', spec, field, '--json'], {
+				cwd: tmpdir(),
+				stdio: ['ignore', 'pipe', 'pipe'],
+			}),
+		)
 	} catch {
 		return undefined
 	}
 }
 
 const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
-const template = JSON.parse(readFileSync(join(root, 'test-site/package.json'), 'utf8'))
-const ours = Object.keys({ ...template.dependencies, ...template.devDependencies }).filter((name) =>
-	name.startsWith('@sitefreq/'),
-)
+// The packages a release publishes, each at its own version, as pnpm lists the workspace.
+const released = JSON.parse(
+	run('pnpm', ['--recursive', 'list', '--depth', '-1', '--json'], { cwd: root }),
+).filter((workspacePackage) => !workspacePackage.private)
 
-// npm can take minutes to show a new release (Payload's own workflow waits 10 minutes).
-const shown = async () => {
-	for (let attempt = 0; attempt < 60; attempt += 1) {
-		if (ours.every((name) => npmView(`${name}@${version}`) !== undefined)) return true
+// npm takes minutes to process a release (about 5 to list 0.10.4), and a tarball can answer 404 for
+// minutes after npm lists its version (0.10.4's did, fine by about 9 minutes after publishing),
+// which pnpm doesn't retry: so the wait is for every tarball to download.
+const downloads = async (workspacePackage) => {
+	const tarball = npmView(`${workspacePackage.name}@${workspacePackage.version}`, 'dist.tarball')
+	if (tarball === undefined) return false
+	const response = await fetch(tarball, { method: 'HEAD' }).catch(() => undefined)
+	return response?.ok === true
+}
+// One package at a time, as `npm view` blocks anyway.
+const allDownload = async () => {
+	for (const workspacePackage of released) if (!(await downloads(workspacePackage))) return false
+	return true
+}
+// By the clock, as each try takes seconds.
+const ready = async () => {
+	const deadline = Date.now() + 20 * 60_000
+	while (Date.now() < deadline) {
+		if (await allDownload()) return true
 		await setTimeout(10_000)
 	}
 	return false
 }
-if (!(await shown())) throw new Error(`npm doesn't show Sitefreq ${version} after 10 minutes`)
-const latest = JSON.parse(npmView('@sitefreq/api') ?? '{}')['dist-tags.latest']
+if (!(await ready()))
+	throw new Error(`Sitefreq ${version}'s packages don't download after 20 minutes`)
+const latest = npmView('@sitefreq/api', 'dist-tags.latest')
 if (latest !== version) {
 	console.log(`Sitefreq ${version} isn't npm's latest (${latest}): the starter stays as it is`)
 	process.exit(0)
